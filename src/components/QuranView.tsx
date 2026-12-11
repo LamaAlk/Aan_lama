@@ -14,7 +14,7 @@ import { AppState } from '../types';
 import { SvgAyahRosette } from './SvgEffects';
 import { PageRail } from './PageRail';
 import { MushafPlanRail } from './MushafPlanRail';
-import { searchQuran, type QuranHit } from '../utils/quranSearch';
+import { searchMushaf, type MushafHit } from '../utils/mushafSearch';
 
 const ARABIC_INDIC = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 const toArIndic = (num: number): string =>
@@ -119,11 +119,11 @@ export const QuranView: React.FC<QuranViewProps> = ({
   const [showReport,setShowReport]=useState(false);
   const [searchQ,setSearchQ]=useState('');
   const [goTo,setGoTo]=useState('');
-  const [searchHits,setSearchHits]=useState<QuranHit[]|null>(null);
+  const [searchHits,setSearchHits]=useState<MushafHit[]|null>(null);
   const [searchKey,setSearchKey]=useState<string|null>(null);
   useEffect(()=>{
     const q=searchQ.trim();if(q.length<2){setSearchHits(null);return}
-    let alive=true;const t=window.setTimeout(()=>{void searchQuran(q).then(h=>{if(alive)setSearchHits(h)}).catch(()=>{if(alive)setSearchHits([])})},220);
+    let alive=true;const t=window.setTimeout(()=>{void searchMushaf(q).then(h=>{if(alive)setSearchHits(h)}).catch(()=>{if(alive)setSearchHits([])})},220);
     return()=>{alive=false;window.clearTimeout(t)};
   },[searchQ]);
 
