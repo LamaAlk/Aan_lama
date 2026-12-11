@@ -84,10 +84,11 @@ export default function App() {
   const [newUserPreviewState, setNewUserPreviewState] = useState<AppState>(() =>
     createEmptyTemplateState()
   );
-  // مسطور (the sahifa) was removed: the app opens on محفوظ.
-  const [activeTab, setActiveTab] = useState<ActiveTab>('inputs');
+  // The app opens on محفوظ; ?page=mas6or opens مسطور (with &view=3d: its 3D view, where the studio sends scenes)
+  const openMas6or = (() => { try { const p = new URLSearchParams(window.location.search).get('page'); return p === 'mas6or' || p === 'sahifa'; } catch { return false; } })();
+  const [activeTab, setActiveTab] = useState<ActiveTab>(openMas6or ? 'outputs' : 'inputs');
   const [inputsSubTab, setInputsSubTab] = useState<InputsSubTab>('quran');
-  const [outputsSubTab, setOutputsSubTab] = useState<OutputsSubTab>('stats');
+  const [outputsSubTab, setOutputsSubTab] = useState<OutputsSubTab>(openMas6or ? 'calendar' : 'stats');
   const [statsSection, setStatsSection] = useState<StatsViewSection>('charts');
   const [highlightedVerseKey, setHighlightedVerseKey] = useState<string | null>(null);
   const [isImmersive, setIsImmersive] = useState<boolean>(false);
@@ -319,6 +320,12 @@ export default function App() {
       return updated;
     });
   }, []);
+  // ?page=mas6or&view=3d — open مسطور on its 3D view
+  useEffect(() => {
+    try {
+      if (openMas6or && new URLSearchParams(window.location.search).get('view') === '3d') handleUpdateState((prev) => (prev.sahifaViewType === '3d' ? prev : { ...prev, sahifaViewType: '3d' }));
+    } catch { /* no URL */ }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const undo = () => {

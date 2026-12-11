@@ -7,6 +7,8 @@ import { FamilySharingView } from './FamilySharingView';
 import { DayPlanPanel } from './DayPlanPanel';
 import { MarqumFlowFiles } from './MarqumFlowFiles';
 import { FitToBox } from './FitToBox';
+
+const SahifaScene3D = React.lazy(() => import('./SahifaScene3D').then((m) => ({ default: m.SahifaScene3D })));
 import { computeKhatmahAnalytics } from '../utils/khatmahAnalytics';
 
 interface OutputsPageProps {
@@ -53,8 +55,12 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
     <div className="flex flex-col h-full w-full bg-[#F6F4EF] dark:bg-[#141311] overflow-hidden">
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {subTab === 'calendar' ? (
-          // مسطور: an empty page for now — its design comes next
-          <div dir="rtl" className="flex-1 min-h-0" aria-label="مسطور" />
+          // مسطور: 2D is empty for now (its design comes next); 3D shows the scene exported from the studio
+          state.sahifaViewType === '3d' ? (
+            <React.Suspense fallback={<div className="flex-1" />}><SahifaScene3D /></React.Suspense>
+          ) : (
+            <div dir="rtl" className="flex-1 min-h-0" aria-label="مسطور" />
+          )
         ) : subTab === 'community' ? (
           <FamilySharingView
             state={state}
