@@ -26,7 +26,6 @@ interface StatsViewProps {
   onNavigateOutputsTab?: (tab: OutputsSubTab) => void;
 }
 
-type ViewSection = StatsViewSection;
 type ZoomChartId =
   | 'book_3d'
   | 'achievement'
@@ -196,12 +195,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
   onJumpToPage,
 }) => {
   const isDark = state.theme === 'dark';
-  const [internalSection, setInternalSection] = useState<ViewSection>('charts');
-  const section = activeSection ?? internalSection;
-  const setSection = (next: ViewSection) => {
-    setInternalSection(next);
-    onChangeSection?.(next);
-  };
+  const section = activeSection ?? 'charts';
   const [expandedChart, setExpandedChart] = useState<ZoomChartId | null>(null);
   const [previewBookPages, setPreviewBookPages] = useState<number | null>(null);
   const [pacePagesPerDay, setPacePagesPerDay] = useState<number | null>(null);

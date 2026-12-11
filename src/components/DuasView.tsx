@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookHeart, Headphones, BookOpen, BookOpenText, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, FolderClosed, FolderOpen, GitBranch, GitBranchPlus, Volume2, Heart, ImagePlus, Layers, LayoutGrid, Loader2, Maximize2, Minus, Network, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, ShieldCheck, Shuffle, Square, Trash2, Type, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { BookHeart, Headphones, BookOpen, BookOpenText, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, FolderClosed, FolderOpen, GitBranch, Volume2, Heart, ImagePlus, Layers, LayoutGrid, Loader2, Maximize2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X, ZoomIn, ZoomOut } from 'lucide-react';
 import {
   AppState,
   AyahFlowState,
@@ -16,7 +16,6 @@ import {
   DUA_FRAME_BACKGROUNDS,
   getDuaInkColors,
   getEffectiveSelectedBackgrounds,
-  hexLuminance,
 } from '../utils/pdfDuas';
 import {
   LIBRARY_DHIKR,
@@ -25,7 +24,6 @@ import {
   LibraryVerseItem,
 } from '../data/libraryData';
 import { TAHSIN_1_EXCERPTS, TAHSIN_1_PROJECT } from '../utils/fortificationData';
-import { darkenHex } from '../utils/palette';
 import {
   SURAHS_META,
   fetchVersePageNumber,
@@ -38,6 +36,7 @@ import { DeviceFontMenu } from './DeviceFontMenu';
 import { AlphaOverlayControl, SeamlessAlphaPbrLayer } from './AlphaOverlayControl';
 import { AyahFlowCanvas, AyahFlowCanvasHandle } from './AyahFlowCanvas';
 import { VerseCardsPanel } from './VerseCardsPanel';
+import { FlowAddPopup, type SavedDhikr } from './flow/FlowAddPopup';
 import type { DraggedVerse } from './AyahFlowCanvas';
 import { fetchVerseRun } from '../utils/quranSearch';
 import { createDefaultAyahFlowState } from '../data/reciterGroups';
@@ -272,20 +271,12 @@ export const AyahSectionTabIcon: React.FC<{ className?: string }> = ({
   </svg>
 );
 
-const QuranBookTabIcon = AyahSectionTabIcon;
-
 const PencilEditIcon: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5' }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
     <path d="M16.1 4.5 17.4 3.2a1.5 1.5 0 0 1 2.1 0l1.3 1.3a1.5 1.5 0 0 1 0 2.1l-1.3 1.3-3.4-3.4ZM15.1 5.5 18.5 8.9 9.4 18H6v-3.4l9.1-9.1Z" />
   </svg>
 );
 
-const CardsStackIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-    <rect x="8.5" y="3" width="11.5" height="13.8" rx="2.4" />
-    <path d="M7.1 6.8h-.7A2.4 2.4 0 0 0 4 9.2v9.4A2.4 2.4 0 0 0 6.4 21h7.4a2.4 2.4 0 0 0 2.4-2.4v-.4H9.5a2.4 2.4 0 0 1-2.4-2.4V6.8Z" />
-  </svg>
-);
 
 const MisbahaTabIcon: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5' }) => (
   <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
@@ -366,7 +357,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
   });
   const [selectedVerseGroup, setSelectedVerseGroup] = useState<number | 'all'>('all');
   const [showFlowReciterSettings, setShowFlowReciterSettings] = useState(false);
-  const [flowIsPlaying, setFlowIsPlaying] = useState(false);
   const flowCanvasRef = React.useRef<AyahFlowCanvasHandle | null>(null);
   const ayahFlowState: AyahFlowState = useMemo(
     () => state.ayahFlow || createDefaultAyahFlowState(),
@@ -455,6 +445,26 @@ export const DuasView: React.FC<DuasViewProps> = ({
     () => [...LIBRARY_DHIKR, ...(state.customLibraryDhikr || [])],
     [state.customLibraryDhikr]
   );
+
+  const [showFlowAdd, setShowFlowAdd] = useState(false);
+  // the saved azkar and duas for the «+» frame
+  const savedFlowAzkar: SavedDhikr[] = useMemo(() => {
+    const out: SavedDhikr[] = [];
+    const seen = new Set<string>();
+    const push = (key: string, title: string, text: string, repetitions: number, group: SavedDhikr['group']) => {
+      const t = text.trim();
+      if (!t || seen.has(t)) return;
+      seen.add(t);
+      out.push({ key, title, text: t, repetitions, group });
+    };
+    // «الأدعية»: her duas list; «البحث من الأذكار»: the azkar library and the azkar already in her files
+    (state.customDuas || []).forEach((d) => push('dua_' + d.id, d.title, d.text, d.reciteCount || 1, 'dua'));
+    allDhikrItems.forEach((d) => push('dhikr_' + d.id, d.shortTitle, d.text, d.defaultRepeat || 1, 'dhikr'));
+    (state.ayahFlow?.nodes || []).forEach((n) => n.items.forEach((it) => {
+      if (it.kind === 'dua') push('flow_' + it.id, n.title, it.text, it.repetitions, 'dhikr');
+    }));
+    return out;
+  }, [state.customDuas, allDhikrItems, state.ayahFlow]);
 
   const allVerseItems: LibraryVerseItem[] = useMemo(
     () => [...LIBRARY_VERSES, ...(state.customLibraryVerses || [])],
@@ -1380,12 +1390,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
     : isDark
     ? '#141311'
     : '#F6F4EF';
-  const customCanvasIsDark = hasCustomCanvasBg ? hexLuminance(customCanvasHex) < 0.45 : isDark;
-  const headerTextColor = hasCustomCanvasBg
-    ? customCanvasIsDark
-      ? '#F3EFE7'
-      : darkenHex(customCanvasHex, 0.72)
-    : undefined;
 
   const activeSectionCountLabel =
     librarySection === 'duas'
@@ -1423,16 +1427,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
   };
   const toggleSavedSurah=(number:number)=>onUpdateState(prev=>({...prev,favoriteSurahs:(prev.favoriteSurahs||[]).includes(number)?(prev.favoriteSurahs||[]).filter(n=>n!==number):[...(prev.favoriteSurahs||[]),number]}));
   const toggleSavedVerse=(id:string)=>onUpdateState(prev=>{const old=prev.libraryFavoriteIds||[];const saved=id.startsWith('quran-saved-');return {...prev,libraryFavoriteIds:old.includes(id)||saved?old.filter(x=>x!==id):[...old,id],customLibraryVerses:saved?(prev.customLibraryVerses||[]).filter(v=>v.id!==id):prev.customLibraryVerses}});
-  const verseToCustomDua = (v: LibraryVerseItem): CustomDuaItem => ({
-    id: v.id,
-    title: v.surahRef || v.groupLabel,
-    category: v.groupLabel,
-    text: v.text,
-    addedBy: 'محفوظ',
-    addedAt: '',
-    reciteCount: 0,
-    isFavorite: favoriteIdSet.has(v.id),
-  });
 
   const isDarkTheme = state.theme === 'dark';
   const pbrLightAngleDeg = state.calendarPreferences?.pbrLightAngleDeg ?? 45;
@@ -1453,9 +1447,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
 
       {/* Main Content Area (Zero Top Bar) */}
       {isAyahFlowActive ? (
-        <div className="relative z-10 flex-1 min-w-0 min-h-0 overflow-hidden flex flex-row">
-          {/* Half: the flow */}
-          <div className="relative flex-1 min-w-0 min-h-0 overflow-hidden">
+        <div className="relative z-10 flex-1 min-w-0 min-h-0 overflow-hidden">
           <AyahFlowCanvas
             ref={flowCanvasRef}
             flowState={ayahFlowState}
@@ -1465,27 +1457,40 @@ export const DuasView: React.FC<DuasViewProps> = ({
             showReciterSettings={showFlowReciterSettings}
             onToggleReciterSettings={() => setShowFlowReciterSettings((v) => !v)}
             onCloseReciterSettings={() => setShowFlowReciterSettings(false)}
-            onPlaybackChange={setFlowIsPlaying}
             onOpenVerseInQuran={onJumpToPage ? handleOpenSurahAyahInQuran : undefined}
           />
-          </div>
-          {/* Half: verse cards, one under the other, to place on the flow */}
-          <div className="relative flex-1 min-w-0 min-h-0 max-w-[50%]">
-            <VerseCardsPanel
-              verses={allVerseItems}
-              favoriteSurahs={state.favoriteSurahs||[]}
-              favoriteIds={state.libraryFavoriteIds||[]}
-              onToggleSurah={toggleSavedSurah}
-              onSaveVerse={saveQuranFavorite}
-              onToggleSavedVerse={toggleSavedVerse}
-              onAdd={(v) => flowCanvasRef.current?.addVerseToNode(v)}
-              onOpenClassicView={() => {
-                stopVerseAudio();
-                setShowFlowReciterSettings(false);
-                setLibrarySection('verses');
-              }}
+          {/* Lama: the additions open from «+» as a frame — إضافة · البحث من القرآن · البحث من الأذكار */}
+          {!showFlowAdd && (
+            <button type="button" onClick={() => setShowFlowAdd(true)} aria-label="إضافة إلى ذكر فلو" title="إضافة"
+              className="absolute z-40 top-14 left-3 w-10 h-10 grid place-items-center rounded-full bg-[#161513] dark:bg-[#F3EFE7] text-white dark:text-[#161513] shadow-lg cursor-pointer hover:scale-105 transition-transform">
+              <Plus className="w-5 h-5" />
+            </button>
+          )}
+          {showFlowAdd && (
+            <FlowAddPopup
+              saved={savedFlowAzkar}
+              duasIcon={<DuaHandsTabIcon className="w-3.5 h-3.5 shrink-0" />}
+              onAddItems={(items, title) => flowCanvasRef.current?.addItems(items, title)}
+              onClose={() => setShowFlowAdd(false)}
+              quranPanel={
+                <VerseCardsPanel
+                  verses={allVerseItems}
+                  favoriteSurahs={state.favoriteSurahs||[]}
+                  favoriteIds={state.libraryFavoriteIds||[]}
+                  onToggleSurah={toggleSavedSurah}
+                  onSaveVerse={saveQuranFavorite}
+                  onToggleSavedVerse={toggleSavedVerse}
+                  onAdd={(v) => flowCanvasRef.current?.addVerseToNode(v)}
+                  onOpenClassicView={() => {
+                    stopVerseAudio();
+                    setShowFlowReciterSettings(false);
+                    setShowFlowAdd(false);
+                    setLibrarySection('verses');
+                  }}
+                />
+              }
             />
-          </div>
+          )}
         </div>
       ) : (
       <div className="relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto px-3 sm:px-5 pt-11 pb-8">
@@ -2654,55 +2659,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
         {librarySection === 'ayah_flow' && (
           <div className="flex flex-col items-center gap-1 w-full px-0">
             <div className="w-4 h-px bg-[#E5E1D8] dark:bg-[#2C2A26] mb-0.5" />
-            <button
-              type="button"
-              onClick={() => flowCanvasRef.current?.togglePlayFullFlow()}
-              data-tip={flowIsPlaying ? 'إيقاف التلاوة' : 'تشغيل التدفق بالكامل'}
-              aria-label={flowIsPlaying ? 'إيقاف التلاوة' : 'تشغيل التدفق بالكامل'}
-              className={`w-6 h-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-                flowIsPlaying
-                  ? 'bg-[#964112]/15 text-[#964112] dark:bg-[#C5A572]/20 dark:text-[#C5A572]'
-                  : 'text-[#686259] dark:text-[#A69E91] hover:bg-[#EFECE5] dark:hover:bg-[#24211D]'
-              }`}
-            >
-              {flowIsPlaying ? (
-                <Square className="w-2.5 h-2.5 fill-current" />
-              ) : (
-                <Play className="w-3 h-3 fill-current" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => flowCanvasRef.current?.addGroupBranch()}
-              data-tip="إضافة مجموعة آيات متفرعة"
-              aria-label="إضافة مجموعة آيات متفرعة"
-              className="w-6 h-6 rounded-md flex items-center justify-center text-[#686259] dark:text-[#A69E91] hover:bg-[#EFECE5] dark:hover:bg-[#24211D] cursor-pointer"
-            >
-              <GitBranchPlus className="w-3 h-3" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => flowCanvasRef.current?.addHisnPath()}
-              data-tip="مسار التحصين"
-              aria-label="إضافة مسار التحصين"
-              className="w-6 h-6 rounded-md flex items-center justify-center text-[#5E7A66] dark:text-[#A9C4B0] hover:bg-[#EFECE5] dark:hover:bg-[#24211D] cursor-pointer"
-            >
-              <ShieldCheck className="w-3 h-3" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => flowCanvasRef.current?.autoArrange()}
-              data-tip="ترتيب الشجرة تلقائياً"
-              aria-label="ترتيب الشجرة تلقائياً"
-              className="w-6 h-6 rounded-md flex items-center justify-center text-[#686259] dark:text-[#A69E91] hover:bg-[#EFECE5] dark:hover:bg-[#24211D] cursor-pointer"
-            >
-              <Network className="w-3 h-3" />
-            </button>
-
-            <div className="w-4 h-px bg-[#E5E1D8] dark:bg-[#2C2A26] my-0.5" />
 
             <button
               type="button"

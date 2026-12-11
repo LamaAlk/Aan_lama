@@ -71,6 +71,8 @@ export interface AyahFlowCanvasHandle {
   togglePlayFullFlow: () => void;
   stopPlayback: () => void;
   addGroupBranch: (parentId?: string) => void;
+  /** Adds ready cards (text, imported, or from the saved azkar) to the last file — a new file when there is none. */
+  addItems: (items: AyahFlowItem[], title?: string) => void;
   /** Adds the ready «التحصين» path (if it isn't there already). */
   addHisnPath: () => void;
   autoArrange: () => void;
@@ -334,7 +336,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
     const [pickerTarget, setPickerTarget] = useState<AyahPickerTarget | null>(null);
     const [addingSurah,setAddingSurah]=useState(false);
     const [pickerTab, setPickerTab] = useState<'library' | 'quran' | 'import' | 'dua'>('import');
-    const [folded,setFolded]=useState<Record<string,boolean>>({});
+    // Lama: every file starts closed and opens when tapped («فتح»)
+    const [opened,setOpened]=useState<Record<string,boolean>>({});
     const [duaDraft,setDuaDraft]=useState('');
     const [pickerSearch, setPickerSearch] = useState('');
     const [pickerSurah, setPickerSurah] = useState<number>(94);
@@ -1031,6 +1034,21 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         };
       });
     };
+    const addItems = (items: AyahFlowItem[], title?: string) => {
+      if (!items.length) return;
+      let openId = '';
+      onChangeFlowState((prev) => {
+        const last = prev.nodes[prev.nodes.length - 1];
+        if (!last) {
+          const node: AyahFlowNode = { id: makeId('fn'), kind: 'group', parentId: null, title: title || 'ملف جديد', x: 80, y: 44, items };
+          openId = node.id;
+          return { ...prev, nodes: [node] };
+        }
+        openId = last.id;
+        return { ...prev, nodes: prev.nodes.map((n) => (n.id === last.id ? { ...n, items: [...n.items, ...items] } : n)) };
+      });
+      if (openId) setOpened((prev) => ({ ...prev, [openId]: true }));
+    };
     const [dropTargetNodeId, setDropTargetNodeId] = useState<string | null>(null);
 
     // ── checking: every verse that comes in (picked, dropped, imported, or a ready path) is matched against the
@@ -1135,6 +1153,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       ref,
       () => ({
         addVerseToNode,
+        addItems,
         togglePlayFullFlow: handleTogglePlayFullFlow,
         stopPlayback,
         addGroupBranch: handleAddGroupBranch,
@@ -1585,7 +1604,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   {/* Aan_lama — layered file cards (1 · 1.5 · 2), then the  */}
                   {/* group gathered under frosted glass (5 · 6).            */}
                   {/* ======================================================= */}
-                  {!folded[node.id]&&<>
+                  {opened[node.id]&&<>
                   {node.items.length === 0 ? (
                     <button
                       type="button"
@@ -1918,14 +1937,14 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     <div dir="ltr" className="absolute bottom-2 left-3 right-3 flex items-center justify-between">
                       <button
                         type="button"
-                        title={folded[node.id] ? 'فتح المجموعة' : 'جمع البطاقات'}
-                        aria-expanded={!folded[node.id]}
-                        onClick={() => setFolded((prev) => ({ ...prev, [node.id]: !prev[node.id] }))}
+                        title={!opened[node.id] ? 'فتح الملف' : 'جمع البطاقات'}
+                        aria-expanded={!!opened[node.id]}
+                        onClick={() => setOpened((prev) => ({ ...prev, [node.id]: !prev[node.id] }))}
                         className="h-7 px-2 rounded-full flex items-center gap-1 text-[11px] font-alexandria text-[#2B2B2B] dark:text-[#EDE7DB] hover:bg-white/50 dark:hover:bg-white/10 cursor-pointer"
                       >
                         <FolderOpen size={14} />
-                        <ChevronDown size={12} className={folded[node.id] ? 'rotate-180' : ''} />
-                        <span>{folded[node.id] ? 'فتح' : 'جمع'}</span>
+                        <ChevronDown size={12} className={!opened[node.id] ? 'rotate-180' : ''} />
+                        <span>{!opened[node.id] ? 'فتح' : 'جمع'}</span>
                       </button>
                       <div className="flex items-center gap-1">
                         <button
@@ -1975,7 +1994,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           </div>
         </div>
 
-        <div dir="rtl" className="absolute top-12 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-full bg-black text-white px-3 py-2 shadow-lg text-xs whitespace-nowrap"><button type="button" aria-label="اختيار القراء" onClick={()=>onToggleReciterSettings?.()}><FlowReciterSwapIcon/></button><button type="button" onClick={()=>onToggleReciterSettings?.()}>{startReciterForPlayback.nameAr}</button><button type="button" aria-label="تبديل القارئ لكل آية" aria-pressed={!!playback.rotateReciterPerAyah} onClick={toggleRotatePerAyah}><Shuffle size={16}/></button><button type="button" aria-label="تشغيل المسار" onClick={handleTogglePlayFullFlow}>{activePlayback?<Pause size={16}/>:<Play size={16}/>}</button><span title="مدة التلاوة دون الأدعية والتعليمات والبسملة الإضافية؛ تقديرية حتى تُعرف مدد التسجيلات" className="tabular-nums">{estimate.unknown?'≈ ':''}{formatTotal(estimate.seconds)}</span><button type="button" aria-label="استيراد صورة" onClick={()=>{const node=nodes[nodes.length-1];if(node)openAyahPicker({mode:'add-to-group',nodeId:node.id})}}><ImagePlus size={16}/></button></div>
+        <div dir="rtl" className="absolute top-12 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-full bg-black text-white px-3 py-2 shadow-lg text-xs whitespace-nowrap"><button type="button" aria-label="اختيار القراء" onClick={()=>onToggleReciterSettings?.()}><FlowReciterSwapIcon/></button><button type="button" onClick={()=>onToggleReciterSettings?.()} title={startReciterForPlayback.nameAr}>{startReciterForPlayback.nameAr.split(/\s+/).slice(0,2).join(' ')}</button><button type="button" aria-label="تبديل القارئ لكل آية" aria-pressed={!!playback.rotateReciterPerAyah} onClick={toggleRotatePerAyah}><Shuffle size={16}/></button><button type="button" aria-label="تشغيل المسار" onClick={handleTogglePlayFullFlow}>{activePlayback?<Pause size={16}/>:<Play size={16}/>}</button><span title="مدة التلاوة دون الأدعية والتعليمات والبسملة الإضافية؛ تقديرية حتى تُعرف مدد التسجيلات" className="tabular-nums">{estimate.unknown?'≈ ':''}{formatTotal(estimate.seconds)}</span></div>
         {/* Transient Notice Toast */}
         {audioStatusNote && (
           <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-lg bg-[#1A1917] text-[#FAF9F6] dark:bg-[#F3EFE7] dark:text-[#141311] text-[11px] font-alexandria font-semibold shadow-lg pointer-events-none">
@@ -2280,7 +2299,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                 </div>
               </div>
 
-              {pickerTab==='import'?<FlowImageImport onImport={(title,items)=>{const id=pickerTarget.nodeId;onChangeFlowState(prev=>({...prev,nodes:prev.nodes.map(n=>n.id===id?{...n,title,items:[...n.items,...items]}:n)}));setFolded(prev=>({...prev,[id]:false}));setPickerTarget(null)}}/>:pickerTab==='dua'?<div className="p-4 space-y-2"><textarea className="w-full border rounded p-2" rows={5} placeholder="نص الدعاء" value={duaDraft} onChange={e=>setDuaDraft(e.target.value)}/><button type="button" disabled={!duaDraft.trim()} className="bg-black text-white rounded px-3 py-2 text-xs" onClick={()=>{const id=pickerTarget.nodeId;const item:AyahFlowItem={id:makeId('fi'),kind:'dua',text:duaDraft.trim(),surahNumber:0,ayahNumber:0,surahName:'',repetitions:pickerReps};onChangeFlowState(prev=>({...prev,nodes:prev.nodes.map(n=>n.id===id?{...n,items:[...n.items,item]}:n)}));setPickerTarget(null)}}>إضافة الدعاء</button></div>:pickerTab === 'library' ? (
+              {pickerTab==='import'?<FlowImageImport onImport={(title,items)=>{const id=pickerTarget.nodeId;onChangeFlowState(prev=>({...prev,nodes:prev.nodes.map(n=>n.id===id?{...n,title,items:[...n.items,...items]}:n)}));setOpened(prev=>({...prev,[id]:true}));setPickerTarget(null)}}/>:pickerTab==='dua'?<div className="p-4 space-y-2"><textarea className="w-full border rounded p-2" rows={5} placeholder="نص الدعاء" value={duaDraft} onChange={e=>setDuaDraft(e.target.value)}/><button type="button" disabled={!duaDraft.trim()} className="bg-black text-white rounded px-3 py-2 text-xs" onClick={()=>{const id=pickerTarget.nodeId;const item:AyahFlowItem={id:makeId('fi'),kind:'dua',text:duaDraft.trim(),surahNumber:0,ayahNumber:0,surahName:'',repetitions:pickerReps};onChangeFlowState(prev=>({...prev,nodes:prev.nodes.map(n=>n.id===id?{...n,items:[...n.items,item]}:n)}));setPickerTarget(null)}}>إضافة الدعاء</button></div>:pickerTab === 'library' ? (
                 <div className="px-4 pb-4 flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-[#8A8275] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />

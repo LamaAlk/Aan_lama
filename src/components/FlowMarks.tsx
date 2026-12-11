@@ -3,12 +3,8 @@ import { Check } from 'lucide-react';
 import type { DuaReference } from '../types';
 import { refUrl } from '../utils/flowVerify';
 
-/** Arabic count words for the sources line: «مصدر واحد», «مصدران», «٣ مصادر». */
-const sourcesLine = (n: number) =>
-  n === 1 ? 'ذكره مصدر واحد:' : n === 2 ? 'ذكره مصدران:' : `ذكرته ${n.toLocaleString('ar-EG')} مصادر:`;
 
 const SAGE = '#7E9A86'; // has sources
-const GREY = '#B5B0A7'; // no sources
 
 /**
  * A dua's «!»: sage green when it has sources, grey when it has none.

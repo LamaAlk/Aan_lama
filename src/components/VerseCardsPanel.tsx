@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { GripVertical, LayoutList, Plus, Search, Heart, BookOpen } from 'lucide-react';
 import { SURAHS_META } from '../utils/quranData';
-import { QuranHit, fetchVerseRun, searchQuran } from '../utils/quranSearch';
+import { QuranHit, searchQuran } from '../utils/quranSearch';
 import { LibraryVerseItem } from '../data/libraryData';
 import { DraggedVerse, VERSE_DRAG_MIME } from './AyahFlowCanvas';
 

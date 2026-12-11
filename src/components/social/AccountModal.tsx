@@ -43,7 +43,7 @@ import {
   updateMyProfile,
 } from '../../cloud/cloud';
 import { markNextAccountFresh, useCloudSession } from '../../cloud/CloudSession';
-import { planSharingOf } from '../../cloud/sahifaViews';
+import { planSharingOf } from '../../cloud/planSharing';
 import {
   decodeFriendPayload,
   decodeQrFromImageFile,
@@ -878,19 +878,6 @@ const PrivacyPanel: React.FC<{
   state: AppState;
   onUpdateState: (updater: (prev: AppState) => AppState) => void;
 }> = ({ state, onUpdateState }) => {
-  const session = useCloudSession();
-  const profile = session.profile!;
-  const [err, setErr] = useState<string | null>(null);
-
-  const setProfilePrivacy = async (key: 'sahifaPrivacy' | 'giftPrivacy', v: PrivacyLevel) => {
-    setErr(null);
-    try {
-      await updateMyProfile(profile.uid, { [key]: v });
-      await session.refreshProfile();
-    } catch (e) {
-      setErr(errText(e));
-    }
-  };
 
   const setPlanSharing = (planId: string, key: keyof PlanSharing, v: PrivacyLevel) => {
     onUpdateState((prev) => ({
@@ -948,7 +935,6 @@ const PrivacyPanel: React.FC<{
         )}
       </Card>
 
-      {err && <Notice>{err}</Notice>}
     </div>
   );
 };

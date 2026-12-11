@@ -53,4 +53,3 @@ export async function searchMushaf(query: string, limit = 60): Promise<MushafHit
   return hits;
 }
 
-export const pageOfAyah = async (surah: number, ayah: number) => (await loadVersePages())[verseIndex(surah, ayah)] || 1;

@@ -279,13 +279,6 @@ export default function App() {
     };
   }, [applySyncedBundleToApp]);
 
-  const showNotice = useCallback((msg: string) => {
-    setOwnerNotice(msg);
-    setTimeout(() => {
-      setOwnerNotice((cur) => (cur === msg ? null : cur));
-    }, 3500);
-  }, []);
-
   const mergedLibraryStickers = useMemo(
     () => [...localLibraryStickers].sort((a, b) => b.createdAt - a.createdAt),
     [localLibraryStickers]

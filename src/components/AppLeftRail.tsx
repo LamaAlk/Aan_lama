@@ -17,8 +17,8 @@ import {
   SlidersHorizontal,
   Sun,
   Target,
-  Palette,
   Type,
+  UserRound,
 } from 'lucide-react';
 import { ActiveTab, AppState, InputsSubTab, OutputsSubTab } from '../types';
 import type { ViewPerspective } from './Header';
@@ -31,36 +31,9 @@ import { canFullscreen, isFullscreen, isInstalledApp, toggleFullscreen } from '.
 import { isAutoFullscreenOn, isClickSoundOn, playTick, setAutoFullscreenOn, setClickSoundOn } from '../utils/uiFeedback';
 import { DEDICATION } from './social/WelcomeGate';
 import { DeskCornerButtons } from './DeskCornerButtons';
-import { Box, Flag, MonitorSmartphone, Users } from 'lucide-react';
+import { Flag, MonitorSmartphone } from 'lucide-react';
 import { InstallGuide } from './InstallGuide';
 import { installGuideSeen, installPlatform } from '../utils/installApp';
-
-const BookmarkLibraryIcon: React.FC<{ className?: string }> = ({ className = 'w-3 h-3' }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-    <path d="M7.5 3.5h9a2 2 0 0 1 2 2v15.1c0 .7-.78 1.12-1.36.73L12 17.85l-5.14 3.48c-.58.39-1.36-.03-1.36-.73V5.5a2 2 0 0 1 2-2Z" />
-  </svg>
-);
-
-const OpenMushafIcon: React.FC<{ className?: string }> = ({ className = 'w-3 h-3' }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-    <rect x="3.5" y="4.5" width="11.2" height="15" rx="2.1" />
-    <rect x="16.2" y="4.5" width="4.3" height="15" rx="1.6" />
-  </svg>
-);
-
-const MisbahaBeadsNavIcon: React.FC<{ className?: string }> = ({ className = 'w-3 h-3' }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-    <circle cx="12" cy="4.3" r="1.75" />
-    <circle cx="15.8" cy="5.7" r="1.65" />
-    <circle cx="17.8" cy="9.2" r="1.65" />
-    <circle cx="16.6" cy="13.1" r="1.65" />
-    <circle cx="8.2" cy="5.7" r="1.65" />
-    <circle cx="6.2" cy="9.2" r="1.65" />
-    <circle cx="7.4" cy="13.1" r="1.65" />
-    <circle cx="12" cy="15.1" r="2.05" />
-    <path d="M12 16.9 9.5 21.2h5L12 16.9Z" />
-  </svg>
-);
 
 const BTN =
   'w-6 h-6 rounded-md bg-[#FFFFFF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#1A1917] dark:text-[#F3EFE7] hover:border-[#C5A572] flex items-center justify-center transition-colors cursor-pointer shrink-0';
@@ -174,6 +147,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
 }) => {
   const session = useCloudSession();
   const [showSettingsMenu, setShowSettingsMenu] = useState<boolean>(false);
+  const [showProfileMenu, setShowProfileMenu] = useState<boolean>(false);
   const [slotEl, setSlotEl] = useState<HTMLDivElement | null>(null);
   const [fullscreenOn, setFullscreenOn] = useState<boolean>(() => isFullscreen());
   const [clickSound, setClickSound] = useState<boolean>(() => isClickSoundOn());
@@ -207,9 +181,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
 
   const isDarkMode = state.theme === 'dark';
   const hasBookmark = !!state.savedBookmark;
-  const isLibraryActive = activeTab === 'inputs';
   const isMarqumActive = activeTab === 'outputs' && outputsSubTab === 'stats';
-  const activePageName = isLibraryActive ? 'محفوظ' : 'مرقوم';
 
   const userName = (session.profile?.name || state.userName || '').trim();
   const userCode = (session.profile?.code || state.userCode || '').trim();
@@ -222,12 +194,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
     : session.configured
     ? 'الحساب — احجز كودك أو ادخل به'
     : 'الحساب';
-
-  const librarySubItems: Array<{ id: InputsSubTab; label: string; icon: React.ReactNode }> = [
-    { id: 'duas', label: 'المحفوظات', icon: <BookmarkLibraryIcon className="w-3 h-3" /> },
-    { id: 'quran', label: 'القرآن', icon: <OpenMushafIcon className="w-3 h-3" /> },
-    { id: 'misbaha', label: 'المسبحة', icon: <MisbahaBeadsNavIcon className="w-3 h-3" /> },
-  ];
 
   const marqumSectionItems: Array<{ id: StatsViewSection; label: string; icon: React.ReactNode }> = [
     { id: 'charts', label: 'الرسوم البيانية', icon: <BarChart3 className="w-3 h-3" /> },
@@ -251,17 +217,41 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
       <InstallGuide open={showInstallHint} onClose={() => setShowInstallHint(false)} />
       
       <div className="relative z-10 flex flex-col items-center gap-0.5 w-full shrink-0">
-        {/* 1. Account */}
-        <button
-          type="button"
-          onClick={onOpenProfileModal}
-          data-tip={accountTip}
-          data-tip-pos="right"
-          aria-label={`الحساب: ${accountTip}`}
-          className="relative w-7 h-7 rounded-full bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311] flex items-center justify-center text-[12px] font-bold font-alexandria cursor-pointer hover:opacity-90 transition-opacity shrink-0"
-        >
-          {signedIn ? initial : '؟'}
-        </button>
+        {/* 1. Account: the picture opens a menu — الحساب · التنبيهات · إعدادات التطبيق · خط المحتوى */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setShowProfileMenu((v) => !v)}
+            data-tip={accountTip}
+            data-tip-pos="right"
+            aria-label={`الحساب: ${accountTip}`}
+            aria-haspopup="menu"
+            aria-expanded={showProfileMenu}
+            className="relative w-7 h-7 rounded-full bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311] flex items-center justify-center text-[12px] font-bold font-alexandria cursor-pointer hover:opacity-90 transition-opacity shrink-0"
+          >
+            {signedIn ? initial : '؟'}
+            {signedIn && session.unreadCount > 0 && (
+              <span className="absolute -top-1 -left-1 min-w-[13px] h-[13px] px-[3px] rounded-full bg-[#B42318] text-white text-[8px] font-bold leading-[13px] text-center">
+                {session.unreadCount > 9 ? '9+' : session.unreadCount}
+              </span>
+            )}
+          </button>
+          {showProfileMenu && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setShowProfileMenu(false)} aria-hidden="true" />
+              <div dir="rtl" role="menu"
+                className="raqim-popup-glass absolute top-0 left-[calc(100%+10px)] z-50 w-52 rounded-xl bg-[#FAF9F6] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] shadow-2xl p-1.5 text-[#1A1917] dark:text-[#F3EFE7]">
+                <MenuItem icon={<UserRound className="w-3.5 h-3.5" />} label="الحساب" onClick={() => { setShowProfileMenu(false); onOpenProfileModal(); }} />
+                {signedIn && (
+                  <MenuItem icon={<Bell className="w-3.5 h-3.5" />} label={session.unreadCount ? `التنبيهات (${session.unreadCount} جديد)` : 'التنبيهات'}
+                    onClick={() => { setShowProfileMenu(false); onOpenNotifications(); }} />
+                )}
+                <MenuItem icon={<SlidersHorizontal className="w-3.5 h-3.5" />} label="إعدادات التطبيق" onClick={() => { setShowProfileMenu(false); setShowSettingsMenu(true); }} />
+                <MenuItem icon={<Type className="w-3.5 h-3.5" />} label="خط المحتوى" onClick={() => { setShowProfileMenu(false); onOpenSettings(); }} />
+              </div>
+            </>
+          )}
+        </div>
         {signedIn && userCode && (
           <span
             dir="ltr"
@@ -271,39 +261,9 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
           </span>
         )}
 
-        {signedIn && (
-          <button
-            type="button"
-            onClick={onOpenNotifications}
-            data-tip={session.unreadCount ? `التنبيهات (${session.unreadCount} جديد)` : 'التنبيهات'}
-            data-tip-pos="right"
-            aria-label="التنبيهات"
-            className={`${BTN} relative mt-0.5`}
-          >
-            <Bell className="w-3 h-3" />
-            {session.unreadCount > 0 && (
-              <span className="absolute -top-1 -left-1 min-w-[13px] h-[13px] px-[3px] rounded-full bg-[#B42318] text-white text-[8px] font-bold leading-[13px] text-center">
-                {session.unreadCount > 9 ? '9+' : session.unreadCount}
-              </span>
-            )}
-          </button>
-        )}
 
-        <Divider />
-
-        {/* 2. App settings (one button; the choices open beside the rail) */}
+        {/* 2. App settings: opened from the profile menu; the choices open beside the rail */}
         <div className="relative">
-          <button
-            type="button"
-            onClick={() => setShowSettingsMenu((v) => !v)}
-            data-tip="إعدادات التطبيق"
-            data-tip-pos="right"
-            aria-label="إعدادات التطبيق"
-            aria-expanded={showSettingsMenu}
-            className={`${BTN} ${showSettingsMenu ? '!bg-[#1A1917] !text-[#FAF9F6] dark:!bg-[#C5A572] dark:!text-[#141311] !border-transparent' : ''}`}
-          >
-            <SlidersHorizontal className="w-3 h-3" />
-          </button>
 
           {showSettingsMenu && (
             <>
@@ -390,14 +350,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
                   <>
                 <div className="h-px bg-[#E5E1D8] dark:bg-[#2C2A26] my-1" />
                 <MenuItem
-                  icon={<Box className="w-3.5 h-3.5" />}
-                  label="تصدير المشهد لبليندر"
-                  onClick={() => {
-                    window.dispatchEvent(new Event('raqim:export-glb'));
-                    setShowSettingsMenu(false);
-                  }}
-                />
-                <MenuItem
                   icon={<Flag className="w-3.5 h-3.5" />}
                   label="وضع تحرير الأدوات"
                   onClick={() => {
@@ -424,7 +376,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
           )}
         </div>
 
-        <button type="button" className={BTN} title="خط المحتوى" aria-label="خط المحتوى" onClick={()=>onOpenSettings()}><Type className="w-4 h-4"/></button>
         {/* room light: fixed (no lighting menu) */}
 
         <Divider />

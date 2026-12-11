@@ -464,8 +464,6 @@ export const SvgRosaryRing: React.FC<SvgRosaryRingProps> = ({
   const center = size / 2;
   const beadRadius = size * 0.038;
 
-  // Active completed beads in the loop
-  const activeBeadsCount = goal > 0 ? Math.round(((count % totalBeads) / totalBeads) * totalBeads) : 0;
   const completionRatio = Math.min(1, count / Math.max(1, goal));
 
   // Generate bead coordinates on the circle

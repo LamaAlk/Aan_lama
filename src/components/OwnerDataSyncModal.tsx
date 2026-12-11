@@ -56,7 +56,7 @@ export const OwnerDataSyncModal: React.FC<OwnerDataSyncModalProps> = ({
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [photoCategory, setPhotoCategory] = useState<RaqimPhotoCategory>('sticker');
-  const [stickerCategory, setStickerCategory] = useState<StickerCategory>('reminders');
+  const stickerCategory: StickerCategory = 'reminders';
 
   const raqimFolderInputRef = useRef<HTMLInputElement | null>(null);
   const dataFolderInputRef = useRef<HTMLInputElement | null>(null);

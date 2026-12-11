@@ -18,7 +18,6 @@ import {
   FlagDef,
   FriendRecord,
   InboxItem,
-  compressImageDataUrl,
   getMyProfile,
   repairMissingProfile,
   isAdminUser,
@@ -33,7 +32,7 @@ import {
   saveBlob,
   watchAuth,
 } from './cloud';
-import { planSharingOf } from './sahifaViews';
+import { planSharingOf } from './planSharing';
 import { freshStateWithLibrary, mergePublicLibrary, newPublicStickers, parseSharedLibrary } from './library';
 import { lookFromLibrary } from './publicLookBoot';
 import { setUiRole } from '../ui/uiRules';

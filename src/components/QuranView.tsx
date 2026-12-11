@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { ChevronRight, ChevronLeft, RotateCcw, Maximize2, Bookmark, BookmarkCheck, Plus, Loader2, Check, Heart, ListChecks, Library, ZoomIn, ZoomOut, Mic, Hand, BookOpenCheck, Square } from 'lucide-react';
+import { ChevronRight, ChevronLeft, RotateCcw, Maximize2, Bookmark, BookmarkCheck, Plus, Loader2, Check, Heart, ListChecks, ZoomIn, ZoomOut, Mic, Hand, BookOpenCheck, Square } from 'lucide-react';
 import { useTasmee, tasmeeSupported, type TasmeeWord, type WordState } from '../utils/useTasmee';
 import { TasmeeReportCard } from './TasmeeReport';
 import { spreadReading, surahEndPage, withQuranReading } from '../utils/quranLog';
@@ -113,14 +113,12 @@ export const QuranView: React.FC<QuranViewProps> = ({
   const [customGroup, setCustomGroup] = useState<string>('');
   /** read: the Mushaf as is · finger: words appear under the finger · voice: words appear once said (تسميع) */
   const [mode,setMode]=useState<'read'|'finger'|'voice'>('read');
-  const [revealed,setRevealed]=useState<Set<string>>(()=>new Set());
   const [zoom,setZoom]=useState(()=>{try{const z=Number(localStorage.getItem('raqim.mushaf.zoom'));return z>=.6&&z<=3?z:1}catch{return 1}});
   const [surahMenu,setSurahMenu]=useState<{number:number;x:number;y:number}|null>(null);
   const [showReport,setShowReport]=useState(false);
   const [searchQ,setSearchQ]=useState('');
   const [goTo,setGoTo]=useState('');
   const [searchHits,setSearchHits]=useState<MushafHit[]|null>(null);
-  const [searchKey,setSearchKey]=useState<string|null>(null);
   useEffect(()=>{
     const q=searchQ.trim();if(q.length<2){setSearchHits(null);return}
     let alive=true;const t=window.setTimeout(()=>{void searchMushaf(q).then(h=>{if(alive)setSearchHits(h)}).catch(()=>{if(alive)setSearchHits([])})},220);
@@ -293,7 +291,7 @@ export const QuranView: React.FC<QuranViewProps> = ({
   const tasmee=useTasmee(spreadWords);
 
   // a new spread starts hidden again
-  useEffect(()=>{setRevealed(new Set());fingerFrontier.current=null;tasmee.reset();setShowReport(false)},[page]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{fingerFrontier.current=null;tasmee.reset();setShowReport(false)},[page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const wordClass=(key:string)=>{
     if(mode==='finger'){
@@ -465,7 +463,7 @@ export const QuranView: React.FC<QuranViewProps> = ({
           <div className="relative">
             <input type="search" dir="rtl" value={searchQ} onChange={e=>setSearchQ(e.target.value)} placeholder="بحث في المصحف" aria-label="بحث في المصحف" className="w-40 rounded border px-2 py-1 bg-transparent"/>
             {searchHits&&<div role="listbox" aria-label="نتائج البحث" className="absolute bottom-full mb-1 right-0 z-40 w-80 max-h-72 overflow-auto rounded-lg border bg-[#FAF9F6] dark:bg-[#191816] shadow-xl p-1 text-right">
-              {searchHits.length===0?<p className="p-2 text-neutral-500">لا نتائج</p>:searchHits.map(h=>{const name=SURAHS_META.find(m=>m.number===h.surah)?.name;return <button key={h.surah+':'+h.ayah} type="button" role="option" className="w-full text-right rounded px-2 py-1.5 hover:bg-[#EFECE5] dark:hover:bg-[#24211D]" onClick={()=>{setSearchKey(h.surah+':'+h.ayah);setSearchHits(null);handlePageChange(h.page)}}>
+              {searchHits.length===0?<p className="p-2 text-neutral-500">لا نتائج</p>:searchHits.map(h=>{const name=SURAHS_META.find(m=>m.number===h.surah)?.name;return <button key={h.surah+':'+h.ayah} type="button" role="option" className="w-full text-right rounded px-2 py-1.5 hover:bg-[#EFECE5] dark:hover:bg-[#24211D]" onClick={()=>{setSearchHits(null);handlePageChange(h.page)}}>
                 <span className="block text-[10px] text-neutral-500">سورة {name} · الآية {toArIndic(h.ayah)} · صفحة {toArIndic(h.page)}</span>
                 <span className="block font-quran text-[13px] leading-6 line-clamp-2">{h.text}</span>
               </button>})}
@@ -474,10 +472,10 @@ export const QuranView: React.FC<QuranViewProps> = ({
           <div role="group" aria-label="طريقة القراءة" className="flex rounded border overflow-hidden">
             {([['read','قراءة',null],['finger','بالإصبع',<Hand key="h" size={14}/>],['voice','تسميع بالصوت',<Mic key="m" size={14}/>]] as const).map(([id,label,icon])=>
               <button key={id} type="button" aria-pressed={mode===id} disabled={id!=='read'&&!modesAvailable}
-                onClick={()=>{tasmee.reset();setRevealed(new Set());fingerFrontier.current=null;setFingerAt(-1);setSelecting(false);setMode(id)}}
+                onClick={()=>{tasmee.reset();fingerFrontier.current=null;setFingerAt(-1);setSelecting(false);setMode(id)}}
                 className={'px-2 py-1 flex items-center gap-1 disabled:opacity-40 '+(mode===id?'bg-neutral-800 text-white dark:bg-[#C5A572] dark:text-[#141311]':'')}>{icon}{label}</button>)}
           </div>
-          {mode==='finger'&&<button type="button" className="rounded border px-2 py-1" onClick={()=>{setRevealed(new Set());fingerFrontier.current=null;setFingerAt(-1)}}>من البداية</button>}
+          {mode==='finger'&&<button type="button" className="rounded border px-2 py-1" onClick={()=>{fingerFrontier.current=null;setFingerAt(-1)}}>من البداية</button>}
           {mode==='voice'&&(tasmee.status==='listening'
             ?<button type="button" className="rounded bg-[#B42318] text-white px-3 py-1 flex items-center gap-1" onClick={tasmee.stop}><Square size={12}/> إنهاء التسميع</button>
             :<button type="button" className="rounded bg-neutral-800 text-white dark:bg-[#C5A572] dark:text-[#141311] px-3 py-1 flex items-center gap-1" disabled={!tasmeeSupported()} onClick={tasmee.start}><Mic size={14}/> {tasmee.status==='done'?'تسميع من جديد':'ابدئي التسميع'}</button>)}
