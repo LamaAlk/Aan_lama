@@ -36,7 +36,7 @@
 }
 
 .font-quran {
-  font-family: 'KFGQPC Uthmanic Script HAFS', 'Amiri Quran', 'Amiri', serif;
+  font-family: 'Amiri Quran', 'KFGQPC Uthmanic Script HAFS', 'Amiri', serif;
   font-feature-settings: "liga" 1, "clig" 1, "mark" 1, "mkmk" 1, "kern" 1;
   font-variant-ligatures: common-ligatures contextual;
   text-rendering: optimizeLegibility;
@@ -45,7 +45,7 @@
 }
 
 .mushaf-madinah-body {
-  font-family: 'KFGQPC Uthmanic Script HAFS', 'Amiri Quran', 'Amiri', serif;
+  font-family: 'Amiri Quran', 'KFGQPC Uthmanic Script HAFS', 'Amiri', serif;
   font-feature-settings: "liga" 1, "clig" 1, "mark" 1, "mkmk" 1, "kern" 1;
   text-rendering: optimizeLegibility;
   direction: rtl;
@@ -2557,7 +2557,7 @@ img {
 .dark .raqim-quran-spread .raqim-mushaf-sheet{background:#181818;border-color:#383838}
 .raqim-mushaf-pagehead{min-height:16px;font-size:10px;border-bottom:1px solid #8883}
 .raqim-mushaf-pagenum{min-height:14px;border-top:1px solid #8883;margin-top:2px}
-.raqim-mushaf-lines{direction:rtl;flex:1;min-height:0;display:grid;container-type:size;font-family:'KFGQPC Uthmanic Script HAFS','Amiri Quran','Amiri',serif}
+.raqim-mushaf-lines{direction:rtl;flex:1;min-height:0;display:grid;container-type:size;font-family:'Amiri Quran','KFGQPC Uthmanic Script HAFS','Amiri',serif}
 .raqim-mushaf-line{min-width:0;display:flex;align-items:center;justify-content:center;overflow:visible;direction:rtl}
 .raqim-mushaf-line-text{width:max-content;max-width:none;flex-shrink:0;white-space:nowrap;transform-origin:center;font-size:min(4.3cqh,5.1cqw);line-height:1.7}
 .raqim-mushaf-opening .raqim-mushaf-line-text{font-size:min(7.6cqh,6.2cqw)}
