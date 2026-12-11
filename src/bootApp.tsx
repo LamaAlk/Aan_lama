@@ -1,9 +1,8 @@
-/** The app itself, imported by main.tsx once the published desk look is in this device's storage. */
+/** The app itself, imported by main.tsx. */
 import {beginBootPhase, bootSync} from './utils/bootProfiler';
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {cleanupLegacyStorage} from './utils/legacyCleanup';
-import { applyParts } from './utils/partsStore';
 import App from './App.tsx';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 import './fonts-offline.css';
@@ -25,7 +24,6 @@ bootSync('entry: installFullscreenLock', installFullscreenLock);
 bootSync('entry: installAppInstall', installAppInstall);
 
 bootSync('entry: cleanupLegacyStorage', cleanupLegacyStorage);
-bootSync('entry: applyParts', applyParts);
 const finishRender = beginBootPhase('entry: React render scheduled');
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

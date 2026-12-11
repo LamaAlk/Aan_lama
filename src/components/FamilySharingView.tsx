@@ -279,7 +279,7 @@ export const FamilySharingView: React.FC<FamilySharingViewProps> = ({
 
     addActionLog(
       newMem.name,
-      'انضم إلى المسطور',
+      'انضم إلى المجموعة',
       cleanCode ? `كود (${cleanCode})` : '',
       'bookmark'
     );
@@ -351,7 +351,7 @@ export const FamilySharingView: React.FC<FamilySharingViewProps> = ({
     }));
     addActionLog(
       'أنت',
-      `أنشأ مسطوراً (${newGroup.name})`,
+      `أنشأ مجموعة (${newGroup.name})`,
       newGroup.type === 'public' ? 'عام' : 'خاص',
       'wird'
     );
@@ -660,7 +660,7 @@ export const FamilySharingView: React.FC<FamilySharingViewProps> = ({
                   className="bg-[#1D1D1F] dark:bg-[#F5F5F7] text-white dark:text-[#1D1D1F] text-xs font-medium px-3 py-1.5 rounded-xl hover:opacity-90 transition-opacity flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>مسطور جديد</span>
+                  <span>مجموعة جديدة</span>
                 </button>
               </div>
 
@@ -673,7 +673,7 @@ export const FamilySharingView: React.FC<FamilySharingViewProps> = ({
                     className="mt-1 inline-flex items-center gap-1.5 bg-[#1D1D1F] dark:bg-[#F5F5F7] text-white dark:text-[#1D1D1F] text-xs font-medium px-4 py-2 rounded-xl cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>إنشاء مسطور</span>
+                    <span>إنشاء مجموعة</span>
                   </button>
                 </div>
               ) : (
@@ -1206,7 +1206,7 @@ export const FamilySharingView: React.FC<FamilySharingViewProps> = ({
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="apple-surface w-full max-w-sm p-4 space-y-3 text-right">
             <div className="flex items-center justify-between border-b border-[#E5E5EA] dark:border-[#2C2C2E] pb-2">
-              <h3 className="text-xs font-semibold">مسطور جديد</h3>
+              <h3 className="text-xs font-semibold">مجموعة جديدة</h3>
               <button onClick={() => setShowCreateGroupModal(false)} className="text-[#6E6E73] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
@@ -1216,7 +1216,7 @@ export const FamilySharingView: React.FC<FamilySharingViewProps> = ({
                 type="text"
                 value={newGroupName}
                 onChange={(e) => setNewGroupName(e.target.value)}
-                placeholder="اسم المسطور"
+                placeholder="اسم المجموعة"
                 className="w-full text-xs p-2 apple-well rounded-xl outline-none"
                 required
               />

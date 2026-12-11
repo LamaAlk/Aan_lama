@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { UNDO_EVENT, UNDO_STATE_EVENT } from './utils/undo';
-import { ActiveTab, AppState, CommunitySticker, GanttMode, InputsSubTab, OutputsSubTab } from './types';
+import { ActiveTab, AppState, CommunitySticker, InputsSubTab, OutputsSubTab } from './types';
 import { CUSTOM_FONT_EVENT, loadSavedState, pendingCustomFont, saveState } from './utils/storage';
 import { createEmptyTemplateState } from './utils/sampleWeekData';
 import {
@@ -84,20 +84,11 @@ export default function App() {
   const [newUserPreviewState, setNewUserPreviewState] = useState<AppState>(() =>
     createEmptyTemplateState()
   );
-  // The app always opens on the sahifa.
-  const [activeTab, setActiveTab] = useState<ActiveTab>('outputs');
+  // مسطور (the sahifa) was removed: the app opens on محفوظ.
+  const [activeTab, setActiveTab] = useState<ActiveTab>('inputs');
   const [inputsSubTab, setInputsSubTab] = useState<InputsSubTab>('quran');
-  const [outputsSubTab, setOutputsSubTab] = useState<OutputsSubTab>('calendar');
+  const [outputsSubTab, setOutputsSubTab] = useState<OutputsSubTab>('stats');
   const [statsSection, setStatsSection] = useState<StatsViewSection>('charts');
-  // Mas6or's linked commands open the app on a calendar: ?open=yearly | monthly | daily
-  const [sahifaMode, setSahifaMode] = useState<GanttMode>(() => {
-    try {
-      const open = new URLSearchParams(window.location.search).get('open');
-      return open === 'yearly' || open === 'monthly' || open === 'daily' ? open : 'monthly';
-    } catch {
-      return 'monthly';
-    }
-  });
   const [highlightedVerseKey, setHighlightedVerseKey] = useState<string | null>(null);
   const [isImmersive, setIsImmersive] = useState<boolean>(false);
   const [showSyncModal, setShowSyncModal] = useState<boolean>(false);
@@ -453,12 +444,6 @@ export default function App() {
     setShowManualModal(true);
   }, []);
 
-  const handleChangeSahifaMode = useCallback((mode: GanttMode) => {
-    setSahifaMode(mode);
-    setOutputsSubTab(mode === 'plans_tool' ? 'goals' : 'calendar');
-    setActiveTab('outputs');
-    setIsImmersive(false);
-  }, []);
 
   // ── account sync callbacks ──
   const handleReplaceStateFromCloud = useCallback((next: AppState) => {
@@ -496,9 +481,6 @@ export default function App() {
       } else if (page === 'stats') {
         setActiveTab('outputs');
         setOutputsSubTab('stats');
-      } else {
-        setActiveTab('outputs');
-        setOutputsSubTab('calendar');
       }
     };
     window.addEventListener('raqim:open-halls', open);
@@ -596,8 +578,6 @@ export default function App() {
               onChangeSubTab={setOutputsSubTab}
               statsSection={statsSection}
               onChangeStatsSection={setStatsSection}
-              sahifaMode={sahifaMode}
-              onChangeSahifaMode={handleChangeSahifaMode}
               onUpdateState={handleUpdateState}
               onJumpToPage={handleJumpToPage}
               onOpenArchiveModal={() => setShowArchiveModal(true)}
@@ -663,17 +643,6 @@ export default function App() {
         onSelectMarqum={() => {
           setIsImmersive(false);
           setOutputsSubTab('stats');
-          setActiveTab('outputs');
-        }}
-        onSelectSahifa={() => {
-          setIsImmersive(false);
-          if (outputsSubTab === 'stats') {
-            setOutputsSubTab(sahifaMode === 'plans_tool' ? 'goals' : 'calendar');
-          } else if (sahifaMode === 'plans_tool') {
-            setOutputsSubTab('goals');
-          } else {
-            setOutputsSubTab('calendar');
-          }
           setActiveTab('outputs');
         }}
         onSelectLibrary={() => {

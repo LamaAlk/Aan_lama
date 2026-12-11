@@ -1,9 +1,8 @@
 /** Notifications: sticker gifts (with who sent them), new friends, follows, new posts. */
 import React, { useEffect, useState } from 'react';
-import { Bell, Check, Eye, Gift, KeyRound, Trash2, UserPlus, X } from 'lucide-react';
-import { answerPasswordReset, deleteInboxItem, InboxItem, markInboxRead, setGiftAccepted } from '../../cloud/cloud';
-import { STICKERS_REPLACED_EVENT, useCloudSession } from '../../cloud/CloudSession';
-import { CalendarSticker, loadCalendarStickers, saveCalendarStickers } from '../../utils/stickerStorage';
+import { Bell, Check, Eye, KeyRound, Trash2, UserPlus, X } from 'lucide-react';
+import { answerPasswordReset, deleteInboxItem, markInboxRead } from '../../cloud/cloud';
+import { useCloudSession } from '../../cloud/CloudSession';
 import { Btn, Card, FlagGlyph, Modal, NameWithCode, Notice, formatAgo } from './ui';
 
 interface Props {
@@ -11,33 +10,6 @@ interface Props {
   onClose: () => void;
 }
 
-async function placeGiftOnCalendar(item: InboxItem): Promise<void> {
-  if (!item.imageDataUrl) return;
-  const list = await loadCalendarStickers();
-  const sticker: CalendarSticker = {
-    id: `gift_${item.id}`,
-    imageDataUrl: item.imageDataUrl,
-    cutoutDataUrl: item.imageDataUrl,
-    originalDataUrl: item.imageDataUrl,
-    hasFrame: false,
-    frameShape: 'contour',
-    frameWidth: 0,
-    frameColor: '#FFFFFF',
-    xPct: 30 + Math.round(Math.random() * 40),
-    yPx: 120 + Math.round(Math.random() * 120),
-    widthPx: 96,
-    rotationDeg: Math.round(Math.random() * 16) - 8,
-    scope: 'all',
-    locked: false,
-    createdAt: Date.now(),
-    dateStr: 'all',
-    authorName: item.fromName,
-    giftFromCode: item.fromCode,
-  };
-  if (list.some((s) => s.id === sticker.id)) return;
-  await saveCalendarStickers([...list, sticker]);
-  window.dispatchEvent(new Event(STICKERS_REPLACED_EVENT));
-}
 
 export const NotificationsModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const session = useCloudSession();
@@ -153,36 +125,6 @@ export const NotificationsModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 )
               )}
 
-              {item.type === 'sticker_gift' && (
-                item.accepted == null ? (
-                  <div className="flex gap-2">
-                    <Btn
-                      className="flex-1"
-                      onClick={() =>
-                        void act(async () => {
-                          await placeGiftOnCalendar(item);
-                          await setGiftAccepted(uid, item.id, true);
-                        }, 'وُضع الملصق على مسطورك')
-                      }
-                    >
-                      <Gift className="w-3.5 h-3.5" /> ضعه على مسطوري
-                    </Btn>
-                    <Btn tone="soft" onClick={() => void act(() => setGiftAccepted(uid, item.id, false))}>
-                      <X className="w-3.5 h-3.5" /> لا شكرًا
-                    </Btn>
-                  </div>
-                ) : (
-                  <div className="text-[11px] text-[#5E584F] dark:text-[#A59D90] flex items-center gap-1">
-                    {item.accepted ? (
-                      <>
-                        <Check className="w-3 h-3" /> على مسطورك
-                      </>
-                    ) : (
-                      'لم يُقبل'
-                    )}
-                  </div>
-                )
-              )}
             </Card>
           ))}
         </div>

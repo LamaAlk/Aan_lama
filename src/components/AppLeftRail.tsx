@@ -1,4 +1,3 @@
-import { SceneStudio } from './SceneStudio';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
@@ -33,7 +32,6 @@ import { isAutoFullscreenOn, isClickSoundOn, playTick, setAutoFullscreenOn, setC
 import { DEDICATION } from './social/WelcomeGate';
 import { DeskCornerButtons } from './DeskCornerButtons';
 import { Box, Flag, MonitorSmartphone, Users } from 'lucide-react';
-import { SharedDocsHub, OPEN_SHARED_DOCS_EVENT } from './SharedDocsHub';
 import { InstallGuide } from './InstallGuide';
 import { installGuideSeen, installPlatform } from '../utils/installApp';
 
@@ -175,14 +173,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
   isImmersive,
 }) => {
   const session = useCloudSession();
-  const [docsOpen, setDocsOpen] = useState(false);
-  useEffect(() => {
-    const open = () => setDocsOpen(true);
-    window.addEventListener(OPEN_SHARED_DOCS_EVENT, open);
-    return () => window.removeEventListener(OPEN_SHARED_DOCS_EVENT, open);
-  }, []);
-  const [studioOpen, setStudioOpen] = useState(false); // the studio is the admin's (the dev copy is gone)
-  const studioLightingRequest = 0;
   const [showSettingsMenu, setShowSettingsMenu] = useState<boolean>(false);
   const [slotEl, setSlotEl] = useState<HTMLDivElement | null>(null);
   const [fullscreenOn, setFullscreenOn] = useState<boolean>(() => isFullscreen());
@@ -219,7 +209,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
   const hasBookmark = !!state.savedBookmark;
   const isLibraryActive = activeTab === 'inputs';
   const isMarqumActive = activeTab === 'outputs' && outputsSubTab === 'stats';
-  const activePageName = isLibraryActive ? 'محفوظ' : isMarqumActive ? 'مرقوم' : 'مسطور';
+  const activePageName = isLibraryActive ? 'محفوظ' : 'مرقوم';
 
   const userName = (session.profile?.name || state.userName || '').trim();
   const userCode = (session.profile?.code || state.userCode || '').trim();
@@ -257,9 +247,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
       aria-label="الشريط الجانبي"
       className="relative flex flex-col items-center w-[40px] min-w-[40px] max-w-[40px] shrink-0 py-2 px-0.5 frost-dark m-2 mr-0 rounded-[22px] z-40 select-none overflow-visible"
     >
-      {docsOpen && <SharedDocsHub onClose={() => setDocsOpen(false)} />}
       {session.isAdmin && <UiEditBar />}
-      <SceneStudio open={studioOpen} lightingRequest={studioLightingRequest} onClose={() => setStudioOpen(false)} />
       <InstallGuide open={showInstallHint} onClose={() => setShowInstallHint(false)} />
       
       <div className="relative z-10 flex flex-col items-center gap-0.5 w-full shrink-0">
@@ -418,14 +406,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
                   }}
                 />
                 <MenuItem
-                  icon={<Palette className="w-3.5 h-3.5" />}
-                  label="ستديو"
-                  onClick={() => {
-                    setStudioOpen(true);
-                    setShowSettingsMenu(false);
-                  }}
-                />
-                <MenuItem
                   icon={<Database className="w-3.5 h-3.5" />}
                   label="ملف لمى والمزامنة المحلية"
                   onClick={() => {
@@ -444,9 +424,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
           )}
         </div>
 
-        <button type="button" className={BTN} title="الملخصات والمشاركة" aria-label="الملخصات والمشاركة" data-tip="الملخصات والمشاركة — PDF ودفتر مع صديقاتك" onClick={()=>setDocsOpen(true)}><Users className="w-4 h-4"/></button>
-        {session.isAdmin && <button type="button" className={BTN} title="الاستديو" aria-label="الاستديو" onClick={()=>setStudioOpen(true)}><Palette className="w-4 h-4"/></button>}
-        <button type="button" className={BTN} title="خط المحتوى" aria-label="خط المحتوى" onClick={()=>{if(activePageName==='مسطور')window.dispatchEvent(new Event('raqim:content-font'));else onOpenSettings()}}><Type className="w-4 h-4"/></button>
+        <button type="button" className={BTN} title="خط المحتوى" aria-label="خط المحتوى" onClick={()=>onOpenSettings()}><Type className="w-4 h-4"/></button>
         {/* room light: fixed (no lighting menu) */}
 
         <Divider />

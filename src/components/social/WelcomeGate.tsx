@@ -1,7 +1,7 @@
 /**
  * The first thing آن shows to someone not signed in: Lama's black screen (aan-black, 1512 × 2268)
  * with live controls on its drawn fields — code, password, «الدخول بواسطة Gmail», «أنشئ حساب»;
- * the marks at the top and the strip's names (مرقوم · مسطور · محفوظ) explore without an account.
+ * the marks at the top and the strip's names (مرقوم · محفوظ) explore without an account.
  * After signing in, her three introduction pages follow (AanTour): the map, ذكر Flow, كليم.
  */
 import React, { useEffect, useState } from 'react';
@@ -23,7 +23,7 @@ export const DEDICATION =
   'هذا المشروع صدقةٌ جارية لي ولوالديّ ووالديهما، ولكم ولوالديكم ولكل من ساهم في نشره واستخدامه بالخير، اللهم اجعله شاهداً لنا خالصاً لوجهك الكريم، وتقبّله منّا، واجعل لنا ولوالدينا ومن نحب نصيباً من كل خيره.';
 
 const errText = (err: unknown) => (err instanceof CloudError ? err.message : 'حدث خطأ غير متوقع، حاول مرة أخرى.');
-type Page = 'library' | 'sahifa' | 'stats';
+type Page = 'library' | 'stats';
 const isGmail = (v: string) => /^[^\s@]+@(gmail|googlemail)\.com$/i.test(v.trim());
 
 export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasData }) => {
@@ -166,11 +166,11 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
     <img src={blackUrl} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full" />
 
     {/* the marks at the top: explore that part without an account; آن's mark: explore */}
-    {([['sahifa', 'مسطور', [1105, 60, 1165, 155]], ['stats', 'مرقوم', [1200, 60, 1265, 155]], ['library', 'محفوظ', [1295, 60, 1365, 155]]] as const).map(([id, label, b]) =>
+    {([['stats', 'مرقوم', [1200, 60, 1265, 155]], ['library', 'محفوظ', [1295, 60, 1365, 155]]] as const).map(([id, label, b]) =>
       <button key={id} type="button" onClick={() => explore(id)} aria-label={`استكشاف ${label} بدون حساب`} title={label} className="absolute cursor-pointer rounded-md hover:bg-white/10" style={abox(b[0], b[1], b[2], b[3])} />)}
     <button type="button" onClick={() => explore()} aria-label="الاستكشاف بدون حساب" title="الاستكشاف بدون حساب" className="absolute cursor-pointer rounded-md hover:bg-white/10" style={abox(1385, 60, 1450, 155)} />
     {/* the strip's names */}
-    {([['stats', 'مرقوم', [1010, 1785, 1200, 1852]], ['sahifa', 'مسطور', [690, 1785, 1000, 1852]], ['library', 'محفوظ', [330, 1785, 570, 1852]]] as const).map(([id, label, b]) =>
+    {([['stats', 'مرقوم', [1010, 1785, 1200, 1852]], ['library', 'محفوظ', [330, 1785, 570, 1852]]] as const).map(([id, label, b]) =>
       <button key={'s' + id} type="button" onClick={() => explore(id)} aria-label={`استكشاف ${label} بدون حساب`} title={label} className="absolute cursor-pointer rounded-lg hover:bg-white/10" style={abox(b[0], b[1], b[2], b[3])} />)}
 
     {/* ───── sign in ───── */}

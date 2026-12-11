@@ -479,7 +479,7 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
             className="w-full h-9 rounded-xl bg-[#E4EFEA] dark:bg-[#24322B] text-[#444846] dark:text-[#EFF6F3] font-alexandria font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-95 transition-opacity"
           >
             <Check className="w-3.5 h-3.5" />
-            <span>حفظ في السجل ومسطور</span>
+            <span>حفظ في السجل</span>
           </button>
         </form>
       </div>

@@ -33,7 +33,7 @@ import {
   saveBlob,
   watchAuth,
 } from './cloud';
-import { allows, buildSahifaView, planSharingOf, shrinkStickersForView } from './sahifaViews';
+import { planSharingOf } from './sahifaViews';
 import { freshStateWithLibrary, mergePublicLibrary, newPublicStickers, parseSharedLibrary } from './library';
 import { lookFromLibrary } from './publicLookBoot';
 import { setUiRole } from '../ui/uiRules';
@@ -408,29 +408,10 @@ export const CloudSessionProvider: React.FC<ProviderProps> = ({
         const plans = (st.projects || []).map((p) => ({ id: p.id, name: p.name, sharing: planSharingOf(p) }));
         await publishPlanPerms(user.uid, plans);
 
-        const level = prof.sahifaPrivacy;
-        if (level === 'only_me') {
-          await publishSahifaViews(prof, { friends: null, public: null });
-          return;
-        }
-        const rawStickers = await loadCalendarStickers();
-        const stickers = await shrinkStickersForView(rawStickers, (d) =>
-          compressImageDataUrl(d, 320, 0.8, 'image/webp')
-        );
-        const make = (viewer: 'friends' | 'public') => {
-          const built = buildSahifaView(st, stickers, viewer);
-          return {
-            ...built,
-            nowStatus: prof.nowStatus || '',
-            giftAllowed: allows(prof.giftPrivacy, viewer),
-          };
-        };
-        await publishSahifaViews(prof, {
-          friends: make('friends'),
-          public: level === 'public' ? make('public') : null,
-        });
+        // مسطور was removed: nothing of it is published, and an earlier published view is cleared.
+        await publishSahifaViews(prof, { friends: null, public: null });
       } catch (err) {
-        console.error('Publishing the sahifa view failed', err);
+        console.error('Publishing the plans failed', err);
       }
     }, 12000);
     return () => window.clearTimeout(t);

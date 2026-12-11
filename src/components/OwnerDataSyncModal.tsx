@@ -476,7 +476,7 @@ export const OwnerDataSyncModal: React.FC<OwnerDataSyncModalProps> = ({
               <div>
                 <div className="text-xs font-bold font-alexandria">مصدر الصور (RaqimPhoto ← مكتبة الستيكرات)</div>
                 <div className="text-[10.5px] text-[#6E6E73] dark:text-[#8E8E93]">
-                  استيراد مجلد الصور مباشرة كستيكرات في مكتبة الستيكرات ومسطور
+                  استيراد مجلد الصور مباشرة كستيكرات في مكتبة الستيكرات
                 </div>
               </div>
             </div>

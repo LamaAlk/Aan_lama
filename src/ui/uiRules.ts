@@ -19,7 +19,7 @@ export type UiRole = 'admin' | 'member' | 'guest';
 export const UI_RULES_KEY = 'RAQIM_UI_RULES_V1';
 export const UI_EDIT_EVENT = 'raqim:ui-edit-change';
 
-const RAILS = 'aside[aria-label="الشريط الجانبي"], [aria-label="مجموعات أدوات مسطور"]';
+const RAILS = 'aside[aria-label="الشريط الجانبي"]';
 const WINDOWS = '.raqim-popup-glass, [role="dialog"]';
 
 const readRules = (): Record<string, UiMark> => {
