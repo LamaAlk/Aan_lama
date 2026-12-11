@@ -1,0 +1,2476 @@
+{
+ "from": "RAQIM_Desk_Detective.blend",
+ "units": "5 units = 1 m; lights placed relative to the desk exactly as in Blender (desk-top centre aligned, scale 0.8333)",
+ "conversion": "point/spot I = W/(4π)·25 (cd-like, Cycles-equivalent), area L = W/(π·A), sun = W/m²",
+ "modes": [
+  {
+   "id": "greenhouse",
+   "name": "البيت الزجاجي",
+   "en": "Green House",
+   "blender": "1_GreenHouse",
+   "render": {
+    "engine": "CYCLES",
+    "samples": 2048,
+    "adaptive": true,
+    "noiseThreshold": 0.009999999776482582,
+    "denoise": true,
+    "denoiser": "OPENIMAGEDENOISE",
+    "bounces": {
+     "max": 12,
+     "diffuse": 4,
+     "glossy": 4,
+     "transmission": 12,
+     "volume": 0,
+     "transparent": 8
+    },
+    "clampDirect": 0.0,
+    "clampIndirect": 10.0,
+    "filterGlossy": 1.0,
+    "filterWidth": 1.5,
+    "caustics": [
+     true,
+     true
+    ],
+    "lightTree": true,
+    "eevee": {
+     "taa_render_samples": 64,
+     "gi_diffuse_bounces": 3,
+     "use_fast_gi": true,
+     "fast_gi_quality": 0.25,
+     "fast_gi_distance": 0.0,
+     "use_raytracing": false,
+     "ray_tracing_method": "SCREEN",
+     "clamp_surface_indirect": 10.0,
+     "volumetric_samples": 64,
+     "use_volumetric_shadows": false,
+     "bokeh_max_size": 100.0
+    }
+   },
+   "view": {
+    "transform": "AgX",
+    "look": "None",
+    "exposure": 0.0,
+    "gamma": 1.0,
+    "curves": true
+   },
+   "shadows": {
+    "enabled": true,
+    "rays": 1,
+    "steps": 6,
+    "resolutionScale": 1.0,
+    "pool": "512",
+    "lightThreshold": 0.009999999776482582,
+    "jitter": false
+   },
+   "camera": {
+    "type": "PERSP",
+    "lens": 25.0,
+    "sensorWidth": 36.0,
+    "sensorHeight": 24.0,
+    "sensorFit": "AUTO",
+    "shiftX": 0.0560000017285347,
+    "shiftY": 0.029999934136867523,
+    "panorama": "FISHEYE_EQUISOLID",
+    "fisheyeFov": 3.1415927410125732,
+    "fisheyeLens": 10.5,
+    "fisheyeStrength": 0,
+    "dof": false,
+    "fstop": 2.799999952316284,
+    "blades": 0,
+    "ratio": 1.0,
+    "resolution": [
+     3000,
+     2400
+    ]
+   },
+   "world": {
+    "strength": 0.5,
+    "sky": {
+     "type": "SINGLE_SCATTERING",
+     "elevation": 0.4031710624694824,
+     "rotation": 0.561821460723877,
+     "altitude": 0,
+     "air": 1,
+     "aerosol": 1,
+     "ozone": 1,
+     "sun_size": 0.009512,
+     "sun_intensity": 1
+    }
+   },
+   "post": {
+    "exposureEV": 0.0,
+    "bloom": 0.1,
+    "streaks": 0.1,
+    "lateralCA": 0.1,
+    "whiteBalance": {
+     "enabled": false,
+     "kelvin": 4500,
+     "tint": -10
+    },
+    "lensDistortion": 0
+   },
+   "lights": [
+    {
+     "name": "llum sostre sobre.001",
+     "type": "AREA",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      0.53264,
+      4.30106,
+      3.62286
+     ],
+     "dir": [
+      -0.0,
+      0.9562,
+      -0.29271
+     ],
+     "up": [
+      0.0,
+      0.29271,
+      0.9562
+     ],
+     "watts": 0.1845,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 6.3954163833583655,
+     "height": 0.0701719288995131,
+     "shape": "RECTANGLE",
+     "intensity": 2.2716547545163683
+    },
+    {
+     "name": "llum sostre.014",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      -0.60039,
+      4.40718,
+      4.63055
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0922,
+     "soft": 0.0,
+     "shadow": true,
+     "intensity": 0.12743378450839157
+    },
+    {
+     "name": "llum sostre.015",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      1.12602,
+      4.19357,
+      3.96188
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0922,
+     "soft": 0.0,
+     "shadow": true,
+     "intensity": 0.12743378450839157
+    },
+    {
+     "name": "llum sostre.002b.001",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      -1.77228,
+      4.4128,
+      4.62883
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0922,
+     "soft": 0.0,
+     "shadow": true,
+     "intensity": 0.12743378450839157
+    },
+    {
+     "name": "llum sostre.016",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      2.33038,
+      4.1992,
+      3.96015
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0922,
+     "soft": 0.0,
+     "shadow": true,
+     "intensity": 0.12743378450839157
+    },
+    {
+     "name": "llum sostre.017",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      1.12602,
+      4.56591,
+      5.1581
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0922,
+     "soft": 0.0,
+     "shadow": true,
+     "intensity": 0.12743378450839157
+    },
+    {
+     "name": "llum sostre.018",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      2.24945,
+      4.56591,
+      5.1581
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0922,
+     "soft": 0.0,
+     "shadow": true,
+     "intensity": 0.12743378450839157
+    },
+    {
+     "name": "llum sostre.019",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      3.47235,
+      4.56591,
+      5.1581
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0922,
+     "soft": 0.0,
+     "shadow": true,
+     "intensity": 0.12743378450839157
+    },
+    {
+     "name": "llum sostre.020",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      -2.50745,
+      2.63934,
+      -1.16988
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0922,
+     "soft": 0.12655,
+     "shadow": true,
+     "intensity": 0.12743378450839157
+    },
+    {
+     "name": "llum sostre.021",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      -2.50745,
+      2.14626,
+      -2.78061
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0922,
+     "soft": 0.12655,
+     "shadow": true,
+     "intensity": 0.12743378450839157
+    },
+    {
+     "name": "llum sostre.022",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      -0.63041,
+      2.14214,
+      -3.93892
+     ],
+     "dir": [
+      0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      -1.0,
+      -0.0,
+      0.0
+     ],
+     "watts": 0.0922,
+     "soft": 0.12655,
+     "shadow": true,
+     "intensity": 0.12743378450839157
+    },
+    {
+     "name": "llum sostre.023",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      -2.31492,
+      2.14214,
+      -3.93892
+     ],
+     "dir": [
+      0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      -1.0,
+      -0.0,
+      0.0
+     ],
+     "watts": 0.0922,
+     "soft": 0.12655,
+     "shadow": true,
+     "intensity": 0.12743378450839157
+    },
+    {
+     "name": "llum sostre.024",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      2.77797,
+      2.14214,
+      -3.93892
+     ],
+     "dir": [
+      0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      -1.0,
+      -0.0,
+      0.0
+     ],
+     "watts": 0.0922,
+     "soft": 0.12655,
+     "shadow": true,
+     "intensity": 0.12743378450839157
+    },
+    {
+     "name": "llum sostre.025",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      1.09346,
+      2.14214,
+      -3.93892
+     ],
+     "dir": [
+      0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      -1.0,
+      -0.0,
+      0.0
+     ],
+     "watts": 0.0922,
+     "soft": 0.12655,
+     "shadow": true,
+     "intensity": 0.12743378450839157
+    },
+    {
+     "name": "llum plantes.002",
+     "type": "AREA",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      -0.47093,
+      1.20822,
+      0.77751
+     ],
+     "dir": [
+      0.3089,
+      0.87045,
+      -0.38327
+     ],
+     "up": [
+      0.88823,
+      -0.4081,
+      -0.21095
+     ],
+     "watts": 0.0922,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 0.0379636927403685,
+     "height": 0.0379636927403685,
+     "shape": "DISK",
+     "intensity": 450.3164285926165
+    },
+    {
+     "name": "llum plantes.003",
+     "type": "AREA",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      0.45758,
+      1.06391,
+      0.42422
+     ],
+     "dir": [
+      -0.69186,
+      0.69041,
+      -0.21135
+     ],
+     "up": [
+      0.72203,
+      0.66155,
+      -0.20252
+     ],
+     "watts": 0.0922,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 0.0379636927403685,
+     "height": 0.0379636927403685,
+     "shape": "DISK",
+     "intensity": 450.3164285926165
+    },
+    {
+     "name": "glow_Microwave.001",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "pos": [
+      3.31513,
+      3.45939,
+      4.21406
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      1.0,
+      -0.0,
+      -0.0
+     ],
+     "watts": 0.0253,
+     "soft": 0.29092,
+     "shadow": true,
+     "intensity": 0.034953876843255766
+    },
+    {
+     "name": "glow_Oven.001",
+     "type": "POINT",
+     "color": [
+      0.6654,
+      0.2802,
+      0.0901
+     ],
+     "pos": [
+      3.39051,
+      2.82043,
+      4.41056
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      1.0,
+      -0.0,
+      -0.0
+     ],
+     "watts": 0.3255,
+     "soft": 0.37584,
+     "shadow": true,
+     "intensity": 0.4496323415254056
+    },
+    {
+     "name": "glow_Plane.001",
+     "type": "AREA",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      0.49261,
+      -1.35783,
+      -9.1181
+     ],
+     "dir": [
+      -0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "up": [
+      0.0,
+      0.9562,
+      -0.29271
+     ],
+     "watts": 4.1642,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 8.502704138315348,
+     "height": 8.502704138315348,
+     "shape": "RECTANGLE",
+     "intensity": 0.3183098774141779
+    },
+    {
+     "name": "glow_Plane.002",
+     "type": "AREA",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      8.12902,
+      -1.35783,
+      -9.1181
+     ],
+     "dir": [
+      -0.0,
+      0.29271,
+      0.9562
+     ],
+     "up": [
+      0.0,
+      -0.9562,
+      0.29271
+     ],
+     "watts": 4.1642,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 8.502704138315348,
+     "height": 8.502704138315348,
+     "shape": "RECTANGLE",
+     "intensity": 0.3183098774141779
+    },
+    {
+     "name": "glow_Plane.003",
+     "type": "AREA",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -7.69995,
+      -1.35783,
+      -9.1181
+     ],
+     "dir": [
+      -0.0,
+      0.29271,
+      0.9562
+     ],
+     "up": [
+      0.0,
+      -0.9562,
+      0.29271
+     ],
+     "watts": 4.1642,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 8.502704138315348,
+     "height": 8.502704138315348,
+     "shape": "RECTANGLE",
+     "intensity": 0.3183098774141779
+    },
+    {
+     "name": "glow_Plane.004",
+     "type": "AREA",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      8.12902,
+      3.37998,
+      6.35877
+     ],
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ],
+     "up": [
+      0.0,
+      -0.9562,
+      0.29271
+     ],
+     "watts": 4.1642,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 8.502704138315348,
+     "height": 8.502704138315348,
+     "shape": "RECTANGLE",
+     "intensity": 0.3183098774141779
+    },
+    {
+     "name": "glow_Plane.005",
+     "type": "AREA",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      8.12902,
+      2.72157,
+      4.20795
+     ],
+     "dir": [
+      0.42998,
+      -0.26427,
+      -0.8633
+     ],
+     "up": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "watts": 4.1642,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 8.502704138315348,
+     "height": 8.502704138315348,
+     "shape": "RECTANGLE",
+     "intensity": 0.3183098774141779
+    },
+    {
+     "name": "glow_lampares",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -2.50862,
+      2.64272,
+      -1.17044
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0023,
+     "soft": 0.02531,
+     "shadow": true,
+     "intensity": 0.0031858448057105254
+    },
+    {
+     "name": "glow_lampares.001",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -2.50862,
+      2.14951,
+      -2.78157
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0023,
+     "soft": 0.02531,
+     "shadow": true,
+     "intensity": 0.0031858448057105254
+    },
+    {
+     "name": "glow_lampares.002",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -1.77198,
+      4.41783,
+      4.62828
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0023,
+     "soft": 0.02531,
+     "shadow": true,
+     "intensity": 0.0031858448057105254
+    },
+    {
+     "name": "glow_lampares.003",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.59967,
+      4.4176,
+      4.62752
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0023,
+     "soft": 0.02531,
+     "shadow": true,
+     "intensity": 0.0031858448057105254
+    },
+    {
+     "name": "glow_lampares.004",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      1.1253,
+      4.57948,
+      5.15631
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0023,
+     "soft": 0.02531,
+     "shadow": true,
+     "intensity": 0.0031858448057105254
+    },
+    {
+     "name": "glow_lampares.005",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      2.24925,
+      4.57869,
+      5.15373
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0023,
+     "soft": 0.02531,
+     "shadow": true,
+     "intensity": 0.0031858448057105254
+    },
+    {
+     "name": "glow_lampares.006",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      3.47314,
+      4.57869,
+      5.15373
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0023,
+     "soft": 0.02531,
+     "shadow": true,
+     "intensity": 0.0031858448057105254
+    },
+    {
+     "name": "glow_lampares.007",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      2.3302,
+      4.21219,
+      3.9565
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0023,
+     "soft": 0.02531,
+     "shadow": true,
+     "intensity": 0.0031858448057105254
+    },
+    {
+     "name": "glow_lampares.008",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      1.12524,
+      4.21219,
+      3.9565
+     ],
+     "dir": [
+      -0.0,
+      -0.9562,
+      0.29271
+     ],
+     "up": [
+      0.0,
+      -0.29271,
+      -0.9562
+     ],
+     "watts": 0.0023,
+     "soft": 0.02531,
+     "shadow": true,
+     "intensity": 0.0031858448057105254
+    },
+    {
+     "name": "lamp_light_right",
+     "type": "SPOT",
+     "color": [
+      1.0,
+      0.8,
+      0.5
+     ],
+     "pos": [
+      1.37128,
+      1.53443,
+      0.59103
+     ],
+     "dir": [
+      -0.0,
+      -1.0,
+      0.0
+     ],
+     "up": [
+      0.0,
+      0.0,
+      -0.5
+     ],
+     "watts": 6.0,
+     "soft": 0.125,
+     "shadow": true,
+     "intensity": 8.289318470457168,
+     "angle": 1.0471975803375244,
+     "penumbra": 0.5
+    }
+   ]
+  },
+  {
+   "id": "station",
+   "name": "المحطة",
+   "en": "Space Station",
+   "blender": "2_SpaceStation",
+   "render": {
+    "engine": "CYCLES",
+    "samples": 300,
+    "adaptive": true,
+    "noiseThreshold": 0.009999999776482582,
+    "denoise": true,
+    "denoiser": "OPENIMAGEDENOISE",
+    "bounces": {
+     "max": 12,
+     "diffuse": 4,
+     "glossy": 4,
+     "transmission": 12,
+     "volume": 0,
+     "transparent": 8
+    },
+    "clampDirect": 0.0,
+    "clampIndirect": 10.0,
+    "filterGlossy": 1.0,
+    "filterWidth": 1.5,
+    "caustics": [
+     true,
+     true
+    ],
+    "lightTree": false,
+    "eevee": {
+     "taa_render_samples": 64,
+     "gi_diffuse_bounces": 3,
+     "use_fast_gi": true,
+     "fast_gi_quality": 0.25,
+     "fast_gi_distance": 0.0,
+     "use_raytracing": true,
+     "ray_tracing_method": "SCREEN",
+     "clamp_surface_indirect": 10.0,
+     "volumetric_samples": 64,
+     "use_volumetric_shadows": false,
+     "bokeh_max_size": 100.0
+    }
+   },
+   "view": {
+    "transform": "Filmic",
+    "look": "None",
+    "exposure": 0.0,
+    "gamma": 1.0,
+    "curves": false
+   },
+   "shadows": {
+    "enabled": true,
+    "rays": 1,
+    "steps": 6,
+    "resolutionScale": 1.0,
+    "pool": "512",
+    "lightThreshold": 0.009999999776482582,
+    "jitter": false
+   },
+   "camera": {
+    "type": "PERSP",
+    "lens": 8.8,
+    "sensorWidth": 18.0,
+    "sensorHeight": 12.0,
+    "sensorFit": "VERTICAL",
+    "shiftX": 0.009999988600611687,
+    "shiftY": 0.04000001400709152,
+    "panorama": "FISHEYE_EQUISOLID",
+    "fisheyeFov": 4.188790321350098,
+    "fisheyeLens": 8.8,
+    "fisheyeStrength": 0.03,
+    "dof": true,
+    "fstop": 0.5,
+    "blades": 0,
+    "ratio": 1.0,
+    "resolution": [
+     1920,
+     1920
+    ]
+   },
+   "world": {
+    "strength": 0.08,
+    "sky": {
+     "type": "SINGLE_SCATTERING",
+     "elevation": 0.23181909322738647,
+     "rotation": 5.0478386878967285,
+     "altitude": 10,
+     "air": 1.68,
+     "aerosol": 0.796,
+     "ozone": 3.789,
+     "sun_size": 0.009512,
+     "sun_intensity": 1
+    }
+   },
+   "post": {
+    "exposureEV": 0.0,
+    "bloom": 0.5,
+    "streaks": 0.5,
+    "lateralCA": 0,
+    "lensDistortion": 0.03,
+    "photographerEV": 9.416000366210938
+   },
+   "lights": [
+    {
+     "name": "Area.001",
+     "type": "AREA",
+     "color": [
+      0.7194,
+      0.7835,
+      1.0
+     ],
+     "pos": [
+      -0.73823,
+      2.06417,
+      -0.38725
+     ],
+     "dir": [
+      0.7624,
+      -0.00239,
+      0.64711
+     ],
+     "up": [
+      0.20748,
+      0.9481,
+      -0.24094
+     ],
+     "watts": 0.0567,
+     "soft": 0.41667,
+     "shadow": true,
+     "width": 0.11092962791903167,
+     "height": 0.11092962791903167,
+     "shape": "SQUARE",
+     "intensity": 25.46479328309237
+    },
+    {
+     "name": "Light.002",
+     "type": "AREA",
+     "color": [
+      0.7098,
+      0.7774,
+      1.0
+     ],
+     "pos": [
+      0.29715,
+      4.09572,
+      3.18253
+     ],
+     "dir": [
+      0.05011,
+      -0.95941,
+      0.27753
+     ],
+     "up": [
+      0.8576,
+      -0.10108,
+      -0.50429
+     ],
+     "watts": 2.2267,
+     "soft": 0.41667,
+     "shadow": true,
+     "width": 0.11092962791903167,
+     "height": 0.11092962791903167,
+     "shape": "RECTANGLE",
+     "intensity": 999.9999736387521
+    },
+    {
+     "name": "Light.003",
+     "type": "AREA",
+     "color": [
+      1.0,
+      0.552,
+      0.2515
+     ],
+     "pos": [
+      -0.64995,
+      2.04774,
+      2.61614
+     ],
+     "dir": [
+      0.8573,
+      0.46525,
+      -0.22041
+     ],
+     "up": [
+      0.51457,
+      -0.7877,
+      0.33875
+     ],
+     "watts": 5.3442,
+     "soft": 0.41667,
+     "shadow": true,
+     "width": 0.07212155164188182,
+     "height": 0.11092962791903167,
+     "shape": "RECTANGLE",
+     "intensity": 3691.4224414124556
+    },
+    {
+     "name": "glow_flourscens.001",
+     "type": "AREA",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -1.43814,
+      3.69912,
+      1.58016
+     ],
+     "dir": [
+      -0.85553,
+      0.51767,
+      -0.0092
+     ],
+     "up": [
+      -0.46468,
+      -0.75987,
+      0.45462
+     ],
+     "watts": 0.1486,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 0.33967299454354294,
+     "height": 0.07910354442217052,
+     "shape": "RECTANGLE",
+     "intensity": 30.557746957332167
+    },
+    {
+     "name": "glow_flourscens.002",
+     "type": "AREA",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.71393,
+      4.11607,
+      1.56332
+     ],
+     "dir": [
+      -0.85553,
+      0.51767,
+      -0.0092
+     ],
+     "up": [
+      -0.46468,
+      -0.75987,
+      0.45462
+     ],
+     "watts": 0.1747,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 1.115837220921765,
+     "height": 0.028306157901829273,
+     "shape": "RECTANGLE",
+     "intensity": 30.557748320876634
+    },
+    {
+     "name": "glow_flourscens.003",
+     "type": "AREA",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.81301,
+      4.03651,
+      1.62385
+     ],
+     "dir": [
+      -0.85553,
+      0.51767,
+      -0.0092
+     ],
+     "up": [
+      -0.46468,
+      -0.75987,
+      0.45462
+     ],
+     "watts": 0.1747,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 1.115837220921765,
+     "height": 0.028306157901829273,
+     "shape": "RECTANGLE",
+     "intensity": 30.557748320876634
+    },
+    {
+     "name": "glow_textil",
+     "type": "AREA",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.15085,
+      2.04249,
+      0.1154
+     ],
+     "dir": [
+      -0.22835,
+      -0.39321,
+      -0.89064
+     ],
+     "up": [
+      -0.97358,
+      0.09222,
+      0.2089
+     ],
+     "watts": 59.1963,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 3.2743736657563547,
+     "height": 3.269433186204248,
+     "shape": "RECTANGLE",
+     "intensity": 30.55774391713235
+    },
+    {
+     "name": "glow_lampares.009",
+     "type": "AREA",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.07538,
+      1.8102,
+      0.27959
+     ],
+     "dir": [
+      -0.22835,
+      -0.39321,
+      -0.89064
+     ],
+     "up": [
+      -0.97358,
+      0.09222,
+      0.2089
+     ],
+     "watts": 37.8086,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 2.73128003297726,
+     "height": 2.503404790852039,
+     "shape": "RECTANGLE",
+     "intensity": 30.557751539398275
+    },
+    {
+     "name": "glow_Cube.066",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -1.08974,
+      2.89582,
+      1.95756
+     ],
+     "dir": [
+      1e-05,
+      -0.91481,
+      0.40388
+     ],
+     "up": [
+      0.22835,
+      0.39321,
+      0.89064
+     ],
+     "watts": 0.0691,
+     "soft": 0.02984,
+     "shadow": true,
+     "intensity": 0.09552873513703002
+    },
+    {
+     "name": "glow_Cube.052",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.105,
+      0.0146
+     ],
+     "pos": [
+      -0.96603,
+      2.76629,
+      2.82729
+     ],
+     "dir": [
+      1e-05,
+      -0.91481,
+      0.40388
+     ],
+     "up": [
+      0.22835,
+      0.39321,
+      0.89064
+     ],
+     "watts": 0.0014,
+     "soft": 0.01379,
+     "shadow": true,
+     "intensity": 0.0019584624183658405
+    },
+    {
+     "name": "glow_Cube.053",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.105,
+      0.0146
+     ],
+     "pos": [
+      -1.05098,
+      2.62001,
+      2.49598
+     ],
+     "dir": [
+      1e-05,
+      -0.91481,
+      0.40388
+     ],
+     "up": [
+      0.22835,
+      0.39321,
+      0.89064
+     ],
+     "watts": 0.0014,
+     "soft": 0.01379,
+     "shadow": true,
+     "intensity": 0.0019584624183658405
+    },
+    {
+     "name": "glow_Cube.054",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.105,
+      0.0146
+     ],
+     "pos": [
+      -1.03015,
+      2.65588,
+      2.57722
+     ],
+     "dir": [
+      1e-05,
+      -0.91481,
+      0.40388
+     ],
+     "up": [
+      0.22835,
+      0.39321,
+      0.89064
+     ],
+     "watts": 0.0014,
+     "soft": 0.01379,
+     "shadow": true,
+     "intensity": 0.0019584624183658405
+    },
+    {
+     "name": "glow_Cube.055",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.105,
+      0.0146
+     ],
+     "pos": [
+      -0.98188,
+      2.739,
+      2.76549
+     ],
+     "dir": [
+      1e-05,
+      -0.91481,
+      0.40388
+     ],
+     "up": [
+      0.22835,
+      0.39321,
+      0.89064
+     ],
+     "watts": 0.0014,
+     "soft": 0.01379,
+     "shadow": true,
+     "intensity": 0.0019584624183658405
+    },
+    {
+     "name": "glow_Cube.059",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -1.00004,
+      3.05028,
+      2.30742
+     ],
+     "dir": [
+      1e-05,
+      -0.91481,
+      0.40388
+     ],
+     "up": [
+      0.22835,
+      0.39321,
+      0.89064
+     ],
+     "watts": 0.0691,
+     "soft": 0.02984,
+     "shadow": true,
+     "intensity": 0.09552873513703002
+    },
+    {
+     "name": "glow_lampara",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.70068,
+      2.0174,
+      2.63074
+     ],
+     "dir": [
+      0.51457,
+      -0.7877,
+      0.33875
+     ],
+     "up": [
+      -0.01601,
+      -0.40383,
+      -0.91469
+     ],
+     "watts": 0.3719,
+     "soft": 0.11093,
+     "shadow": true,
+     "intensity": 0.513779157071299
+    },
+    {
+     "name": "glow_Cube.006",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.78082,
+      2.01798,
+      2.63208
+     ],
+     "dir": [
+      0.51457,
+      -0.7877,
+      0.33875
+     ],
+     "up": [
+      -0.01601,
+      -0.40383,
+      -0.91469
+     ],
+     "watts": 0.0705,
+     "soft": 0.05607,
+     "shadow": true,
+     "intensity": 0.09739165028961487
+    },
+    {
+     "name": "lamp_light_right",
+     "type": "SPOT",
+     "color": [
+      1.0,
+      0.8,
+      0.5
+     ],
+     "pos": [
+      1.37128,
+      1.53443,
+      0.59103
+     ],
+     "dir": [
+      -0.0,
+      -1.0,
+      0.0
+     ],
+     "up": [
+      0.0,
+      0.0,
+      -0.5
+     ],
+     "watts": 6.0,
+     "soft": 0.125,
+     "shadow": true,
+     "intensity": 8.289318470457168,
+     "angle": 1.0471975803375244,
+     "penumbra": 0.5
+    }
+   ]
+  },
+  {
+   "id": "attic",
+   "name": "علّية الطفولة",
+   "en": "Childhood Attic",
+   "blender": "3_ChildhoodAttic",
+   "render": {
+    "engine": "BLENDER_EEVEE",
+    "samples": 4096,
+    "adaptive": true,
+    "noiseThreshold": 0.009999999776482582,
+    "denoise": true,
+    "denoiser": "OPENIMAGEDENOISE",
+    "bounces": {
+     "max": 12,
+     "diffuse": 4,
+     "glossy": 4,
+     "transmission": 12,
+     "volume": 0,
+     "transparent": 8
+    },
+    "clampDirect": 0.0,
+    "clampIndirect": 10.0,
+    "filterGlossy": 1.0,
+    "filterWidth": 1.5,
+    "caustics": [
+     true,
+     true
+    ],
+    "lightTree": true,
+    "eevee": {
+     "taa_render_samples": 1024,
+     "gi_diffuse_bounces": 3,
+     "use_fast_gi": true,
+     "fast_gi_quality": 0.25,
+     "fast_gi_distance": 0.0,
+     "use_raytracing": false,
+     "ray_tracing_method": "SCREEN",
+     "clamp_surface_indirect": 10.0,
+     "volumetric_samples": 64,
+     "use_volumetric_shadows": true,
+     "bokeh_max_size": 150.0
+    }
+   },
+   "view": {
+    "transform": "Filmic",
+    "look": "None",
+    "exposure": 0.0,
+    "gamma": 1.0,
+    "curves": false
+   },
+   "shadows": {
+    "enabled": true,
+    "rays": 1,
+    "steps": 6,
+    "resolutionScale": 1.0,
+    "pool": "512",
+    "lightThreshold": 0.009999999776482582,
+    "jitter": false
+   },
+   "camera": {
+    "type": "PERSP",
+    "lens": 21.0,
+    "sensorWidth": 36.0,
+    "sensorHeight": 24.0,
+    "sensorFit": "AUTO",
+    "shiftX": 0.0,
+    "shiftY": 0.0,
+    "panorama": "FISHEYE_EQUISOLID",
+    "fisheyeFov": 3.1415927410125732,
+    "fisheyeLens": 10.5,
+    "fisheyeStrength": 0,
+    "dof": true,
+    "fstop": 2.299999952316284,
+    "blades": 0,
+    "ratio": 1.0,
+    "resolution": [
+     2371,
+     918
+    ]
+   },
+   "world": {
+    "strength": 1.0,
+    "color": [
+     0,
+     0,
+     0
+    ]
+   },
+   "post": {
+    "exposureEV": 0.0,
+    "bloom": 0,
+    "streaks": 0,
+    "lateralCA": 0,
+    "lensDistortion": 0
+   },
+   "lights": [
+    {
+     "name": "日光.003",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.7854,
+      0.4733
+     ],
+     "pos": [
+      -0.07303,
+      2.45225,
+      2.92485
+     ],
+     "dir": [
+      -0.01421,
+      -0.96046,
+      0.27805
+     ],
+     "up": [
+      -0.95808,
+      -0.0665,
+      -0.27869
+     ],
+     "watts": 0.1513,
+     "soft": 0.0677,
+     "shadow": true,
+     "intensity": 0.2090846653726221
+    },
+    {
+     "name": "日光.008",
+     "type": "SPOT",
+     "color": [
+      0.2812,
+      0.541,
+      1.0
+     ],
+     "pos": [
+      -0.09019,
+      3.19395,
+      1.36535
+     ],
+     "dir": [
+      0.57469,
+      -0.81732,
+      0.04132
+     ],
+     "up": [
+      -0.74896,
+      -0.50494,
+      0.42906
+     ],
+     "watts": 15.2513,
+     "soft": 0.68599,
+     "shadow": true,
+     "intensity": 21.070546146279927,
+     "angle": 0.7094763517379761,
+     "penumbra": 0.6261904835700989
+    },
+    {
+     "name": "日光.009",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.7854,
+      0.4733
+     ],
+     "pos": [
+      -0.23154,
+      2.48479,
+      1.75164
+     ],
+     "dir": [
+      -0.01421,
+      -0.96046,
+      0.27805
+     ],
+     "up": [
+      -0.95808,
+      -0.0665,
+      -0.27869
+     ],
+     "watts": 0.4036,
+     "soft": 0.0677,
+     "shadow": true,
+     "intensity": 0.5575590939358288
+    },
+    {
+     "name": "日光.010",
+     "type": "AREA",
+     "color": [
+      0.9211,
+      1.0,
+      0.9753
+     ],
+     "pos": [
+      -0.36131,
+      11.52894,
+      7.25112
+     ],
+     "dir": [
+      -0.18254,
+      -0.81482,
+      -0.55022
+     ],
+     "up": [
+      0.13198,
+      -0.57486,
+      0.80753
+     ],
+     "watts": 0.095,
+     "soft": 0.20833,
+     "shadow": true,
+     "width": 0.012931423463781067,
+     "height": 0.12033417676381677,
+     "shape": "RECTANGLE",
+     "intensity": 337.4754515852989
+    },
+    {
+     "name": "日光.011",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.7854,
+      0.4733
+     ],
+     "pos": [
+      1.52192,
+      2.31062,
+      1.90476
+     ],
+     "dir": [
+      -0.01421,
+      -0.96046,
+      0.27805
+     ],
+     "up": [
+      -0.95808,
+      -0.0665,
+      -0.27869
+     ],
+     "watts": 0.2018,
+     "soft": 0.0361,
+     "shadow": true,
+     "intensity": 0.2787794852076791
+    },
+    {
+     "name": "日光.012",
+     "type": "POINT",
+     "color": [
+      1.0,
+      0.7854,
+      0.4733
+     ],
+     "pos": [
+      0.27118,
+      3.03578,
+      3.19347
+     ],
+     "dir": [
+      -0.01421,
+      -0.96046,
+      0.27805
+     ],
+     "up": [
+      -0.95808,
+      -0.0665,
+      -0.27869
+     ],
+     "watts": 0.6112,
+     "soft": 1.29074,
+     "shadow": true,
+     "intensity": 0.8444425101862053
+    },
+    {
+     "name": "glow_Object002_1",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.39057,
+      2.26038,
+      2.04967
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0163,
+     "soft": 0.08153,
+     "shadow": true,
+     "intensity": 0.022552424156770636
+    },
+    {
+     "name": "glow__063",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      1.52549,
+      2.03836,
+      1.99194
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0145,
+     "soft": 0.0899,
+     "shadow": true,
+     "intensity": 0.02004739555720108
+    },
+    {
+     "name": "glow_Object054",
+     "type": "AREA",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.32507,
+      2.03724,
+      2.5184
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0167,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 0.2217936286465063,
+     "height": 0.22179325611750977,
+     "shape": "RECTANGLE",
+     "intensity": 1.878028375023011
+    },
+    {
+     "name": "glow_Object041_1",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -1.25594,
+      3.03175,
+      2.79522
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0003,
+     "soft": 0.01107,
+     "shadow": true,
+     "intensity": 0.0004052027924919812
+    },
+    {
+     "name": "glow_Object043_1",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      0.94811,
+      2.51958,
+      0.86587
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0003,
+     "soft": 0.01104,
+     "shadow": true,
+     "intensity": 0.0004052027924919812
+    },
+    {
+     "name": "glow_Object046_1",
+     "type": "AREA",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.15747,
+      2.72357,
+      1.84474
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.7428,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 2.897295345111111,
+     "height": 0.7543551371574776,
+     "shape": "RECTANGLE",
+     "intensity": 1.8780281051996104
+    },
+    {
+     "name": "glow_Object047",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      0.28288,
+      3.30495,
+      1.97887
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0569,
+     "soft": 0.09461,
+     "shadow": true,
+     "intensity": 0.07860498957685899
+    },
+    {
+     "name": "glow_Object048",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      0.28299,
+      2.89671,
+      2.1019
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0011,
+     "soft": 0.02327,
+     "shadow": true,
+     "intensity": 0.0015481346521767927
+    },
+    {
+     "name": "glow_Object052",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.36659,
+      1.99743,
+      2.5021
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0275,
+     "soft": 0.12642,
+     "shadow": true,
+     "intensity": 0.037934886430040914
+    },
+    {
+     "name": "glow_Object048__1_",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.24907,
+      2.63405,
+      1.92939
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0011,
+     "soft": 0.02327,
+     "shadow": true,
+     "intensity": 0.0015565208558018491
+    },
+    {
+     "name": "glow_Object048__2_",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.51718,
+      2.72123,
+      2.16447
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0011,
+     "soft": 0.02326,
+     "shadow": true,
+     "intensity": 0.0015521495499768825
+    },
+    {
+     "name": "glow_Object048__3_",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -0.79003,
+      2.81471,
+      2.40177
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0011,
+     "soft": 0.02327,
+     "shadow": true,
+     "intensity": 0.001548133365505223
+    },
+    {
+     "name": "glow_Object048__4_",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      0.11401,
+      2.5472,
+      1.62137
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0011,
+     "soft": 0.02345,
+     "shadow": true,
+     "intensity": 0.001558307560110674
+    },
+    {
+     "name": "glow_Object048__5_",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      0.43066,
+      2.49485,
+      1.30701
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0011,
+     "soft": 0.0233,
+     "shadow": true,
+     "intensity": 0.0015541487159286959
+    },
+    {
+     "name": "glow_Object048__6_",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      -1.01004,
+      2.89845,
+      2.59264
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0011,
+     "soft": 0.02328,
+     "shadow": true,
+     "intensity": 0.0015533001560283125
+    },
+    {
+     "name": "glow_Object048__7_",
+     "type": "POINT",
+     "color": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "pos": [
+      0.69968,
+      2.48652,
+      1.07934
+     ],
+     "dir": [
+      -0.0,
+      -0.95688,
+      0.29049
+     ],
+     "up": [
+      -0.83677,
+      -0.15906,
+      -0.52395
+     ],
+     "watts": 0.0011,
+     "soft": 0.02326,
+     "shadow": true,
+     "intensity": 0.001551201916365613
+    },
+    {
+     "name": "board_picture_light",
+     "type": "AREA",
+     "color": [
+      1.0,
+      0.84,
+      0.62
+     ],
+     "pos": [
+      2.40546,
+      3.59718,
+      -0.98586
+     ],
+     "dir": [
+      -0.00281,
+      -0.9945,
+      -0.1047
+     ],
+     "up": [
+      0.00114,
+      0.1047,
+      -0.9945
+     ],
+     "watts": 5.6,
+     "soft": 0.0,
+     "shadow": true,
+     "width": 3.768332959065868,
+     "height": 0.08333332402010842,
+     "shape": "RECTANGLE",
+     "intensity": 98.54795388016035
+    },
+    {
+     "name": "lamp_light_right",
+     "type": "SPOT",
+     "color": [
+      1.0,
+      0.8,
+      0.5
+     ],
+     "pos": [
+      1.37128,
+      1.53443,
+      0.59103
+     ],
+     "dir": [
+      -0.0,
+      -1.0,
+      0.0
+     ],
+     "up": [
+      0.0,
+      0.0,
+      -0.5
+     ],
+     "watts": 6.0,
+     "soft": 0.125,
+     "shadow": true,
+     "intensity": 8.289318470457168,
+     "angle": 1.0471975803375244,
+     "penumbra": 0.5
+    }
+   ]
+  }
+ ],
+ "cameraPose": {
+  "pos": [
+   2.92834,
+   4.08259,
+   2.24473
+  ],
+  "dir": [
+   -0.0,
+   -0.80182,
+   -0.59757
+  ],
+  "up": [
+   0.0,
+   0.59757,
+   -0.80182
+  ]
+ }
+}

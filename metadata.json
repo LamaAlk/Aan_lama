@@ -1,0 +1,6 @@
+{
+  "name": "RAQIM | lama",
+  "description": "تطبيق لمى بلانير - صدقة جارية: القرآن الكريم بوضع غامر، المسبحة المتعددة، الأوراد والشريط، وإحصائيات القراءة المتقدمة",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

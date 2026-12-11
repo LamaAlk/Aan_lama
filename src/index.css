@@ -1,0 +1,2626 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    font-size: 9px;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+    background-color: #F6F4EF;
+    color: #1A1917;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  html.dark body {
+    background-color: #141311;
+    color: #F3EFE6;
+  }
+}
+
+/* Uniform 3-step font downscale across px-sized utility classes */
+.text-\[14px\] { font-size: 10px !important; }
+.text-\[13px\] { font-size: 9.5px !important; }
+.text-\[12px\] { font-size: 9px !important; }
+.text-\[11px\] { font-size: 8.2px !important; }
+.text-\[10px\] { font-size: 7.5px !important; }
+.text-\[9px\]  { font-size: 6.8px !important; }
+.text-\[8\.5px\] { font-size: 6.5px !important; }
+
+.font-alexandria { /* Aan_lama: the app's general font is Tajawal */
+  font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-quran {
+  font-family: 'KFGQPC Uthmanic Script HAFS', 'Amiri Quran', 'Amiri', serif;
+  font-feature-settings: "liga" 1, "clig" 1, "mark" 1, "mkmk" 1, "kern" 1;
+  font-variant-ligatures: common-ligatures contextual;
+  text-rendering: optimizeLegibility;
+  word-spacing: 0.06em;
+  letter-spacing: 0;
+}
+
+.mushaf-madinah-body {
+  font-family: 'KFGQPC Uthmanic Script HAFS', 'Amiri Quran', 'Amiri', serif;
+  font-feature-settings: "liga" 1, "clig" 1, "mark" 1, "mkmk" 1, "kern" 1;
+  text-rendering: optimizeLegibility;
+  direction: rtl;
+  unicode-bidi: isolate;
+  text-align: justify;
+  text-align-last: center;
+  line-height: 2.38;
+  word-spacing: 0.07em;
+}
+
+.mushaf-madinah-frame {
+  background: linear-gradient(180deg, #FCF9F0 0%, #FAF5E7 50%, #F7F1E1 100%);
+  border: 1.5px solid #C9B289;
+  box-shadow:
+    inset 0 0 0 4px #FCF9F0,
+    inset 0 0 0 5px rgba(155, 124, 76, 0.45),
+    0 2px 14px rgba(42, 31, 18, 0.06);
+}
+
+.dark .mushaf-madinah-frame {
+  background: linear-gradient(180deg, #1A1815 0%, #171512 50%, #151310 100%);
+  border: 1.5px solid #3C352B;
+  box-shadow:
+    inset 0 0 0 4px #181613,
+    inset 0 0 0 5px rgba(197, 165, 114, 0.28),
+    0 2px 14px rgba(0, 0, 0, 0.32);
+}
+
+.font-tajawal {
+  font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-atelier-serif {
+  font-family: 'Cormorant Garamond', 'Amiri', Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Minimal architectural scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D5CFC4;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8B6F47;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #2C2A26;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #C5A572;
+}
+
+/* Clean Gallery Paper Surface Elevation */
+.apple-surface {
+  background-color: #FFFFFF;
+}
+
+.dark .apple-surface {
+  background-color: #191816;
+}
+
+.apple-well {
+  background-color: #EFECE5;
+}
+
+.dark .apple-well {
+  background-color: #24211D;
+}
+
+/* Slow continuous downward auto-loop for Explore Duas columns */
+@keyframes explore-marquee-down {
+  0% {
+    transform: translate3d(0, -50%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0%, 0);
+  }
+}
+
+.explore-col-track {
+  animation-name: explore-marquee-down;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.explore-col-wrap:hover .explore-col-track,
+.explore-col-track.is-paused {
+  animation-play-state: paused;
+}
+
+/* Gentle cloud drift & star twinkle for Daily Calendar Day/Night sky */
+@keyframes sky-cloud-drift {
+  0% {
+    transform: translate3d(-12%, 0, 0);
+  }
+  50% {
+    transform: translate3d(12%, -4px, 0);
+  }
+  100% {
+    transform: translate3d(-12%, 0, 0);
+  }
+}
+
+@keyframes sky-star-twinkle {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+}
+
+.sky-cloud-slow {
+  animation: sky-cloud-drift 26s ease-in-out infinite;
+}
+
+.sky-cloud-med {
+  animation: sky-cloud-drift 19s ease-in-out infinite reverse;
+}
+
+.sky-star {
+  animation: sky-star-twinkle 3.4s ease-in-out infinite;
+}
+
+@keyframes sky-star-sparkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2) rotate(12deg);
+  }
+}
+
+.sky-sparkle {
+  animation: sky-star-sparkle 4.2s ease-in-out infinite;
+}
+
+@keyframes sky-shooting-star {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-25deg) scaleX(0.4);
+  }
+  8% {
+    opacity: 0.9;
+    transform: translate3d(-40px, 18px, 0) rotate(-25deg) scaleX(1);
+  }
+  20% {
+    opacity: 0;
+    transform: translate3d(-140px, 65px, 0) rotate(-25deg) scaleX(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-140px, 65px, 0) rotate(-25deg) scaleX(0.6);
+  }
+}
+
+.sky-meteor {
+  animation: sky-shooting-star 9s ease-out infinite;
+}
+
+/* Workspace typography is opt-in; interface controls and calendar numerals retain their own fonts. */
+.raqim-workspace-text { font-family: var(--workspace-font, inherit); }
+.raqim-workspace-text input, .raqim-workspace-text textarea { font-family: inherit; }
+
+/* =====================================================================
+   Radial Daily Section (صحيفة — القسم اليومي) Scoped Editorial Styles
+   ===================================================================== */
+.rd-shell {
+  --rd-canvas: transparent;
+  --rd-surface: #FFFFFF;
+  --rd-subtle: rgba(139, 111, 71, 0.08);
+  --rd-ink: #1A1917;
+  --rd-ink-2: #57534E;
+  --rd-muted: #8C877D;
+  --rd-terracotta: #8B6F47;
+  --rd-sage: #1F4E37;
+  --rd-border: rgba(125, 106, 84, 0.2);
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  border-radius: 0;
+  overflow: visible;
+  border: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.dark .rd-shell {
+  --rd-canvas: transparent;
+  --rd-surface: #191816;
+  --rd-subtle: rgba(255, 255, 255, 0.05);
+  --rd-ink: #F3EFE6;
+  --rd-ink-2: #B8B2A6;
+  --rd-muted: #8E887E;
+  --rd-terracotta: #C5A572;
+  --rd-sage: #4EA87E;
+  --rd-border: rgba(234, 216, 188, 0.16);
+}
+
+.rd-svg-glyph-run {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  direction: rtl;
+  line-height: 1;
+}
+
+.rd-svg-glyph-run.is-num {
+  direction: ltr;
+  gap: 1px;
+}
+
+.rd-svg-glyph-run svg {
+  height: 1em;
+  width: auto;
+  display: block;
+  overflow: visible;
+}
+
+.rd-bar {
+  background: var(--rd-surface);
+  border-bottom: 1px solid var(--rd-border);
+  padding: 7px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.rd-bar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rd-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--rd-ink);
+  color: var(--rd-surface);
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rd-brand-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rd-sage);
+}
+
+.rd-btn-pencil {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  background: var(--rd-subtle);
+  color: var(--rd-ink);
+  border: 1px solid var(--rd-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.rd-btn-pencil:hover {
+  opacity: 0.9;
+}
+
+.rd-btn-pencil.is-open {
+  background: var(--rd-terracotta);
+  color: #FCFBF8;
+  border-color: var(--rd-terracotta);
+}
+
+.rd-ctrl-input,
+.rd-ctrl-select {
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--rd-border);
+  background: var(--rd-surface);
+  color: var(--rd-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  outline: none;
+}
+
+.rd-ctrl-num {
+  width: 54px;
+  text-align: center;
+  border-color: #C9B9B2;
+  color: var(--rd-terracotta);
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.rd-ctrl-color {
+  width: 28px;
+  height: 24px;
+  padding: 1px;
+  border-radius: 6px;
+  border: 1px solid var(--rd-border);
+  cursor: pointer;
+  background: var(--rd-surface);
+}
+
+.rd-ctrl-range {
+  width: 120px;
+  accent-color: var(--rd-terracotta);
+  cursor: pointer;
+}
+
+.rd-btn-primary {
+  padding: 3px 10px;
+  border-radius: 7px;
+  background: var(--rd-ink);
+  color: var(--rd-surface);
+  border: 1px solid var(--rd-ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.rd-btn-secondary {
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--rd-subtle);
+  color: var(--rd-ink);
+  border: 1px solid var(--rd-border);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.rd-btn-danger {
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: #F6ECE9;
+  color: var(--rd-terracotta);
+  border: 1px solid #DFC5BE;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.dark .rd-btn-danger {
+  background: #3A2522;
+  border-color: #5C3933;
+}
+
+.rd-badge {
+  color: var(--rd-terracotta);
+  background: #F6EFEA;
+  border: 1px solid #E5D4CC;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dark .rd-badge {
+  background: #2C2120;
+  border-color: #4A3531;
+}
+
+.rd-settings-drawer {
+  background: var(--rd-surface);
+  border-bottom: 1px solid var(--rd-border);
+  padding: 12px 14px;
+}
+
+.rd-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 960px) {
+  .rd-settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rd-settings-card {
+  background: var(--rd-canvas);
+  border: 1px solid var(--rd-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rd-settings-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rd-ink);
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--rd-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rd-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--rd-ink-2);
+  flex-wrap: wrap;
+}
+
+.rd-toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--rd-surface);
+  border: 1px solid var(--rd-border);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--rd-ink-2);
+  cursor: pointer;
+}
+
+.rd-task-editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 190px;
+  overflow-y: auto;
+  padding-left: 2px;
+}
+
+.rd-task-edit-item {
+  background: var(--rd-surface);
+  border: 1px solid var(--rd-border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  display: grid;
+  grid-template-columns: 1fr 68px 68px auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.rd-add-task-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 62px 76px auto;
+  gap: 6px;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .rd-add-task-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.rd-date-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 5px;
+  border-bottom: 1px solid var(--rd-border);
+  background: transparent;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rd-day-hero {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1;
+}
+
+.rd-day-num-svg {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  font-size: 20px;
+}
+
+.rd-day-name-plain {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.rd-month-sub {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.rd-month-title {
+  font-size: 11px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rd-month-title-plain {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.rd-month-meta {
+  display: none;
+}
+
+.rd-dial-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: transparent;
+  border-bottom: 1px solid var(--rd-border);
+}
+
+.rd-dial-wrap > svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.rd-windows-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px 2px 10px;
+  align-items: start;
+}
+
+@media (max-width: 640px) {
+  .rd-windows-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 8px 2px 10px;
+  }
+}
+
+.rd-win-box {
+  background: transparent;
+  border: 1px solid var(--rd-border);
+  border-radius: 10px;
+  padding: 7px 9px;
+}
+
+.rd-win-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--rd-border);
+}
+
+.rd-win-header h2 {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--rd-ink);
+}
+
+.rd-win-count {
+  font-size: 9px;
+  font-weight: 500;
+  background: var(--rd-subtle);
+  color: var(--rd-ink-2);
+  padding: 1px 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.rd-v-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.rd-v-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px 18px 1fr;
+  align-items: stretch;
+  min-height: 50px;
+  border-radius: 8px;
+}
+
+.rd-v-now-marker {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.rd-v-now-time-left {
+  position: absolute;
+  left: 2px;
+  top: -9px;
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--rd-ink);
+  direction: ltr;
+  line-height: 1;
+}
+
+.rd-v-now-dot {
+  position: absolute;
+  left: 31px;
+  top: -3.5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rd-sage);
+}
+
+.rd-v-now-line {
+  position: absolute;
+  left: 34px;
+  right: 0;
+  top: 0;
+  height: 1.5px;
+  background: var(--rd-sage);
+}
+
+.rd-v-now-fade {
+  position: absolute;
+  left: 34px;
+  right: 0;
+  top: 1.5px;
+  height: 20px;
+  background: linear-gradient(180deg, rgba(94, 130, 113, 0.16) 0%, rgba(94, 130, 113, 0) 100%);
+}
+
+.rd-v-time-col {
+  position: relative;
+  z-index: 2;
+  padding-top: 6px;
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--rd-muted);
+  text-align: left;
+  padding-left: 4px;
+  direction: ltr;
+}
+
+.rd-v-axis-col {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rd-v-axis-col::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--rd-border);
+}
+
+.rd-v-row:last-child .rd-v-axis-col::before {
+  display: none;
+}
+
+.rd-v-node {
+  position: relative;
+  z-index: 2;
+  margin-top: 5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  background: var(--rd-surface);
+}
+
+.rd-v-node.done {
+  border: 1.5px solid #D3CEC2;
+  color: var(--rd-muted);
+}
+
+.rd-v-node.active {
+  border: 1.5px solid var(--rd-sage);
+  box-shadow: 0 0 0 2.5px rgba(94, 130, 113, 0.14);
+}
+
+.rd-v-node.active::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--rd-sage);
+}
+
+.rd-v-node.upcoming {
+  border: 1.5px solid #B6C9C0;
+}
+
+.rd-v-node.upcoming::after {
+  content: "";
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: #8BA89A;
+}
+
+.rd-v-content-col {
+  position: relative;
+  z-index: 2;
+  padding: 4px 6px 7px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+}
+
+.rd-v-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--rd-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  line-height: 1.35;
+}
+
+.rd-v-row.is-done .rd-v-title {
+  color: var(--rd-muted);
+}
+
+.rd-v-meta-line {
+  font-size: 8.5px;
+  font-weight: 400;
+  color: var(--rd-ink-2);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  line-height: 1.3;
+}
+
+.rd-all-plans-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rd-plan-card {
+  background: var(--rd-canvas);
+  border: 1px solid var(--rd-border);
+  border-right-width: 2.5px;
+  border-radius: 7px;
+  padding: 5px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+
+.rd-plan-card.is-active-card {
+  background: #ECE7DA;
+  border-color: #B7B0A0;
+  border-right-width: 3px;
+}
+
+.dark .rd-plan-card.is-active-card {
+  background: #2C2935;
+  border-color: #5A5568;
+}
+
+.rd-plan-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--rd-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  line-height: 1.3;
+}
+
+.rd-plan-meta {
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--rd-ink-2);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+
+.rd-plan-state {
+  font-size: 8.5px;
+  font-weight: 500;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-right: 4px;
+  background: var(--rd-surface);
+  color: var(--rd-ink-2);
+}
+
+.rd-plan-state.state-now {
+  background: var(--rd-ink);
+  color: var(--rd-surface);
+}
+
+/* Hover Tooltip for Icon-Only Buttons */
+[data-tip] {
+  position: relative;
+}
+
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-2px);
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #2C241D;
+  color: #FAF7F0;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  z-index: 90;
+  box-shadow: 0 4px 12px rgba(44, 36, 29, 0.22);
+}
+
+.dark [data-tip]::after {
+  background: #F4EFE6;
+  color: #241E19;
+}
+
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+[data-tip][data-tip-pos="left"]::after {
+  top: 50%;
+  left: auto;
+  right: calc(100% + 8px);
+  transform: translateY(-50%) translateX(2px);
+}
+
+[data-tip][data-tip-pos="left"]:hover::after,
+[data-tip][data-tip-pos="left"]:focus-visible::after {
+  transform: translateY(-50%) translateX(0);
+}
+
+[data-tip][data-tip-pos="right"]::after {
+  top: 50%;
+  right: auto;
+  left: calc(100% + 8px);
+  transform: translateY(-50%) translateX(-2px);
+}
+
+[data-tip][data-tip-pos="right"]:hover::after,
+[data-tip][data-tip-pos="right"]:focus-visible::after {
+  transform: translateY(-50%) translateX(0);
+}
+
+[data-tip][data-tip-pos="top"]::after {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%) translateY(2px);
+}
+
+[data-tip][data-tip-pos="top"]:hover::after,
+[data-tip][data-tip-pos="top"]:focus-visible::after {
+  transform: translateX(-50%) translateY(0);
+}
+
+/* =====================================================================
+   LUXURY ATELIER PROJECT NOTEBOOK & DAILY GANTT TIMELINE STYLES
+   ===================================================================== */
+
+.atelier-desk-cream {
+  background: radial-gradient(circle at 50% 25%, #FAF7F2 0%, #EFE8DC 100%);
+}
+.atelier-desk-taupe {
+  background: radial-gradient(circle at 50% 25%, #DFD7CE 0%, #C8BEB2 100%);
+}
+.atelier-desk-stone {
+  background: radial-gradient(circle at 50% 25%, #C7C2BC 0%, #AEA8A1 100%);
+}
+.dark .atelier-desk-cream,
+.dark .atelier-desk-taupe,
+.dark .atelier-desk-stone {
+  background: radial-gradient(circle at 50% 25%, #231D18 0%, #15110E 100%);
+}
+
+
+
+
+
+
+
+.cover-dark_leather {
+  background-color: #2B211B;
+  background-image:
+    radial-gradient(circle at 2px 2px, rgba(255, 240, 220, 0.08) 1px, transparent 1.5px),
+    radial-gradient(circle at 6px 6px, rgba(0, 0, 0, 0.32) 1.5px, transparent 2px),
+    linear-gradient(135deg, rgba(84, 60, 44, 0.25) 0%, rgba(24, 17, 13, 0.48) 100%);
+  background-size: 8px 8px, 8px 8px, 100% 100%;
+}
+
+
+
+.cover-blush_hide {
+  background-color: #D7B4AE;
+  background-image:
+    radial-gradient(ellipse 68% 52% at 20% 24%, rgba(164, 108, 102, 0.56) 46%, transparent 52%),
+    radial-gradient(ellipse 58% 46% at 80% 30%, rgba(145, 92, 88, 0.48) 44%, transparent 50%),
+    radial-gradient(ellipse 72% 56% at 62% 80%, rgba(178, 122, 114, 0.52) 48%, transparent 54%),
+    repeating-linear-gradient(170deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, rgba(110,60,55,0.06) 1px, rgba(110,60,55,0.06) 3px);
+  background-size: 160px 200px, 160px 200px, 160px 200px, 100% 100%;
+}
+
+
+
+/* Cover Label Plate Variants */
+.cover-label-plate {
+  background: #F3EFE6;
+  border: 1px solid #C7B9A8;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.18), inset 0 0 0 2px #FAF7F0;
+}
+
+.cover-label-plate.plate-dark_wide {
+  background: #2C241D;
+  border: 1px solid #7C5832;
+  color: #FAF7F0;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.28), inset 0 0 0 2px rgba(212,175,90,0.28);
+}
+
+.cover-label-plate.plate-cream_tilted {
+  background: #FAF5EB;
+  border: 1px solid #B8A58E;
+  transform: rotate(-1.8deg);
+  box-shadow: 0 4px 12px rgba(32,22,12,0.2), inset 0 0 0 2px #FFFFFF;
+}
+
+.cover-label-plate-inner {
+  border: 1px solid rgba(154,138,118,0.45);
+}
+
+/* Mini Notebooks Top Dock */
+.mini-dock-bar {
+  background: rgba(248, 244, 236, 0.88);
+  border: 1px solid rgba(154, 138, 118, 0.34);
+  box-shadow: 0 4px 16px rgba(44, 34, 24, 0.08);
+}
+.dark .mini-dock-bar {
+  background: rgba(36, 30, 25, 0.92);
+  border-color: rgba(180, 152, 118, 0.24);
+}
+
+.mini-notebook-card {
+  position: relative;
+  border-radius: 5px 8px 8px 5px;
+  box-shadow:
+    -3px 0 0 rgba(0,0,0,0.16) inset,
+    0 5px 12px rgba(32, 22, 14, 0.24);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+.mini-notebook-card:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow:
+    -3px 0 0 rgba(0,0,0,0.18) inset,
+    0 10px 18px rgba(32, 22, 14, 0.3);
+}
+.mini-notebook-card.is-active-book {
+  outline: 2px solid #9E7549;
+  outline-offset: 2px;
+  transform: translateY(-2px);
+}
+.dark .mini-notebook-card.is-active-book {
+  outline-color: #D4AF5A;
+}
+
+
+
+
+.studio-desk-surface {
+  background: var(--part-table);
+  border: 0;
+}
+.dark .studio-desk-surface {
+  background: var(--part-table);
+  border: 0;
+}
+@media (min-width: 640px) {
+  .studio-desk-surface {
+    border-left-width: 0;
+  }
+}
+
+.notebook-popout-layer {
+  position: relative;
+  z-index: 15;
+  filter: drop-shadow(0 24px 36px rgba(26, 18, 10, 0.24));
+}
+
+/* Book Spine, Realistic Studio Lighting, Page Arch & Multi-Layer Page Edges */
+.book-outer-shadow {
+  filter: drop-shadow(-12px 18px 26px rgba(34, 24, 15, 0.28)) drop-shadow(-3px 6px 10px rgba(28, 19, 12, 0.18));
+}
+
+.book-cover-frame {
+  border-radius: 7px;
+  padding: 7px;
+  position: relative;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.22),
+    inset 0 2px 6px rgba(255, 255, 255, 0.16);
+}
+
+
+
+
+/* Realistic vertical bookbinding hinge indentation + directional studio sheen on RTL closed covers (spine on right, opening edge on left) */
+.closed-cover-hinge-groove {
+  background: linear-gradient(
+    270deg,
+    rgba(255, 250, 240, 0.14) 0%,
+    rgba(24, 14, 7, 0.42) 34%,
+    rgba(255, 248, 236, 0.24) 68%,
+    rgba(255, 248, 236, 0) 100%
+  );
+}
+
+.closed-cover-studio-sheen {
+  background:
+    linear-gradient(
+      245deg,
+      rgba(26, 16, 9, 0.2) 0%,
+      rgba(26, 16, 9, 0.04) 24%,
+      rgba(255, 252, 245, 0.12) 56%,
+      rgba(255, 252, 245, 0.04) 84%,
+      rgba(36, 22, 12, 0.14) 100%
+    );
+}
+
+
+
+/* Hardcover Open-Book Halves — Realistic Rim & Recessed Center Spine Cradle */
+.book-board-left {
+  border-radius: 7px 2px 2px 7px;
+}
+
+.book-board-right {
+  border-radius: 2px 7px 7px 2px;
+}
+
+/* Stacked Paper Block Thickness (Outer Left / Outer Right + Bottom Arch Edge) */
+.book-paper-block-left {
+  position: relative;
+  border-radius: 3px 0 0 4px;
+  padding-left: 10px;
+  padding-bottom: 4px;
+  padding-top: 2px;
+}
+
+
+.book-paper-block-right {
+  position: relative;
+  border-radius: 0 3px 4px 0;
+  padding-right: 10px;
+  padding-bottom: 4px;
+  padding-top: 2px;
+}
+
+
+/* Horizontal Bottom Paper Striations peeking beneath the arched bottom curve */
+.book-bottom-pages-edge-left {
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(122, 104, 84, 0.26) 0px,
+      rgba(122, 104, 84, 0.26) 1px,
+      rgba(244, 238, 226, 0.92) 1px,
+      rgba(244, 238, 226, 0.92) 2.2px
+    );
+  border-bottom-right-radius: 44% 3px;
+  border-bottom-left-radius: 2px;
+}
+.dark .book-bottom-pages-edge-left {
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(10, 8, 6, 0.65) 0px,
+      rgba(10, 8, 6, 0.65) 1px,
+      rgba(44, 37, 31, 0.92) 1px,
+      rgba(44, 37, 31, 0.92) 2.2px
+    );
+}
+
+.book-bottom-pages-edge-right {
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(122, 104, 84, 0.26) 0px,
+      rgba(122, 104, 84, 0.26) 1px,
+      rgba(244, 238, 226, 0.92) 1px,
+      rgba(244, 238, 226, 0.92) 2.2px
+    );
+  border-bottom-left-radius: 44% 3px;
+  border-bottom-right-radius: 2px;
+}
+.dark .book-bottom-pages-edge-right {
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(10, 8, 6, 0.65) 0px,
+      rgba(10, 8, 6, 0.65) 1px,
+      rgba(44, 37, 31, 0.92) 1px,
+      rgba(44, 37, 31, 0.92) 2.2px
+    );
+}
+
+/* Under-sheet stepped page peek creating natural arched leaf depth at top/bottom */
+.book-underleaf-left {
+  border-top-right-radius: 38% 3px;
+  border-top-left-radius: 14% 1px;
+  border-bottom-right-radius: 38% 3px;
+  border-bottom-left-radius: 14% 1px;
+  background: linear-gradient(90deg, #E2D9C9 0%, #EFE8DB 36%, #E6DDD0 82%, #BEB29F 100%);
+  box-shadow: -1px 1px 3px rgba(56, 40, 24, 0.14);
+}
+.dark .book-underleaf-left {
+  background: linear-gradient(90deg, #201A15 0%, #2A231D 42%, #221C17 82%, #130F0C 100%);
+}
+
+.book-underleaf-right {
+  border-top-left-radius: 38% 3px;
+  border-top-right-radius: 14% 1px;
+  border-bottom-left-radius: 38% 3px;
+  border-bottom-right-radius: 14% 1px;
+  background: linear-gradient(270deg, #E2D9C9 0%, #EFE8DB 36%, #E6DDD0 82%, #BEB29F 100%);
+  box-shadow: 1px 1px 3px rgba(56, 40, 24, 0.14);
+}
+.dark .book-underleaf-right {
+  background: linear-gradient(270deg, #201A15 0%, #2A231D 42%, #221C17 82%, #130F0C 100%);
+}
+
+/* Organic Convex Arched Open Pages (Gull-Wing Silhouette dipping smoothly into the center spine) */
+.page-stack-left {
+  border-top-right-radius: 48% 5px;
+  border-top-left-radius: 18% 2px;
+  border-bottom-right-radius: 48% 4px;
+  border-bottom-left-radius: 18% 1px;
+}
+
+
+.page-stack-right {
+  border-top-left-radius: 48% 5px;
+  border-top-right-radius: 18% 2px;
+  border-bottom-left-radius: 48% 4px;
+  border-bottom-right-radius: 18% 1px;
+}
+
+
+/* Cylindrical 3D Page Light & Shadow Shading (Shadow & Light across the page arch) */
+/* Left Page: gentle outer slope -> luminous warm arch dome -> progressive curve into deep spine valley */
+.book-page-shadow-left {
+  background: linear-gradient(
+    90deg,
+    rgba(68, 52, 36, 0.14) 0%,
+    rgba(78, 60, 42, 0.06) 6%,
+    rgba(78, 60, 42, 0.01) 18%,
+    rgba(255, 255, 255, 0) 42%,
+    rgba(82, 64, 44, 0.025) 66%,
+    rgba(68, 50, 34, 0.09) 80%,
+    rgba(52, 36, 22, 0.21) 90%,
+    rgba(38, 25, 14, 0.38) 96.5%,
+    rgba(22, 13, 6, 0.58) 100%
+  );
+  mix-blend-mode: multiply;
+}
+.dark .book-page-shadow-left {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.28) 0%,
+    rgba(0, 0, 0, 0.08) 10%,
+    rgba(0, 0, 0, 0) 44%,
+    rgba(0, 0, 0, 0.14) 78%,
+    rgba(0, 0, 0, 0.36) 91%,
+    rgba(0, 0, 0, 0.62) 97.5%,
+    rgba(0, 0, 0, 0.78) 100%
+  );
+  mix-blend-mode: multiply;
+}
+
+/* Left Page Specular Dome Highlight (glides dynamically with Key Light Angle) */
+.book-page-highlight-left {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 253, 248, 0.34) 0%,
+      rgba(255, 253, 248, 0.04) 4%,
+      rgba(255, 254, 250, 0.28) calc(var(--pbr-page-light-left, 44%) - 20%),
+      rgba(255, 255, 252, 0.58) var(--pbr-page-light-left, 44%),
+      rgba(255, 254, 250, 0.24) calc(var(--pbr-page-light-left, 44%) + 22%),
+      rgba(255, 255, 255, 0) 84%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 254, 250, 0.24) 0%,
+      rgba(255, 254, 250, 0.08) 28%,
+      rgba(255, 255, 255, 0) 72%,
+      rgba(68, 52, 36, 0.08) 100%
+    );
+}
+.dark .book-page-highlight-left {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 244, 224, 0.06) 0%,
+      rgba(255, 244, 224, 0.01) 12%,
+      rgba(255, 244, 224, 0.1) var(--pbr-page-light-left, 44%),
+      rgba(255, 244, 224, 0.02) 72%,
+      rgba(0, 0, 0, 0) 86%
+    );
+}
+
+/* Right Page: deep binding crease -> steep curved valley shadow -> brightest studio dome highlight -> soft outer falloff */
+.book-page-shadow-right {
+  background: linear-gradient(
+    90deg,
+    rgba(20, 12, 6, 0.62) 0%,
+    rgba(38, 25, 14, 0.42) 3%,
+    rgba(56, 39, 24, 0.23) 9%,
+    rgba(74, 54, 36, 0.1) 17%,
+    rgba(82, 64, 44, 0.025) 28%,
+    rgba(255, 255, 255, 0) 50%,
+    rgba(78, 60, 42, 0.03) 82%,
+    rgba(68, 52, 36, 0.08) 95%,
+    rgba(56, 42, 28, 0.15) 100%
+  );
+  mix-blend-mode: multiply;
+}
+.dark .book-page-shadow-right {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.8) 0%,
+    rgba(0, 0, 0, 0.6) 3%,
+    rgba(0, 0, 0, 0.36) 9%,
+    rgba(0, 0, 0, 0.14) 20%,
+    rgba(0, 0, 0, 0) 48%,
+    rgba(0, 0, 0, 0.08) 88%,
+    rgba(0, 0, 0, 0.26) 100%
+  );
+  mix-blend-mode: multiply;
+}
+
+/* Right Page Specular Dome Highlight (glides dynamically with Key Light Angle) */
+.book-page-highlight-right {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0) 14%,
+      rgba(255, 255, 252, 0.38) calc(var(--pbr-page-light-right, 44%) - 16%),
+      rgba(255, 255, 253, 0.7) var(--pbr-page-light-right, 44%),
+      rgba(255, 254, 250, 0.32) calc(var(--pbr-page-light-right, 44%) + 22%),
+      rgba(255, 254, 250, 0.08) 94%,
+      rgba(255, 253, 248, 0.42) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 252, 0.24) 0%,
+      rgba(255, 254, 250, 0.08) 30%,
+      rgba(255, 255, 255, 0) 74%,
+      rgba(68, 52, 36, 0.08) 100%
+    );
+}
+.dark .book-page-highlight-right {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(255, 244, 224, 0.02) 18%,
+      rgba(255, 244, 224, 0.12) var(--pbr-page-light-right, 44%),
+      rgba(255, 244, 224, 0.04) 76%,
+      rgba(255, 244, 224, 0.07) 100%
+    );
+}
+
+.center-gutter-crease {
+  position: relative;
+}
+
+
+
+
+.paper-blank {
+  background-color: #FAF6ED;
+  background-image: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.45) 0%, rgba(236,227,210,0.22) 100%);
+}
+.dark .paper-blank {
+  background-color: #27211B;
+  background-image: radial-gradient(circle at 50% 45%, rgba(255,245,230,0.03) 0%, rgba(0,0,0,0.12) 100%);
+}
+
+.paper-grid {
+  background-color: #FAF6ED;
+  background-image:
+    linear-gradient(to right, rgba(164, 150, 134, 0.25) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(164, 150, 134, 0.25) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.dark .paper-grid {
+  background-color: #27211B;
+  background-image:
+    linear-gradient(to right, rgba(180, 158, 130, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(180, 158, 130, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.paper-dotted {
+  background-color: #FAF6ED;
+  background-image: radial-gradient(rgba(130, 118, 102, 0.48) 1.15px, transparent 1.15px);
+  background-size: 16px 16px;
+}
+.dark .paper-dotted {
+  background-color: #27211B;
+  background-image: radial-gradient(rgba(210, 190, 165, 0.24) 1.15px, transparent 1.15px);
+  background-size: 16px 16px;
+}
+
+.paper-parchment {
+  background-color: #EFE0C4;
+  background-image:
+    radial-gradient(ellipse at 18% 12%, rgba(168, 126, 74, 0.26) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 88%, rgba(148, 106, 58, 0.3) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 50%, rgba(255, 248, 232, 0.42) 0%, rgba(208, 174, 124, 0.18) 100%),
+    repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, rgba(145, 118, 84, 0.2) 27px, rgba(145, 118, 84, 0.2) 28px);
+}
+.dark .paper-parchment {
+  background-color: #2C2218;
+  background-image:
+    radial-gradient(ellipse at 18% 12%, rgba(190, 145, 84, 0.16) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 88%, rgba(160, 118, 66, 0.18) 0%, transparent 55%),
+    repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, rgba(190, 160, 118, 0.14) 27px, rgba(190, 160, 118, 0.14) 28px);
+}
+
+/* Silk Bookmark Ribbon */
+.bookmark-ribbon {
+  position: absolute;
+  top: -4px;
+  right: 26px;
+  width: 14px;
+  height: 50px;
+  background: linear-gradient(90deg, #6E1F13 0%, #872818 50%, #5B190F 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.28);
+  z-index: 16;
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+/* «الخطط» bookmark strap lying in the gutter between the pages (default) */
+.notebook-plans-strap {
+  position: absolute;
+  /* starts a little left of the spine and higher, as if the book really closed on it;
+     it hangs at a slight slant so the heart's tip lands right on the gutter line */
+  left: calc(50% - 5px);
+  top: -45px;
+  z-index: 25;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform: translateX(-50%) rotate(-1deg);
+  transform-origin: 50% 0;
+  /* light from above: a soft shadow stretched down onto the pages, plus a tight contact shadow */
+  filter: drop-shadow(1px 13px 9px rgba(35, 12, 8, 0.2)) drop-shadow(0 3px 3px rgba(40, 10, 8, 0.28))
+    drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2));
+  transition: transform 0.25s ease, filter 0.2s ease, clip-path 0.35s ease;
+  clip-path: inset(-12px -40px -40px -40px);
+}
+.notebook-plans-strap:hover {
+  transform: translateX(-50%) translateY(-3px) rotate(-1deg);
+}
+.notebook-plans-strap:focus-visible {
+  outline: 2px solid #d4af5a;
+  outline-offset: 2px;
+}
+.notebook-plans-strap.is-active {
+  filter: drop-shadow(0 0 6px rgba(255, 214, 160, 0.6)) drop-shadow(1px 13px 9px rgba(35, 12, 8, 0.2))
+    drop-shadow(0 3px 3px rgba(40, 10, 8, 0.28));
+}
+/* open book on its regular pages: only the strap's head shows above the book */
+.notebook-plans-strap.is-tucked {
+  clip-path: inset(-12px -40px calc(100% - var(--strap-head, 47px)) -40px);
+  filter: drop-shadow(0 2px 2px rgba(40, 10, 8, 0.28));
+}
+/* closed book: the strap comes out from between the pages, a little inside the spine;
+   only the part above the book shows (the rest is inside the closed cover) */
+.notebook-plans-strap.is-closed {
+  left: calc(50% - 34px);
+  clip-path: inset(-12px -40px calc(100% - var(--strap-head, 47px)) -40px);
+  filter: drop-shadow(0 2px 2px rgba(40, 10, 8, 0.28));
+}
+.notebook-plans-strap.is-closed:hover {
+  transform: translateX(-50%) translateY(-4px) rotate(-0.4deg);
+}
+
+/* Leather strap (default): in the middle, rising from inside the book, «الخطط» across it,
+   with optional charm hung on its end */
+.notebook-plans-ribbon.ribbon-shape-leather {
+  left: 50%;
+  top: -34px;
+  min-width: 86px;
+  height: 46px;
+  padding: 0 18px 12px;
+  border-radius: 11px 11px 0 0;
+  border: 1px solid rgba(38, 20, 10, 0.78);
+  border-bottom: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 4px),
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 220, 180, 0.16), transparent 60%),
+    linear-gradient(180deg, #7B4A2A 0%, #5E3820 55%, #42260F 100%);
+  color: #F6E7D0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 222, 186, 0.3),
+    inset 0 -6px 10px rgba(20, 8, 2, 0.35),
+    0 -3px 10px rgba(30, 14, 6, 0.28);
+  transform: translateX(-50%);
+  transition: transform 0.2s ease, top 0.25s ease, filter 0.2s ease;
+}
+.notebook-plans-ribbon.ribbon-shape-leather::after {
+  inset: 4px 5px 9px;
+  border: 1.5px dashed rgba(246, 231, 208, 0.55);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+}
+.notebook-plans-ribbon.ribbon-shape-leather:hover {
+  transform: translateX(-50%) translateY(-3px);
+}
+.notebook-plans-ribbon.ribbon-shape-leather.is-active {
+  left: 50%;
+  top: -14px;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 11px;
+  border: 1px solid rgba(38, 20, 10, 0.82);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 4px),
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 220, 180, 0.2), transparent 60%),
+    linear-gradient(180deg, #8A5431 0%, #66402A 55%, #48290F 100%);
+  transform: translateX(-50%) translateZ(4px);
+}
+.notebook-plans-ribbon.ribbon-shape-leather.is-active::after {
+  inset: 4px;
+  border: 1.5px dashed rgba(246, 231, 208, 0.6);
+  border-radius: 8px;
+}
+.notebook-plans-ribbon.ribbon-shape-leather.is-active:hover {
+  transform: translateX(-50%) translateY(-2px) translateZ(4px);
+}
+.notebook-plans-ribbon.ribbon-shape-pointed {
+  border-radius: 0;
+  border: none;
+  height: 44px;
+  top: -36px;
+  padding-top: 8px;
+  clip-path: polygon(50% 0%, 100% 34%, 100% 100%, 0% 100%, 0% 34%);
+}
+.notebook-plans-ribbon.ribbon-shape-pointed.is-active {
+  top: -12px;
+  height: 48px;
+  border: none;
+  border-radius: 0;
+  padding: 8px 16px 4px;
+}
+.notebook-plans-ribbon.ribbon-shape-pointed::after {
+  display: none;
+}
+.notebook-plans-ribbon.ribbon-shape-notched {
+  border-radius: 4px 4px 0 0;
+  border: none;
+  height: 42px;
+  top: -35px;
+  padding-top: 6px;
+  clip-path: polygon(0% 0%, 50% 24%, 100% 0%, 100% 100%, 0% 100%);
+}
+.notebook-plans-ribbon.ribbon-shape-notched.is-active {
+  top: -12px;
+  height: 46px;
+  border: none;
+  border-radius: 5px;
+  padding: 6px 16px 4px;
+}
+.notebook-plans-ribbon.ribbon-shape-notched::after {
+  display: none;
+}
+.notebook-plans-ribbon.ribbon-shape-rounded {
+  border-radius: 9999px 9999px 0 0;
+  padding: 2px 18px 6px;
+}
+.notebook-plans-ribbon.ribbon-shape-rounded.is-active {
+  top: -12px;
+  height: 44px;
+  border-radius: 9999px;
+  padding: 0 18px;
+}
+.notebook-plans-ribbon.ribbon-shape-rounded::after {
+  border-radius: 9999px 9999px 0 0;
+}
+.notebook-plans-ribbon.ribbon-shape-rounded.is-active::after {
+  border-radius: 9999px;
+}
+.notebook-plans-ribbon.ribbon-shape-custom {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0;
+  min-width: 0;
+  height: auto;
+  border-radius: 0;
+  filter: drop-shadow(0 -2px 6px rgba(32, 14, 10, 0.28));
+}
+.notebook-plans-ribbon.ribbon-shape-custom.is-active {
+  top: -10px;
+  height: auto;
+  padding: 0;
+  filter: drop-shadow(0 5px 12px rgba(32, 14, 10, 0.36));
+}
+.notebook-plans-ribbon.ribbon-shape-custom::after {
+  display: none;
+}
+.notebook-plans-ribbon.ribbon-shape-custom:hover {
+  filter: drop-shadow(0 -4px 10px rgba(32, 14, 10, 0.36)) brightness(1.04);
+}
+.notebook-plans-ribbon.ribbon-shape-custom.is-active:hover {
+  filter: drop-shadow(0 6px 14px rgba(32, 14, 10, 0.42)) brightness(1.04);
+}
+@media (prefers-reduced-motion: reduce) {
+  .notebook-plans-ribbon {
+    transition: none;
+  }
+}
+
+/* Sticky Note */
+.atelier-sticky-note {
+  position: absolute;
+  width: 126px;
+  min-height: 76px;
+  padding: 8px 10px 10px;
+  border-radius: 3px;
+  box-shadow: 0 7px 16px rgba(45, 35, 22, 0.18), 0 1px 3px rgba(0,0,0,0.08);
+  z-index: 14;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #2F2B26;
+}
+/* notes are coloured paper: fibre grain, soft ruling and a slightly curled corner */
+.atelier-sticky-note::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.22 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(to bottom, transparent 0 15px, rgba(90, 70, 50, 0.13) 15px 16px),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.35), transparent 40%, rgba(0, 0, 0, 0.05) 100%);
+  background-position: 0 0, 0 6px, 0 0;
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+}
+.atelier-sticky-note::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  background: linear-gradient(135deg, transparent 50%, rgba(0, 0, 0, 0.1) 50%, rgba(255, 255, 255, 0.5) 100%);
+  border-top-left-radius: 4px;
+}
+.atelier-sticky-note > * {
+  position: relative;
+}
+.atelier-sticky-yellow { background: #FAF0AD; border-top: 7px solid #EBD976; }
+.atelier-sticky-pink   { background: #F7D8DF; border-top: 7px solid #E5B4BF; }
+.atelier-sticky-mint   { background: #D8EDE2; border-top: 7px solid #B0D6C1; }
+.atelier-sticky-blue   { background: #D7E8F7; border-top: 7px solid #B2CFE8; }
+/* a bare text box: no paper, only a hairline frame so she can find it */
+.atelier-sticky-plain { background: transparent; box-shadow: none; border: 1px dashed rgba(90, 70, 50, 0.28); min-height: 40px; padding: 4px 6px; }
+.atelier-sticky-plain::before, .atelier-sticky-plain::after { display: none; }
+
+/* Side Daily Gantt Timeline Panel — Two-Layer Architecture: Outer Board Background + Inner White Paper Sheet */
+.timeline-leather-outer {
+  background-color: #2B1E16;
+  padding: 0;
+  border-radius: 18px;
+  box-shadow:
+    0 14px 32px rgba(26, 25, 23, 0.16),
+    inset 0 1px 1px rgba(255, 236, 212, 0.18),
+    inset 0 -2px 5px rgba(15, 10, 6, 0.42);
+}
+
+.timeline-leather-stitch {
+  border: 0;
+  border-radius: 12px;
+  padding: 8px; /* the leather shows as a frame around the paper */
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-sheet-panel {
+  background: #FFFFFF;
+  border: 1px solid #E5E1D8;
+  border-radius: 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.dark .timeline-sheet-panel {
+  background: #191816;
+  border-color: #2C2A26;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.timeline-rail-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.timeline-rail-scroll::-webkit-scrollbar-track {
+  background: rgba(196, 182, 164, 0.15);
+  border-radius: 9999px;
+}
+.timeline-rail-scroll::-webkit-scrollbar-thumb {
+  background: #C7C0B3;
+  border-radius: 9999px;
+}
+
+.timeline-red-needle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #C82828 0%, #C82828 84%, rgba(200, 40, 40, 0.65) 100%);
+  z-index: 30;
+  pointer-events: none;
+  box-shadow: 0 0 8px rgba(200, 40, 40, 0.38);
+  transition: top 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.timeline-red-needle::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -3.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: #C82828;
+  box-shadow: 0 0 0 3px rgba(200, 40, 40, 0.18);
+}
+
+/* Synchronized Horizontal Red Current-Time Line inside the Open Notebook Pages */
+.notebook-red-time-line {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 1.5px;
+  background: linear-gradient(90deg, #C82828 0%, rgba(200, 40, 40, 0.82) 65%, rgba(200, 40, 40, 0.25) 100%);
+  z-index: 17;
+  pointer-events: none;
+  box-shadow: 0 0 6px rgba(200, 40, 40, 0.3);
+  transition: top 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.notebook-red-time-line::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: -3.25px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #C82828;
+  box-shadow: 0 0 0 2.5px rgba(200, 40, 40, 0.18);
+}
+
+/* Desktop Studio Desk Exact Proportions & Layering (matching bitmap.png) */
+@media (min-width: 640px) {
+  .desk-calendar-stage {
+    position: absolute;
+    top: 12px;
+    right: clamp(12px, 2vw, 36px);
+    width: min(calc(100% - 24px), max(var(--cal-w, 46vw), 500px));
+    max-width: calc(100% - 24px);
+    height: min(calc(100% - 20px), var(--cal-h, 88vh));
+    transform: translate(var(--cal-x, 0px), var(--cal-y, 0px));
+    z-index: 10;
+  }
+
+  /* Notebook size: the page height is fixed (30px taller than before);
+     page width = height ÷ --nb-ratio (1 → 1:1, 1.5 → 1:1.5, 2 → 1:2).
+     The desk is calc(100vh - 40px) tall, so 80% of it is written out in vh. */
+  .desk-back-cover-open,
+  .desk-back-cover-closed,
+  .desk-open-book,
+  .desk-closed-book {
+    --nb-h: calc(min(0.8 * (100vh - 40px), 68vh) + 30px);
+    --nb-page-w: calc(var(--nb-h) / var(--nb-ratio, 1.4142)); /* default: ISO A5 (√2) */
+  }
+
+  .desk-back-cover-open,
+  .desk-back-cover-closed {
+    position: absolute;
+    left: clamp(46px, 3.4vw, 60px);
+    bottom: clamp(32px, 5vh, 58px);
+    width: min(calc((100% - 80px) / 2), var(--nb-page-w));
+    height: var(--nb-h);
+    transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1);
+    z-index: 15;
+  }
+
+  .desk-open-book,
+  .desk-closed-book {
+    position: absolute;
+    left: clamp(54px, 4vw, 70px);
+    bottom: 10px;
+    width: min(calc(100% - 80px), calc(2 * var(--nb-page-w)));
+    height: var(--nb-h);
+    transform: translateY(var(--book-drop-y, 0px));
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 20;
+  }
+}
+
+/* 1. مسرح العرض ثلاثي الأبعاد */
+.book-scene {
+  perspective: 2200px;
+  pointer-events: none;
+}
+
+/* 2. حاوية الدفتر (تبقى نقطة التمركز ثابتة دون إزاحة عند الطي) */
+.notebook {
+  display: flex;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1);
+  pointer-events: none;
+}
+
+.notebook.is-closed {
+  transform: translateX(0);
+}
+
+/* 3. الصفحة اليمنى (التي تتحرك وتنطوي فوق اليسرى) */
+.right-page {
+  transform-origin: left center; /* تثبيت الحافة اليسرى عند الكعب الأوسط */
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1);
+  z-index: 5;
+}
+
+/* تنفيذ الطي من اليمين إلى اليسار بزاوية -180 درجة */
+.notebook.is-closed .right-page {
+  transform: rotateY(-180deg);
+}
+
+/* 4. الوجه الداخلي للصفحة والغلاف الخارجي */
+.right-page-inner,
+.front-cover {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.front-cover {
+  transform: rotateY(180deg); /* مقلوب مسبقاً ليظهر معتدلاً عند انتهاء الطي */
+}
+
+/* =====================================================================
+   RAQIM FLOATING NAVIGATION PILL (.nav-pill — Exact User Specification)
+   ===================================================================== */
+:root {
+  --nav-pill-bg: #ffffff;
+  --nav-text-primary: #3b3b3b;
+  --nav-accent-rust: #964112;
+  --nav-divider-color: #d1d1d1;
+  --nav-icon-dark: #333333;
+}
+
+.dark {
+  --nav-pill-bg: #1c1a17;
+  --nav-text-primary: #f3efe7;
+  --nav-accent-rust: #c5824b;
+  --nav-divider-color: #3a352f;
+  --nav-icon-dark: #eae4da;
+}
+
+.nav-pill {
+  background-color: var(--nav-pill-bg);
+  height: 28px;
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-family: 'Tajawal', sans-serif;
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.05),
+    0 1px 3px rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(209, 209, 209, 0.45);
+}
+
+.dark .nav-pill {
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.48);
+  border-color: rgba(197, 165, 114, 0.18);
+}
+
+.nav-icons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+}
+
+.nav-btn {
+  position: relative;
+  background: none;
+  border: none;
+  cursor: pointer;
+  height: 100%;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--nav-icon-dark);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.nav-btn:hover {
+  opacity: 0.8;
+}
+
+.nav-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.nav-btn::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 2px;
+  right: 2px;
+  height: 2px;
+  background-color: var(--nav-accent-rust);
+  border-radius: 2px 2px 0 0;
+  transform: scaleX(0);
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-btn.active::after {
+  transform: scaleX(1);
+}
+
+.nav-labels {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+}
+
+.active-section {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--nav-accent-rust);
+  line-height: 1;
+  transition: opacity 0.2s ease;
+}
+
+.divider {
+  width: 1.5px;
+  height: 13px;
+  background-color: var(--nav-divider-color);
+  border-radius: 1px;
+}
+
+.brand-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--nav-text-primary);
+  line-height: 1;
+}
+
+@media (max-width: 639px) {
+  .nav-pill {
+    height: 30px;
+    min-width: 0;
+    padding: 0 12px;
+    gap: 10px;
+  }
+  .nav-icons {
+    gap: 6px;
+  }
+  .nav-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  .nav-labels {
+    gap: 6px;
+  }
+  .active-section,
+  .brand-title {
+    font-size: 12px;
+  }
+  .divider {
+    height: 12px;
+  }
+}
+
+
+/* Page tools in the left rail: scroll quietly when they don't fit the screen height. */
+.rail-scroll {
+  scrollbar-width: none;
+}
+.rail-scroll::-webkit-scrollbar {
+  display: none;
+}
+/* Inside the scrolling rail, tooltips are drawn by RailTooltips (fixed) so they are not clipped. */
+.rail-scroll [data-tip]::after {
+  display: none !important;
+}
+
+/* Ready name cards on the cover: the picture is the card */
+.cover-label-template {
+  filter: drop-shadow(0 3px 5px rgba(24, 16, 8, 0.32)) drop-shadow(0 1px 1px rgba(24, 16, 8, 0.25));
+}
+
+/* «إضافة شريط»: leather straps tucked into the notebook (same cut-out as the plans strap).
+   Away from their section only the head shows above the book; at home the body lies over the page. */
+.notebook-ribbon {
+  position: absolute;
+  top: -45px;
+  transform: translateX(-50%) rotate(0.6deg);
+  transform-origin: 50% 0;
+  clip-path: inset(-14px -30px calc(100% - var(--strap-head, 47px)) -30px);
+  filter: drop-shadow(0 2px 2px rgba(40, 10, 8, 0.28));
+  transition: clip-path 0.4s ease, filter 0.3s ease, transform 0.25s ease;
+}
+.notebook-ribbon:hover {
+  transform: translateX(-50%) translateY(-3px) rotate(0.2deg);
+}
+.notebook-ribbon.is-home {
+  clip-path: inset(-14px -30px -30px -30px);
+  filter: drop-shadow(1px 13px 9px rgba(35, 12, 8, 0.2)) drop-shadow(0 3px 3px rgba(40, 10, 8, 0.28));
+}
+/* closed book: the straps lie over the cover, lifted just above it */
+.notebook-ribbons.on-cover {
+  transform: translateZ(4px);
+}
+
+/* ── The app holds still under the finger ──
+   The page itself never scrolls, bounces or pulls to refresh (each panel scrolls on its own);
+   pressing on the app does not select words or bring up the blue selection handles, and pictures
+   are not dragged out as ghosts. Text fields and the notebook's writing stay selectable. */
+html,
+body {
+  overscroll-behavior: none;
+  overflow: hidden;
+  height: 100%;
+}
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+input,
+textarea,
+select,
+[contenteditable='true'],
+[contenteditable=''],
+.allow-select,
+.allow-select * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+img {
+  -webkit-user-drag: none;
+}
+
+
+/* Frosted dark glass: top bar, timeline panel, side rail */
+.frost-dark {
+  background: rgba(16, 15, 14, 0.5) !important;
+  -webkit-backdrop-filter: blur(40px) saturate(1.2);
+  backdrop-filter: blur(40px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  color: #fff;
+}
+.frost-dark :is(span, p, button, h1, h2, h3, h4, label, svg, a, div, input, select) { color: #fff; }
+/* light tiles inside the frosted rail become glass too, so white icons stay readable */
+.frost-dark [class*="bg-[#FFFFFF]"], .frost-dark [class*="bg-white"], .frost-dark [class*="bg-[#FAF9F6]"] {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+.timeline-leather-outer.frost-dark { border-radius: 22px; }
+.timeline-leather-outer.frost-dark .timeline-sheet-panel { background: transparent !important; border-color: rgba(255,255,255,.12); box-shadow: none; }
+.timeline-leather-outer.frost-dark .timeline-sheet-panel * { color: #fff; }
+
+/* The parts' colours (--part-*) are set by partsStore.applyParts at start-up from the studio's choices,
+   so no default list is kept here. */
+
+@font-face {
+  font-family: 'Raqim Ghafoori';
+  src: url('./assets/fonts/q-ghafoori.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Raqim Digi Cholak';
+  src: url('./assets/fonts/digi-cholak.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Raqim Yad';
+  src: url('./assets/fonts/7sn-yad-italic.ttf') format('truetype');
+  font-display: swap;
+}
+
+
+
+/* The live calendar and notebook are projected onto the meshes in desk preview. */
+[data-desk-projection="3d"] [data-desk-projected] {
+  transition: none;
+  transform-origin: 0 0;
+  inset: 0 auto auto 0 !important;
+  transform: var(--desk-projection, none);
+}
+[data-desk-projection="3d"] [data-desk-projection-visible] {
+  visibility: visible;
+  pointer-events: auto;
+}
+[data-desk-projection="3d"] [data-desk-project-plan] {
+  width: 100%;
+  height: 100%;
+}
+[data-desk-projection="3d"] [data-desk-projected="calendar"] {
+  background-color: #faf7f0;
+}
+[data-desk-projection="3d"] [data-desk-projected="calendar"][data-desk-dark-paper] {
+  background-color: #2c241d;
+}
+/* The calendar lies open upward on the desk: two pages of the same width, each 1.9 : 1 like the
+   3D sheets they are projected onto (DeskModels.calendarModel). Top page = month, bottom = day. */
+[data-desk-projection="3d"] [data-desk-projected="calendar"],
+[data-desk-projection="3d"] [data-desk-projected="calendar-top"] {
+  width: min(calc(100% - 24px), max(var(--cal-w, 46vw), 500px)) !important;
+  height: auto !important;
+  aspect-ratio: 1.9 / 1;
+}
+[data-desk-projection="3d"] [data-desk-projected="calendar-top"] {
+  position: absolute;
+  z-index: 10;
+  background-color: #faf7f0;
+}
+[data-desk-projection="3d"] [data-desk-projected="calendar-top"][data-desk-dark-paper] {
+  background-color: #2c241d;
+}
+/* Light on the live pages: the projection loop (DeskSurfaceProjection.ts) writes where the strongest lamp
+   falls (--page-light-x/y), how wide its pool is, and how dark the room is. These two multiply layers
+   shade the page with that light, the paper's fibre and the dip toward the binding, as the 3D paper is. */
+[data-desk-projection="3d"] [data-desk-lit]::before,
+[data-desk-projection="3d"] [data-desk-lit]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  border-radius: inherit;
+  mix-blend-mode: multiply;
+}
+[data-desk-projection="3d"] [data-desk-lit]::after {
+  background:
+    linear-gradient(rgba(24, 17, 11, var(--page-dark, 0)), rgba(24, 17, 11, var(--page-dark, 0))),
+    radial-gradient(ellipse var(--page-light-spread, 120%) var(--page-light-spread, 120%) at var(--page-light-x, 30%) var(--page-light-y, 20%),
+      rgba(255, 252, 246, 0) 0%, rgba(214, 200, 182, calc(var(--page-light-falloff, .12) * 2.4)) 62%, rgba(150, 128, 104, calc(var(--page-light-falloff, .12) * 3.2)) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .74 0 0 0 0 .7 0 0 0 0 .64 0 0 0 -.7 .45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .76 0 0 0 0 .7 0 0 0 -.45 .26'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  background-size: auto, auto, 220px 220px, 600px 600px;
+}
+/* The ring binder: the sheet dips toward the rings and catches their shadow. */
+[data-desk-projection="3d"] [data-desk-projected="binder"][data-desk-lit]::before {
+  background:
+    linear-gradient(90deg, rgba(92, 70, 48, .34) 0, rgba(120, 96, 70, .14) 2.6%, rgba(255, 255, 255, 0) 9%),
+    linear-gradient(0deg, rgba(110, 88, 64, .12) 0, rgba(255, 255, 255, 0) 3%),
+    linear-gradient(270deg, rgba(110, 88, 64, .1) 0, rgba(255, 255, 255, 0) 2%);
+}
+/* The top page of the open calendar: its spiral runs along the bottom edge. */
+[data-desk-projection="3d"] [data-desk-projected="calendar-top"][data-desk-lit]::before {
+  background:
+    linear-gradient(0deg, rgba(70, 56, 40, .28) 0, rgba(110, 90, 68, .1) 2.2%, rgba(255, 255, 255, 0) 7%),
+    linear-gradient(180deg, rgba(100, 80, 60, .1) 0, rgba(255, 255, 255, 0) 2.5%);
+}
+/* The desk calendar: the sheets bow away from the spiral along the top edge. */
+[data-desk-projection="3d"] [data-desk-projected="calendar"][data-desk-lit]::before {
+  background:
+    linear-gradient(180deg, rgba(70, 56, 40, .28) 0, rgba(110, 90, 68, .1) 2.2%, rgba(255, 255, 255, 0) 7%),
+    linear-gradient(0deg, rgba(100, 80, 60, .1) 0, rgba(255, 255, 255, 0) 2.5%);
+}
+
+[data-desk-section]:not([data-desk-section="pages"]) [data-desk-projected="notebook"] {
+  display: none;
+}
+[data-desk-projected="binder"] {
+  display: none;
+}
+[data-desk-projection="3d"] [data-desk-projected="binder"] {
+  display: flex;
+  z-index: 20;
+}
+/* Full open binder: both facing pages remain visible and editable. */
+[data-desk-projection="3d"] [data-desk-projected="notebook"][data-desk-binder-host] {
+  --nb-h: 29rem;
+  --nb-page-w: 21rem;
+  width: 42rem !important;
+  height: 29rem !important;
+  z-index: 21;
+  transform: var(--desk-projection, none);
+  clip-path: none;
+}
+[data-desk-projection="3d"] [data-desk-binder-host] .notebook-plans-strap { left: 90%; }
+/* The binder's «الخطط» strap: the same leather as on the open pages, tucked under the sheets so only its head
+   shows above the top edge; a tap opens the plans pages. */
+.desk-binder-strap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.desk-binder-strap .notebook-plans-strap {
+  left: 80%;
+  pointer-events: auto;
+}
+
+/* The desk controls: a right rail of icons shaped like the app's left rail (40px, 22px round ends, frosted).
+   It starts below the right edge's panel tab; each icon says its name on hover (and through aria-label). */
+.desk-preview-controls {
+  top: 156px;
+  max-height: calc(100% - 164px);
+  overflow: visible;
+}
+.desk-preview-controls > [role="group"] {
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.desk-preview-controls > button,
+.desk-preview-controls > details > summary,
+.desk-preview-controls > [role="group"] > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  list-style: none;
+}
+.desk-preview-controls button:disabled {
+  opacity: .38;
+}
+/* its menus open beside the rail, toward the room */
+.desk-preview-controls > details > div {
+  top: auto !important;
+  bottom: 0 !important;
+  left: auto !important;
+  right: calc(100% + 12px) !important;
+  margin: 0 !important;
+  transform: none !important;
+}
+.desk-preview-controls summary::-webkit-details-marker {
+  display: none;
+}
+.desk-preview-controls [data-tip] {
+  position: relative;
+}
+.desk-preview-controls [data-tip]:is(:hover, :focus-visible)::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 12px);
+  transform: translateY(-50%);
+  z-index: 40;
+  padding: 4px 9px;
+  border: 1px solid rgba(228, 196, 155, .3);
+  border-radius: .5rem;
+  background: rgba(22, 20, 18, .25);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+}
+.desk-preview-controls details[open] > summary[data-tip]::after {
+  display: none;
+}
+.desk-bar-sep {
+  align-self: center;
+  width: 22px;
+  height: 1px;
+  margin: 4px 0;
+  background: rgba(228, 196, 155, .35);
+}
+
+.desk-preview-controls > button,
+.desk-preview-controls [role="group"] > button,
+.desk-preview-settings > button,
+.desk-preview-settings > div > button {
+  padding: 7px 10px;
+  border-radius: .55rem;
+}
+.desk-preview-controls button[aria-pressed="true"] {
+  color: #251b13;
+  background: #e6ceb0;
+}
+.desk-preview-controls button:not(:disabled):hover,
+.desk-preview-controls summary:hover {
+  box-shadow: inset 0 0 0 1px #e6ceb075;
+}
+.desk-preview-settings button:disabled {
+  opacity: .4;
+}
+.board-tools button:not([style]) {
+  padding: 6px 10px;
+  border-radius: .55rem;
+  text-align: right;
+}
+.board-tools button[aria-pressed="true"]:not([style]) {
+  color: #251b13;
+  background: #e6ceb0;
+}
+.board-tools button:not(:disabled):hover {
+  box-shadow: inset 0 0 0 1px #e6ceb075;
+}
+.board-tools button:disabled {
+  opacity: .42;
+  cursor: default;
+}
+[data-desk-projection="3d"] [data-desk-calendar-content] {
+  zoom: 1.16;
+}
+
+.desk-plans-ribbon {
+  z-index: 4;
+  width: 110px;
+  min-height: 47px;
+  padding: 6px 9px;
+  border-radius: 2px 2px 4px 4px;
+  background: #9e1530;
+  color: #fff4e1;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+}
+[data-desk-projection="3d"] [data-desk-projected="binder"] .desk-plans-ribbon {
+  width: auto;
+  min-height: 29px;
+}
+[data-desk-projection="3d"] [data-desk-projected="side-book"] {
+  z-index: 2;
+}
+.desk-book-sheet,
+[data-physical-book="writing"] [data-placeholder] {
+  line-height: 26px;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 25px, #927d6544 25px 26px);
+}
+.desk-book-plan-sheet {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 25px, #a05c583b 25px 26px);
+}
+[data-physical-book] :is(.book-board-left,.book-board-right) {
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+[data-physical-book] :is(.book-page-highlight-left,.book-page-highlight-right,.book-page-shadow-left,.book-page-shadow-right) {
+  opacity: .25;
+}
+
+/* On the binder the strap always stays under the sheets, open or not: only its head shows above the page. */
+[data-desk-projection="3d"] [data-desk-binder-host] .notebook-plans-strap {
+  clip-path: inset(-12px -40px calc(100% - var(--strap-head, 47px)) -40px) !important;
+  filter: drop-shadow(0 2px 2px rgba(40, 10, 8, 0.28));
+}
+
+.desk-page-grip {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.desk-page-grip:active { cursor: grabbing; }
+.desk-page-grip:disabled { cursor: default; opacity: .35; }
+[data-desk-turning] {
+  transform: var(--desk-turn-transform);
+  transform-origin: var(--desk-turn-origin);
+  transition: none !important;
+  backface-visibility: hidden;
+  box-shadow: 0 4px 14px #30231755;
+}
+.desk-notebook-turn {
+  position: absolute;
+  inset: auto 8px 4px;
+  z-index: 18;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  direction: ltr;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: #503b29;
+  background-color: #f4e8d2;
+  font-size: 12px;
+}
+.desk-notebook-turn .desk-page-grip { padding-inline: 5px; }
+.desk-calendar-turn {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  translate: -50% 0;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #f4e8d2;
+  color: #503b29;
+  font-size: 11px;
+}
+[data-desk-calendar-content][data-desk-turn-sheet] { padding-bottom: 22px; }
+[data-desk-calendar-content][data-desk-turning] { background: inherit; }
+
+/* Frosted tool windows: the scene stays visible; no opaque button tiles.
+   Keep explicit colour/material samples and editable page content intact. */
+.raqim-popup-glass, [data-scene-studio] aside, [role="menu"], dialog, [role="dialog"]:not(.fixed.inset-0) {
+  background: rgba(22, 20, 18, .24) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(115%);
+  backdrop-filter: blur(24px) saturate(115%);
+  box-shadow: 0 8px 24px rgba(0,0,0,.15) !important;
+  border-color: rgba(255,255,255,.20) !important;
+  color: #fff;
+  color-scheme: dark;
+}
+.raqim-popup-glass :where(label, p, span, small, h1, h2, h3, h4, strong, a, button, summary, svg),
+[data-scene-studio] aside :where(label, p, span, small, strong, button, summary, svg),
+[role="menu"] :where(label, p, span, small, strong, button, summary, svg) {
+  color: #fff !important;
+}
+.raqim-popup-glass :is(button, summary):not([style]):not([data-color-swatch]),
+[data-scene-studio] aside :is(button, summary):not([style]),
+[role="menu"] :is(button, summary):not([style]),
+.desk-preview-controls > :is(button, details) > summary,
+.desk-preview-controls > button,
+.desk-preview-controls > [role="group"] > button {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}
+.desk-preview-controls > [role="group"] { background: transparent !important; }
+.raqim-popup-glass :is(button, summary):focus-visible,
+.desk-preview-controls :is(button, summary):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.raqim-popup-glass button[aria-pressed="true"]:not([style]),
+.desk-preview-controls button[aria-pressed="true"] {
+  outline: 1px solid rgba(255,255,255,.8);
+  outline-offset: -1px;
+}
+.raqim-popup-glass :is(input:not([type="color"]):not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background: transparent !important;
+  color: #fff !important;
+  border-color: rgba(255,255,255,.30) !important;
+}
+.raqim-popup-glass :is(input,textarea)::placeholder {color:rgba(255,255,255,.7);}
+.desk-preview-controls .desk-preview-settings button { min-height: 28px; width: auto; height: auto; white-space: normal; }
+.desk-preview-controls .desk-preview-settings [role="group"] { align-items: stretch; }
+.raqim-content-line {margin:0;}
+/* The selected workspace font must also override old pasted inline fonts, without changing UI typography. */
+.raqim-notebook-content :where(span,font,p,div,b,strong,i,em,a,li,ul,ol) {font-family:inherit !important;font-size:inherit !important;line-height:inherit !important;}
+
+.raqim-plan-content :is(td,th,input,select,textarea):not(.font-mono) {font-family:inherit !important;}
+.raqim-workspace-text :is(p,h4,span,input,textarea):not(.font-mono) {font-family:inherit !important;}
+
+/* The physical paper mesh alone bends during a page turn. The editable DOM face returns at rest. */
+[data-desk-projection="3d"] [data-physical-paper-moving] { visibility: hidden !important; pointer-events:none !important; }
+
+/* Wide, touch-friendly invisible hit zone at the lower outer corner of each page. */
+.desk-sheet-corner {position:absolute;bottom:0;z-index:25;width:54px;height:54px;display:flex;align-items:flex-end;padding:6px;color:#7c6954;background:transparent;touch-action:none;border:0;font-size:15px;line-height:1;}
+.desk-sheet-corner-right {right:0;justify-content:flex-end;border-bottom-right-radius:4px;}
+.desk-sheet-corner-left {left:0;justify-content:flex-start;border-bottom-left-radius:4px;}
+.desk-sheet-corner:not(:disabled):hover,.desk-sheet-corner:focus-visible {background:#bfa27d22;}
+.desk-notebook-turn {inset:auto 56px 4px 56px;justify-content:center;gap:6px;pointer-events:none;background:transparent;}
+.desk-notebook-turn button {pointer-events:auto;}
+
+
+/* Library only: neutralise existing decorative palettes without changing saved colours.
+   Apply to individual visual layers, not the app root, to preserve fixed-position popups. */
+[data-library-monochrome="true"] main,
+[data-library-monochrome="true"] .raqim-topbar,
+[data-library-monochrome="true"] aside[aria-label="الشريط الجانبي"] {
+  filter: grayscale(1);
+}
+[data-library-monochrome="true"] .mushaf-madinah-frame {
+  background: #fff;
+  border: 1px solid #d4d4d4;
+  box-shadow: 0 2px 12px #0000000d;
+}
+[data-library-monochrome="true"].dark .mushaf-madinah-frame {
+  background: #191919;
+  border-color: #444;
+}
+.raqim-quran-spread { direction: rtl; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:12px; }
+.raqim-quran-spread .mushaf-madinah-body { font-size: clamp(16px,2.15vw,29px); line-height:2.15; }
+@media (max-width: 540px) {
+  .raqim-quran-spread {gap:5px;}
+  .raqim-quran-spread .mushaf-madinah-body {font-size:clamp(12px,3.7vw,19px);line-height:2.1;word-spacing:0;}
+}
+
+
+
+
+/* Owner-supplied book loader, scoped to avoid changing the rest of the app. */
+.raqim-loading-screen{position:absolute;inset:0;display:grid;place-items:center;background:#fff;color:#151515;z-index:18;overflow:hidden}
+.raqim-book-loader{--color:#151515;--line-width:.5ch;--border-half:calc(var(--line-width)/2);--duration:1.2s;--spine-length:5ch;--spine-height:calc(var(--spine-length)*.5);--page-length:7ch;--cover-length:var(--page-length);--page-offset-y:.4ch;--page-offset-x:.5ch;--page-anim-offset:calc(var(--duration)/4);--book-width:calc(2*var(--cover-length) + var(--spine-length) + 2*var(--line-width));--leaf-width:calc(var(--cover-length) + var(--line-width) + var(--spine-length)/2);position:relative;width:var(--book-width);height:calc(var(--leaf-width) + var(--spine-height) + var(--page-offset-y));direction:ltr;font-size:8px;box-sizing:border-box}
+.raqim-book-loader *,.raqim-book-loader *::before,.raqim-book-loader *::after{box-sizing:border-box}
+.raqim-book-loader .spine{border:var(--line-width) solid var(--color);border-radius:0 0 9px 9px;border-top:none;position:absolute;width:var(--spine-length);height:var(--spine-height);left:50%;bottom:0;transform:translateX(-50%)}
+.raqim-book-loader .spine::before,.raqim-book-loader .spine::after{content:"";position:absolute;border:var(--border-half) solid var(--color);width:calc(var(--cover-length) + var(--line-width));top:0}
+.raqim-book-loader .spine::after{border-radius:0 15px 15px 0;left:0;transform:translateX(calc(var(--spine-length) - var(--line-width)))}
+.raqim-book-loader .spine::before{border-radius:15px 0 0 15px;right:0;transform:translateX(calc(-1*var(--spine-length) + var(--line-width)))}
+.raqim-book-loader .page{position:absolute;right:0;bottom:calc(var(--spine-height) + var(--page-offset-y));width:var(--leaf-width);transform-origin:left center}
+.raqim-book-loader .page:not(.static){animation:raqim-book-flip var(--duration) linear infinite;animation-delay:calc((var(--page-num) - 1)*var(--page-anim-offset) - var(--duration))}
+.raqim-book-loader .page.left{left:0;right:auto}
+.raqim-book-loader .page::after{content:"";display:block;border:var(--border-half) solid var(--color);border-radius:15px;width:var(--page-length)}
+.raqim-book-loader .page.left::after{transform:translateX(calc(var(--leaf-width) - var(--page-length) - var(--spine-length)/2 + var(--line-width) - var(--page-offset-x)))}
+.raqim-book-loader .page:not(.left)::after{transform:translateX(calc(var(--spine-length)/2 - var(--line-width) + var(--page-offset-x)))}
+@keyframes raqim-book-flip{to{transform:rotate(-180deg)}}
+@media(prefers-reduced-motion:reduce){.raqim-book-loader .page:not(.static){display:none}}
+
+
+/* Full available reading area: fixed Madani rows, no extra wrapping or verse relocation. */
+.raqim-mushaf-reader{padding:2px 4px 3px}
+.raqim-mushaf-viewport{background:#fff}
+.dark .raqim-mushaf-viewport{background:#151515}
+.raqim-quran-spread{height:100%;min-height:0;gap:4px;align-items:stretch}
+.raqim-quran-spread .raqim-mushaf-sheet{width:100%;min-height:0;padding:4px clamp(5px,1vw,15px);border-radius:0;box-shadow:none;border:1px solid #dedede;background:#fff}
+.dark .raqim-quran-spread .raqim-mushaf-sheet{background:#181818;border-color:#383838}
+.raqim-mushaf-pagehead{min-height:16px;font-size:10px;border-bottom:1px solid #8883}
+.raqim-mushaf-pagenum{min-height:14px;border-top:1px solid #8883;margin-top:2px}
+.raqim-mushaf-lines{direction:rtl;flex:1;min-height:0;display:grid;container-type:size;font-family:'KFGQPC Uthmanic Script HAFS','Amiri Quran','Amiri',serif}
+.raqim-mushaf-line{min-width:0;display:flex;align-items:center;justify-content:center;overflow:visible;direction:rtl}
+.raqim-mushaf-line-text{width:max-content;max-width:none;flex-shrink:0;white-space:nowrap;transform-origin:center;font-size:min(4.3cqh,5.1cqw);line-height:1.7}
+.raqim-mushaf-opening .raqim-mushaf-line-text{font-size:min(7.6cqh,6.2cqw)}
+.raqim-mushaf-heading{display:flex;justify-content:center;align-items:center;font-size:min(4.2cqh,5.1cqw);line-height:1.5}
+.raqim-mushaf-opening .raqim-mushaf-heading{font-size:min(7cqh,6.2cqw)}
+.raqim-mushaf-verse-no{display:inline-grid;place-items:center;vertical-align:middle;border:1px solid currentColor;border-radius:50%;font-size:.55em;width:1.8em;height:1.8em;line-height:1;margin-inline:.12em}
+.raqim-quran-spread .raqim-mushaf-fallback{height:auto;min-height:100%;align-self:start}
+@media(max-width:600px){.raqim-mushaf-reader{padding:1px}.raqim-quran-spread{gap:2px}.raqim-quran-spread .raqim-mushaf-sheet{padding:3px}.raqim-mushaf-pagehead{font-size:8px}}
+
+/* Mushaf memorisation modes: hidden words keep their exact place on the Madinah line */
+.raqim-word{transition:color .25s,box-shadow .25s}
+.raqim-word.is-hidden,.raqim-word.is-late{color:transparent;box-shadow:inset 0 -.09em 0 rgba(120,110,98,.35);border-radius:2px}
+.raqim-word.is-late{box-shadow:inset 0 -.12em 0 #E8892B;background:rgba(232,137,43,.08)}
+.raqim-word.is-prompted{color:#D9731F}
+.raqim-word.is-helped{color:#B8611A}
+.raqim-word.is-missed{color:#B42318}
+.dark .raqim-word.is-hidden{box-shadow:inset 0 -.09em 0 rgba(230,220,205,.3)}
+.raqim-mushaf-lines.raqim-finger{touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+@media(prefers-reduced-motion:reduce){.raqim-word{transition:none}}
+
+/* Archived planner content opens in a separate window, never projected onto the desk. */
+.raqim-archive-content>[data-desk-projected]{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;height:100%!important;visibility:visible!important;pointer-events:auto!important;max-width:none!important;max-height:none!important;box-shadow:none!important;background-image:none!important}
+.raqim-archive-content [data-desk-projected="calendar-top"],.raqim-archive-content[data-raqim-archive="binder"] [data-desk-projected="calendar"],.raqim-archive-content[data-raqim-archive="calendar"] [data-desk-projected="binder"],.raqim-archive-content[data-raqim-archive="calendar"] [data-desk-projected="notebook"]{display:none!important}
+.raqim-archive-content[data-raqim-archive="binder"]>[data-desk-projected="binder"]{background:#fff;color:#222}
+.raqim-archive-content[data-raqim-archive="binder"] [data-desk-projected="notebook"]{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;max-width:none!important;height:auto!important;visibility:visible!important;pointer-events:auto!important}
+
+/* Left rail: the icons sit on the frosted glass alone — no frame around each button or button group.
+   An active button keeps its filled highlight. */
+aside[aria-label="الشريط الجانبي"] :is(button, nav, div) { border-color: transparent !important; }
+aside[aria-label="الشريط الجانبي"] :is(button, nav, div)[class*="bg-[#FFFFFF]"]:not([class*="!bg-"]),
+aside[aria-label="الشريط الجانبي"] div[class*="bg-[#EFECE5]"] { background: transparent !important; box-shadow: none !important; }
+aside[aria-label="الشريط الجانبي"] button:not([class*="!bg-"]):hover { background: rgba(255, 255, 255, 0.12) !important; }
+
+/* Aan_lama — «مصحف المدينة ١٤٤١»: the Complex's page drawing (no grey frame, cropped close to the text),
+   an invisible text layer on it (selectable, copyable, found by the browser's search), and finger tones. */
+.raqim-quran-spread .raqim-m1441-sheet{display:flex;flex-direction:column;padding:0;border:0;background:transparent;min-height:0}
+.raqim-m1441-head,.raqim-m1441-foot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#6b6b6b;padding:0 6px;min-height:16px}
+.raqim-m1441-foot{justify-content:center}
+.raqim-m1441-fit{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+.raqim-m1441-frame{position:relative;width:min(100cqw,calc(100cqh * var(--r)));background:#fff}
+.raqim-m1441-frame-img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none;z-index:2}
+.raqim-m1441-page{position:absolute;overflow:hidden;background:#fff;user-select:none}
+.raqim-m1441-stage{position:absolute;container-type:size}
+.raqim-m1441-ink{position:absolute;inset:0;pointer-events:none}
+.raqim-m1441-svg,.raqim-m1441-svg>svg,.raqim-m1441-svg-over{position:absolute;inset:0;width:100%;height:100%;display:block}
+.raqim-m1441-svg [data-w],.raqim-m1441-svg-over path{transition:fill .2s,opacity .2s}
+.raqim-m1441-page.is-dark,.raqim-m1441-frame:has(.is-dark){background:#151515}
+.raqim-m1441-page.is-dark .raqim-m1441-svg path:not([fill]):not([style]),.raqim-m1441-page.is-dark .raqim-m1441-svg [data-w]{fill:#E8E4DA}
+.raqim-m1441-page.is-dark .raqim-m1441-svg [fill="#dcdcdc"]{fill:#3A3A3A}
+.raqim-m1441-page.is-dark .raqim-m1441-svg [style*="fill:#ffffff"]{fill:#151515 !important}
+.raqim-m1441-wait{position:absolute;inset:8%;border-radius:6px;background:linear-gradient(90deg,#f1f1f1,#e6e6e6,#f1f1f1);background-size:200% 100%;animation:m1441w 1.4s linear infinite}
+.raqim-m1441-page.is-dark .raqim-m1441-wait{background:#222}
+@keyframes m1441w{to{background-position:-200% 0}}
+.raqim-m1441-failed{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#888}
+.raqim-m1441-layer{position:absolute;inset:0;user-select:text;-webkit-user-select:text;font-family:'KFGQPC Uthmanic Script HAFS','Amiri Quran','Amiri',serif}
+.raqim-m1441-page.is-finger .raqim-m1441-layer{user-select:none;-webkit-user-select:none;pointer-events:none}
+.raqim-m1441-page.is-finger{touch-action:none;cursor:pointer}
+.raqim-m1441-line{position:absolute;display:flex;align-items:center;justify-content:center;overflow:visible}
+.raqim-m1441-text{display:inline-block;width:max-content;white-space:nowrap;transform-origin:center;line-height:1;color:transparent;-webkit-text-fill-color:transparent}
+/* Lama: a selection colours the words' own ink (see Mushaf1441Page), so the browser's rectangle is hidden */
+.raqim-m1441-layer ::selection{background:transparent;color:transparent}
+.raqim-m1441-w.is-pick,.raqim-m1441-end{cursor:pointer}
+.raqim-m1441-line.is-head [role=button]{cursor:pointer}
+/* Lama: the 1441 spread's margins after the frame — top 25px, left 30px; on the right the 150px strip of statistics — on white */
+.raqim-mushaf-viewport.is-1441{padding:25px 0 0 30px;box-sizing:border-box;background:#fff}
+.raqim-mushaf-viewport.is-1441 .raqim-quran-spread,.raqim-mushaf-viewport.is-1441 .raqim-m1441-sheet{background:#fff}

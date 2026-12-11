@@ -1,0 +1,40 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import {createServer} from 'vite';
+const server=await createServer({server:{host:'127.0.0.1',port:4179,strictPort:true}});
+await server.listen();
+let browser;
+try {
+ browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const page=await browser.newPage();
+ await page.route('**/scene-foundation-test.html',route=>route.fulfill({contentType:'text/html',body:'<html><body><div id="host" style="width:640px;height:480px"></div></body></html>'}));
+ await page.goto('http://127.0.0.1:4179/scene-foundation-test.html');
+ const result=await page.evaluate(async()=>{
+  const {SceneManager}=await import('/src/scene/SceneManager.ts');
+  const THREE=await import('/node_modules/.vite/deps/three.js').catch(()=>null);
+  const host=document.getElementById('host');
+  const manager=new SceneManager(host);
+  const canvas=manager.renderer.domElement;
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  await wait(200);
+  const initial=manager.camera.aspect;
+  host.style.width='800px';await wait(200);
+  const resized=manager.camera.aspect;
+  const gl=manager.renderer.getContext();
+  const ext=gl.getExtension('WEBGL_lose_context');
+  if(!ext)throw Error('Context recovery extension unavailable');
+  const lost=new Promise(r=>canvas.addEventListener('webglcontextlost',r,{once:true}));
+  ext.loseContext();await lost;await wait(200);
+  const restored=new Promise(r=>canvas.addEventListener('webglcontextrestored',r,{once:true}));
+  ext.restoreContext();await restored;await wait(300);
+  const recovered=!gl.isContextLost();
+  manager.dispose();manager.dispose();
+  const removed=!host.contains(canvas);
+  const again=new SceneManager(host);await wait(100);again.dispose();
+  return {initial,resized,recovered,removed,reopened:host.children.length===0};
+ });
+ assert.ok(Math.abs(result.initial-640/480)<.01);
+ assert.ok(Math.abs(result.resized-800/480)<.01);
+ assert.ok(result.recovered&&result.removed&&result.reopened);
+ console.log('WebGL lifecycle passed',result);
+} finally {await browser?.close();await server.close()}

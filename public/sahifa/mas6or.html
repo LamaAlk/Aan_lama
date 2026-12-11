@@ -1,0 +1,1502 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0806" />
+<title>مسطور · Mas6or</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alexandria@5/400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alexandria@5/600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/aref-ruqaa@5/400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/aref-ruqaa@5/700.css" />
+<link rel="manifest" href="./mas6or.webmanifest" />
+<link rel="apple-touch-icon" href="./mas6or/apple-touch-icon.png" />
+<link rel="icon" href="./mas6or/icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="مسطور" />
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#fbefdd;--muted:#c9b59b;--gold:#e8b874;--gold2:#ffd9a0;--glass:rgba(18,13,10,.74);--line:#f3d6ad26}
+  html,body{margin:0;height:100%;background:#050302;overflow:hidden;font-family:Alexandria,system-ui,"Segoe UI",Tahoma,sans-serif;color:var(--ink);font-size:13px}
+  canvas.view{display:block;width:100%;height:100%;touch-action:none}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  [hidden]{display:none!important}
+  .glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 10px 40px #000a,inset 0 1px 0 #ffffff12,0 0 0 1px var(--line)}
+  #load{position:fixed;inset:0;display:grid;place-items:center;z-index:60;transition:opacity .9s,visibility .9s;background:radial-gradient(120% 90% at 50% 40%,#2a1d14 0%,#0b0806 60%,#050302 100%)}
+  #load .first{margin-top:26px;width:min(340px,80vw);text-align:center;color:#d9c3a3;font-size:12.5px}
+  #load .bar{height:6px;border-radius:9px;background:#ffffff14;overflow:hidden;margin:10px 0 6px}
+  #load .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8b874,#ffd9a0);transition:width .2s}
+  #install{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:18px;max-width:calc(100vw - 24px);font-size:13px}
+  #install img{width:40px;height:40px;border-radius:10px}
+  #install button{padding:8px 12px;border-radius:12px}
+  #install .go{background:linear-gradient(180deg,#ffe2b4,#e8b874);color:#1b120c}
+  #load.done{opacity:0;visibility:hidden;pointer-events:none}
+  #load .logo{font-family:"Aref Ruqaa",serif;font-size:clamp(64px,13vw,150px);color:var(--gold2);text-shadow:0 0 30px #ffb45a55}
+  #load .en{letter-spacing:.62em;font-size:12px;color:#d9c3a3;direction:ltr;text-align:center}
+  #brand{position:absolute;top:10px;right:10px;z-index:12;display:flex;align-items:baseline;gap:10px;padding:6px 14px;border-radius:14px;pointer-events:none}
+  #brand b{font-family:"Aref Ruqaa",serif;font-size:24px;color:var(--gold2)}
+  #brand span{font-size:10px;letter-spacing:.4em;color:#bda98c;direction:ltr}
+  #modes{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:7px;border-radius:22px;z-index:10}
+  #modes button{min-width:104px;padding:8px 10px 6px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#e9d7bd}
+  #modes button small{font-size:9.5px;color:#a8937a;letter-spacing:.08em;direction:ltr}
+  #modes button[aria-pressed=true]{background:linear-gradient(180deg,#ffe2b4,#e8b874);color:#1b120c;box-shadow:0 0 22px #e8b87455}
+  #modes button[aria-pressed=true] small{color:#3b2a1d}
+  #info{position:absolute;inset:0;padding:34px 16px 16px;overflow:auto;font-size:12px}
+  #info .live td:last-child{color:var(--gold2)}
+  #info h3{margin:0 0 6px;font-size:15px;color:var(--gold2)}
+  #info h4,.lightsList h4 {margin:12px 0 4px;font-size:11px;color:#bba486;letter-spacing:.1em}
+  #info table{width:100%;border-collapse:collapse}
+  #info td{padding:2px 4px;border-bottom:1px solid #ffffff0d;vertical-align:top}
+  #info td:first-child{color:#bfa98f;white-space:nowrap}
+  #info td:last-child{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+  #presentBtn{position:absolute;top:10px;left:10px;z-index:16;padding:8px 13px;border-radius:13px;font-size:12px;color:#e9d7bd}
+  #presentBtn[aria-pressed=true]{background:linear-gradient(180deg,#ffe2b4,#e8b874);color:#1b120c}
+  #imgLayer{position:absolute;top:96px;left:10px;z-index:15;width:250px;border-radius:16px;padding:10px 12px;font-size:12px;display:grid;gap:6px}
+  #imgLayer h5{margin:0;color:var(--gold2);font-size:12.5px;display:flex;align-items:center;gap:6px}
+  #imgLayer h5 span{flex:1}
+  #imgLayer .r{display:grid;grid-template-columns:78px 1fr 44px;align-items:center;gap:6px}
+  #imgLayer .r input[type=range]{width:100%;accent-color:#e8b874}
+  #imgLayer .r output{direction:ltr;text-align:center;color:#d9c3a3;font-variant-numeric:tabular-nums}
+  #imgLayer .t{display:flex;flex-wrap:wrap;gap:5px}
+  #imgLayer .t label{display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:#ffffff0d;cursor:pointer}
+  #imgLayer button{padding:6px 10px;border-radius:10px;font-size:12px}
+  #imgLayer .px{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;padding:6px 8px;border-radius:10px;background:#ffffff08}
+  #imgLayer .px span{color:#a8937a}
+  #imgLayer .px b{direction:ltr;text-align:left;font-weight:500;color:var(--gold2);font-variant-numeric:tabular-nums}
+  #imgLayer .thumb{width:34px;height:34px;border-radius:7px;object-fit:cover;background:#000}
+  #imgLayer[data-empty] .needs{opacity:.35;pointer-events:none}
+  #edit{position:absolute;top:10px;left:10px;z-index:15;display:flex;align-items:center;gap:4px;padding:6px;border-radius:18px}
+  #edit button{padding:7px 10px;border-radius:13px;color:#e9d7bd}
+  #edit button[aria-pressed=true]{background:linear-gradient(180deg,#ffe2b4,#e8b874);color:#1b120c}
+  #edit button:disabled{opacity:.35;cursor:default}
+  #domeSize{display:inline-flex;align-items:center;gap:2px;padding:2px 4px;border-radius:13px;background:#ff6a5514;border:1px solid #ff6a5540}
+  #domeSize[hidden]{display:none}
+  #domeSize button{padding:5px 10px;font-size:14px}
+  #domeSize input{width:52px;text-align:center;direction:ltr;background:#0003;border:1px solid #ffffff1a;border-radius:8px;color:#f1e2cb;padding:4px 2px;font:inherit;font-size:12px}
+  #domeSize small{color:#bfa98f;font-size:11px;padding:0 2px}
+  #edit .sel{padding:0 10px;color:var(--gold2);min-width:84px;text-align:center}
+  #edit .num{direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums;color:#bfa98f;font-size:11px;padding:0 8px}
+  #ptNote{position:absolute;top:58px;right:12px;font-size:11.5px;padding:4px 12px;border-radius:999px;z-index:11}
+  /* four panes: 3D · top · front · settings (RTL: the 3D view sits top-right) */
+  #quad{position:fixed;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px;background:#000}
+  .pane{position:relative;overflow:hidden;background:#0b0907;min-width:0;min-height:0}
+  .pane canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+  .pane .tag{position:absolute;bottom:8px;right:10px;z-index:5;font-size:11px;padding:3px 10px;border-radius:999px;color:#d9c3a3;pointer-events:none}
+  #p3d .tag{bottom:auto;top:58px;right:auto;left:12px}
+  /* the third pane in two: elements (right) · properties (left), each scrolling on its own */
+  /* the bottom-left pane: a fixed strip with the elements, and four tabs (properties · camera · lights · materials) */
+  #pset{background:#100c09;display:grid;grid-template-columns:172px 1fr}
+  #pset.solo{grid-template-columns:1fr}
+  #pset.solo #strip,#pset.solo #tabs{display:none}
+  #pset.solo .tab{display:none!important}#pset.solo .tab[data-tab=camera]{display:flex!important}
+  #strip,#tabsWrap{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+  #strip{border-inline-end:1px solid #ffffff1a}
+  #strip #elems{flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:5px}
+  #strip .chip{display:block;white-space:normal;text-align:start;border-radius:10px}
+  #strip .chip em{display:block;margin:2px 0 0}
+  #strip .chip .elTools{float:left;display:flex;gap:2px;margin:-2px -4px 0 0}
+  #strip .chip .elT{width:22px;height:20px;padding:0;border:0;border-radius:6px;background:transparent;color:#cdb79a;display:grid;place-items:center;cursor:pointer}
+  #strip .chip .elT:hover{background:#ffffff14}
+  #strip .chip .elT svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #strip .chip .elT.off{color:#7d6c5a}
+  #strip .chip .elT.on{color:var(--gold2)}
+  #strip .chip.hid{opacity:.5}
+  #tabs{flex:none;display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid #ffffff14;background:#ffffff05}
+  #tabs button{padding:7px 14px 8px;border-radius:10px 10px 0 0;color:#bfa98f;font-size:12.5px;border-bottom:2px solid transparent}
+  #tabs button[aria-selected=true]{color:var(--gold2);background:#ffffff0a;border-bottom-color:var(--gold2)}
+  .tab{display:none;flex:1;min-height:0;overflow:auto;flex-direction:column}
+  .tab.on{display:flex}
+  .camRow{display:flex;flex:1;min-height:0}
+  .camRow #info{flex:1;min-width:0}
+  #navGizmo{flex:none;width:230px;padding:12px 12px 12px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;border-inline-start:1px solid #ffffff10}
+  #pset #navGizmo canvas{position:static;inset:auto;display:block;width:200px;height:200px;cursor:grab;touch-action:none;border-radius:50%;background:radial-gradient(circle,#ffffff0a,#0000 70%)}
+  #navGizmo canvas.drag{cursor:grabbing}
+  #navGizmo .navShow{display:flex;gap:2px;padding:3px;border-radius:12px;background:#ffffff0a}
+  #navGizmo .navShow button{padding:5px 10px;border-radius:9px;font-size:11.5px;color:#cdb79a}
+  #navGizmo .navShow button[aria-pressed=true]{background:linear-gradient(180deg,#ffe2b4,#e8b874);color:#1b120c}
+  #navGizmo .navViews{display:flex;gap:6px}
+  #navGizmo .navViews button{padding:7px 12px;border-radius:11px;font-size:12px}
+  #navGizmo .navHint{margin:0;color:#8f7b64;font-size:11px;text-align:center;line-height:1.6}
+  .tab[data-tab=props] #outl{max-height:none;flex:1;min-height:0;border-bottom:0}
+  .tab #edit{position:static;transform:none;margin:8px 10px 0;align-self:flex-start;flex-wrap:wrap}
+  .tab #modes{position:static;transform:none;margin:10px 12px 4px;align-self:flex-start;flex-wrap:wrap}
+  .tab #imgLayer{position:static;width:auto;max-width:420px;margin:10px 12px}
+  #lightsHost,#matHost{padding:0 4px 12px}
+  #lightsHost .lightsList{padding:0 12px}
+  .tabNote{color:#8f7b64;padding:14px 16px;font-size:12px}
+  .colHead{flex:none;padding:7px 12px;font-size:12px;font-weight:600;color:var(--gold2);background:#ffffff08;border-bottom:1px solid #ffffff14;letter-spacing:.04em}
+  #pset #info{position:relative;inset:auto;flex:1;min-height:0;padding-top:10px}
+  #bar{padding:10px 12px 8px;border-bottom:1px solid #ffffff14;display:grid;gap:7px}
+  #bar .grp{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+  #bar .grp>b{font-size:11px;color:var(--gold);min-width:52px}
+  .chip{white-space:nowrap;padding:5px 10px;border-radius:999px;border:1px solid #ffffff1f;background:#ffffff0a;color:#e9d7bd;font-size:12px;cursor:pointer;user-select:none;-webkit-user-select:none}
+  .chip.cmd{border-color:#e8b87466;cursor:grab;touch-action:none}
+  .chip.cmd.armed{background:linear-gradient(180deg,#ffe2b4,#e8b874);color:#1b120c}
+  .chip.el.on{border-color:var(--gold2);color:var(--gold2)}
+  .chip.el.hot{background:#e8b87433}
+  .chip.el em{font-style:normal;color:var(--gold2);margin-inline-start:6px;font-size:11px}
+  .chip.el em i{font-style:normal;margin-inline-start:4px;opacity:.7}
+  .chip.local{border-style:dashed}
+  #bar .tools{gap:6px}
+  #bar .tools button{padding:6px 11px;border-radius:11px;font-size:12px}
+  /* the elements list: position (m) and rotation (°) on each axis, editable */
+  #outl{max-height:42%;overflow:auto;border-bottom:1px solid #ffffff14;padding:6px 10px 8px}
+  #outl h4{margin:4px 2px 6px;font-size:11px;color:var(--gold);letter-spacing:.06em;display:flex;gap:10px;align-items:baseline}
+  #outl h4 small{color:#8f7b64;font-weight:400;letter-spacing:0}
+  #outl table{width:100%;border-collapse:collapse;font-size:11.5px}
+  #outl th{color:#a8937a;font-weight:400;font-size:10.5px;padding:2px 2px;text-align:center;white-space:nowrap}
+  #outl th.ax-x{color:#ff7a7a}#outl th.ax-y{color:#8be38b}#outl th.ax-z{color:#7fb0ff}
+  #outl td{padding:2px 2px;border-top:1px solid #ffffff0a}
+  #outl td.nm{cursor:pointer;white-space:nowrap;color:#e9d7bd;padding-inline-end:6px;max-width:90px;overflow:hidden;text-overflow:ellipsis}
+  #outl tr.on td.nm{color:var(--gold2)}
+  #outl tr.on td{background:#e8b8741a}
+  #outl input{width:100%;min-width:34px;box-sizing:border-box;background:#0d0a08;border:1px solid #ffffff1a;border-radius:6px;color:var(--ink);font:inherit;font-size:11px;padding:3px 4px;text-align:center;direction:ltr;font-variant-numeric:tabular-nums}
+  #outl input:focus{outline:none;border-color:var(--gold)}
+  #outl td.sep{border-inline-start:1px solid #ffffff14}
+  /* editable properties */
+  #info .prow,.lightsList .prow {display:grid;grid-template-columns:minmax(84px,auto) 1fr;gap:6px;align-items:center;margin:3px 0}
+  #info .prow>label,.lightsList .prow>label {color:#bfa98f;font-size:11px;white-space:nowrap}
+  #info .pvals,.lightsList .pvals {display:flex;gap:4px;flex-wrap:wrap}
+  #info input.pn,.lightsList input.pn {flex:1;min-width:52px;max-width:86px;box-sizing:border-box;background:#0d0a08;border:1px solid #ffffff1a;border-radius:6px;color:var(--ink);font:inherit;font-size:11px;padding:3px 5px;text-align:center;direction:ltr;font-variant-numeric:tabular-nums}
+  #info input.pn:focus,.lightsList input.pn:focus {outline:none;border-color:var(--gold)}
+  #info .plight,.lightsList .plight {border:1px solid #ffffff12;border-radius:10px;padding:6px 8px;margin:6px 0;background:#ffffff05}
+  #info .plight.off,.lightsList .plight.off {opacity:.5}
+  #info .phead,.lightsList .phead {display:flex;align-items:center;gap:7px;margin-bottom:3px}
+  #info .phead b,.lightsList .phead b {flex:1;font-weight:600;color:#e9d7bd;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
+  #info .phead small,.lightsList .phead small {color:#a8937a;font-size:10.5px;direction:ltr;white-space:nowrap}
+  #info .phead input[type=color],.lightsList .phead input[type=color] {width:22px;height:18px;padding:0;border:1px solid #ffffff2a;border-radius:4px;background:none}
+  #info .pbtn,.lightsList .pbtn {padding:4px 10px;border-radius:8px;border:1px solid #e8b87455;color:#e9d7bd;font-size:11px}
+  #info .pbtn.sm,.lightsList .pbtn.sm {padding:2px 8px;font-size:10.5px}
+  #info details.pref,.lightsList details.pref {margin-top:12px;color:#a8937a}
+  #info details.pref summary,.lightsList details.pref summary {cursor:pointer;font-size:11px}
+  #dragGhost{position:fixed;z-index:90;pointer-events:none;padding:6px 12px;border-radius:999px;background:linear-gradient(180deg,#ffe2b4,#e8b874);color:#1b120c;font-size:12px;transform:translate(-50%,-130%)}
+  #cmdWin{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,90vw);border-radius:20px;padding:18px}
+  #cmdWin h3{margin:0 0 6px;color:var(--gold2);font-size:17px}
+  #cmdWin p{margin:0 0 14px;color:#c9b59a;font-size:13px}
+  #cmdWin .row{display:flex;gap:8px;justify-content:flex-start}
+  #cmdWin button{padding:9px 14px;border-radius:12px}
+  #cmdWin .go{background:linear-gradient(180deg,#ffe2b4,#e8b874);color:#1b120c}
+  #genWin{position:fixed;z-index:65;inset:3vh 3vw;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+  #genWin header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #ffffff14}
+  #genWin header b{flex:1;color:var(--gold2)}
+  #genWin header button{padding:6px 12px;border-radius:10px}
+  #genWin iframe{flex:1;border:0;width:100%;background:#121417}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.5/build/index.module.js",
+  "three-gpu-pathtracer": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.24/build/index.module.js"
+} }
+</script>
+</head>
+<body>
+<div id="load"><div><div class="logo">مسطور</div><div class="en">MAS6OR</div><div class="first" id="firstLoad" hidden><div id="firstText">التحميل لأول مرة…</div><div class="bar"><i id="firstBar"></i></div><div id="firstNum" style="direction:ltr;color:#a8937a"></div></div></div></div>
+<div id="cmdWin" class="glass" hidden role="dialog" aria-modal="true"><h3 id="cmdTitle"></h3><p id="cmdText"></p><div class="row"><button type="button" class="go" id="cmdGo">افتحيه في آن</button><button type="button" id="cmdClose">إغلاق</button></div></div>
+<div id="genWin" class="glass" hidden role="dialog" aria-label="مولّد الكتب"><header><b>مولّد الكتب</b><button type="button" id="genClose">إغلاق</button></header></div>
+<div id="install" class="glass" hidden><img src="./mas6or/icon-192.png" alt="" /><div id="installText"></div><button type="button" class="go" id="installGo" hidden>تثبيت</button><button type="button" id="installLater">لاحقاً</button></div>
+<div id="quad">
+<section id="p3d" class="pane" aria-label="المنظور الثلاثي الأبعاد"><span class="tag glass">ثري دي · الكاميرا</span>
+<div id="brand" class="glass"><b>مسطور</b><span>MAS6OR</span></div>
+<div id="ptNote" class="glass">تجهيز التصوير الواقعي…</div>
+<div id="imgLayer" class="glass" hidden aria-label="طبقة صورة" data-empty>
+  <h5><img class="thumb" id="ilThumb" alt="" /><span>طبقة صورة · <b id="ilName"></b></span></h5>
+  <div class="t"><button type="button" class="glass" id="ilPick">صورة من جهازك</button><button type="button" class="glass needs" id="ilDrop">إزالة الطبقة</button><input type="file" id="ilIn" accept="image/*" hidden /></div>
+  <div class="needs" style="display:grid;gap:6px">
+    <div class="r"><label for="ilSize">حجم البلاطة</label><input type="range" id="ilSize" min="1" max="200" step="1" /><output id="ilSizeO"></output></div>
+    <div class="r"><label for="ilFade">تلاشي الحواف</label><input type="range" id="ilFade" min="0" max="50" step="1" /><output id="ilFadeO"></output></div>
+    <div class="r"><label for="ilRot">تدوير</label><input type="range" id="ilRot" min="0" max="360" step="1" /><output id="ilRotO"></output></div>
+    <div class="t"><label><input type="checkbox" id="ilMirH" />تكرار متعاكس أفقي</label><label><input type="checkbox" id="ilMirV" />متعاكس طولي</label></div>
+    <div class="t"><label><input type="checkbox" id="ilFlipH" />عكس الصورة أفقياً</label><label><input type="checkbox" id="ilFlipV" />عكسها طولياً</label></div>
+    <div class="px"><span>الأصلي</span><b id="ilPxSrc">—</b><span>المعروض</span><b id="ilPxShow">—</b></div>
+  </div>
+</div>
+<div id="edit" class="glass" hidden aria-label="تعديل المجسّمات"><span class="sel" id="selName">اختاري مجسّماً</span><button type="button" data-m="translate" title="تحريك (W)">الأسهم ↔</button><button type="button" data-m="scale" title="أسهم الحجم: تكبير وتصغير (R)">أسهم الحجم ⤢</button><span id="domeSize" hidden title="حجم القبة: نصف قطرها بالمتر"><button type="button" data-d="-1" aria-label="تصغير القبة">−</button><input id="domeR" type="text" inputmode="decimal" spellcheck="false" aria-label="نصف قطر القبة بالمتر"><small>م</small><button type="button" data-d="1" aria-label="تكبير القبة">+</button></span><button type="button" id="resetBtn" title="إرجاع المجسّم كما كان">إرجاع</button><span class="num" id="selNum"></span></div>
+<nav id="modes" class="glass" aria-label="أنماط الاستديو"></nav>
+</section>
+<section id="ptop" class="pane" aria-label="منظور رأسي"><span class="tag glass">رأسي · Top</span></section>
+<section id="pfront" class="pane" aria-label="منظور أمامي"><span class="tag glass">أمامي · Front</span></section>
+<section id="pset" class="pane" aria-label="العناصر والخصائص"><aside id="strip"><div class="colHead">العناصر</div><div id="elems"></div></aside>
+<div id="tabsWrap"><nav id="tabs" role="tablist"><button type="button" role="tab" data-tab="props">الخصائص</button><button type="button" role="tab" data-tab="camera">الكاميرا</button><button type="button" role="tab" data-tab="lights">الإضاءات</button><button type="button" role="tab" data-tab="materials">الخامات</button></nav>
+<div class="tab" data-tab="props" role="tabpanel"><div id="bar" hidden>
+  <div class="grp"><b>الأوامر</b><span id="cmds"></span></div>
+  <div class="grp tools"><b>أدوات</b><button type="button" class="glass" id="refBtn" title="ملف GLB من جهازك — يبقى عندك فقط ولا يُرفع">المراجع من جهازك</button><button type="button" class="glass" id="genBtn">مولّد الكتب</button><input type="file" id="refIn" accept=".glb,model/gltf-binary" multiple hidden /></div>
+</div><div id="outl" hidden></div></div>
+<div class="tab" data-tab="camera" role="tabpanel"><div class="camRow"><aside id="info"></aside><div id="navGizmo" hidden><div class="navShow" role="group" aria-label="ما يظهر"><button type="button" data-show="arrows">الأسهم</button><button type="button" data-show="rings">التدوير</button><button type="button" data-show="both">كلاهما</button></div><canvas id="navCv" aria-label="دوائر تدوير الكاميرا وأسهم تحريكها"></canvas><div class="navViews"><button type="button" class="glass" data-v="front">منظور أمامي</button><button type="button" class="glass" data-v="top">منظور رأسي</button></div><p class="navHint">اسحبي دائرة لتدوير الكاميرا حول محورها، أو سهماً لتحريكها عليه</p></div></div></div>
+<div class="tab" data-tab="lights" role="tabpanel"><div id="lightsHost"></div></div>
+<div class="tab" data-tab="materials" role="tabpanel"><div id="matHost"><p class="tabNote" id="matNote">اختاري عنصراً من الشريط لتضعي عليه طبقة صورة.</p></div></div>
+</div></section>
+</div>
+<script type="module">
+/* «مسطور · Mas6or» — its own engine (nothing from Blender): path traced, no off switch, no quality cap (render scale 1,
+ * full pixel ratio); the Sahifa page's light simulation in five presets; the wall, the table and the board frame are
+ * its own shapes; books come from the book generator. */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { TexelManager, coverageLevel, LOD_CAP, loadGlb, loadSealedGlb, putFile, getFile, fileKeys, dropFile } from './mas6or/pipeline.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { TexturePass } from 'three/addons/postprocessing/TexturePass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { isAdmin, loadPublishedLook, publishLook } from './mas6or/admin.js?v=1';
+
+// ── load once: the first visit downloads everything into the device (at most 1 GB), then mas6or opens from it ──
+const APP_VERSION = 'v3', APP_LIMIT = 1e9;
+const ADDONS = ['controls/OrbitControls.js', 'controls/TransformControls.js', 'libs/meshopt_decoder.module.js', 'lights/RectAreaLightTexturesLib.js', 'lights/RectAreaLightUniformsLib.js', 'loaders/GLTFLoader.js', 'postprocessing/EffectComposer.js', 'postprocessing/MaskPass.js', 'postprocessing/OutputPass.js', 'postprocessing/Pass.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/TexturePass.js', 'postprocessing/UnrealBloomPass.js', 'shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'shaders/OutputShader.js', 'utils/BufferGeometryUtils.js', 'utils/SkeletonUtils.js'];
+const APP_FILES = [
+  './mas6or.html', './mas6or/admin.js?v=1', './mas6or/pipeline.js', './mas6or/lights_sahifa.json?v=1', './mas6or.webmanifest', './mas6or/icon-192.png', './mas6or/icon-512.png', './mas6or/apple-touch-icon.png',
+  'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js', 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js',
+  ...ADDONS.map(a => 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/' + a),
+  'https://cdn.jsdelivr.net/npm/@fontsource/alexandria@5/400.css', 'https://cdn.jsdelivr.net/npm/@fontsource/alexandria@5/600.css', 'https://cdn.jsdelivr.net/npm/@fontsource/aref-ruqaa@5/400.css', 'https://cdn.jsdelivr.net/npm/@fontsource/aref-ruqaa@5/700.css',
+  'https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.5/build/index.module.js', 'https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.24/build/index.module.js',
+].map(u => new URL(u, location.href).href);
+const mb = b => (b / 1048576).toFixed(1) + ' MB';
+async function loadOnce() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./mas6or-sw.js').catch(e => console.warn('[Mas6or] sw', e));
+  navigator.storage?.persist?.().catch(() => {});   // ask the device to keep it
+  if (!('caches' in window)) return;
+  const cache = await caches.open('mas6or-v1');
+  let ready = false; try { ready = localStorage.getItem('mas6or-ready') === APP_VERSION; } catch {}
+  if (ready && (await Promise.all(APP_FILES.map(u => cache.match(u, { ignoreSearch: u.endsWith('.html') })))).every(Boolean)) return;
+  const box = document.getElementById('firstLoad'), bar = document.getElementById('firstBar'), num = document.getElementById('firstNum');
+  box.hidden = false; document.getElementById('firstText').textContent = 'التحميل لأول مرة فقط — بعدها يفتح مسطور من جهازك مباشرة';
+  let done = 0, bytes = 0; const queue = [...APP_FILES];
+  const one = async () => {
+    for (let u; (u = queue.shift());) {
+      const r = await fetch(u, { cache: 'reload' }); if (!r.ok) throw new Error(`${r.status} ${u}`);
+      const blob = await r.clone().blob(); bytes += blob.size;
+      if (bytes > APP_LIMIT) throw new Error('حجم مسطور تجاوز 1 GB');
+      await cache.put(u, r); done++;
+      bar.style.width = (done / APP_FILES.length * 100).toFixed(1) + '%'; num.textContent = `${done} / ${APP_FILES.length} · ${mb(bytes)}`;
+    }
+  };
+  try { await Promise.all(Array.from({ length: 6 }, one)); try { localStorage.setItem('mas6or-ready', APP_VERSION); } catch {} }
+  catch (e) { console.warn('[Mas6or] first load', e); num.textContent = 'تعذّر حفظ بعض الملفات — سيُكمَل في الزيارة القادمة'; }
+}
+await loadOnce();
+
+// ── ask to add it to the home screen (iPad: Share → Add to Home Screen; elsewhere: the browser's install) ──
+const STANDALONE = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+const APPLE = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installEvent = null;
+function askInstall() {
+  if (STANDALONE) return; try { if (sessionStorage.getItem('mas6or-later')) return; } catch {}
+  const box = document.getElementById('install'), text = document.getElementById('installText'), go = document.getElementById('installGo');
+  if (APPLE) text.innerHTML = 'ثبّتي مسطور على الشاشة الرئيسية: اضغطي زر المشاركة <b>⬆︎</b> ثم <b>«إضافة إلى الشاشة الرئيسية»</b>';
+  else if (installEvent) { text.textContent = 'ثبّتي مسطور على جهازك ليفتح مثل التطبيق'; go.hidden = false; go.onclick = async () => { installEvent.prompt(); await installEvent.userChoice; box.hidden = true; }; }
+  else return;
+  box.hidden = false;
+  document.getElementById('installLater').onclick = () => { box.hidden = true; try { sessionStorage.setItem('mas6or-later', '1'); } catch {} };
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; askInstall(); });
+addEventListener('appinstalled', () => { document.getElementById('install').hidden = true; });
+
+// Lama (10 Dec): «ممنوع منعاً باتاً تستند في محركاتك على بليندر» — Mas6or's engine stands on its own: its camera,
+// render and shadow settings are its own (below), its lights are the Sahifa page's light simulation (five presets:
+// window sun, sky/ground and room light, key spot, copper desk lamp, board lamp, fill and rim), and nothing is read
+// from Blender. Books come from the book generator.
+const ENGINE = {
+  camera: { type: 'PERSP', lens: 21, sensorWidth: 36, sensorHeight: 24, sensorFit: 'AUTO', shiftX: 0, shiftY: 0, fisheyeStrength: 0, dof: true, fstop: 2.3, blades: 0, ratio: 1 },
+  render: { samples: 256, bounces: { max: 8, transmission: 8 }, filterGlossy: .5 },
+  shadows: { enabled: true, resolutionScale: 1 },
+  pose: { pos: [2.92834, 4.08259, 2.24473], dir: [0, -0.80182, -0.59757], up: [0, 0.59757, -0.80182] },
+};
+const SAHIFA_LIGHTS = await fetch('./mas6or/lights_sahifa.json?v=1', { cache: 'no-cache' }).then(r => r.json());
+const ADMIN = isAdmin();
+if (!ADMIN) document.getElementById('pset').classList.add('solo');
+const look = await loadPublishedLook().catch(() => null);
+const MODE_LIST = SAHIFA_LIGHTS.modes.map(L => ({ ...L, camera: ENGINE.camera, render: ENGINE.render, shadows: ENGINE.shadows }));
+const MODES = Object.fromEntries(MODE_LIST.map(m => [m.id, m]));
+let modeId = (look?.mode in MODES) ? look.mode : 's_ref';
+// ── her edits to each preset (lights, image, camera), published with the look so visitors see the same ──
+const DEFAULT_EDITS = {};
+const EDITS = look?.edits ? structuredClone(look.edits) : {};
+function ed(id = modeId) { if (!EDITS[id]) EDITS[id] = structuredClone(DEFAULT_EDITS[id] || {}); const E = EDITS[id]; E.lights ??= {}; E.post ??= {}; E.cam ??= {}; return E; }
+
+// ── renderer: no quality cap ────────────────────────────────────────────────
+const pane3d = document.getElementById('p3d');
+const VW = () => Math.max(1, pane3d.clientWidth), VH = () => Math.max(1, pane3d.clientHeight);   // the 3D pane, not the window
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(3, devicePixelRatio));
+renderer.setSize(VW(), VH(), false);
+renderer.domElement.className = 'view';
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+pane3d.prepend(renderer.domElement);
+RectAreaLightUniformsLib.init();
+const scene = new THREE.Scene();
+
+// the path tracer is the renderer here (always on); its classes give the lens and the lights their real shape
+let PT = null;
+try { PT = await import('three-gpu-pathtracer'); } catch (e) { console.warn('[Mas6or] path tracer unavailable', e); }
+const camera = PT?.PhysicalCamera ? new PT.PhysicalCamera(40, VW() / VH(), .01, 400) : new THREE.PerspectiveCamera(40, VW() / VH(), .01, 400);
+const pose = ENGINE.pose;   // Mas6or's own opening view
+camera.position.set(...pose.pos); camera.up.set(0, 1, 0);   // the world's up: a tilted up made the orbit lean, so the camera would not turn to a front view
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .08;
+// the reference's limits (0.35–2.8 m, never under the desk's horizon), in the scene's units (5 = 1 m)
+controls.minDistance = .35 * 5; controls.maxDistance = 2.8 * 5; controls.maxPolarAngle = Math.PI / 2;   // level at most (a straight-on front view), never from under the desk
+controls.target.set(...pose.pos.map((v, i) => v + pose.dir[i] * 3));
+controls.update();
+
+// ── a mode: the engine's camera, render and shadows, with one light preset ──
+let lightsGroup = null, current = null;
+const tone = { AgX: THREE.AgXToneMapping, Filmic: THREE.AgXToneMapping, Standard: THREE.NoToneMapping, 'Khronos PBR Neutral': THREE.NeutralToneMapping };
+/** vertical field of view from the lens, sensor and fit */
+function fovOf(C) {
+  const a = camera.aspect, w = C.sensorWidth, h = C.sensorHeight;
+  const fit = C.sensorFit === 'AUTO' ? (a >= 1 ? 'HORIZONTAL' : 'VERTICAL') : C.sensorFit;
+  const halfH = fit === 'VERTICAL' ? Math.atan((C.sensorFit === 'VERTICAL' ? h : w) / 2 / C.lens) : Math.atan(Math.tan(Math.atan(w / 2 / C.lens)) / a);
+  return THREE.MathUtils.radToDeg(2 * halfH);
+}
+/** the world light: sky/ground hemisphere plus room light, as an equirect the tracer and the raster both read */
+function skyTexture(W) {
+  if (W.hemi) {   // the Sahifa page's light: a sky/ground hemisphere plus a soft room light (its environment), as one equirect
+    const w = 64, h = 32, d = new Float32Array(w * h * 4), H = W.hemi, room = W.env ?? 0;
+    for (let y = 0; y < h; y++) {
+      const up = Math.cos((y + .5) / h * Math.PI), t = up * .5 + .5;
+      for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; for (let k = 0; k < 3; k++) d[i + k] = (H.ground[k] + (H.sky[k] - H.ground[k]) * t) * H.intensity + room * (.35 + .25 * Math.max(0, up)); d[i + 3] = 1; }
+    }
+    const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.flipY = false; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+  }
+  const c = W.color || [0, 0, 0], t = new THREE.DataTexture(new Float32Array([c[0] * (W.strength ?? 1), c[1] * (W.strength ?? 1), c[2] * (W.strength ?? 1), 1]), 1, 1, THREE.RGBAFormat, THREE.FloatType);
+  t.mapping = THREE.EquirectangularReflectionMapping; t.needsUpdate = true; return t;
+}
+function buildLights(M) {
+  const g = new THREE.Group(); g.name = `lights-${M.id}`;
+  const shadowScale = M.shadows?.resolutionScale ?? 1;
+  for (const L of M.lights) {
+    const col = new THREE.Color().setRGB(...L.color), p = new THREE.Vector3(...L.pos), d = new THREE.Vector3(...L.dir);
+    let l = null;
+    if (L.type === 'SPOT') {
+      l = PT?.PhysicalSpotLight ? new PT.PhysicalSpotLight(col, L.intensity, L.distance ?? 0, L.angle, L.penumbra, L.decay ?? 2) : new THREE.SpotLight(col, L.intensity, L.distance ?? 0, L.angle, L.penumbra, L.decay ?? 2);
+      if ('radius' in l) l.radius = L.soft;   // her soft size: the tracer's soft shadows
+      l.target.position.copy(p).add(d); g.add(l.target);
+    } else if (L.type === 'POINT') l = new THREE.PointLight(col, L.intensity, L.distance ?? 0, L.decay ?? 2);
+    else if (L.type === 'AREA') {
+      l = PT?.ShapedAreaLight ? new PT.ShapedAreaLight(col, L.intensity, L.width, L.height) : new THREE.RectAreaLight(col, L.intensity, L.width, L.height);
+      if ('isCircular' in l) l.isCircular = L.shape === 'DISK' || L.shape === 'ELLIPSE';
+    } else if (L.type === 'SUN') { l = new THREE.DirectionalLight(col, L.intensity); l.target.position.copy(p).add(d); g.add(l.target); }
+    if (!l) continue;
+    l.name = L.name; l.position.copy(p);
+    if (L.type === 'AREA') l.up.set(...L.up);
+    setLight(l, L, ed(M.id).lights[L.name] || {});
+    if (l.shadow && L.shadow && M.shadows?.enabled !== false && (L.type === 'SPOT' || L.type === 'SUN' || L.watts >= 1)) {
+      l.castShadow = true; const n = Math.min(renderer.capabilities.maxTextureSize, Math.round(4096 * shadowScale));
+      l.shadow.mapSize.set(n, n); l.shadow.bias = -.0002; l.shadow.normalBias = .02; l.shadow.radius = Math.max(1, L.soft * 40);
+    }
+    g.add(l);
+  }
+  return g;
+}
+/** one light from its preset values with her edits: on, strength ×k, size ×s (area) or spread (spot), softness, position, colour */
+function setLight(l, L, E) {
+  const on = E.on !== false, k = E.k ?? 1, s = E.s ?? 1;
+  l.intensity = on ? L.intensity * k : 0;
+  l.color.setRGB(...(E.color || L.color));
+  const p = new THREE.Vector3(...(E.pos || L.pos)), d = new THREE.Vector3(...L.dir);
+  l.position.copy(p);
+  if (l.target) { l.target.position.copy(p).add(d); l.target.updateMatrixWorld(); }
+  if (L.type === 'SPOT') { l.angle = Math.min(Math.PI / 2 - .01, E.angle ?? L.angle); l.penumbra = Math.min(1, Math.max(0, E.pen ?? L.penumbra)); if ('radius' in l) l.radius = L.soft * s; }
+  if (L.type === 'AREA') { l.width = L.width * s; l.height = L.height * s; l.lookAt(p.clone().add(d)); }
+  if (L.type === 'POINT' && 'radius' in l) l.radius = L.soft * s;
+  l.updateMatrixWorld();
+}
+function applyMode(id) {
+  const M = current = MODES[id]; modeId = id;
+  if (lightsGroup) { scene.remove(lightsGroup); lightsGroup.traverse(o => o.dispose?.()); }
+  lightsGroup = buildLights(M); scene.add(lightsGroup);
+  const sky = skyTexture(M.world); scene.background = sky; scene.environment = sky;
+  renderer.toneMapping = tone[M.view.transform] ?? THREE.AgXToneMapping;
+  renderer.toneMappingExposure = Math.pow(2, M.view.exposure + (ed(id).post.ev ?? (M.post.exposureEV || 0))) * M.view.gamma;
+  const C = M.camera, EC = ed(id).cam; camera.fov = EC.fov ?? fovOf(C); camera.filmGauge = C.sensorWidth;
+  if (EC.pos && EC.target && !look?.cameras) { camera.position.fromArray(EC.pos); controls.target.fromArray(EC.target); controls.update(); }
+  camera.setViewOffset(VW(), VH(), -C.shiftX * VW(), C.shiftY * VH(), VW(), VH());   // her lens shift
+  if ('fStop' in camera) { camera.fStop = C.dof ? (EC.fstop ?? C.fstop) : 1e6; camera.apertureBlades = C.blades; camera.apertureRotation = 0; camera.anamorphicRatio = C.ratio; }
+  camera.updateProjectionMatrix();
+  bloom.strength = ed(id).post.bloom ?? (M.post.bloom || 0); bloom.enabled = bloom.strength > 0;
+  lens.uniforms.uK.value = ed(id).post.lens ?? (C.fisheyeStrength || M.post.lensDistortion || 0); lens.uniforms.uCA.value = (M.post.lateralCA || 0) * .01; lens.enabled = lens.uniforms.uK.value > 0 || lens.uniforms.uCA.value > 0;
+  if (tracer) { tracer.bounces = M.render.bounces.max; tracer.transmissiveBounces = M.render.bounces.transmission ?? 12; tracer.filterGlossyFactor = M.render.filterGlossy || 0; tracer.setScene(scene, camera); }
+  drawModes(); drawInfo(); liveCamera(); showAppSize(); if (typeof drawLightMarks === 'function' && marks) drawLightMarks();
+}
+
+// ── post: bloom, lens (fisheye 3 %, lateral CA) — then the view transform ──
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
+composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(VW(), VH());   // its own target starts at 1 × 1: without this the whole picture is one pixel
+const rasterPass = new RenderPass(scene, camera); composer.addPass(rasterPass);
+const tracerPass = new TexturePass(null); tracerPass.enabled = false; composer.addPass(tracerPass);
+const bloom = new UnrealBloomPass(new THREE.Vector2(VW(), VH()), 0, .4, .9); composer.addPass(bloom);
+const lens = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uK: { value: 0 }, uCA: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uK; uniform float uCA; varying vec2 vUv;
+    vec2 warp(vec2 uv, float k){ vec2 p = uv * 2. - 1.; float r2 = dot(p, p); return (p * (1. + k * r2) / (1. + k * 2.)) * .5 + .5; }
+    void main(){ gl_FragColor = vec4(texture2D(tDiffuse, warp(vUv, uK + uCA)).r, texture2D(tDiffuse, warp(vUv, uK)).g, texture2D(tDiffuse, warp(vUv, uK - uCA)).b, 1.); }`,
+}); composer.addPass(lens);
+composer.addPass(new OutputPass());
+
+// ── always realistic: the tracer starts with the page and has no off switch ──
+const ptNote = document.getElementById('ptNote');
+let tracer = null;
+if (PT?.WebGLPathTracer) {
+  try {
+    tracer = new PT.WebGLPathTracer(renderer);
+    tracer.renderToCanvas = false; tracer.renderScale = 1; tracer.minSamples = 1; tracer.tiles.set(2, 2);
+    tracer.dynamicLowRes = true; tracer.lowResScale = .25; tracer.multipleImportanceSampling = true;
+  } catch (e) { console.warn('[Mas6or] tracer', e); tracer = null; }
+}
+if (!tracer) ptNote.textContent = 'التصوير الواقعي غير متاح على هذا الجهاز';
+
+// ── UI: the three modes (admin switches and publishes; visitors see her published mode) and the loaded settings ──
+const modesEl = document.getElementById('modes'), info = document.getElementById('info');
+function drawModes() {
+  modesEl.innerHTML = '';
+  for (const M of MODE_LIST) {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(M.id === modeId));
+    b.innerHTML = `<span>${M.name}</span><small>${M.en}</small>`;
+    if (ADMIN) b.onclick = () => { applyMode(M.id); publishLook(lookState()).catch(e => { ptNote.textContent = e.message; }); };
+    else { b.disabled = M.id !== modeId; if (M.id !== modeId) b.style.opacity = .35; }
+    modesEl.append(b);
+  }
+}
+const row = (k, v) => `<tr><td>${k}</td><td>${v}</td></tr>`;
+const n = (v, d = 3) => typeof v === 'number' ? +v.toFixed(d) : v;
+// ── the third pane, for her: editable properties — camera, image and every light (live; published) ──
+const fmt = (v, dec) => String(+(+v).toFixed(dec));
+const toNum = t => parseFloat(String(t).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫', '.').replace('−', '-'));
+/** a small number field: Latin digits, Enter applies, ↑/↓ step (Shift ×10) */
+function numField(get, set, step, dec, title = '') {
+  const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'decimal'; i.spellcheck = false; i.className = 'pn'; i.title = title;
+  i.value = fmt(get(), dec); i._get = () => fmt(get(), dec);
+  const apply = () => { const v = toNum(i.value); if (isFinite(v)) set(v); i.value = fmt(get(), dec); };
+  i.onchange = apply;
+  i.onkeydown = e => { if (e.key === 'Enter') { apply(); i.blur(); } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); i.value = fmt((toNum(i.value) || 0) + step * (e.shiftKey ? 10 : 1) * (e.key === 'ArrowUp' ? 1 : -1), dec); apply(); } e.stopPropagation(); };
+  return i;
+}
+let propsTimer = 0;
+function propsChanged(relight = true) {
+  if (relight) { for (const L of current.lights) { const l = lightsGroup.children.find(o => o.isLight && o.name === L.name); if (l) setLight(l, L, ed().lights[L.name] || {}); } tracer?.updateLights?.(); drawLightMarks?.(); }
+  tracer?.reset?.();
+  clearTimeout(propsTimer);
+  propsTimer = setTimeout(() => publishLook(lookState()).then(() => { ptNote.textContent = 'نُشرت الخصائص'; }).catch(e => { ptNote.textContent = e.message; }), 700);
+}
+const prop = (label, ...els) => { const r = document.createElement('div'); r.className = 'prow'; const b = document.createElement('label'); b.textContent = label; r.append(b); const v = document.createElement('div'); v.className = 'pvals'; v.append(...els); r.append(v); return r; };
+const m5 = v => v / 5, x5 = v => v * 5;
+function drawProps() {
+  const M = current, E = ed(), C = M.camera;
+  info.innerHTML = `<h3>${M.name} · ${M.en} <small style="color:#a8937a;font-weight:400">· خصائص قابلة للتعديل</small></h3>`;
+  const sec = (t, extra = '') => { const h = document.createElement('h4'); h.innerHTML = t + extra; info.append(h); };
+  // camera
+  sec('الكاميرا');
+  const camAx = (vec, i) => numField(() => m5(vec().getComponent(i)), v => { vec().setComponent(i, x5(v)); controls.update(); }, .01, 3, ['X', 'Y', 'Z'][i]);
+  info.append(prop('الموضع (م)', ...[0, 1, 2].map(i => camAx(() => camera.position, i))));
+  info.append(prop('تنظر إلى (م)', ...[0, 1, 2].map(i => camAx(() => controls.target, i))));
+  info.append(prop('زاوية الرؤية °', numField(() => camera.fov, v => { E.cam.fov = Math.min(120, Math.max(5, v)); resize(); propsChanged(false); }, 1, 1)));
+  if (C.dof) info.append(prop('فتحة العدسة f/', numField(() => camera.fStop ?? C.fstop, v => { E.cam.fstop = Math.max(.5, v); if ('fStop' in camera) camera.fStop = E.cam.fstop; propsChanged(false); }, .1, 2)));
+  { const b = document.createElement('button'); b.type = 'button'; b.className = 'pbtn'; b.textContent = 'اعتمدي هذا المنظر للزوار';
+    b.onclick = () => { E.cam.pos = camera.position.toArray().map(v => +v.toFixed(4)); E.cam.target = controls.target.toArray().map(v => +v.toFixed(4)); propsChanged(false); ptNote.textContent = 'اعتُمد المنظر'; };
+    const r = document.createElement('button'); r.type = 'button'; r.className = 'pbtn'; r.textContent = 'إرجاع الكاميرا'; r.onclick = () => { E.cam = {}; applyMode(modeId); propsChanged(false); };
+    info.append(prop('', b, r)); }
+  // image
+  sec('الصورة');
+  info.append(prop('التعريض EV', numField(() => E.post.ev ?? (M.post.exposureEV || 0), v => { E.post.ev = v; renderer.toneMappingExposure = Math.pow(2, M.view.exposure + v) * M.view.gamma; propsChanged(false); }, .1, 2)));
+  info.append(prop('الوهج', numField(() => E.post.bloom ?? (M.post.bloom || 0), v => { E.post.bloom = Math.max(0, v); bloom.strength = E.post.bloom; bloom.enabled = bloom.strength > 0; propsChanged(false); }, .05, 2)));
+  info.append(prop('تشوّه العدسة', numField(() => E.post.lens ?? (M.post.lensDistortion || 0), v => { E.post.lens = Math.max(0, v); lens.uniforms.uK.value = E.post.lens; lens.enabled = lens.uniforms.uK.value > 0 || lens.uniforms.uCA.value > 0; propsChanged(false); }, .01, 3)));
+  // lights
+  sec(`الأضواء (${M.lights.length})`, ' <small style="color:#8f7b64;font-weight:400;letter-spacing:0">القوة × · الحجم/الاتساع · الموضع بالمتر</small>');
+  const lights = M.lights.slice().sort((a, b) => b.watts - a.watts);
+  for (const L of lights) {
+    const LE = () => (E.lights[L.name] ??= {}), cur = () => E.lights[L.name] || {};
+    const box = document.createElement('div'); box.className = 'plight' + (cur().on === false ? ' off' : '');
+    const head = document.createElement('div'); head.className = 'phead';
+    const on = document.createElement('input'); on.type = 'checkbox'; on.checked = cur().on !== false; on.title = 'تشغيل / إطفاء';
+    on.onchange = () => { LE().on = on.checked; box.classList.toggle('off', !on.checked); propsChanged(); };
+    const col = document.createElement('input'); col.type = 'color'; const c0 = new THREE.Color().setRGB(...(cur().color || L.color)); const mx = Math.max(c0.r, c0.g, c0.b, 1e-6);
+    col.value = '#' + new THREE.Color(c0.r / mx, c0.g / mx, c0.b / mx).getHexString();
+    col.oninput = () => { const c = new THREE.Color(col.value), m = Math.max(...L.color, 1e-6) > 1 ? Math.max(...L.color) : 1; LE().color = [c.r * m, c.g * m, c.b * m]; propsChanged(); };
+    const nm = document.createElement('b'); nm.textContent = L.name;
+    const w = document.createElement('small'); const watts = () => (L.watts * (cur().k ?? 1) * (L.type === 'AREA' ? (cur().s ?? 1) ** 2 : 1)); w.textContent = `${L.type} · ${n(watts(), 2)} W`;
+    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'pbtn sm'; reset.textContent = 'إرجاع'; reset.title = 'كما في النمط';
+    reset.onclick = () => { delete E.lights[L.name]; propsChanged(); drawProps(); };
+    head.append(on, col, nm, w, reset); box.append(head);
+    const upd = () => { w.textContent = `${L.type} · ${n(watts(), 2)} W`; propsChanged(); };
+    const fields = [numField(() => (cur().k ?? 1) * 100, v => { LE().k = Math.max(0, v) / 100; upd(); }, 5, 0, 'القوة %')];
+    const labels = ['القوة %'];
+    if (L.type === 'AREA' || L.type === 'POINT') { fields.push(numField(() => cur().s ?? 1, v => { LE().s = Math.max(.05, v); upd(); }, .1, 2, 'الحجم ×')); labels.push(L.type === 'AREA' ? 'الحجم ×' : 'النعومة ×'); }
+    if (L.type === 'SPOT') {
+      fields.push(numField(() => THREE.MathUtils.radToDeg(cur().angle ?? L.angle) * 2, v => { LE().angle = THREE.MathUtils.degToRad(Math.min(178, Math.max(1, v)) / 2); upd(); }, 2, 1, 'الاتساع °'));
+      fields.push(numField(() => cur().pen ?? L.penumbra, v => { LE().pen = Math.min(1, Math.max(0, v)); upd(); }, .05, 2, 'النعومة')); labels.push('الاتساع °', 'النعومة');
+    }
+    box.append(prop(labels.join(' · '), ...fields));
+    box.append(prop('الموضع (م)', ...[0, 1, 2].map(i => numField(() => m5((cur().pos || L.pos)[i]), v => { const p = (cur().pos || L.pos).slice(); p[i] = x5(v); LE().pos = p; upd(); }, .01, 3, ['X', 'Y', 'Z'][i]))));
+    info.append(box);
+  }
+
+}
+function syncProps() {   // the camera's numbers follow the mouse (a field being typed in is left alone)
+  if (!ADMIN) return;
+  for (const i of info.querySelectorAll('input.pn')) if (i !== document.activeElement && i._get) { const v = i._get(); if (i.value !== v) i.value = v; }
+}
+function drawInfo() { if (ADMIN) { drawProps(); splitLights(); } else drawEngineRef(info); }
+// the lights part of the properties goes to the lights tab (under the light presets); camera and image stay in the camera tab
+function splitLights() {
+  const host = document.getElementById('lightsHost'); host.querySelector('.lightsList')?.remove();
+  const list = document.createElement('div'); list.className = 'lightsList';
+  const h = [...info.querySelectorAll('h4')].find(x => x.textContent.trim().startsWith('الأضواء'));
+  if (h) { const move = []; for (let n = h; n; n = n.nextElementSibling) { if (n.matches('details.pref')) break; move.push(n); } list.append(...move); }
+  host.append(list);
+}
+// tabs
+{ const tabsEl = document.getElementById('tabs'); let cur = (() => { try { return localStorage.getItem('mas6or-tab') || 'props'; } catch { return 'props'; } })();
+  const show = t => { cur = t; for (const b of tabsEl.querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.tab === t)); for (const p of document.querySelectorAll('#pset .tab')) p.classList.toggle('on', p.dataset.tab === t); try { localStorage.setItem('mas6or-tab', t); } catch {} };
+  tabsEl.onclick = e => { const b = e.target.closest('button[data-tab]'); if (b) show(b.dataset.tab); };
+  show(ADMIN ? cur : 'camera');
+  if (ADMIN) {   // every button lives here now: the edit bar in properties, the light presets in lights, the image layer in materials
+    document.querySelector('.tab[data-tab=props]').prepend(document.getElementById('edit'));
+    document.getElementById('lightsHost').prepend(document.getElementById('modes'));
+    document.getElementById('matHost').append(document.getElementById('imgLayer'));
+  }
+}
+function drawEngineRef(info) {   // visitors: what they are looking at (read only)
+  const M = current, R = M.render;
+  info.innerHTML = `<h3>${M.name} · ${M.en}</h3>
+  <h4>الكاميرا · الآن</h4><table class="live" id="camLive"></table>
+  <h4>الأضواء (${M.lights.length})</h4><table>${M.lights.map(l => row(l.name, `${l.type} · ${l.pos.map(v => (v / 5).toFixed(2)).join(' · ')} m`)).join('')}</table>
+  <h4>التصيير</h4><table>${row('تصوير واقعي', `${R.samples} عيّنة · ${R.bounces.max} ارتدادات`)}${row('تحويل الألوان', 'AgX')}</table>
+  <h4>على الجهاز</h4><table><tr><td>حجم مسطور</td><td id="appSize">…</td></tr></table>`;
+}
+
+// ── loop ────────────────────────────────────────────────────────────────────
+const lastPos = new THREE.Vector3(), lastQ = new THREE.Quaternion();
+function resize() {
+  const w = VW(), h = VH();
+  renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h;
+  if (current) { camera.fov = ed().cam.fov ?? fovOf(current.camera); camera.setViewOffset(w, h, -current.camera.shiftX * w, current.camera.shiftY * h, w, h); }
+  camera.updateProjectionMatrix(); tracer?.updateCamera(); orthoViews?.resize();
+}
+addEventListener('resize', resize); new ResizeObserver(() => resize()).observe(pane3d);
+const texels = new TexelManager(renderer);   // every texture at twice its pixels on screen (pipeline.js)
+texels.onChange = () => tracer?.updateMaterials();
+
+// ── Lama's first shapes: the wall, the table and the board frame — 10,000 faces (quads) each, plain clay until
+// their materials come. Placed on the site desk frame (5 units = 1 m): table top at y .91, its back edge at z −1.02.
+const clay = new THREE.MeshPhysicalMaterial({ color: 0xbdb6ad, roughness: .8 });
+// Bevel with weighted normals (the reference's rule: 2-segment bevel, flat faces keep their flat normal, no Decimate).
+// The box keeps its exact face count: the outer ring of each axis becomes the bevel and every vertex is moved onto
+// the rounded box (inner box + radius r); its normal is the true normal there, so the flat faces stay perfectly flat
+// and only the edges turn, catching the lamp's highlight.
+function bevelBox(w, h, d, a, b, c, r) {
+  const g = new THREE.BoxGeometry(w, h, d, a, b, c), P = g.attributes.position, N = g.attributes.normal;
+  const L = [w, h, d], n = [a, b, c], half = L.map(l => l / 2), inner = half.map(v => v - r);
+  const grid = (v, k) => {                       // uniform grid index → bevel ring + even middle
+    const i = Math.round((v + half[k]) / L[k] * n[k]);
+    if (i === 0) return -half[k]; if (i === n[k]) return half[k];
+    return -inner[k] + (i - 1) / (n[k] - 2) * 2 * inner[k];
+  };
+  const p = new THREE.Vector3(), q = new THREE.Vector3(), o = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    p.set(grid(P.getX(i), 0), grid(P.getY(i), 1), grid(P.getZ(i), 2));
+    q.set(THREE.MathUtils.clamp(p.x, -inner[0], inner[0]), THREE.MathUtils.clamp(p.y, -inner[1], inner[1]), THREE.MathUtils.clamp(p.z, -inner[2], inner[2]));
+    o.subVectors(p, q).normalize();
+    P.setXYZ(i, q.x + o.x * r, q.y + o.y * r, q.z + o.z * r); N.setXYZ(i, o.x, o.y, o.z);
+  }
+  P.needsUpdate = N.needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere(); return g;
+}
+const faces = g => (g.index ? g.index.count : g.attributes.position.count) / 6;   // two triangles a face
+const shapes = new THREE.Group(); shapes.name = 'shapes';
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(16, 9, 125, 80), clay);   // 125 × 80 = 10,000
+wall.name = 'wall'; wall.position.set(0, 4.5, -1.1);
+const TABLE_GLOSS = { roughness: .5, clearcoat: .22, clearcoatRoughness: .28 };   // Lama: a little reflection on the table
+const table = new THREE.Mesh(bevelBox(10, .3, 2.72, 128, 4, 34, .025), new THREE.MeshPhysicalMaterial({ color: 0xbdb6ad, ...TABLE_GLOSS }));   // 2(128·4 + 4·34 + 34·128) = 10,000 · 5 mm bevel
+table.name = 'table'; table.position.set(0, .76, .34);
+// the board: a landscape rectangle (Lama: «تميل للشكل المستطيل») — 120 × 80 cm frame, four bars of 2,500 faces
+const frame = new THREE.Group(); frame.name = 'board_frame';
+const SW = 6, SH = 4, B = .3, Dp = .12, cy = 3.6, fz = -1.1 + Dp / 2;
+for (const [w, h, d, a, b, c, x, y] of [
+  [SW, B, Dp, 80, 10, 5, 0, cy + (SH - B) / 2], [SW, B, Dp, 80, 10, 5, 0, cy - (SH - B) / 2],   // 2(80·10 + 10·5 + 5·80) = 2,500
+  [B, SH - 2 * B, Dp, 10, 80, 5, -(SW - B) / 2, cy], [B, SH - 2 * B, Dp, 10, 80, 5, (SW - B) / 2, cy]]) {
+  const m = new THREE.Mesh(bevelBox(w, h, d, a, b, c, .02), clay); m.position.set(x, y, fz); frame.add(m);
+}
+// the board's backing: a panel inside the frame, a little behind its bars (10,000 faces: 2(84·53 + 53·4 + 4·84))
+const boardPanel = new THREE.Mesh(bevelBox(SW - 2 * B + .1, SH - 2 * B + .1, .05, 84, 53, 4, .01), clay);
+boardPanel.name = 'board_panel'; boardPanel.position.set(0, cy, -1.1 + .025);
+for (const o of [wall, table, boardPanel, ...frame.children]) { o.castShadow = o.receiveShadow = true; }
+shapes.add(wall, table, boardPanel, frame); scene.add(shapes);
+// ── her edits: arrows (move), rotate, size — admin only; published so visitors see the same ──
+// ── six cameras (Lama, 10 Dec — they replace the stations): each camera is an element with its own place and view.
+// Pressing one looks through it (the view glides there); while looking through it, orbiting moves that camera.
+// The others show as small camera shapes in every pane and move with the arrows and rings. Published. ──
+const camScene = new THREE.Scene();   // the cameras' shapes: drawn over every pane, never in the traced scene
+const EDITABLE = { wall, table, board_panel: boardPanel, board_frame: frame };
+const NAMES = { wall: 'الجدار', table: 'الطاولة', board_panel: 'لوح السبورة', board_frame: 'إطار السبورة' };
+function camShape() {   // a small camera: body + lens cone outline
+  const L = .5, W = .32, H = .22, P = [[-W, -H, -L], [W, -H, -L], [W, H, -L], [-W, H, -L]], seg = [];
+  for (let i = 0; i < 4; i++) { seg.push(0, 0, 0, ...P[i], ...P[i], ...P[(i + 1) % 4]); }
+  seg.push(-.12, H + .04, -L, .12, H + .04, -L, .12, H + .04, -L, 0, H + .16, -L, 0, H + .16, -L, -.12, H + .04, -L);   // the "up" mark
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+  const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x9fd8ff, depthTest: false, transparent: true }));
+  m.renderOrder = 21; return m;
+}
+const CAM_DEFAULTS = [
+  [ENGINE.pose.pos, ENGINE.pose.pos.map((v, i) => v + ENGINE.pose.dir[i] * 3)],   // 1 · the opening view
+  [[0, 4, 9], [0, 2, -.5]],            // 2 · the whole desk and board
+  [[0, 9.5, .9], [0, .91, .3]],         // 3 · from above
+  [[0, 3.6, 5.5], [0, 3.6, -1]],        // 4 · the board
+  [[-6.5, 4, 5], [0, 1.4, 0]],          // 5 · from the left
+  [[6.5, 4, 5], [0, 1.4, 0]],           // 6 · from the right
+];
+const RIGS = [];
+function placeRig(rig, pos, target) {
+  rig.position.fromArray(pos); const t = new THREE.Vector3(...target);   // camera-style: −Z looks at the target
+  rig.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(rig.position, t, new THREE.Vector3(0, 1, 0)));
+  rig.userData.dist = rig.position.distanceTo(new THREE.Vector3(...target)); rig.updateMatrixWorld(true);
+}
+const rigTarget = rig => rig.position.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(rig.quaternion), rig.userData.dist || 3);
+for (let i = 1; i <= 6; i++) {
+  const rig = new THREE.Object3D(), key = 'camera:' + i; rig.name = key; rig.userData.camId = i;
+  const saved = look?.cameras?.find(c => c.id === i), d = CAM_DEFAULTS[i - 1];
+  placeRig(rig, saved?.pos || d[0], saved?.target || d[1]); rig.userData.fov = saved?.fov;
+  rig.add(camShape()); camScene.add(rig); RIGS.push(rig);
+  EDITABLE[key] = rig; NAMES[key] = 'كاميرا ' + i;
+}
+// ── the dome (Lama, 10 Dec): the camera lives inside a dome over the desk. Its paths run along the dome; where it
+// reaches the dome it bounces back inside. An element: she moves it and sizes it (each axis) like any other. ──
+const dome = new THREE.Object3D(); dome.name = 'dome';
+{ const c = new THREE.Vector3(0, .91, .34); let r = 9;
+  for (const rig of RIGS) r = Math.max(r, rig.position.distanceTo(c) * 1.08);
+  dome.position.copy(c); dome.scale.setScalar(+r.toFixed(2));
+  const wire = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.SphereGeometry(1, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2)),
+    new THREE.LineBasicMaterial({ color: 0xff6a55, transparent: true, opacity: .28, depthTest: false }));
+  wire.renderOrder = 20; dome.add(wire); dome.updateMatrixWorld(true); camScene.add(dome); }
+EDITABLE.dome = dome; NAMES.dome = 'القبة (حدود الكاميرا)';
+const _di = new THREE.Matrix4(), _dl = new THREE.Vector3();
+function guardDome() {   // inside: free. Past the dome: pushed back in a few frames (a soft bounce), the gaze kept
+  dome.updateMatrixWorld(); _di.copy(dome.matrixWorld).invert();
+  _dl.copy(camera.position).applyMatrix4(_di);
+  if (_dl.y < 0) _dl.y = 0;
+  const len = _dl.length(); if (len <= .995) return;
+  const goal = _dl.clone().multiplyScalar(.985 / len), hard = len > 1.06;   // never more than 6% out
+  _dl.lerp(goal, hard ? 1 : .22).applyMatrix4(dome.matrixWorld);
+  camera.position.copy(_dl); controls.update();
+}
+let camRig = RIGS[0];   // the camera being looked through
+RIGS[0].children.forEach(c => c.visible = false);
+if (look?.cameras) { camera.position.copy(RIGS[0].position); controls.target.copy(rigTarget(RIGS[0])); controls.update(); }
+const cameraList = () => RIGS.map(r => ({ id: r.userData.camId, pos: r.position.toArray().map(v => +v.toFixed(4)), target: rigTarget(r).toArray().map(v => +v.toFixed(4)), fov: r.userData.fov }));
+const isCamKey = k => k?.startsWith('camera:');
+// ── the eye (hide / show) and the lock (not to be touched) of each element; published ──
+const HIDDEN = new Set(look?.hidden || []), LOCKED = new Set(look?.locked || []);
+const hiddenHold = new THREE.Group();   // hidden elements wait here: out of the scene, so the tracer does not see them either
+function applyHidden(key) {
+  const o = EDITABLE[key]; if (!o) return;
+  const hide = HIDDEN.has(key);
+  if (isCamKey(key) || key === 'dome') { o.children.forEach(c => c.visible = !hide); return; }
+  if (hide && o.parent === shapes) hiddenHold.attach(o); else if (!hide && o.parent === hiddenHold) shapes.attach(o);
+}
+const ORIGIN = Object.fromEntries(Object.entries(EDITABLE).map(([k, o]) => [k, { p: o.position.toArray(), r: o.rotation.toArray().slice(0, 3), s: o.scale.toArray() }]));
+const put = (o, t) => { o.position.fromArray(t.p); o.rotation.set(...t.r); o.scale.fromArray(t.s); o.updateMatrixWorld(true); };
+for (const [k, t] of Object.entries(look?.shapes || {})) if (!isCamKey(k) && EDITABLE[k] && t?.p) put(EDITABLE[k], t);
+for (const k of HIDDEN) applyHidden(k);
+const shapeState = () => Object.fromEntries(Object.entries(EDITABLE).filter(([k]) => !isCamKey(k)).map(([k, o]) => [k, { p: o.position.toArray().map(v => +v.toFixed(4)), r: o.rotation.toArray().slice(0, 3).map(v => +v.toFixed(4)), s: o.scale.toArray().map(v => +v.toFixed(4)) }]));
+const LINKS = { ...(look?.links || {}) };   // element → command, published so visitors get the same links
+function lookState() { return { camFit: CAM_FIT, cameras: cameraList(), hidden: [...HIDDEN], locked: [...LOCKED], mode: modeId, shapes: shapeState(), links: LINKS, edits: EDITS }; }
+const overlay = new THREE.Scene();   // the gizmo lives outside the traced scene
+// Lama (10 Dec): on whatever she picks, every pane shows the move arrows AND the rotation rings together.
+// Each pane has two controls on the same element: arrows (or the size handles) and rings, drawn a little larger so
+// they sit outside the arrows; while the pointer is on an arrow the rings step aside, and the other way round.
+function gizmoPair(cam, dom, moveAxes = 'xyz', ringAxes = 'xyz') {
+  const move = new TransformControls(cam, dom), ring = new TransformControls(cam, dom);
+  move.setMode('translate'); ring.setMode('rotate'); ring.setSize(1.3);
+  for (const [g, ax] of [[move, moveAxes], [ring, ringAxes]]) { g.showX = ax.includes('x'); g.showY = ax.includes('y'); g.showZ = ax.includes('z'); }
+  ring.isRing = true;
+  move.addEventListener('axis-changed', () => { if (!ring.dragging) ring.enabled = move.axis === null; });
+  ring.addEventListener('axis-changed', () => { if (!move.dragging) move.enabled = ring.axis === null; });
+  return [move, ring];
+}
+const [gizmo, gizmoRing] = gizmoPair(camera, renderer.domElement);
+overlay.add(gizmo.getHelper(), gizmoRing.getHelper());
+const gizmos = [gizmo, gizmoRing];   // the 3D pane's, plus the top and front panes' (added with those views)
+const gAttach = o => gizmos.forEach(g => o ? g.attach(o) : g.detach());
+let selected = null, dragging = false, publishTimer = 0;
+var refreshChips = null;   // set once the elements bar exists
+var refreshLayer = null;   // the image layer panel follows the selection
+const editEl = document.getElementById('edit'), selName = document.getElementById('selName'), selNum = document.getElementById('selNum');
+const modeBtns = [...editEl.querySelectorAll('[data-m]')], resetBtn = document.getElementById('resetBtn');
+// the dome's size (Lama): its radius in metres, − / + by 25 cm (Shift: 1 m), or typed; it stays a round dome
+const domeSize = document.getElementById('domeSize'), domeR = document.getElementById('domeR');
+const domeRad = () => +(Math.max(dome.scale.x, dome.scale.y, dome.scale.z) / 5).toFixed(2);
+function setDome(r) { r = Math.min(60, Math.max(1, r)); dome.scale.setScalar(r * 5); dome.updateMatrixWorld(true); domeR.value = domeRad(); edited(); }
+domeSize.querySelectorAll('[data-d]').forEach(b => b.onclick = e => setDome(domeRad() + +b.dataset.d * (e.shiftKey ? 1 : .25)));
+domeR.onchange = () => { const v = parseFloat(String(domeR.value).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫', '.')); if (isFinite(v)) setDome(v); };
+domeR.onkeydown = e => { if (e.key === 'Enter') { domeR.onchange(); domeR.blur(); } e.stopPropagation(); };
+function showNums() {
+  if (!selected) { selNum.textContent = ''; return; }
+  if (selected?.userData.camId && selected !== camRig) { selNum.textContent = `${(selected.userData.dist / 5).toFixed(2)} m إلى ما تنظر إليه`; return; }
+  if (selected === camRig) { selNum.textContent = `${(camera.position.distanceTo(controls.target) / 5).toFixed(2)} m · ${camera.fov.toFixed(0)}°`; return; }
+  const sz = new THREE.Box3().setFromObject(selected).getSize(new THREE.Vector3()).multiplyScalar(20);   // 5 units = 1 m → cm
+  selNum.textContent = `${sz.x.toFixed(0)} × ${sz.y.toFixed(0)} × ${sz.z.toFixed(0)} cm`;
+}
+function setMode(m) { m = m === 'scale' ? 'scale' : 'translate'; gizmos.forEach(g => { if (!g.isRing) g.setMode(m); }); modeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m))); }
+function select(key) {
+  if (isCamKey(key) && EDITABLE[key] !== camRig) lookThrough(EDITABLE[key]);   // pressing a camera looks through it
+  selected = key ? EDITABLE[key] : null;
+  gAttach(selected);
+  if (selected && LOCKED.has(key)) gAttach(null);   // locked: chosen, but no arrows
+  if (selected === camRig) { gizmo.detach(); gizmoRing.detach(); }   // the 3D pane looks through the camera: its arrows are in the top and front panes
+  selName.textContent = key ? NAMES[key] : 'اختاري مجسّماً';
+  modeBtns.forEach(b => b.disabled = !selected); resetBtn.disabled = !selected; showNums();
+  domeSize.hidden = selected !== dome; if (selected === dome) domeR.value = domeRad();
+  refreshChips?.(); refreshLayer?.();
+}
+// ── the elements list: every element with its position (metres, Y up, like the rest of the pane) and its rotation in
+// degrees about X, Y and Z — type a value and the element moves; drag the arrows and the numbers follow ──
+const outl = document.getElementById('outl');
+const FIELDS = [['p', 0], ['p', 1], ['p', 2], ['r', 0], ['r', 1], ['r', 2]];
+const AX = ['x', 'y', 'z'];
+const readField = (o, f, i) => f === 'p' ? +(o.position.getComponent(i) / 5).toFixed(3) : +THREE.MathUtils.radToDeg(o.rotation[AX[i]]).toFixed(1);
+function drawOutliner() {
+  if (!ADMIN) return; outl.hidden = false;
+  const keys = Object.keys(EDITABLE);
+  outl.innerHTML = `<h4><small>الموضع بالمتر · الدوران بالدرجات — اضغطي الاسم لاختياره</small></h4><table><thead><tr><th></th>${AX.map(a => `<th class="ax-${a}">${a.toUpperCase()} م</th>`).join('')}${AX.map((a, i) => `<th class="ax-${a}${i ? '' : ' sep'}">دوران ${a.toUpperCase()}°</th>`).join('')}</tr></thead><tbody></tbody></table>`;
+  const tb = outl.querySelector('tbody');
+  for (const k of keys) {
+    const o = EDITABLE[k], tr = document.createElement('tr'); tr.dataset.k = k; if (o === selected) tr.className = 'on';
+    const nm = document.createElement('td'); nm.className = 'nm'; nm.textContent = NAMES[k]; nm.title = 'اختيار العنصر'; nm.onclick = () => { select(k); drawElems?.(); }; tr.append(nm);
+    FIELDS.forEach(([f, i], j) => {
+      const td = document.createElement('td'); if (j === 3) td.className = 'sep';
+      const inp = document.createElement('input'); inp.type = 'text'; inp.disabled = LOCKED.has(k); inp.inputMode = 'decimal'; inp.spellcheck = false; inp.dataset.f = f; inp.dataset.i = i; inp.value = readField(o, f, i);
+      const apply = () => { const v = parseFloat(String(inp.value).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫', '.').replace('−', '-')); if (!isFinite(v)) return;
+        if (f === 'p') o.position.setComponent(i, v * 5); else o.rotation[AX[i]] = THREE.MathUtils.degToRad(v);
+        o.updateMatrixWorld(true); if (o !== selected) select(k); edited(); };
+      inp.onchange = apply;
+      inp.onkeydown = e => {   // Enter applies; ↑ ↓ step it (Shift ×10) like a number field
+        if (e.key === 'Enter') { apply(); inp.blur(); }
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const st = (f === 'p' ? 0.005 : 1) * (e.shiftKey ? 10 : 1) * (e.key === 'ArrowUp' ? 1 : -1); inp.value = +((parseFloat(inp.value) || 0) + st).toFixed(f === 'p' ? 3 : 1); apply(); }
+        e.stopPropagation(); };   // W/E/R stay for the arrows outside the list
+      td.append(inp); tr.append(td);
+    });
+    tb.append(tr);
+  }
+}
+function syncOutliner() {   // the numbers follow the arrows (a field being typed in is left alone)
+  if (!ADMIN || outl.hidden) return;
+  for (const tr of outl.querySelectorAll('tbody tr')) {
+    const o = EDITABLE[tr.dataset.k]; if (!o) continue; tr.classList.toggle('on', o === selected);
+    for (const inp of tr.querySelectorAll('input')) if (inp !== document.activeElement) { const v = readField(o, inp.dataset.f, +inp.dataset.i); if (+inp.value !== v) inp.value = v; }
+  }
+}
+function edited() {
+  tracer?.setScene(scene, camera); showNums();
+  clearTimeout(publishTimer);
+  publishTimer = setTimeout(() => publishLook(lookState()).then(() => { ptNote.textContent = 'نُشر التعديل'; }).catch(e => { ptNote.textContent = e.message; }), 600);
+}
+if (ADMIN) {
+  editEl.hidden = false; setMode('translate'); select(null);
+  modeBtns.forEach(b => b.onclick = () => setMode(b.dataset.m));
+  resetBtn.onclick = () => { if (!selected) return; const k = Object.keys(EDITABLE).find(k => EDITABLE[k] === selected); put(selected, ORIGIN[k]); edited(); };
+  for (const g of [gizmo, gizmoRing]) {
+    g.addEventListener('dragging-changed', e => { dragging = e.value; controls.enabled = !e.value; if (!e.value) edited(); });
+    g.addEventListener('objectChange', showNums);
+  }
+  addEventListener('keydown', e => {
+    if (e.target.closest?.('input,textarea')) return;
+    const m = { w: 'translate', e: 'rotate', r: 'scale' }[e.key.toLowerCase()];
+    if (m && selected) setMode(m); else if (e.key === 'Escape') select(null);
+  });
+}
+// which element is under a screen point (3D pane)
+const ray = new THREE.Raycaster();
+function pick(x, y, cam = camera, el = renderer.domElement) {
+  const rc = el.getBoundingClientRect();
+  if (x < rc.left || x > rc.right || y < rc.top || y > rc.bottom) return null;
+  ray.setFromCamera(new THREE.Vector2((x - rc.left) / rc.width * 2 - 1, -((y - rc.top) / rc.height) * 2 + 1), cam);
+  ray.camera = cam; ray.params.Line.threshold = .12;
+  const hits = [...ray.intersectObjects(RIGS.filter(r => r !== camRig || cam !== camera), true), ...ray.intersectObject(shapes, true)].sort((a, b) => a.distance - b.distance);
+  for (const h of hits) {
+    let o = h.object; while (o && !Object.values(EDITABLE).includes(o)) o = o.parent;
+    const key = o ? Object.keys(EDITABLE).find(k => EDITABLE[k] === o) : null;
+    if (key && !LOCKED.has(key) && !HIDDEN.has(key)) return key;   // a locked element lets the click through
+  }
+  return null;
+}
+{ // a click (not a drag): the admin picks a shape (or links the armed command to it); a visitor opens its command
+  const down = new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown', e => down.set(e.clientX, e.clientY));
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (dragging || gizmo.axis || gizmoRing.axis || down.distanceTo(new THREE.Vector2(e.clientX, e.clientY)) > 4) return;
+    const key = pick(e.clientX, e.clientY);
+    if (!ADMIN) { if (key && LINKS[key]) openCommand(key); return; }
+    if (armed && key) { link(key, armed); arm(null); return; }
+    select(key);
+  });
+  renderer.domElement.addEventListener('dblclick', e => { const key = pick(e.clientX, e.clientY); if (key && LINKS[key]) openCommand(key); });
+}
+
+// ── «العناصر والأوامر»: the 3D elements on screen and the commands; drag a command onto an element (in the 3D view
+// or on its chip) and they are linked — clicking that element then opens the command. On iPad: tap a command, then
+// tap the element. ──
+const COMMANDS = [
+  { id: 'yearly', label: 'التقويم السنوي', text: 'السنة كاملة في نظرة: الأشهر وما فيها من خطط.' },
+  { id: 'monthly', label: 'التقويم الشهري', text: 'الشهر وأيامه وخططه.' },
+  { id: 'daily', label: 'التقويم اليومي', text: 'اليوم وخطّه الزمني.' },
+];
+const CMD = Object.fromEntries(COMMANDS.map(c => [c.id, c]));
+const elemsEl = document.getElementById('elems'), cmdsEl = document.getElementById('cmds');
+let armed = null;
+function arm(id) { armed = id; cmdsEl.querySelectorAll('.cmd').forEach(c => c.classList.toggle('armed', c.dataset.cmd === id)); ptNote.textContent = id ? `اضغطي عنصراً لربطه بـ«${CMD[id].label}»` : ptNote.textContent; }
+function link(key, cmd) { if (cmd) LINKS[key] = cmd; else delete LINKS[key]; drawElems(); edited(); ptNote.textContent = cmd ? `رُبط «${NAMES[key]}» بـ«${CMD[cmd].label}»` : `فُكّ ربط «${NAMES[key]}»`; }
+function drawElems() {
+  elemsEl.innerHTML = '';
+  for (const key of Object.keys(EDITABLE)) {
+    const c = document.createElement('span'); c.className = 'chip el' + (EDITABLE[key].userData.local ? ' local' : '') + (EDITABLE[key] === selected ? ' on' : '');
+    c.dataset.el = key; c.textContent = NAMES[key];
+    if (EDITABLE[key].userData.local) c.title = 'من جهازك — لا يُرفع ولا يراه الزوار';
+    if (LINKS[key] && CMD[LINKS[key]]) { const em = document.createElement('em'); em.textContent = '⛓ ' + CMD[LINKS[key]].label; const x = document.createElement('i'); x.textContent = '✕'; x.title = 'فك الربط'; x.onclick = ev => { ev.stopPropagation(); link(key, null); }; em.append(x); c.append(em); }
+    // the eye (hide/show) and the lock (not to be touched)
+    const tools = document.createElement('span'); tools.className = 'elTools';
+    const eye = document.createElement('button'); eye.type = 'button'; eye.className = 'elT' + (HIDDEN.has(key) ? ' off' : ''); eye.title = HIDDEN.has(key) ? 'إظهار' : 'إخفاء';
+    eye.innerHTML = HIDDEN.has(key) ? '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A9.9 9.9 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3.1 3.6M6.4 7.9A16 16 0 0 0 3 12s4 6 9 6a8.6 8.6 0 0 0 3.9-.9"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/></svg>';
+    eye.onclick = ev => { ev.stopPropagation(); if (HIDDEN.has(key)) HIDDEN.delete(key); else { HIDDEN.add(key); if (EDITABLE[key] === selected) select(null); } applyHidden(key); drawElems(); edited(); };
+    const lock = document.createElement('button'); lock.type = 'button'; lock.className = 'elT' + (LOCKED.has(key) ? ' on' : ''); lock.title = LOCKED.has(key) ? 'فك القفل' : 'قفل (لا يُلمس)';
+    lock.innerHTML = LOCKED.has(key) ? '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' : '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
+    lock.onclick = ev => { ev.stopPropagation(); if (LOCKED.has(key)) LOCKED.delete(key); else LOCKED.add(key); if (EDITABLE[key] === selected) select(key); drawElems(); drawOutliner?.(); edited(); };
+    tools.append(eye, lock); c.prepend(tools);
+    if (HIDDEN.has(key)) c.classList.add('hid'); if (LOCKED.has(key)) c.classList.add('lk');
+    c.onclick = () => { if (armed) { link(key, armed); arm(null); } else select(key); drawElems(); };
+    elemsEl.append(c);
+  }
+}
+function drawCommands() {
+  cmdsEl.innerHTML = '';
+  for (const cm of COMMANDS) {
+    const c = document.createElement('span'); c.className = 'chip cmd'; c.dataset.cmd = cm.id; c.textContent = cm.label;
+    c.addEventListener('pointerdown', e => startDrag(e, cm.id));
+    cmdsEl.append(c);
+  }
+}
+// dragging with pointer events (mouse, pen and touch alike); a short tap arms the command instead
+function startDrag(e, id) {
+  e.preventDefault();
+  const x0 = e.clientX, y0 = e.clientY; let ghost = null, hot = null;
+  const move = ev => {
+    if (!ghost && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+    if (!ghost) { ghost = document.createElement('div'); ghost.id = 'dragGhost'; ghost.textContent = CMD[id].label; document.body.append(ghost); }
+    ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+    const under = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.('.chip.el')?.dataset.el || pick(ev.clientX, ev.clientY) || orthoViews.pick(ev.clientX, ev.clientY);
+    if (under !== hot) { hot = under; elemsEl.querySelectorAll('.el').forEach(c => c.classList.toggle('hot', c.dataset.el === hot)); gAttach(hot ? EDITABLE[hot] : selected); }
+  };
+  const up = ev => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    if (!ghost) { arm(armed === id ? null : id); return; }
+    ghost.remove(); elemsEl.querySelectorAll('.el').forEach(c => c.classList.remove('hot'));
+    gAttach(selected);
+    if (ev.type === 'pointerup' && hot) link(hot, id);
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+// the command's window; «افتحيه في آن» opens the app on that calendar
+const cmdWin = document.getElementById('cmdWin');
+let cmdOpen = null;
+function openCommand(key) {
+  const cm = CMD[LINKS[key]]; if (!cm) return; cmdOpen = cm;
+  document.getElementById('cmdTitle').textContent = cm.label; document.getElementById('cmdText').textContent = `${NAMES[key] || ''} · ${cm.text}`;
+  cmdWin.hidden = false;
+}
+document.getElementById('cmdGo').onclick = () => { if (cmdOpen) open(new URL(`../?open=${cmdOpen.id}`, location.href).href, '_blank', 'noopener'); cmdWin.hidden = true; };
+document.getElementById('cmdClose').onclick = () => { cmdWin.hidden = true; };
+
+// ── elements from files: her references from her own device (admin only, kept in this browser, never uploaded),
+// and books from the generator ──
+const deskTop = .91;
+function addElement(root, name, { local = false, key } = {}) {
+  key ??= (local ? 'local:' : 'el:') + name;
+  let k = key, n = 2; while (EDITABLE[k]) k = `${key}#${n++}`;
+  root.name = k; root.userData.local = local; root.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+  shapes.add(root); EDITABLE[k] = root; NAMES[k] = name;
+  ORIGIN[k] = { p: root.position.toArray(), r: root.rotation.toArray().slice(0, 3), s: root.scale.toArray() };
+  const t = look?.shapes?.[k]; if (t?.p) put(root, t);
+  if (HIDDEN.has(k)) applyHidden(k);
+  return k;
+}
+// ── a notebook and a lamp from an earlier model (Lama): the notebook and the copper desk lamp of the Sahifa's desk
+// (desk.glb, already on the site) — taken as they are, each its own element; the copper lamp's light follows its lamp ──
+let deskLampEl = null, boardLampEl = null; const lampFrom = new THREE.Vector3();
+async function loadDeskPieces() {
+  const scn = await loadGlb('./desk.glb?v=2'); scn.updateMatrixWorld(true);
+  const T = new THREE.Box3().setFromObject(table), F = new THREE.Box3().setFromObject(frame);
+  for (const [node, name] of [['binder_notebook', 'الدفتر'], ['lamp_desk', 'المصباح النحاسي'], ['lamp_board', 'مصباح السبورة']]) {
+    const o = scn.getObjectByName(node); if (!o) continue;
+    const g = new THREE.Group(); o.matrixWorld.decompose(g.position, g.quaternion, g.scale);
+    o.removeFromParent(); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); g.add(o);
+    if (node === 'lamp_desk') o.traverse(m => {   // its diffuser glows with the lamp's light
+      if (m.isMesh && (m.material?.name === 'lamp_diffuser' || /diffuser/i.test(m.name))) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xffe2bd); m.userData.glow = true; m.castShadow = false; }
+    });
+    if (node === 'lamp_board') {   // the straight picture light, on the wall right above the board's frame
+      const b = new THREE.Box3().setFromObject(g);
+      g.position.add(new THREE.Vector3((F.min.x + F.max.x) / 2 - (b.min.x + b.max.x) / 2, F.max.y + .04 - b.min.y, F.min.z - b.min.z));
+    } else {   // Lama: they stand on the table, touching it
+      g.position.y += T.max.y - new THREE.Box3().setFromObject(g).min.y;
+    }
+    const key = addElement(g, name, { key: 'desk:' + node });
+    if (node === 'lamp_desk') { deskLampEl = g; lampFrom.copy(ORIGIN[key] ? new THREE.Vector3(...ORIGIN[key].p) : g.position); }
+    if (node === 'lamp_board') boardLampEl = g;
+  }
+  scn.traverse(m => { if (m.isMesh) { m.geometry?.dispose(); } });   // the rest of that desk is not used
+  refreshChips?.(); tracer?.setScene(scene, camera);
+}
+function followLamp() {   // the copper lamp's light sits where the lamp is (moved by her arrows), its glow follows its power
+  if (!deskLampEl || !lightsGroup) return;
+  const l = lightsGroup.children.find(o => o.isLight && o.name === 'المصباح النحاسي'), L = current?.lights.find(x => x.name === 'المصباح النحاسي');
+  if (!l || !L) return;
+  const base = new THREE.Vector3(...(ed().lights[L.name]?.pos || L.pos)), want = base.add(new THREE.Vector3().subVectors(deskLampEl.position, lampFrom));
+  if (!l.position.equals(want)) { l.position.copy(want); if (l.target) { l.target.position.copy(want).add(new THREE.Vector3(...L.dir)); l.target.updateMatrixWorld(); } l.updateMatrixWorld(); tracer?.updateLights?.(); }
+  deskLampEl.traverse(m => { if (m.userData.glow) m.material.emissiveIntensity = l.intensity > 0 ? 2.2 * l.intensity / 9 : 0; });
+}
+// the board's light comes from the picture light above it (Lama: «اجعله من الأعلى»), aimed down at the board's middle,
+// wide enough to wash the whole board
+function followBoardLamp() {
+  if (!boardLampEl || !lightsGroup) return;
+  const l = lightsGroup.children.find(o => o.isLight && o.name === 'مصباح السبورة'); if (!l) return;
+  const head = boardLampEl.getObjectByName('board_lamp_head') || boardLampEl, hb = new THREE.Box3().setFromObject(head), F = new THREE.Box3().setFromObject(boardPanel.parent ? boardPanel : frame);
+  const pos = new THREE.Vector3((hb.min.x + hb.max.x) / 2, hb.min.y - .03, hb.max.z), aim = new THREE.Vector3((F.min.x + F.max.x) / 2, F.min.y + (F.max.y - F.min.y) * .42, F.max.z);
+  if (l.position.distanceToSquared(pos) > 1e-8 || l.target.position.distanceToSquared(aim) > 1e-8) {
+    l.position.copy(pos); l.target.position.copy(aim); l.target.updateMatrixWorld();
+    const L = current?.lights.find(x => x.name === 'مصباح السبورة');
+    if (!ed().lights['مصباح السبورة']?.angle) l.angle = Math.min(Math.PI / 2.4, Math.atan2((F.max.x - F.min.x) / 2, pos.distanceTo(aim)) * 1.1);
+    if (!ed().lights['مصباح السبورة']?.pen) l.penumbra = .55;
+    l.updateMatrixWorld(); tracer?.updateLights?.();
+  }
+}
+await loadDeskPieces().catch(e => console.warn('[Mas6or] desk pieces', e));
+// ── her five camera frames (10 Dec), worked out from where the table, the board, the lamp and the notebook are now:
+// 1 · front, tilted a little down; the screen's top edge level with the top of the standing lamp
+// 2 · the board, straight on and close: the screen's top edge at the middle of the frame's top bar
+// 3 · from above: the screen's right edge at the table's right end, its bottom edge at the table's front edge
+// 4 · as 3, centred on the notebook in the middle of the table · 5 · as 3, from the table's left end
+// (6 stays.) Fitted once, then her own adjustments stand. ──
+const CAM_FIT = 2;
+function fitCameras() {
+  camera.aspect = VW() / VH(); const fovV = THREE.MathUtils.degToRad(ed().cam.fov ?? fovOf(ENGINE.camera)), tv = Math.tan(fovV / 2), th = tv * camera.aspect;   // half-angle tangents
+  const box = o => new THREE.Box3().setFromObject(o), T = box(table), F = box(frame);
+  const lampTop = deskLampEl ? box(deskLampEl) : new THREE.Box3(new THREE.Vector3(3, .91, -.4), new THREE.Vector3(4.1, 3.7, .8));
+  const nb = EDITABLE['desk:binder_notebook'] ? box(EDITABLE['desk:binder_notebook']) : T;
+  const set = (i, pos, target) => placeRig(RIGS[i - 1], pos.toArray(), target.toArray());
+  // 1 · front, pitch −10°: far enough that the lamp is in the frame, then the height that puts the top edge on the lamp's top
+  { const p = THREE.MathUtils.degToRad(-10), up = Math.tan(p + fovV / 2), dn = Math.tan(-p + fovV / 2);
+    const lampFar = Math.max(Math.abs(lampTop.min.x), Math.abs(lampTop.max.x)) / th + lampTop.max.z;   // horizontal fit at the lamp
+    const zLamp = (lampTop.min.z + lampTop.max.z) / 2;
+    // the bottom edge on the table's front edge, unless the lamp needs the camera farther back
+    const zFront = ((lampTop.max.y - T.max.y) + up * zLamp + dn * T.max.z) / (up + dn);
+    const zc = Math.max(zFront, lampFar), h = lampTop.max.y - up * (zc - zLamp);
+    const pos = new THREE.Vector3((T.min.x + T.max.x) / 2, h, zc), d = new THREE.Vector3(0, Math.sin(p), -Math.cos(p));
+    set(1, pos, pos.clone().addScaledVector(d, zc - T.getCenter(new THREE.Vector3()).z)); }
+  // 2 · the board straight on: the top edge at the middle of the top bar (bar height = the frame's own bar, 6 cm)
+  { const cx = (F.min.x + F.max.x) / 2, cyB = (F.min.y + F.max.y) / 2, topMid = F.max.y - .15, zb = F.max.z;
+    const dist = Math.max((topMid - cyB) / tv, (F.max.x - F.min.x) / 2 / th * .98);
+    set(2, new THREE.Vector3(cx, cyB, zb + dist), new THREE.Vector3(cx, cyB, zb)); }
+  // 3, 4, 5 · from above, the table's depth fills the height; 3 = its right end, 5 = its left end, 4 = on the notebook
+  { const depth = T.max.z - T.min.z, half = depth / 2, H = T.max.y + half / tv, halfW = half * camera.aspect, cz = T.max.z - half;
+    const top = (x, z) => [new THREE.Vector3(x, H, z + .001), new THREE.Vector3(x, T.max.y, z)];
+    set(3, ...top(T.max.x - halfW, cz));
+    set(4, ...top((nb.min.x + nb.max.x) / 2, (nb.min.z + nb.max.z) / 2));
+    set(5, ...top(T.min.x + halfW, cz)); }
+}
+if (look?.camFit !== CAM_FIT) {
+  fitCameras();
+  camRig = RIGS[0]; camera.position.copy(RIGS[0].position); controls.target.copy(rigTarget(RIGS[0])); controls.update();
+}
+if (!look?.shapes?.dome) {   // until she sizes it herself, the dome holds all six cameras
+  let r = dome.scale.x; for (const rig of RIGS) r = Math.max(r, rig.position.distanceTo(dome.position) * 1.08);
+  dome.scale.setScalar(+r.toFixed(2)); dome.updateMatrixWorld(true);
+}
+async function placeReferenceFile(fileKey, blob) {
+  const url = URL.createObjectURL(blob);
+  try { await placeGlb(url, fileKey, { local: true, prefix: 'local:' }); } finally { URL.revokeObjectURL(url); }
+}
+/** a .glb (her device or the site's storage) into the scene: aligned like the lights when it says how, each piece its own element */
+async function placeGlb(url, fileKey, { local, prefix, sealed }) {
+  {
+    const scn = await (sealed ? loadSealedGlb(url) : loadGlb(url)), align = scn.userData?.mas6or_align;
+    const root = new THREE.Group();
+    if (align) {   // the same alignment as the lights: Detective desk-top centre → the site desk, scale s, then × 5
+      const cD = new THREE.Vector3(align.cD[0], align.cD[2], -align.cD[1]), cS = new THREE.Vector3(align.cS[0], align.cS[2], -align.cS[1]);
+      root.scale.setScalar(5 * align.s); root.position.copy(cS.sub(cD.multiplyScalar(align.s)).multiplyScalar(5));
+    } else { root.scale.setScalar(5); root.position.set(0, deskTop, 0); }
+    root.updateMatrixWorld(true); scn.updateMatrixWorld(true);
+    // every piece stays its own element (the reference's rule: never one merged block)
+    for (const piece of [...scn.children]) {
+      const m = root.matrixWorld.clone().multiply(piece.matrixWorld), g = new THREE.Group();
+      m.decompose(g.position, g.quaternion, g.scale);
+      piece.position.set(0, 0, 0); piece.quaternion.identity(); piece.scale.set(1, 1, 1); g.add(piece);
+      g.userData.file = fileKey; addElement(g, piece.name || fileKey, { local, key: prefix + (piece.name || fileKey) });
+      if (piece.name === 'Mas6or_TableTop') table.visible = false;   // her BlenderKit table top (cut, +30 cm) takes the box's place
+    }
+  }
+}
+// ── «طبقة صورة»: her own photo as the material of any element — tile size, mirrored repeat (across / along), edge
+// fade between tiles, rotation and flip. The element gets planar UVs in metres (each face from its main axis), so a
+// tile is the same size everywhere and the path tracer sees it too. Kept on this device (her photo and settings). ──
+const IL_KEY = 'mas6or-image-layers';
+const LAYERS = (() => { try { return JSON.parse(localStorage.getItem(IL_KEY) || '{}'); } catch { return {}; } })();
+const saveLayers = () => { try { localStorage.setItem(IL_KEY, JSON.stringify(LAYERS)); } catch {} };
+const IL_DEFAULT = { size: 30, fade: 12, rot: 0, mirH: false, mirV: false, flipH: false, flipV: false };
+const layerSrc = {};   // key → ImageBitmap of her original
+function meshesOf(o) { const a = []; o.traverse(m => { if (m.isMesh) a.push(m); }); return a; }
+function metricUV(mesh) {
+  const g = mesh.geometry;
+  if (!g.userData.uvOrig) g.userData.uvOrig = g.attributes.uv ? g.attributes.uv.clone() : 'none';
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const P = g.attributes.position, N = g.attributes.normal, s = mesh.getWorldScale(new THREE.Vector3()), uv = new Float32Array(P.count * 2);
+  // the grain runs along the piece (Lama: the frame's wood parallel to each bar): an upright piece turns its photo 90°
+  if (!g.boundingBox) g.computeBoundingBox(); const bs = g.boundingBox.getSize(new THREE.Vector3()).multiply(s), upright = bs.y > bs.x * 1.5 && bs.y > bs.z * 1.5;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i) * s.x / 5, y = P.getY(i) * s.y / 5, z = P.getZ(i) * s.z / 5, nx = Math.abs(N.getX(i)), ny = Math.abs(N.getY(i)), nz = Math.abs(N.getZ(i));
+    let [u, v] = nx >= ny && nx >= nz ? [z, y] : ny >= nz ? [x, z] : [x, y];
+    if (upright) [u, v] = [v, -u];
+    uv[i * 2] = u; uv[i * 2 + 1] = v;
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+function restoreUV(mesh) { const g = mesh.geometry, o = g.userData.uvOrig; if (!o) return; if (o === 'none') g.deleteAttribute('uv'); else g.setAttribute('uv', o); delete g.userData.uvOrig; }
+/** her photo with flip and edge fade baked in: each tile's edges cross-fade into a half-shifted copy, so seams vanish */
+function layerCanvas(bmp, L) {
+  const w = bmp.width, h = bmp.height, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  x.save(); x.translate(L.flipH ? w : 0, L.flipV ? h : 0); x.scale(L.flipH ? -1 : 1, L.flipV ? -1 : 1); x.drawImage(bmp, 0, 0); x.restore();
+  const f = L.fade / 100; if (f <= 0) return c;
+  const a = x.getImageData(0, 0, w, h), sh = document.createElement('canvas'); sh.width = w; sh.height = h; const y = sh.getContext('2d');
+  y.drawImage(c, -w / 2, -h / 2); y.drawImage(c, w / 2, -h / 2); y.drawImage(c, -w / 2, h / 2); y.drawImage(c, w / 2, h / 2);
+  const b = y.getImageData(0, 0, w, h), A = a.data, B = b.data, ss = t => t * t * (3 - 2 * t);
+  for (let j = 0; j < h; j++) { const ey = Math.min(j, h - 1 - j) / h; for (let i = 0; i < w; i++) {
+    const ex = Math.min(i, w - 1 - i) / w, k = 1 - ss(Math.min(1, Math.min(ex, ey) / f));   // 1 at the edge → the shifted copy
+    if (k <= 0) continue; const p = (j * w + i) * 4; for (let q = 0; q < 3; q++) A[p + q] = A[p + q] + (B[p + q] - A[p + q]) * k;
+  } }
+  x.putImageData(a, 0, 0); return c;
+}
+// her resolution rule: under 30 % of the screen the photo shows at 1000 px at most, from about 30 % at its full size
+const layerLOD = {};   // key → { full, src: the bitmap in use }
+async function layerLevel(key, full) {
+  const bmp = layerSrc[key]; if (!bmp) return null;
+  const k = full ? 1 : Math.min(1, LOD_CAP / Math.max(bmp.width, bmp.height));
+  return k === 1 ? bmp : createImageBitmap(bmp, { resizeWidth: Math.round(bmp.width * k), resizeHeight: Math.round(bmp.height * k), resizeQuality: 'high' });
+}
+async function applyLayer(key) {
+  const o = EDITABLE[key], L = LAYERS[key], orig = layerSrc[key]; if (!o || !L || !orig) return;
+  const memo = layerLOD[key] ??= { full: false };
+  const lvl = await layerLevel(key, memo.full); memo.shown = memo.full; memo.res = lvl ? `${lvl.width} × ${lvl.height}` : '';
+  const bmp = orig;   // aspect and tile size follow the original
+  const t = new THREE.CanvasTexture(layerCanvas(lvl, L)); t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = L.mirH ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping; t.wrapT = L.mirV ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
+  const tile = L.size / 100, aspect = bmp.width / bmp.height;   // the tile's width in metres; its height keeps the photo's ratio
+  t.repeat.set(1 / tile, aspect / tile); t.center.set(.5, .5); t.rotation = THREE.MathUtils.degToRad(L.rot);
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  for (const m of meshesOf(o)) {
+    if (!m.userData.matOrig) m.userData.matOrig = m.material;
+    if (!m.userData.layerMat) { const base = Array.isArray(m.material) ? m.material[0] : m.material; m.userData.layerMat = new THREE.MeshPhysicalMaterial({ roughness: base?.roughness ?? .7, metalness: 0 }); }
+    const mat = m.userData.layerMat; mat.map?.dispose(); mat.map = t; mat.color.set(0xffffff); if (o === table) Object.assign(mat, TABLE_GLOSS); mat.needsUpdate = true; m.material = mat;
+    if (!m.geometry.userData.uvOrig) metricUV(m);
+  }
+  tracer?.setScene(scene, camera);
+}
+function dropLayer(key) {
+  const o = EDITABLE[key]; if (!o) return;
+  for (const m of meshesOf(o)) { if (m.userData.matOrig) { m.userData.layerMat?.map?.dispose(); m.material = m.userData.matOrig; delete m.userData.matOrig; delete m.userData.layerMat; } restoreUV(m); }
+  delete LAYERS[key]; delete layerSrc[key]; saveLayers(); dropFile('layer:' + key).catch(() => {});
+  tracer?.setScene(scene, camera);
+}
+setInterval(() => {   // switch an element's photo between 1000 px and full as its share of the screen changes
+  for (const key of Object.keys(LAYERS)) {
+    const o = EDITABLE[key], memo = layerLOD[key]; if (!o || !memo || !layerSrc[key]) continue;
+    const full = coverageLevel(memo, o, camera, renderer);
+    if (full !== null && full !== memo.shown) { memo.shown = full; applyLayer(key); }
+  }
+}, 250);
+async function restoreLayers() {
+  for (const key of Object.keys(LAYERS)) {
+    if (!EDITABLE[key]) continue;
+    const blob = await getFile('layer:' + key).catch(() => null); if (!blob) { delete LAYERS[key]; continue; }
+    layerSrc[key] = await createImageBitmap(blob); applyLayer(key);
+  }
+  saveLayers();
+}
+function layerPanel() {
+  const el = document.getElementById('imgLayer'), $ = id => document.getElementById(id);
+  const keyOf = () => Object.keys(EDITABLE).find(k => !isCamKey(k) && EDITABLE[k] === selected);   // no image on the camera
+  let timer = 0; const later = key => { clearTimeout(timer); timer = setTimeout(() => applyLayer(key), 120); };
+  const sliders = [['ilSize', 'size', v => v + ' cm'], ['ilFade', 'fade', v => v + '%'], ['ilRot', 'rot', v => v + '°']];
+  const boxes = [['ilMirH', 'mirH'], ['ilMirV', 'mirV'], ['ilFlipH', 'flipH'], ['ilFlipV', 'flipV']];
+  const thumbs = {};
+  function draw() {
+    const key = keyOf(); el.hidden = !key; document.getElementById('matNote').hidden = !!key; if (!key) return;
+    const L = LAYERS[key] || IL_DEFAULT; $('ilName').textContent = NAMES[key];
+    if (LAYERS[key]) el.removeAttribute('data-empty'); else el.setAttribute('data-empty', '');
+    $('ilThumb').src = thumbs[key] || ''; $('ilThumb').style.visibility = thumbs[key] ? 'visible' : 'hidden';
+    for (const [id, f, out] of sliders) { $(id).value = L[f]; $(id + 'O').textContent = out(L[f]); }
+    for (const [id, f] of boxes) $(id).checked = !!L[f];
+  }
+  for (const [id, f, out] of sliders) $(id).oninput = () => { const key = keyOf(); if (!LAYERS[key]) return; LAYERS[key][f] = +$(id).value; $(id + 'O').textContent = out(+$(id).value); saveLayers(); later(key); };
+  for (const [id, f] of boxes) $(id).onchange = () => { const key = keyOf(); if (!LAYERS[key]) return; LAYERS[key][f] = $(id).checked; saveLayers(); applyLayer(key); };
+  $('ilPick').onclick = () => $('ilIn').click();
+  $('ilIn').onchange = async () => {
+    const f = $('ilIn').files[0], key = keyOf(); $('ilIn').value = ''; if (!f || !key) return;
+    await putFile('layer:' + key, f); layerSrc[key] = await createImageBitmap(f);
+    LAYERS[key] = { ...IL_DEFAULT, ...(LAYERS[key] || {}) }; saveLayers();
+    thumbs[key] = URL.createObjectURL(f); applyLayer(key); draw(); ptNote.textContent = 'طبقة الصورة على جهازك فقط';
+  };
+  $('ilDrop').onclick = () => { const key = keyOf(); if (key) { dropLayer(key); draw(); } };
+  for (const key of Object.keys(LAYERS)) getFile('layer:' + key).then(b => { if (b) { thumbs[key] = URL.createObjectURL(b); draw(); } }).catch(() => {});
+  // pixels: her photo's own size, and how many screen pixels one tile takes now (at the element's distance)
+  const pxPerMetre = o => {
+    const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()), d = camera.position.distanceTo(c);
+    const h = renderer.getDrawingBufferSize(new THREE.Vector2()).y;
+    return h / (2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) * 5;   // 5 units = 1 m
+  };
+  setInterval(() => {
+    const key = keyOf(), b = layerSrc[key], L = LAYERS[key];
+    if (!key || el.hidden) return;
+    const lv = layerLOD[key]; $('ilPxSrc').textContent = b ? `${b.width} × ${b.height} px` + (lv?.res ? ` · المستخدم ${lv.res}${lv.shown ? ' (كامل)' : ' (حد 1000)'}` : '') : '—';
+    if (!b || !L) { $('ilPxShow').textContent = '—'; return; }
+    const k = pxPerMetre(EDITABLE[key]), tw = L.size / 100, th = tw / (b.width / b.height);
+    const sw = Math.round(tw * k), sh = Math.round(th * k), r = Math.max(sw / b.width, sh / b.height);
+    $('ilPxShow').textContent = `${sw} × ${sh} px للبلاطة` + (r > 1 ? ' · أكبر من الأصلي' : '');
+  }, 300);
+  refreshLayer = draw; draw();
+}
+async function loadStoredReferences() {
+  for (const k of await fileKeys('ref:').catch(() => [])) { const b = await getFile(k); if (b) await placeReferenceFile(k, b).catch(e => console.warn('[Mas6or] ref', k, e)); }
+}
+const refIn = document.getElementById('refIn');
+document.getElementById('refBtn').onclick = () => refIn.click();
+refIn.onchange = async () => {
+  for (const f of refIn.files) { const k = 'ref:' + f.name; await putFile(k, f); await placeReferenceFile(k, f); }
+  refIn.value = ''; refreshChips?.(); edited(); ptNote.textContent = 'المراجع على جهازك فقط — لا تُرفع ولا يراها الزوار';
+};
+// the book generator in a window; «ضعه على الطاولة» sends the book here
+const genWin = document.getElementById('genWin');
+document.getElementById('genBtn').onclick = () => {
+  if (!genWin.querySelector('iframe')) { const f = document.createElement('iframe'); f.src = './mas6or/generator.html'; f.title = 'مولّد الكتب'; genWin.append(f); }
+  genWin.hidden = false;
+};
+document.getElementById('genClose').onclick = () => { genWin.hidden = true; };
+addEventListener('message', async e => {
+  if (e.origin !== location.origin || e.data?.type !== 'mas6or-book' || !ADMIN) return;
+  const k = 'book:' + Date.now(); const blob = new Blob([e.data.glb], { type: 'model/gltf-binary' });
+  try { await putFile(k, blob); await placeBook(k, blob, e.data.name); } catch (err) { console.warn('[Mas6or] book', err); ptNote.textContent = 'تعذّر وضع الكتاب: ' + err.message; return; }
+  genWin.hidden = true; refreshChips?.(); edited(); ptNote.textContent = 'وُضع الكتاب على الطاولة';
+});
+async function placeBook(fileKey, blob, name) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const scn = await loadGlb(url), g = new THREE.Group(); g.add(scn); g.scale.setScalar(5);   // the generator's book is in metres
+    const box = new THREE.Box3().setFromObject(g); g.position.set(-box.getCenter(new THREE.Vector3()).x, deskTop - box.min.y, .3 - box.getCenter(new THREE.Vector3()).z);
+    g.userData.file = fileKey; addElement(g, name || 'كتاب', { local: true, key: 'local:' + fileKey });
+  } finally { URL.revokeObjectURL(url); }
+}
+async function loadStoredBooks() {
+  for (const k of await fileKeys('book:').catch(() => [])) { const b = await getFile(k); if (b) await placeBook(k, b, 'كتاب ' + new Date(+k.slice(5)).toLocaleDateString('ar')).catch(e => console.warn('[Mas6or] book', k, e)); }
+}
+if (ADMIN) {
+  document.getElementById('bar').hidden = false;
+  await loadStoredReferences(); await loadStoredBooks();
+  drawCommands(); drawElems(); refreshChips = () => { drawElems(); drawOutliner(); };
+  await restoreLayers(); layerPanel();
+  drawOutliner();
+}
+// ── the top and front views: orthographic, solid shading (a matcap, no shadows), with
+// the camera and every light drawn where they are. Each has its own canvas; wheel zooms, drag pans. ──
+const matcap = (() => {   // a soft clay sphere, so shapes read in the flat views
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(46, 40, 6, 64, 64, 64); g.addColorStop(0, '#f2ece4'); g.addColorStop(.55, '#a49c92'); g.addColorStop(1, '#3a3530');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const solid = new THREE.MeshMatcapMaterial({ matcap, side: THREE.DoubleSide });
+const marks = new THREE.Scene();   // camera + lights, drawn over both flat views
+const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.beginPath(); x.arc(16, 16, 13, 0, 7); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#000a'; x.stroke(); return new THREE.CanvasTexture(c); })();
+const lightPts = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 11, sizeAttenuation: false, vertexColors: true, map: dot, transparent: true, alphaTest: .4, depthTest: false }));
+const lightDirs = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: .55, depthTest: false }));
+const camPt = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 15, sizeAttenuation: false, color: 0x6fd3ff, map: dot, transparent: true, alphaTest: .4, depthTest: false }));
+const camLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x6fd3ff, depthTest: false }));
+for (const o of [lightDirs, camLines, lightPts, camPt]) { o.renderOrder = 9; o.frustumCulled = false; marks.add(o); }
+function drawLightMarks() {
+  const pos = [], col = [], seg = [];
+  for (const l of lightsGroup.children) {
+    if (!l.isLight) continue;
+    const c = l.color.clone(); const m = Math.max(c.r, c.g, c.b) || 1; c.multiplyScalar(1 / m);
+    pos.push(...l.position.toArray()); col.push(c.r, c.g, c.b);
+    const d = new THREE.Vector3();
+    if (l.target) d.subVectors(l.target.position, l.position); else if (l.isRectAreaLight || 'isCircular' in l) l.getWorldDirection(d);
+    if (d.lengthSq()) { d.setLength(.9); seg.push(...l.position.toArray(), ...l.position.clone().add(d).toArray()); }
+  }
+  lightPts.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); lightPts.geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  lightDirs.geometry.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+}
+const _c = new THREE.Vector3();
+function drawCameraMark() {
+  camPt.geometry.setAttribute('position', new THREE.Float32BufferAttribute(camera.position.toArray(), 3));
+  const L = 1.6, seg = [], inv = camera.projectionMatrixInverse, w = camera.matrixWorld;
+  for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { _c.set(x, y, .5).applyMatrix4(inv).normalize().multiplyScalar(L).applyMatrix4(w); seg.push(...camera.position.toArray(), ..._c.toArray()); }
+  const ends = []; for (let i = 0; i < 4; i++) ends.push(seg.slice(i * 6 + 3, i * 6 + 6));
+  for (let i = 0; i < 4; i++) seg.push(...ends[i], ...ends[(i + 1) % 4]);
+  seg.push(...camera.position.toArray(), ...controls.target.toArray());   // where she looks
+  camLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+}
+function orthoView(paneId, dir, up, axes) {
+  const pane = document.getElementById(paneId), r = new THREE.WebGLRenderer({ antialias: true });
+  r.setPixelRatio(Math.min(3, devicePixelRatio)); r.toneMapping = THREE.NoToneMapping; pane.prepend(r.domElement);
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -200, 200), span = 11;
+  cam.up.set(...up); cam.position.set(...dir.map(v => -v * 50)); cam.zoom = 1;
+  const ctl = new OrbitControls(cam, r.domElement); ctl.enableRotate = false; ctl.screenSpacePanning = true; ctl.zoomToCursor = true;
+  ctl.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }; ctl.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
+  ctl.target.set(0, 2.5, -.2); cam.position.copy(ctl.target).addScaledVector(new THREE.Vector3(...dir), -50); cam.lookAt(ctl.target); ctl.update();
+  const size = () => { const w = Math.max(1, pane.clientWidth), h = Math.max(1, pane.clientHeight), a = w / h; r.setSize(w, h, false); cam.left = -span * a / 2; cam.right = span * a / 2; cam.top = span / 2; cam.bottom = -span / 2; cam.updateProjectionMatrix(); };
+  size();
+  // her arrows here too (admin): only the two axes this view shows; dragging here moves the same element
+  const gizmoScene = new THREE.Scene(); let g = null, gr = null;
+  if (ADMIN) {
+    // arrows on the two axes this view shows, rings about the axis it looks along
+    const ringAxis = 'xyz'.split('').find(a => !axes.includes(a));
+    [g, gr] = gizmoPair(cam, r.domElement, axes, ringAxis);
+    g.setMode(gizmo.mode);
+    for (const c of [g, gr]) {
+      if (selected) c.attach(selected); gizmoScene.add(c.getHelper()); gizmos.push(c);
+      c.addEventListener('dragging-changed', e => { dragging = e.value; ctl.enabled = !e.value; if (!e.value) edited(); });
+      c.addEventListener('objectChange', showNums);
+    }
+    const down = new THREE.Vector2();
+    r.domElement.addEventListener('pointerdown', e => down.set(e.clientX, e.clientY));
+    r.domElement.addEventListener('pointerup', e => {   // a click (not a pan) picks the element here as in the 3D pane
+      if (dragging || g.axis || gr.axis || down.distanceTo(new THREE.Vector2(e.clientX, e.clientY)) > 4) return;
+      const key = pick(e.clientX, e.clientY, cam, r.domElement);
+      if (armed && key) { link(key, armed); arm(null); return; }
+      select(key);
+    });
+  }
+  return { cam, size, pick: (x, y) => pick(x, y, cam, r.domElement), render() {
+    ctl.update();
+    const bg = scene.background, env = scene.environment, ov = scene.overrideMaterial;
+    scene.background = new THREE.Color(0x15110e); scene.environment = null; scene.overrideMaterial = solid;
+    r.autoClear = true; r.render(scene, cam);
+    scene.background = bg; scene.environment = env; scene.overrideMaterial = ov;
+    r.autoClear = false; r.render(marks, cam); r.render(camScene, cam); if (g && selected) r.render(gizmoScene, cam); r.autoClear = true;
+  } };
+}
+var orthoViews = (() => {
+  const views = [orthoView('ptop', [0, -1, 0], [0, 0, -1], 'xz'), orthoView('pfront', [0, 0, -1], [0, 1, 0], 'xy')];
+  for (const id of ['ptop', 'pfront']) new ResizeObserver(() => views.forEach(v => v.size())).observe(document.getElementById(id));
+  return { views, pick: (x, y) => views.reduce((k, v) => k || v.pick(x, y), null), resize: () => views.forEach(v => v.size()), render: () => { drawCameraMark(); views.forEach(v => v.render()); } };
+})();
+
+// ── the settings pane: the camera and the lights, where they are (live). Positions in metres (5 units = 1 m), Y up ──
+const m3 = v => v.toArray().map(x => (x / 5).toFixed(2)).join(' · ');
+function liveCamera() {
+  syncProps(); const el = document.getElementById('camLive'); if (!el) return;
+  const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
+  el.innerHTML = row('الموضع (م)', m3(camera.position)) + row('تنظر إلى (م)', m3(controls.target)) + row('البعد عن الهدف', (camera.position.distanceTo(controls.target) / 5).toFixed(2) + ' m')
+    + row('الدوران', [e.x, e.y, e.z].map(a => THREE.MathUtils.radToDeg(a).toFixed(1) + '°').join(' · ')) + row('زاوية الرؤية', camera.fov.toFixed(1) + '°') + row('البؤرة', ('focusDistance' in camera ? (camera.focusDistance / 5).toFixed(2) + ' m' : '—'));
+}
+let lastLive = 0;
+async function showAppSize() {
+  const el = document.getElementById('appSize'); if (!el || !('caches' in window)) return;
+  let total = 0; const c = await caches.open('mas6or-v1');
+  for (const k of await c.keys()) { const r = await c.match(k); total += (await r.clone().blob()).size; }
+  el.textContent = `${mb(total)} من 1 GB`;
+}
+console.info('[Mas6or] faces', { wall: faces(wall.geometry), table: faces(table.geometry), panel: faces(boardPanel.geometry), frame: frame.children.reduce((s, m) => s + faces(m.geometry), 0) });
+
+applyMode(modeId);
+// ── presentation (Lama: at the published stage the picture must never be seen rendering, «لا ممنوع اطلاقا»):
+// the tracer works out of sight; the scene shows in its clean real-time form, and the traced picture comes in with a
+// soft fade only once it is finished (her sample count, at most 256). Moving the camera fades back, it never shows grain.
+// Visitors always get this; the admin edits with the live render and can preview the visitors' view (button «معاينة الزائر»).
+const PRESENT = { on: !ADMIN, alpha: 0, target: () => Math.min(256, Math.max(16, current?.render?.samples || 128)) };
+tracerPass.material.transparent = true;   // so the finished picture can fade in over the real-time one
+function present(moved) {
+  if (moved || dragging) { tracer.updateCamera(); PRESENT.alpha = Math.max(0, PRESENT.alpha - .2); }
+  const goal = PRESENT.target();
+  if (!dragging && tracer.samples < goal) { tracer.renderSample(); }
+  const done = !dragging && tracer.samples >= goal;
+  PRESENT.alpha = done ? Math.min(1, PRESENT.alpha + .06) : Math.max(0, PRESENT.alpha - .2);
+  rasterPass.enabled = PRESENT.alpha < 1;
+  tracerPass.map = tracer.target.texture; tracerPass.enabled = PRESENT.alpha > 0; tracerPass.opacity = PRESENT.alpha;
+  tracerPass.material.transparent = PRESENT.alpha < 1;
+  ptNote.hidden = true;
+}
+if (ADMIN) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'glass'; b.id = 'presentBtn'; b.textContent = 'معاينة الزائر';
+  b.title = 'كما يراه الزوار: الصورة النهائية فقط، بلا تصيير ظاهر';
+  b.onclick = () => { PRESENT.on = !PRESENT.on; PRESENT.alpha = 0; b.setAttribute('aria-pressed', String(PRESENT.on)); ptNote.hidden = PRESENT.on; tracer?.reset?.(); };
+  document.getElementById('p3d').append(b);
+}
+if (!ADMIN) ptNote.hidden = true;
+
+// ── the camera's own rings and arrows (camera tab): red X, green Y, blue Z. Drag a ring and the camera turns around
+// what it looks at about that axis; drag an arrow and the camera (with its point) slides along it. «منظور أمامي» and
+// «منظور رأسي» put it straight in front of, or straight above, what it looks at. ──
+if (ADMIN) {
+  const box = document.getElementById('navGizmo'), cv = document.getElementById('navCv'); box.hidden = false;
+  const nr = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); nr.setPixelRatio(Math.min(3, devicePixelRatio)); nr.setSize(200, 200, false);
+  const ns = new THREE.Scene(), nc = new THREE.PerspectiveCamera(30, 1, .1, 50);
+  const COL = { x: 0xff4d4d, y: 0x46d46a, z: 0x4d8bff }, AXV = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+  const parts = [];
+  for (const a of ['x', 'y', 'z']) {
+    const mat = new THREE.MeshBasicMaterial({ color: COL[a], transparent: true, opacity: .85, depthTest: false });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1, .035, 8, 96), mat);
+    if (a === 'x') ring.rotation.y = Math.PI / 2; if (a === 'y') ring.rotation.x = Math.PI / 2;
+    const hitR = new THREE.Mesh(new THREE.TorusGeometry(1, .13, 6, 64), new THREE.MeshBasicMaterial({ visible: false })); hitR.rotation.copy(ring.rotation);
+    hitR.userData = { kind: 'ring', axis: a, show: ring };
+    const arrow = new THREE.Group(), am = mat.clone(); am.opacity = 1;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.15, 8), am); shaft.position.y = .575;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(.1, .28, 16), am); cone.position.y = 1.29;
+    const hitA = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, 1.45, 8), new THREE.MeshBasicMaterial({ visible: false })); hitA.position.y = .72;
+    hitA.userData = { kind: 'arrow', axis: a, show: arrow };
+    arrow.add(shaft, cone, hitA);
+    if (a === 'x') arrow.rotation.z = -Math.PI / 2; if (a === 'z') arrow.rotation.x = Math.PI / 2;
+    ns.add(ring, hitR, arrow); parts.push(hitR, hitA); ring.userData.navRing = true; arrow.userData.navArrow = true;
+  }
+  ns.add(new THREE.Mesh(new THREE.SphereGeometry(.07, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff })));
+  // what shows: the arrows, the rings, or both (her choice, kept on this device)
+  let show = (() => { try { return localStorage.getItem('mas6or-nav-show') || 'both'; } catch { return 'both'; } })();
+  const applyShow = () => {
+    ns.traverse(o => { if (o.userData.navRing) o.visible = show !== 'arrows'; if (o.userData.navArrow) o.visible = show !== 'rings'; });
+    for (const b of box.querySelectorAll('[data-show]')) b.setAttribute('aria-pressed', String(b.dataset.show === show));
+    try { localStorage.setItem('mas6or-nav-show', show); } catch {}
+  };
+  for (const b of box.querySelectorAll('[data-show]')) b.onclick = () => { show = b.dataset.show; applyShow(); };
+  applyShow();
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let hover = null, drag = null;
+  const at = e => { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, nc); return ray.intersectObjects(parts.filter(p => p.userData.kind === 'ring' ? show !== 'arrows' : show !== 'rings'), false)[0]?.object || null; };
+  const light = (o, on) => { if (!o) return; o.userData.show.traverse(m => { if (m.material?.visible !== false && m.material) m.material.opacity = on ? 1 : (m.geometry.type === 'TorusGeometry' ? .85 : 1); if (m.material?.color) m.material.color.setHex(on ? 0xffffff : COL[o.userData.axis]); }); };
+  cv.addEventListener('pointermove', e => {
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+      const A = AXV[drag.axis];
+      if (drag.kind === 'ring') {   // turn around the point it looks at
+        const off = new THREE.Vector3().subVectors(camera.position, controls.target).applyAxisAngle(A, -(dx + dy) * .012);
+        camera.position.copy(controls.target).add(off);
+      } else {   // slide along the axis, in the direction the arrow points on screen
+        const p0 = new THREE.Vector3().project(nc), p1 = A.clone().project(nc), sd = new THREE.Vector2(p1.x - p0.x, -(p1.y - p0.y)).normalize();
+        const k = (dx * sd.x + dy * sd.y) * camera.position.distanceTo(controls.target) * .004, d = A.clone().multiplyScalar(k);
+        camera.position.add(d); controls.target.add(d);
+      }
+      controls.update(); return;
+    }
+    const h = at(e); if (h !== hover) { light(hover, false); hover = h; light(hover, true); cv.style.cursor = h ? 'pointer' : 'grab'; }
+  });
+  cv.addEventListener('pointerdown', e => { const h = at(e); if (!h) return; cv.setPointerCapture(e.pointerId); drag = { kind: h.userData.kind, axis: h.userData.axis, x: e.clientX, y: e.clientY }; cv.classList.add('drag'); });
+  const end = () => { if (!drag) return; drag = null; cv.classList.remove('drag'); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('pointerleave', () => { if (!drag) { light(hover, false); hover = null; } });
+  for (const b of box.querySelectorAll('[data-v]')) b.onclick = () => {
+    const t = controls.target.clone(), d = camera.position.distanceTo(t);
+    const toP = b.dataset.v === 'front' ? t.clone().add(new THREE.Vector3(0, 0, d)) : t.clone().add(new THREE.Vector3(0, d, .001));
+    glide = { t0: performance.now(), fromT: t.clone(), toT: t, fromP: camera.position.clone(), toP, fromF: camera.fov, toF: camera.fov };
+  };
+  (function loop() {   // the little gizmo turns with the camera
+    requestAnimationFrame(loop);
+    if (box.offsetParent === null) return;
+    const dir = new THREE.Vector3().subVectors(camera.position, controls.target).normalize();
+    nc.position.copy(dir).multiplyScalar(6.2); nc.up.copy(camera.up); nc.lookAt(0, 0, 0);
+    nr.render(ns, nc);
+  })();
+}
+// ── the forbidden zone (Lama, 10 Dec): nothing below the table's front edge may ever come into the picture, and the
+// camera never goes under the table top. When the view reaches the zone, the camera turns away from it: it lifts its
+// gaze just enough that the bottom of the screen meets the front edge (corners included), keeping its place. ──
+const FORBID = { topY: .91, frontZ: 1.7, t: 0 };
+const _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _v = new THREE.Vector3(), UPY = new THREE.Vector3(0, 1, 0);
+function bottomSafe(pos, dir) {   // do all bottom rays (left, middle, right) stay on or behind the front edge?
+  _m.lookAt(pos, _v.copy(pos).add(dir), UPY); _q.setFromRotationMatrix(_m);
+  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), th = tv * camera.aspect;
+  for (const x of [-1, 0, 1]) {
+    const r = new THREE.Vector3(x * th, -tv, -1).normalize().applyQuaternion(_q);
+    if (r.y >= -1e-6) continue;   // looks level or up: it never meets the floor of the void
+    const t = (FORBID.topY - pos.y) / r.y, z = pos.z + r.z * t, xh = pos.x + r.x * t;
+    if (z > FORBID.frontZ + 1e-3) return false;
+  }
+  return true;
+}
+function guardView() {
+  if (performance.now() - FORBID.t > 500) {   // where the table is now (it can be moved)
+    FORBID.t = performance.now(); const T = new THREE.Box3().setFromObject(table);
+    if (!T.isEmpty()) { FORBID.topY = T.max.y; FORBID.frontZ = T.max.z; }
+  }
+  const pos = camera.position;
+  if (pos.y < FORBID.topY + .15) { const dy = FORBID.topY + .15 - pos.y; pos.y += dy; controls.target.y += dy; }   // never under the table top
+  const off = new THREE.Vector3().subVectors(controls.target, pos), dist = off.length(), dir = off.clone().normalize();
+  if (bottomSafe(pos, dir)) return;
+  // lift the gaze: search between the current pitch and the one whose bottom edge is level (always safe)
+  const h = new THREE.Vector3(dir.x, 0, dir.z); if (h.lengthSq() < 1e-8) h.set(0, 0, -1); h.normalize();
+  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  let lo = Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1)), hi = Math.atan(tv) + .001;
+  const at = a => h.clone().multiplyScalar(Math.cos(a)).addScaledVector(UPY, Math.sin(a));
+  for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (bottomSafe(pos, at(mid))) hi = mid; else lo = mid; }
+  controls.target.copy(pos).addScaledVector(at(hi), dist); controls.update();
+}
+// looking through a camera: the view glides (0.9 s) to it, then that camera follows the orbit
+let glide = null;
+function lookThrough(rig) {
+  const toT = rigTarget(rig), toP = rig.position.clone();
+  camRig.children.forEach(c => c.visible = !HIDDEN.has(camRig.name));   // the one we leave shows again
+  camRig = rig; rig.children.forEach(c => c.visible = false);
+  glide = { t0: performance.now(), fromT: controls.target.clone(), toT, fromP: camera.position.clone(), toP, fromF: camera.fov, toF: rig.userData.fov ?? camera.fov };
+  if (selected === rig) { gizmo.detach(); gizmoRing.detach(); }
+}
+function stepGlide() {
+  if (!glide) return false;
+  controls.enableDamping = false;   // no leftover swing from before may push the view off its mark
+  const k = Math.min(1, (performance.now() - glide.t0) / 900), e = k * k * (3 - 2 * k);
+  controls.target.lerpVectors(glide.fromT, glide.toT, e); camera.position.lerpVectors(glide.fromP, glide.toP, e);
+  if (Math.abs(glide.toF - glide.fromF) > .01) { camera.fov = glide.fromF + (glide.toF - glide.fromF) * e; camera.updateProjectionMatrix(); }
+  controls.update(); if (k >= 1) { glide = null; rigWas.p.set(NaN, 0, 0); controls.enableDamping = true; } return true;
+}
+// the camera and the one it looks through stay one: whichever moved last leads
+const rigWas = { p: camRig.position.clone(), q: camRig.quaternion.clone() };
+let camSaveTimer = 0;
+function syncCamRig() {
+  if (rigWas.p.x !== rigWas.p.x) { rigWas.p.copy(camRig.position); rigWas.q.copy(camRig.quaternion); }   // just arrived (after a glide)
+  if (!camRig.position.equals(rigWas.p) || !camRig.quaternion.equals(rigWas.q)) {   // she moved the rig
+    const dist = camera.position.distanceTo(controls.target), fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camRig.quaternion);
+    camera.position.copy(camRig.position); controls.target.copy(camRig.position).addScaledVector(fwd, dist); controls.update();
+  }
+  const changed = !camRig.position.equals(camera.position) || !camRig.quaternion.equals(camera.quaternion);
+  camRig.position.copy(camera.position); camRig.quaternion.copy(camera.quaternion); camRig.userData.dist = camera.position.distanceTo(controls.target); camRig.updateMatrixWorld(true);
+  rigWas.p.copy(camRig.position); rigWas.q.copy(camRig.quaternion);
+  if (changed && ADMIN) { clearTimeout(camSaveTimer); camSaveTimer = setTimeout(() => publishLook(lookState()).catch(() => {}), 1500); }   // her camera's place is kept
+}
+renderer.setAnimationLoop(() => {
+  const gliding = stepGlide(); if (!gliding) guardDome(); guardView(); if (!gliding) syncCamRig();
+  followLamp(); followBoardLamp();
+  controls.update();
+  const moved = camera.position.distanceToSquared(lastPos) > 1e-10 || camera.quaternion.angleTo(lastQ) > 1e-6;
+  lastPos.copy(camera.position); lastQ.copy(camera.quaternion);
+  if ('focusDistance' in camera) camera.focusDistance = camera.position.distanceTo(controls.target);   // her focus: what the camera looks at
+  if (tracer && PRESENT.on) present(moved);   // what visitors get: never a picture that is still being rendered
+  else if (tracer && dragging) { tracerPass.enabled = false; rasterPass.enabled = true; }   // live while she drags; traced again when she lets go
+  else if (tracer) {
+    tracerPass.opacity = 1; tracerPass.material.transparent = false;
+    if (moved) tracer.updateCamera();
+    if (tracer.samples < current.render.samples) tracer.renderSample();   // up to the engine's sample count
+    // until the tracer has one whole sample (minutes on a laptop's built-in GPU) its picture is black:
+    // the scene shows normally meanwhile, then the traced picture takes over
+    const ready = tracer.samples >= 1;
+    tracerPass.map = tracer.target.texture; tracerPass.enabled = ready; rasterPass.enabled = !ready;
+    ptNote.textContent = ready ? `تصوير واقعي · ${Math.floor(tracer.samples)} / ${current.render.samples} عيّنة` : 'تجهيز التصوير الواقعي… (المشهد ظاهر حتى أول عيّنة)';
+  }
+  texels.update(camera);
+  composer.render();
+  renderer.autoClear = false; dome.visible = selected === 'dome'; if (ADMIN && !PRESENT.on) renderer.render(camScene, camera); dome.visible = true;   // the camera shapes are for her, never in the visitors' picture if (selected) renderer.render(overlay, camera); renderer.autoClear = true;
+  orthoViews.render();
+  const now = performance.now(); if (now - lastLive > 200) { lastLive = now; liveCamera(); syncOutliner(); }
+});
+document.getElementById('load').classList.add('done');
+setTimeout(askInstall, 1200);
+</script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أداة تحرير مسطور</title>
+<meta name="claude:search" content="نافذة 600 في 500 لتحرير مسطور: شريط جانبي بصور مصغرة للعناصر وزر إضافة، وتبويبات لتوليد الكتب ولوحة المخطط وإعداد الخامات والأوراق. فيها مختبر ضوء تفاعلي بكرة مظللة وشكل اللمعة وصورة أبيض وأسود تتحكم بتوزيع الضوء. تشبه نافذة أداة تصميم في برنامج ثلاثي الأبعاد.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet workshop window, exact and calm, in Lama's own layout and colours.
+   IDEA: the editing window of a 3D tool: thumbnails rail, tabs, a bench of settings.
+   PICTURE: the live light lab (shaded sphere and highlight lobe) and the fold profile.
+   COLOUR and TYPE: her charcoal ground, black rail, gold accent #ffc000; IBM Plex Sans Arabic.
+   LAYOUT: 600x500 window; 100px rail on the right, tabs on top, settings column and preview. */
+:root{color-scheme:light dark;--bg:light-dark(#3a3a3a,#262626);--acc:#ffc000}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#f2f2f2;font:12px/1.45 "IBM Plex Sans Arabic",system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:10px}
+button,select,input{font:inherit;font-size:11px;color:#fff;background:#1c1c1c;border:1px solid #3d3d3d;border-radius:4px;min-height:24px}
+button{cursor:pointer;background:#2a2a2a}select,input{width:100%;padding:1px 4px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc);min-height:18px}input[type=checkbox]{width:auto;min-height:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.win{width:min(600px,100%);height:500px;background:#2f2f2f;border:1px solid #000;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.bar{height:30px;flex:none;display:flex;align-items:center;padding:0 12px;background:#111;font-size:13px;font-weight:600}
+.in{flex:1;min-height:0;display:flex}
+.rail{width:100px;flex:none;background:#0e0e0e;display:flex;flex-direction:column;padding:8px 6px;gap:6px}
+.thumbs{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
+.th{display:flex;gap:4px;align-items:flex-start}.th span{width:12px;flex:none;color:#9a9a9a;font-size:10px;text-align:center}
+.th button{width:72px;height:72px;flex:none;padding:0;border:2px solid #4a4a4a;border-radius:3px;background:#e9e6e1;display:grid;place-items:center}
+.th button[aria-pressed=true]{border-color:var(--acc)}
+.add{display:flex;flex-direction:column;gap:2px}.add>button:first-child{border-style:dashed;background:transparent;color:#ccc}
+.main{flex:1;display:flex;flex-direction:column;padding:8px;gap:6px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.tabs button{min-height:28px;font-size:12px;font-weight:600;background:#222}
+.tabs button[aria-selected=true]{background:var(--acc);color:#111;border-color:var(--acc)}
+.subs{display:flex;gap:4px}.subs button{padding:0 10px;border-radius:999px;color:#bdbdbd;background:transparent}
+.subs button[aria-selected=true]{color:var(--acc);border-color:var(--acc);background:#2a2a2a}
+.body{flex:1;min-height:0;display:flex;gap:6px}
+.col{width:230px;flex:none;background:#0e0e0e;border-radius:6px;padding:7px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;scrollbar-width:thin}
+.col h2{margin:3px 0 0;font-size:11px;color:var(--acc);font-weight:600}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 5px}.g label,.lab{display:flex;flex-direction:column;gap:1px;color:#bdbdbd;font-size:10px}.w{grid-column:1/-1}
+.rg{display:flex;flex-direction:column;color:#bdbdbd;font-size:10px}.rg span{display:flex;justify-content:space-between}.rg b{color:#fff;font-weight:500}
+.auto{min-height:24px;border:1px dashed #3d3d3d;border-radius:4px;padding:2px 5px;color:#fff;display:flex;justify-content:space-between;align-items:center}.auto i{color:var(--acc);font-style:normal;font-size:9px}
+.note{margin:0;font-size:10px;color:#9a9a9a}
+.foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:auto;padding-top:4px}.p{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
+.view{flex:1;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1.3fr);gap:6px}
+.pane{border-radius:6px;position:relative;overflow:hidden}.pane h3{position:absolute;top:4px;right:6px;margin:0;font-size:10px;font-weight:600;z-index:1}
+.pane svg,.pane canvas{position:absolute;inset:0;width:100%;height:100%}
+.stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.stat3 div{background:#1c1c1c;border-radius:4px;padding:3px 5px}.stat3 span{display:block;color:#9a9a9a;font-size:9px}.stat3 b{font-size:11px;font-weight:500}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.seg button[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
+[hidden]{display:none!important}
+</style>
+<div class="win" role="dialog" aria-label="تحرير">
+ <div class="bar">تحرير</div>
+ <div class="in">
+  <nav class="rail" aria-label="العناصر">
+   <div class="thumbs" id="thumbs"></div>
+   <div class="add"><button type="button" id="addBtn" aria-expanded="false">＋ إضافة</button><div id="addList" hidden style="display:flex;flex-direction:column;gap:2px"></div></div>
+  </nav>
+  <section class="main">
+   <div class="tabs" role="tablist"><button role="tab" data-t="gen" aria-selected="true">توليد الكتب</button><button role="tab" data-t="mat" aria-selected="false">إعداد الخامات</button><button role="tab" data-t="sheet" aria-selected="false">الأوراق والنوتات</button></div>
+   <div class="subs" role="tablist" id="subs"><button role="tab" data-s="plan" aria-selected="true">لوحة المخطط</button><button role="tab" data-s="paper" aria-selected="false">الورق</button><button role="tab" data-s="zip" aria-selected="false">السستة</button><button role="tab" data-s="charm" aria-selected="false">الزينة</button></div>
+   <div class="body">
+    <div class="col" id="col">
+     <div data-p="plan">
+      <h2>لوحة المخطط</h2><p class="note">كل ما هنا تعديلات على النموذج الأساسي المختار</p>
+      <div class="g">
+       <label class="w">اختر نوع الكتب<select id="model"></select></label>
+       <label>الطرف الزائد · البداية<select id="endA"></select></label>
+       <label>الطرف الزائد · النهاية<select id="endB"></select></label>
+       <label>عدد الورق<input type="number" id="pages" min="0" step="10"></label>
+       <label>جهة الفتح<select id="dir"><option value="rtl">يمين ← يسار</option><option value="ltr">يسار ← يمين</option></select></label>
+       <div class="lab">حجم الكعب<div class="auto"><span id="spineOut"></span><i>تلقائي</i></div></div>
+       <div class="lab">حجم السستة<div class="auto"><span id="zipOut"></span><i>تلقائي</i></div></div>
+       <label>مرونة زوايا المسار ٪<input type="number" id="pathRound" min="0" max="100" step="1"></label>
+       <label>مرونة زوايا الدفتر ٪<input type="number" id="coverRound" min="0" max="100" step="1"></label>
+       <label class="w">سمك الغلاف<select id="thick"><option value="0.6">6 مم · جلد مبطّن سميك</option><option value="0.4">4 مم · جلد مبطّن / ألبوم فاخر</option><option value="0.3">3 مم · كرتون مقوّى فاخر</option><option value="0.2">2 مم · كتاب مجلّد عادي</option><option value="0.12">1.2 مم · جلد طبيعي / كرتون خفيف</option><option value="0.035">0.35 مم · غلاف ورقي</option></select></label>
+      </div>
+      <h2>مدى مرونة الكعب</h2>
+      <label class="rg"><span>عند الكعب <b id="vf0"></b></span><input type="range" id="f0" min="0" max="1" step="0.01"></label>
+      <label class="rg"><span>في الوسط <b id="vf1"></b></span><input type="range" id="f1" min="0" max="1" step="0.01"></label>
+      <label class="rg"><span>عند الطرف <b id="vf2"></b></span><input type="range" id="f2" min="0" max="1" step="0.01"></label>
+     </div>
+     <div data-p="paper" hidden>
+      <h2>الورق</h2>
+      <div class="g"><label class="w">سماكة الورق<select id="cal"><option value="0.08">ورق رقيق · 70 جم · 0.08 مم</option><option value="0.1">ورق عادي · 90 جم · 0.1 مم</option><option value="0.15">ورق سميك · 120 جم · 0.15 مم</option><option value="0.3">ورق سميك جدًا · 250 جم · 0.3 مم</option></select></label>
+       <label class="w">ديناميكية الورق<select id="pdyn"><option value="thin">ورق رقيق مرن · سريع ويرفرف</option><option value="thick">ورق سميك · انحناء ناعم</option><option value="xthick">ورق سميك جدًا · ثقيل ومرن</option><option value="card">ورق كرتوني · شبه صلب</option><option value="ring">ورق حلقات · يدور على الحلقة</option></select></label>
+       <label class="w">الخطوط<select id="lines"><option>سادة</option><option>مسطّر</option><option>مربعات</option><option>نقاط</option><option>كورنيل</option></select></label></div>
+     </div>
+     <div data-p="zip" hidden>
+      <h2>السستة</h2>
+      <div class="g"><label>نوع الكعب<select id="spineType"><option value="sew">خياطة</option><option value="zip">سستة</option><option value="ring">حلقات</option></select></label>
+       <label>معدن السستة<select id="zipMetal"><option>ذهبي</option><option>فضي</option><option>أسود</option></select></label>
+       <label>لون الشريط<input type="color" id="zipTape" value="#2a2724"></label></div>
+      <p class="note">عرض السستة يتبع الكعب تلقائيًا.</p>
+     </div>
+     <div data-p="charm" hidden>
+      <h2>الزينة (إن وجدت)</h2>
+      <div class="g"><label class="w">الزينة<select id="charm"><option>بدون</option><option>بطاقة جلد وردية</option><option>قلب جلدي</option><option>قرص ريزن</option><option>فاصل جلدي</option></select></label>
+       <label>مكان الربط<select><option>الرأس</option><option>الكعب</option></select></label><label>اللون<input type="color" value="#d49a92"></label></div>
+     </div>
+     <div data-p="mat" hidden>
+      <h2>المادة</h2>
+      <div class="g"><label class="w">الطبقة<select id="mat"></select></label></div>
+      <label class="rg"><span>الخشونة <b id="vr"></b></span><input type="range" id="rough" min="0.02" max="1" step="0.01"></label>
+      <label class="rg"><span>قوة الانعكاس <b id="vs"></b></span><input type="range" id="spec" min="0" max="1" step="0.01"></label>
+      <label class="rg"><span>بروز الحبيبات <b id="vg"></b></span><input type="range" id="grain" min="0" max="1" step="0.01"></label>
+      <label class="rg"><span>حجم الحبيبات <b id="vgs"></b></span><input type="range" id="gs" min="4" max="60" step="1"></label>
+      <h2>صورة توزيع الضوء (أبيض وأسود)</h2>
+      <label class="lab">الأبيض يلمع والأسود يطفئ<input type="file" id="amap" accept="image/*"></label>
+      <div class="seg" role="group" aria-label="ماذا تتحكم الصورة"><button type="button" data-a="spec" aria-pressed="true">اللمعة</button><button type="button" data-a="rough" aria-pressed="false">الخشونة</button><button type="button" data-a="both" aria-pressed="false">الاثنين</button></div>
+      <label class="rg"><span>قوة الصورة <b id="va"></b></span><input type="range" id="amix" min="0" max="1" step="0.01" value="1"></label>
+      <label class="rg"><span>تكرار الصورة <b id="vat"></b></span><input type="range" id="atile" min="1" max="6" step="1" value="1"></label>
+      <label style="display:flex;gap:5px;align-items:center;color:#bdbdbd;font-size:10px"><input type="checkbox" id="ainv"> عكس الصورة</label>
+      <button type="button" id="aclear">إزالة الصورة</button>
+     </div>
+     <div data-p="sheet" hidden>
+      <h2>الأوراق والنوتات</h2>
+      <div class="g"><label>النوع<select><option>ورقة</option><option>ملاحظة</option></select></label><label>المقاس<select><option>A3 أفقي</option><option>A4</option><option>A5</option></select></label>
+       <label class="w">صفحتها<input type="file" accept="image/*"></label><label>لون الملاحظة<input type="color" value="#f6d860"></label></div>
+     </div>
+     <div class="foot"><button type="button" id="reset">قيم النموذج</button><button type="button" class="p" id="copy">نسخ الإعدادات</button></div>
+    </div>
+    <div class="view">
+     <div class="pane" id="paneA" style="background:#fff;color:#444"><h3 id="paneATitle">مسار الطوية</h3><button type="button" id="viewMode" style="position:absolute;top:3px;left:5px;z-index:2;min-height:20px;font-size:10px;padding:0 8px;background:#eee;color:#222;border-color:#ccc">المفرود</button><svg id="prof" aria-label="مقطع الغلاف والكعب"></svg><canvas id="lobe" width="300" height="140" style="display:none" aria-label="شكل اللمعة"></canvas></div>
+     <div class="pane" id="paneB" style="background:#262626;color:#bbb"><h3 id="paneBTitle">مختبر الضوء</h3><canvas id="sph" width="220" height="220" style="touch-action:none;inset:auto;left:6px;top:20px;width:46%;height:auto;aspect-ratio:1" aria-label="اسحبي على الكرة لتحريك الضوء"></canvas>
+      <div style="position:absolute;right:6px;left:52%;top:22px;bottom:6px;display:flex;flex-direction:column;justify-content:flex-end;gap:5px">
+       <div class="seg" id="shape" role="group" aria-label="شكل السطح"><button type="button" data-s="convex" aria-pressed="true">محدّب</button><button type="button" data-s="flat" aria-pressed="false">مسطّح</button><button type="button" data-s="concave" aria-pressed="false">مقعّر</button></div>
+       <label class="rg"><span>ارتفاع الضوء <b id="vel"></b></span><input type="range" id="el" min="2" max="88" value="40"></label>
+       <div class="stat3"><div><span>نوع المادة</span><b id="kind"></b></div><div><span>عرض اللمعة</span><b id="width"></b></div><div><span>عند الحافة</span><b id="graze"></b></div></div>
+       <label style="display:flex;gap:5px;align-items:center;color:#bdbdbd;font-size:10px"><input type="checkbox" id="term" checked> خط الظل <input type="checkbox" id="hl"> بقعة اللمعة</label>
+      </div>
+     </div>
+    </div>
+   </div>
+  </section>
+ </div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const ENDS=['بدون','زائدة داخلية','لسان خارجي كامل','لسان خارجي مائل','لسان بكبسة (حزام)','جناح بجيوب'];
+// the three base models (measured from the references) with the old generation methods
+const MODELS={
+ ring:{pathRound:15,coverRound:20,n:'دفتر الحلقات بالإبزيم',paper:[15.5,30.9],spineType:'ring',thick:0.4,pages:100,cal:0.15,pdyn:'ring',endA:'بدون',endB:'لسان بكبسة (حزام)',f:[0.05,0.15,0.3],ringAllow:1.2,color:'#6e4a30'},
+ zip:{pathRound:20,coverRound:20,n:'الدفتر ذو السحّاب',paper:[13.5,20.0],spineType:'zip',thick:0.6,pages:50,cal:0.15,pdyn:'xthick',endA:'بدون',endB:'بدون',f:[0.1,0.35,0.6],ringAllow:0,color:'#2b2b2b'},
+ binder:{pathRound:30,coverRound:15,n:'الملف الجلدي بالجيوب',paper:[13.7,18.8],spineType:'ring',thick:0.12,pages:50,cal:0.15,pdyn:'ring',endA:'جناح بجيوب',endB:'لسان بكبسة (حزام)',f:[0.3,0.6,0.9],ringAllow:1.0,color:'#4a3326'}};
+const MATS=[
+ {n:'جلد دفتر الحلقات',c:[.32,.19,.12],r:.42,s:.5,m:0,g:.78,gs:30,vary:true},
+ {n:'بطانة دفتر الحلقات',c:[.38,.25,.21],r:.9,s:.1,m:0,g:.7,gs:8},
+ {n:'خيط الخياطة',c:[.62,.62,.62],r:.83,s:.4,m:0,g:.1,gs:40},
+ {n:'معدن الحلقات',c:[.68,.68,.68],r:.34,s:1,m:1,g:0,gs:20},
+ {n:'ورق الحلقات',c:[.92,.9,.85],r:.81,s:.154,m:0,g:.25,gs:50},
+ {n:'جلد الدفتر ذو السحّاب',c:[.12,.12,.12],r:.53,s:.5,m:0,g:.6,gs:36},
+ {n:'جلد الملف بالجيوب',c:[.30,.18,.12],r:.61,s:.5,m:0,g:.5,gs:22}];
+let S;
+const fresh=k=>({model:k,...JSON.parse(JSON.stringify(MODELS[k])),dir:'rtl'});
+try{S=JSON.parse(localStorage.getItem('raqim-edit-tool')||'null')}catch(e){}
+if(!S||!MODELS[S.model])S=fresh('ring');
+const save=()=>{try{localStorage.setItem('raqim-edit-tool',JSON.stringify(S))}catch(e){}};
+// sidebar thumbnails: the three base models plus the sample sheet and note
+const ITEMS=[{k:'ring',kind:'book'},{k:'zip',kind:'book'},{k:'binder',kind:'book'},{k:'sheet',kind:'sheet',n:'ورقة A3',color:'#efe7d6'},{k:'note',kind:'note',n:'ملاحظة',color:'#f6d860'}];
+let pick=0;
+function thumbs(){
+ $('thumbs').innerHTML=ITEMS.map((it,i)=>{const book=it.kind==='book',col=book?MODELS[it.k].color:it.color,nm=book?MODELS[it.k].n:it.n;
+  const art=book?`<rect x="13" y="9" width="20" height="26" rx="1.5" fill="#f8f5ef"/><rect x="10" y="7" width="20" height="26" rx="1.5" fill="${col}"/>`:it.kind==='sheet'?`<rect x="4" y="9" width="28" height="20" fill="${col}"/>`:`<rect x="7" y="7" width="22" height="22" fill="${col}"/>`;
+  return `<div class="th"><span>${i+1}</span><button type="button" data-i="${i}" aria-pressed="${i===pick}" aria-label="${nm}" title="${nm}"><svg width="56" height="56" viewBox="0 0 40 40" aria-hidden="true">${art}</svg></button></div>`}).join('');
+}
+$('thumbs').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;pick=+b.dataset.i;const it=ITEMS[pick];if(it.kind==='book'&&it.k!==S.model){S=fresh(it.k);fill()}thumbs();setTab(it.kind==='book'?'gen':'sheet')};
+$('addList').innerHTML=['دفتر','ملاحظة','ورقة','ستكر','صورة','رسم'].map(t=>`<button type="button">${t}</button>`).join('');
+$('addBtn').onclick=()=>{const h=$('addList').hidden;$('addList').hidden=!h;$('addBtn').setAttribute('aria-expanded',String(h))};
+// tabs
+let tab='gen',sub='plan';
+function setTab(t){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));$('subs').hidden=t!=='gen';showPanel()}
+function showPanel(){const p=tab==='gen'?sub:tab;document.querySelectorAll('#col>[data-p]').forEach(d=>d.hidden=d.dataset.p!==p);
+ const m=tab==='mat';$('paneATitle').textContent=m?'شكل اللمعة':(flat?'الغلاف المفرود':'مسار الطوية');$('prof').style.display=m?'none':'block';$('paneA').style.background=m?'#1c1c1c':'#fff';$('paneA').style.color=m?'#bbb':'#444';
+ $('lobe').style.display=m?'block':'none';$('viewMode').hidden=m;drawProfile();render()}
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)};
+$('subs').onclick=e=>{const b=e.target.closest('button');if(!b)return;sub=b.dataset.s;$('subs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));showPanel()};
+// plan board
+$('model').innerHTML=Object.entries(MODELS).map(([k,m])=>`<option value="${k}">${m.n}</option>`).join('');
+$('endA').innerHTML=$('endB').innerHTML=ENDS.map(e=>`<option>${e}</option>`).join('');
+// spine: paper stack + both boards (+ ring allowance where the binding has rings); the zipper follows the spine
+const spineCm=()=>S.pages*S.cal/10+2*S.thick+(S.spineType==='ring'?S.ringAllow:0);
+function fill(){
+ $('model').value=S.model;$('endA').value=S.endA;$('endB').value=S.endB;$('pages').value=S.pages;$('dir').value=S.dir;$('thick').value=String(S.thick);
+ $('cal').value=String(S.cal);$('pathRound').value=S.pathRound;$('coverRound').value=S.coverRound;$('pdyn').value=S.pdyn;$('spineType').value=S.spineType;['f0','f1','f2'].forEach((id,i)=>$(id).value=S.f[i]);upd();
+}
+function upd(){const sp=spineCm();$('spineOut').textContent=sp.toFixed(1)+' سم';$('zipOut').textContent=(S.spineType==='zip'?Math.max(1,sp*.6).toFixed(1)+' سم':'—');
+ ['f0','f1','f2'].forEach((id,i)=>$('v'+id).textContent=S.f[i].toFixed(2));save();drawProfile()}
+$('model').onchange=e=>{S=fresh(e.target.value);pick=Object.keys(MODELS).indexOf(S.model);thumbs();fill()};
+[['endA','endA'],['endB','endB'],['dir','dir'],['pdyn','pdyn'],['spineType','spineType']].forEach(([id,k])=>$(id).onchange=e=>{S[k]=e.target.value;upd()});
+$('pages').oninput=e=>{S.pages=Math.max(0,+e.target.value||0);upd()};
+$('pathRound').oninput=e=>{S.pathRound=Math.min(100,Math.max(0,+e.target.value||0));upd()};$('coverRound').oninput=e=>{S.coverRound=Math.min(100,Math.max(0,+e.target.value||0));upd()};
+$('thick').onchange=e=>{S.thick=+e.target.value;upd()};$('cal').onchange=e=>{S.cal=+e.target.value;upd()};
+['f0','f1','f2'].forEach((id,i)=>$(id).oninput=e=>{S.f[i]=+e.target.value;upd()});
+$('reset').onclick=()=>{S=fresh(S.model);fill()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));$('copy').textContent='نُسخت'}catch(e){$('copy').textContent='تعذّر النسخ'}setTimeout(()=>$('copy').textContent='نسخ الإعدادات',1400)};
+// «مسار الطوية»: the closed book seen from its head — both boards, the spine path with its rounded corners, the
+// paper block between, and the start/end extensions where they fold; «المفرود»: the cover laid flat with its parts
+let flat=false;
+$('viewMode').onclick=()=>{flat=!flat;$('viewMode').textContent=flat?'الجانبي':'المفرود';$('paneATitle').textContent=flat?'الغلاف المفرود':'مسار الطوية';drawProfile()};
+function drawProfile(){
+ const s=$('prof');if(s.style.display==='none')return;const W=s.clientWidth||200,H=s.clientHeight||150,sp=spineCm(),pw=S.paper[0]+.6,t=Math.max(S.thick,.05);
+ if(flat){drawFlat(s,W,H,sp,pw);return}
+ const k=Math.min((W-50)/(pw+sp*.6+2),(H-46)/(sp+1.4)),rtl=S.dir==='rtl',sx=rtl?-1:1;
+ const xs=rtl?W-22-sp*.25*k:22+sp*.25*k,top=(H-sp*k)/2+6,bot=top+sp*k,len=pw*k,r=Math.min(sp*k/2,(S.pathRound/100)*sp*k/2+.001);
+ const X=v=>xs+sx*v,q=[];
+ // spine path: front board edge → rounded corner → spine wall → rounded corner → back board edge
+ const path=`M ${X(len)} ${top} L ${X(r)} ${top} Q ${X(-sp*k*.18)} ${top} ${X(-sp*k*.18)} ${top+r} L ${X(-sp*k*.18)} ${bot-r} Q ${X(-sp*k*.18)} ${bot} ${X(r)} ${bot} L ${X(len)} ${bot}`;
+ q.push(`<path d="${path}" fill="none" stroke="#00b050" stroke-width="${Math.max(2,t*k)}" stroke-linejoin="round"/>`);
+ q.push(`<path d="M ${X(-sp*k*.18)} ${top+r} L ${X(-sp*k*.18)} ${bot-r}" stroke="#f0504a" stroke-width="${Math.max(2,t*k)+1}"/>`);
+ // paper block
+ const pad=Math.max(1.5,t*k),py0=top+pad,py1=bot-pad,pl=(S.paper[0])*k;
+ q.push(`<rect x="${rtl?X(.15*k)-pl:X(.15*k)}" y="${py0}" width="${pl}" height="${Math.max(1,py1-py0)}" fill="#f2ede2" stroke="#c9c1b0"/>`);
+ const lines=Math.min(12,Math.max(2,Math.round(S.pages/15)));for(let i=1;i<lines;i++){const y=py0+(py1-py0)*i/lines;q.push(`<line x1="${X(.15*k)}" x2="${X(.15*k+pl*sx*sx)}" y1="${y}" y2="${y}" stroke="#ddd5c4" stroke-width=".6"/>`)}
+ // extensions: start on the front board, end on the back board
+ const ext=(which,y,dir)=>{const e=which==='A'?S.endA:S.endB;if(e==='بدون')return;const c='#b484d8',w=Math.max(2,t*k);
+  if(e==='زائدة داخلية'||e==='جناح بجيوب'){const L2=Math.min(len*.9,sp*3*k);q.push(`<path d="M ${X(len)} ${y} Q ${X(len+6)} ${y} ${X(len+6)} ${y+dir*5} L ${X(len-L2)} ${y+dir*5}" fill="none" stroke="${c}" stroke-width="${w}"/>`);if(e==='جناح بجيوب')q.push(`<line x1="${X(len-L2*.9)}" x2="${X(len-L2*.3)}" y1="${y+dir*8}" y2="${y+dir*8}" stroke="${c}" stroke-dasharray="3 2"/>`)}
+  else if(e==='لسان خارجي كامل'||e==='لسان خارجي مائل'){const yy=which==='A'?bot:top;q.push(`<path d="M ${X(len)} ${y} Q ${X(len+8)} ${y} ${X(len+8)} ${(top+bot)/2} Q ${X(len+8)} ${yy-dir*0} ${X(len)} ${yy-dir*-3} L ${X(len*(e==='لسان خارجي مائل'?.55:.15))} ${yy-dir*-3}" fill="none" stroke="${c}" stroke-width="${w}"/>`)}
+  else if(e==='لسان بكبسة (حزام)'){const yy=which==='A'?bot:top,o=which==='A'?3:-3;q.push(`<path d="M ${X(len)} ${y} Q ${X(len+7)} ${y} ${X(len+7)} ${(top+bot)/2} Q ${X(len+7)} ${yy+o} ${X(len-4)} ${yy+o} L ${X(len-len*.22)} ${yy+o}" fill="none" stroke="${c}" stroke-width="${w}"/><circle cx="${X(len-len*.18)}" cy="${yy+o}" r="2.6" fill="#888"/>`)}};
+ ext('A',top,1);ext('B',bot,-1);
+ // spine dimension
+ const dx=X(-sp*k*.18-10);q.push(`<line x1="${dx}" x2="${dx}" y1="${top}" y2="${bot}" stroke="#555"/><text x="${dx+sx*-3}" y="${(top+bot)/2+3}" font-size="9" fill="#555" text-anchor="${rtl?'start':'end'}">${sp.toFixed(1)} سم</text>`);
+ q.push(`<text x="${W/2}" y="${H-4}" font-size="9" fill="#555" text-anchor="middle">الكعب ${sp.toFixed(1)} سم · ${S.pages} ورقة · مرونة المسار ${S.pathRound}٪</text>`);
+ s.innerHTML=q.join('');
+}
+function drawFlat(s,W,H,sp,pw){
+ const k=Math.min((W-30)/(2*pw+sp+(S.endA!=='بدون'?pw*.35:0)+(S.endB!=='بدون'?pw*.35:0)),(H-40)/6),cy=H/2+8;
+ let x=W-14;const parts=[];const seg=(w,c,lab)=>{parts.push(`<rect x="${x-w*k}" y="${cy-10}" width="${w*k}" height="20" rx="${Math.min(8,S.coverRound/100*8)}" fill="none" stroke="${c}" stroke-width="2"/><text x="${x-w*k/2}" y="${cy+26}" font-size="9" text-anchor="middle" fill="#555">${lab}</text>`);x-=w*k};
+ const order=S.dir==='rtl'?['endA','front','spine','back','endB']:['endB','back','spine','front','endA'];
+ for(const p of order){if(p==='endA'&&S.endA!=='بدون')seg(pw*.35,'#b484d8','بداية');else if(p==='endB'&&S.endB!=='بدون')seg(pw*.35,'#b484d8','نهاية');else if(p==='front')seg(pw,'#00b050','الأمامي');else if(p==='back')seg(pw,'#00b050','الخلفي');else if(p==='spine')seg(sp,'#f0504a',sp.toFixed(1)+' سم')}
+ s.innerHTML=parts.join('');
+}
+// light lab
+let P={...MATS[0]},shape='convex',az=-0.9,amap=null,amode='spec';
+$('mat').innerHTML=MATS.map((m,i)=>`<option value="${i}">${m.n}</option>`).join('');
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
+const hash=(x,y)=>{const h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)};
+function vn(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+const fbm=(x,y)=>.6*vn(x,y)+.3*vn(2*x+5,2*y+3)+.1*vn(4*x+9,4*y+1);
+const F0=()=>P.m?P.c:[.08*P.s,.08*P.s,.08*P.s];
+function sampleMap(u,v){if(!amap)return 1;const t=+$('atile').value,x=Math.floor(((u*t)%1)*amap.w),y=Math.floor(((v*t)%1)*amap.h);let g=amap.d[y*amap.w+x];if($('ainv').checked)g=1-g;return g}
+function shade(n,L,rough,specK){const V=[0,0,1],H=norm([L[0],L[1],L[2]+1]),nl=Math.max(0,dot(n,L)),nv=Math.max(1e-3,n[2]),nh=Math.max(0,dot(n,H)),vh=Math.max(0,H[2]);
+ const a=rough*rough,a2=a*a,dd=nh*nh*(a2-1)+1,D=a2/(Math.PI*dd*dd),k=(rough+1)**2/8,G=(nl/(nl*(1-k)+k))*(nv/(nv*(1-k)+k)),fw=(1-vh)**5;
+ const F=F0().map(f=>f+(1-f)*fw);return{spec:F.map(f=>D*G*f/(4*Math.max(nl,1e-3)*nv)*nl*specK),dif:P.c.map((c,i)=>c*(1-P.m)*(1-F[i])*nl),nl}}
+const sc=$('sph').getContext('2d'),SW=220,img=sc.createImageData(SW,SW);
+function render(){
+ const e=$('el').value*Math.PI/180,L=[Math.cos(e)*Math.cos(az),Math.cos(e)*Math.sin(az),Math.sin(e)],d=img.data,R=SW/2-4,mix=+$('amix').value;
+ for(let y=0;y<SW;y++)for(let x=0;x<SW;x++){const i=(y*SW+x)*4,px=(x-SW/2)/R,py=(SW/2-y)/R,r2=px*px+py*py;
+  if(shape!=='flat'&&r2>1){d[i+3]=0;continue}
+  let n=shape==='convex'?[px,py,Math.sqrt(1-r2)]:shape==='concave'?norm([-px*.85,-py*.85,Math.sqrt(Math.max(.05,1-r2*.72))]):norm([px*.12,py*.12,1]);
+  const u=x/SW,v=y/SW,h=fbm(u*P.gs,v*P.gs),hx=fbm(u*P.gs+.15,v*P.gs)-h,hy=fbm(u*P.gs,v*P.gs+.15)-h;n=norm([n[0]-hx*P.g*6,n[1]+hy*P.g*6,n[2]]);
+  let rough=P.vary?P.r+(.5-Math.min(1,Math.max(0,(h-.3)/.5)))*.2:P.r,specK=1;
+  if(amap){const g=sampleMap(u,v);if(amode!=='rough')specK=1-mix+mix*g;if(amode!=='spec')rough=rough*(1-mix)+mix*(1-g*.95)}
+  const b=shade(n,L,Math.max(.02,rough),specK);
+  for(let k=0;k<3;k++){let c=b.dif[k]+b.spec[k]+P.c[k]*.035*(1-P.m)+(P.m?P.c[k]*.05:0);c=c/(1+c);d[i+k]=Math.pow(c,1/2.2)*255}d[i+3]=255;
+  if($('term').checked&&b.nl>0&&b.nl<.03){d[i]=255;d[i+1]=140;d[i+2]=60}
+  if($('hl').checked&&(b.spec[0]+b.spec[1]+b.spec[2])/3>.6){d[i+2]=255}}
+ sc.putImageData(img,0,0);drawLobe();stats();
+}
+function lobeAt(th,el){const L=[Math.cos(el),0,Math.sin(el)],V=[Math.cos(th),0,Math.sin(th)],H=norm([L[0]+V[0],0,L[2]+V[2]]),nh=Math.max(0,H[2]),a=P.r*P.r,a2=a*a,dd=nh*nh*(a2-1)+1,vh=Math.max(0,dot(V,H)),f0=F0()[0];
+ return a2/(Math.PI*dd*dd)*(f0+(1-f0)*(1-vh)**5)}
+function drawLobe(){const c=$('lobe'),g=c.getContext('2d'),w=c.width,h=c.height,ox=w/2,oy=h-12,R=h-24,el=$('el').value*Math.PI/180;g.clearRect(0,0,w,h);
+ g.strokeStyle='#777';g.lineWidth=1;g.beginPath();g.moveTo(8,oy);g.lineTo(w-8,oy);g.stroke();
+ const lx=ox+Math.cos(el)*R,ly=oy-Math.sin(el)*R;   // the light on one side, its highlight on the mirror sideg.strokeStyle='#ffc000';g.lineWidth=2;g.beginPath();g.moveTo(lx,ly);g.lineTo(ox,oy);g.stroke();g.fillStyle='#ffc000';g.beginPath();g.arc(lx,ly,4,0,7);g.fill();
+ let mx=0;const pts=[];for(let i=0;i<=180;i++){const th=i*Math.PI/180,v=lobeAt(th,el);pts.push([th,v]);mx=Math.max(mx,v)}
+ g.strokeStyle='#6aa0ff';g.beginPath();pts.forEach(([th,v],i)=>{const r=R*Math.sqrt(v/mx),x=ox+Math.cos(th)*r,y=oy-Math.sin(th)*r;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+ g.strokeStyle='#999';g.globalAlpha=.6;g.beginPath();for(let i=0;i<=180;i++){const th=i*Math.PI/180,r=R*.45*Math.sin(th)*(1-P.m)*Math.max(...P.c),x=ox+Math.cos(th)*r,y=oy-Math.sin(th)*r;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.globalAlpha=1;
+ g.font='10px sans-serif';g.textAlign='center';g.fillStyle='#ffc000';g.fillText('الضوء',lx,ly-7);g.fillStyle='#6aa0ff';g.fillText('اللمعة',ox-Math.cos(el)*R*.7,oy-Math.sin(el)*R*.7-6)}
+function stats(){const el=$('el').value*Math.PI/180,mir=Math.PI-el,pk=lobeAt(mir,el);let hw=90;for(let d=0;d<90;d+=.5)if(lobeAt(Math.max(0,mir-d*Math.PI/180),el)<pk/2){hw=d;break}
+ $('kind').textContent=P.m?'معدن':P.r>.75?'مطفي':P.r>.45?'نصف لامع':'لامع';$('width').textContent=hw+'°';$('graze').textContent=Math.round((F0()[0]+(1-F0()[0])*(1-Math.cos(80*Math.PI/180))**5)*100)+'٪';
+ $('vel').textContent=$('el').value+'°';$('vr').textContent=(+P.r).toFixed(2);$('vs').textContent=(+P.s).toFixed(2);$('vg').textContent=(+P.g).toFixed(2);$('vgs').textContent=P.gs;$('va').textContent=(+$('amix').value).toFixed(2);$('vat').textContent=$('atile').value}
+function syncMat(){$('rough').value=P.r;$('spec').value=P.s;$('grain').value=P.g;$('gs').value=P.gs;render()}
+$('mat').onchange=e=>{P={...MATS[e.target.value]};syncMat()};
+[['rough','r'],['spec','s'],['grain','g'],['gs','gs']].forEach(([id,k])=>$(id).oninput=e=>{P[k]=+e.target.value;render()});
+['el','amix','atile'].forEach(id=>$(id).oninput=render);['term','hl','ainv'].forEach(id=>$(id).onchange=render);
+$('shape').onclick=e=>{const b=e.target.closest('button');if(!b)return;shape=b.dataset.s;$('shape').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()};
+document.querySelector('[data-p=mat] .seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;amode=b.dataset.a;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()};
+// her black-and-white light map: read as luminance 0..1 (alpha too, where the image has it)
+$('amap').onchange=e=>{const f=e.target.files?.[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const w=Math.min(512,im.width),h=Math.max(1,Math.round(im.height*w/im.width)),c=document.createElement('canvas');c.width=w;c.height=h;
+ const x=c.getContext('2d');x.drawImage(im,0,0,w,h);const p=x.getImageData(0,0,w,h).data,d=new Float32Array(w*h);for(let i=0;i<w*h;i++)d[i]=(.2126*p[i*4]+.7152*p[i*4+1]+.0722*p[i*4+2])/255*(p[i*4+3]/255);
+ amap={w,h,d};URL.revokeObjectURL(url);render()};im.src=url};
+$('aclear').onclick=()=>{amap=null;$('amap').value='';render()};
+let drag=false;const cv=$('sph');
+const move=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=.5-(e.clientY-r.top)/r.height;az=Math.atan2(y,x);$('el').value=Math.round(88-Math.min(.5,Math.hypot(x,y))/.5*84);render()};
+cv.onpointerdown=e=>{drag=true;cv.setPointerCapture(e.pointerId);move(e)};cv.onpointermove=e=>drag&&move(e);cv.onpointerup=()=>drag=false;
+const ro=new ResizeObserver(drawProfile);ro.observe($('prof'));
+thumbs();fill();syncMat();showPanel();
+}
+</script>
+</body>
+</html>
