@@ -1468,9 +1468,10 @@ export const DuasView: React.FC<DuasViewProps> = ({
             <FlowAddPopup
               saved={savedFlowAzkar}
               duasIcon={<DuaHandsTabIcon className="w-3.5 h-3.5 shrink-0" />}
-              onAddItems={(items, title) => flowCanvasRef.current?.addItems(items, title)}
+              onCreateFile={(title, items) => flowCanvasRef.current?.addFile(title, items)}
+              onAddToLast={(items) => flowCanvasRef.current?.addItems(items)}
               onClose={() => setShowFlowAdd(false)}
-              quranPanel={
+              renderQuran={(pick, isPicked) => (
                 <VerseCardsPanel
                   verses={allVerseItems}
                   favoriteSurahs={state.favoriteSurahs||[]}
@@ -1478,7 +1479,8 @@ export const DuasView: React.FC<DuasViewProps> = ({
                   onToggleSurah={toggleSavedSurah}
                   onSaveVerse={saveQuranFavorite}
                   onToggleSavedVerse={toggleSavedVerse}
-                  onAdd={(v) => flowCanvasRef.current?.addVerseToNode(v)}
+                  onAdd={pick}
+                  isPicked={isPicked}
                   onOpenClassicView={() => {
                     stopVerseAudio();
                     setShowFlowReciterSettings(false);
@@ -1486,7 +1488,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
                     setLibrarySection('verses');
                   }}
                 />
-              }
+              )}
             />
           )}
         </div>

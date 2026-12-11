@@ -74,6 +74,8 @@ export interface AyahFlowCanvasHandle {
   addGroupBranch: (parentId?: string) => void;
   /** Adds ready cards (text, imported, or from the saved azkar) to the last file — a new file when there is none. */
   addItems: (items: AyahFlowItem[], title?: string) => void;
+  /** A new file with its title and cards, placed after the others and opened. */
+  addFile: (title: string, items: AyahFlowItem[]) => void;
   /** Adds the ready «التحصين» path (if it isn't there already). */
   addHisnPath: () => void;
   autoArrange: () => void;
@@ -1058,6 +1060,17 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       });
       if (openId) setOpened((prev) => ({ ...prev, [openId]: true }));
     };
+    const addFile = (title: string, items: AyahFlowItem[]) => {
+      if (!items.length) return;
+      const id = makeId('fn');
+      onChangeFlowState((prev) => {
+        const x = prev.nodes.length ? Math.max(...prev.nodes.map((n) => n.x)) + COLUMN_FOOTPRINT_W + 72 : 80;
+        const y = prev.nodes.length ? prev.nodes[0].y : 44;
+        const node: AyahFlowNode = { id, kind: 'group', parentId: null, title: title.trim() || 'ملف جديد', x: Math.round(x), y: Math.round(y), items };
+        return { ...prev, nodes: [...prev.nodes, node] };
+      });
+      setOpened((prev) => ({ ...prev, [id]: true }));
+    };
     const [dropTargetNodeId, setDropTargetNodeId] = useState<string | null>(null);
 
     // ── checking: every verse that comes in (picked, dropped, imported, or a ready path) is matched against the
@@ -1167,6 +1180,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       () => ({
         addVerseToNode,
         addItems,
+        addFile,
         togglePlayFullFlow: handleTogglePlayFullFlow,
         stopPlayback,
         addGroupBranch: handleAddGroupBranch,
