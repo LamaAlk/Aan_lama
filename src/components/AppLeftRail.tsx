@@ -91,6 +91,7 @@ const Divider = () => <span className="w-4 h-px bg-[#E5E1D8] dark:bg-[#2C2A26] m
 
 interface AppLeftRailProps {
   state: AppState;
+  onUpdateState?: (updater: (prev: AppState) => AppState) => void;
   activeTab: ActiveTab;
   inputsSubTab: InputsSubTab;
   outputsSubTab: OutputsSubTab;
@@ -127,6 +128,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
   activeTab,
   inputsSubTab,
   outputsSubTab,
+  onUpdateState,
   statsSection,
   onChangeStatsSection,
   onJumpToPage,
@@ -182,6 +184,8 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
   const isDarkMode = state.theme === 'dark';
   const hasBookmark = !!state.savedBookmark;
   const isMarqumActive = activeTab === 'outputs' && outputsSubTab === 'stats';
+  const isSahifaActive = activeTab === 'outputs' && outputsSubTab === 'calendar';
+  const sahifaView = state.sahifaViewType ?? '2d';
 
   const userName = (session.profile?.name || state.userName || '').trim();
   const userCode = (session.profile?.code || state.userCode || '').trim();
@@ -430,6 +434,20 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
           </div>
         )}
 
+
+        {/* مسطور: TYPE OF VIEW */}
+        {isSahifaActive && (
+          <div role="group" aria-label="نوع العرض" className="flex flex-col items-center gap-0.5 py-0.5 px-0.5 mt-0.5 rounded-md bg-[#EFECE5]/75 dark:bg-[#24211D]/85">
+            {(['2d', '3d'] as const).map((v) => (
+              <button key={v} type="button" onClick={() => onUpdateState?.((prev) => ({ ...prev, sahifaViewType: v }))}
+                data-tip={v === '2d' ? 'عرض ثنائي الأبعاد' : 'عرض ثلاثي الأبعاد'} data-tip-pos="right"
+                aria-label={v === '2d' ? 'عرض 2D' : 'عرض 3D'} aria-pressed={sahifaView === v}
+                className={`w-6 h-5 rounded text-[9px] font-bold font-sans cursor-pointer ${sahifaView === v ? 'bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311]' : 'text-[#5A5550] dark:text-[#A69E91] hover:bg-[#E5E1D8] dark:hover:bg-[#2C2A26]'}`}>
+                {v.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        )}
 
         {hasBookmark && (
           <button

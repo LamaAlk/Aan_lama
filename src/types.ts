@@ -768,6 +768,8 @@ export interface MushafPlan {
 
 export interface AppState {
   mapMemories?: MapMemory[];
+  /** مسطور's type of view (its design comes next) */
+  sahifaViewType?: '2d' | '3d';
   /** «خطة اليوم» in مرقوم, by day (YYYY-MM-DD) */
   dayPlans?: Record<string, DayTask[]>;
   mushafPlans?: MushafPlan[];

@@ -589,6 +589,7 @@ export default function App() {
 
         <AppLeftRail
           state={displayedState}
+          onUpdateState={handleUpdateState}
           activeTab={activeTab}
           inputsSubTab={inputsSubTab}
           outputsSubTab={outputsSubTab}
