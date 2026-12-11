@@ -320,10 +320,11 @@ export default function App() {
       return updated;
     });
   }, []);
-  // ?page=mas6or&view=3d — open مسطور on its 3D view
+  // ?page=mas6or&view=3d|2d — open مسطور on that view (the studio sends scenes there)
   useEffect(() => {
     try {
-      if (openMas6or && new URLSearchParams(window.location.search).get('view') === '3d') handleUpdateState((prev) => (prev.sahifaViewType === '3d' ? prev : { ...prev, sahifaViewType: '3d' }));
+      const v = new URLSearchParams(window.location.search).get('view');
+      if (openMas6or && (v === '3d' || v === '2d')) handleUpdateState((prev) => (prev.sahifaViewType === v ? prev : { ...prev, sahifaViewType: v }));
     } catch { /* no URL */ }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
