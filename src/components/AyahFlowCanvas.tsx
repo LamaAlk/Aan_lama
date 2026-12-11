@@ -93,6 +93,9 @@ interface AyahFlowCanvasProps {
   onOpenVerseInQuran?: (surahNumber: number, ayahNumber: number) => void;
 }
 
+/** Today as YYYY-MM-DD in local time. */
+export const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
 interface QueueEntry {
   kind: 'basmalah' | 'ayah';
   nodeId: string;
@@ -350,6 +353,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
     const audioRef = useRef<HTMLAudioElement | null>(null);
     // «ارتفاع الصوت» from the reciters' menu (the headphones), applied to the playing verse too
     const volumeRef = useRef(1);
+    // a card counts as read today when its last repetition of its last verse has played
+    const markDoneRef = useRef<(e: QueueEntry) => void>(() => undefined);
     volumeRef.current = flowState.playback?.volume ?? 1;
     useEffect(() => { if (audioRef.current) audioRef.current.volume = volumeRef.current; }, [flowState.playback?.volume]);
     const queueRef = useRef<QueueEntry[]>([]);
@@ -591,6 +596,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           }
           urlAttemptRef.current = attempt;
           audio.onended = () => {
+            if (entry.kind === 'ayah' && entry.repIndex + 1 >= entry.totalReps) markDoneRef.current(entry);
             playQueueAt(idx + 1);
           };
           audio.onerror = () => {
@@ -1068,6 +1074,10 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         })),
       [onChangeFlowState]
     );
+    markDoneRef.current = (e: QueueEntry) => {
+      const item = flowState.nodes.find((n) => n.id === e.nodeId)?.items.find((it) => it.id === e.itemId);
+      if (item && e.ayahNumber === (item.ayahEnd ?? item.ayahNumber)) patchItem(e.nodeId, e.itemId, { doneOn: todayKey() });
+    };
     const checkingRef = useRef<Set<string>>(new Set());
     // the checks run on while the canvas is open (each fill changes the nodes, which must not stop the rest)
     const aliveRef = useRef(true);
@@ -1688,8 +1698,14 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         </div>
                       );
 
+                      const doneToday = item.doneOn === todayKey();
                       const editActions = (
                         <div className="flex items-center justify-end gap-0.5 opacity-60 group-hover/card:opacity-100 transition-opacity">
+                          <button type="button" onClick={() => patchItem(node.id, item.id, { doneOn: doneToday ? undefined : todayKey() })}
+                            title={doneToday ? 'قُرئت اليوم — اضغطي للتراجع' : 'تمت القراءة'} aria-pressed={doneToday}
+                            className={`h-5 px-1 rounded flex items-center justify-center gap-0.5 text-[10px] cursor-pointer ${doneToday ? 'text-[#165645] dark:text-[#7FB99F]' : 'text-[#8A857C] hover:text-[#161513] dark:hover:text-[#F3EFE7]'}`}>
+                            <Check className="w-2.5 h-2.5" />{doneToday && 'تمت'}
+                          </button>
                           {node.items.length > 1 && idx > 0 && (
                             <button type="button" onClick={() => handleMoveItem(node.id, idx, -1)} title="تحريك للأعلى" className="w-5 h-5 rounded flex items-center justify-center text-[#8A857C] hover:text-[#161513] dark:hover:text-[#F3EFE7] cursor-pointer">
                               <ArrowUp className="w-2.5 h-2.5" />

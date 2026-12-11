@@ -679,6 +679,8 @@ export interface AyahFlowItem {
   verified?: boolean;
   /** The virtue (فضل) of a dhikr, shown small under its text. */
   virtue?: string;
+  /** The day (YYYY-MM-DD) this card was last read to the end — مرقوم counts a file's completion from it. */
+  doneOn?: string;
 }
 
 export interface DuaReference {

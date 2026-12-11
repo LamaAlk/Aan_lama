@@ -2602,3 +2602,7 @@ aside[aria-label="الشريط الجانبي"] button:not([class*="!bg-"]):hove
 .dark .raqim-word.f-now{color:#fff}
 .dark .raqim-word.f-read{color:#3E9C83}
 .dark .raqim-finger .raqim-mushaf-verse-no,.dark .raqim-finger .raqim-mushaf-heading{color:#fff}
+
+/* مرقوم (Lama): no frames, and only shades of grey */
+.marqum-mono{filter:grayscale(1)}
+.marqum-mono,.marqum-mono *{border-width:0!important;outline:none!important;--tw-ring-shadow:0 0 #0000!important;--tw-ring-offset-shadow:0 0 #0000!important}
