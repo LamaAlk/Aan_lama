@@ -238,8 +238,17 @@ export const FlowGatheredStack: React.FC<{
   children: React.ReactNode;
 }> = ({ cards, isDark, active, onPointerDown, children }) => {
   const [ref, size] = useSize<HTMLDivElement>();
-  const shown = cards.slice(0, 3);
-  const total = cards.reduce((s, c) => s + Math.max(1, c.count || 1), 0);
+  // Lama: the black tab counts the cards (not their repetitions); the tabs under it count the Quran cards and the duas
+  const quran = cards.filter((c) => c.kind === 'ayah' || c.kind === 'ayat' || c.kind === 'surah').length;
+  const duas = cards.filter((c) => c.kind === 'dua').length;
+  const notes = cards.filter((c) => c.kind === 'note').length;
+  const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+  const layers = [
+    quran ? `قرآن ${toAr(quran)}` : '',
+    duas ? `أدعية ${toAr(duas)}` : '',
+    notes ? `ملاحظات ${toAr(notes)}` : '',
+  ].filter(Boolean);
+  const shown = layers.length ? layers : [''];
   const cover = cards.find((c) => c.kind === 'surah' && c.surahName);
   const W = size.w;
   const H = 196;
@@ -258,7 +267,7 @@ export const FlowGatheredStack: React.FC<{
         </svg>
       )}
       {/* group repetition total on its own black tab */}
-      <FlowCountTab count={total} title={`مجموع التكرار في المجموعة: ${total}`} className="z-[1] pointer-events-none" style={{ top: 0, left: 10 }} />
+      <FlowCountTab count={toAr(cards.length)} title={`عدد البطاقات: ${cards.length}`} className="z-[1] pointer-events-none" style={{ top: 0, left: 10 }} />
 
       {/* the cards' tops, gathered */}
       {W > 0 &&
@@ -279,7 +288,7 @@ export const FlowGatheredStack: React.FC<{
                 />
               </svg>
               <span className="absolute left-[12px] top-0 h-[22px] flex items-center font-alexandria text-[10px] font-semibold text-[#2B2B2B] dark:text-[#EDE7DB]">
-                {FLOW_KIND_LABEL[c.kind]}
+                {c}
               </span>
             </div>
           );
