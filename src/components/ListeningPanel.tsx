@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { GripVertical, Heart, Pause, Volume1, Volume2, VolumeX, X } from 'lucide-react';
 import type { AppState } from '../types';
 import { ALL_FLOW_RECITERS, createDefaultAyahFlowState, getAyahAudioUrls, type FlowReciterSpec } from '../data/reciterGroups';
@@ -59,7 +59,7 @@ export function ListeningPanel({ state, onUpdateState, onClose }: {
 
   // drag to reorder the favourites (mouse and touch)
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
-  const startDrag = (e: React.PointerEvent, from: number) => {
+  const startDrag = (e: ReactPointerEvent, from: number) => {
     e.preventDefault();
     const d = { from, over: from };
     setDrag(d);
