@@ -14,7 +14,6 @@ import {
   TOTAL_MUSHAF_PAGES,
 } from '../utils/khatmahAnalytics';
 import { BookKhatmah2DChart } from './BookKhatmah2DChart';
-import { MarqumFlowFiles } from './MarqumFlowFiles';
 
 export type StatsViewSection = 'charts' | 'plans' | 'period';
 
@@ -388,7 +387,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
   const bronzeStroke = isDark ? LUXE.champagne : LUXE.bronze;
 
   return (
-    <div className="marqum-mono flex-1 overflow-y-auto px-3 sm:px-5 pt-11 pb-8 max-w-6xl mx-auto w-full space-y-3 text-[#1A1917] dark:text-[#F3EFE6]">
+    <div className="marqum-mono px-3 sm:px-5 pt-11 pb-3 w-full space-y-3 text-[#1A1917] dark:text-[#F3EFE6]">
       {/* Section controls live inside the Right Side Rail (zero top bar) */}
 
       {/* ===================================================================== */}
@@ -396,7 +395,6 @@ export const StatsView: React.FC<StatsViewProps> = ({
       {/* ===================================================================== */}
       {section === 'charts' && (
         <div className="space-y-3">
-          <MarqumFlowFiles state={state} khatmah={khatmah} />
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
             {/* 1. 2.5D 604-Segmented Matte Paper Mushaf */}
             <div

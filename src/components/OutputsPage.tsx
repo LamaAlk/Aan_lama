@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { AppState, CommunitySticker, OutputsSubTab } from '../types';
 import { RemoteFriendRecord, RemoteProfileDoc } from '../firebase';
 import { CalendarSticker } from '../utils/stickerStorage';
 import { StatsView, StatsViewSection } from './StatsView';
 import { FamilySharingView } from './FamilySharingView';
 import { DayPlanPanel } from './DayPlanPanel';
+import { MarqumFlowFiles } from './MarqumFlowFiles';
+import { FitToBox } from './FitToBox';
+import { computeKhatmahAnalytics } from '../utils/khatmahAnalytics';
 
 interface OutputsPageProps {
   state: AppState;
@@ -45,6 +48,7 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
   onRefreshCommunityStickers,
   isNewUserPreview = false,
 }) => {
+  const khatmah = useMemo(() => computeKhatmahAnalytics(state), [state]);
   return (
     <div className="flex flex-col h-full w-full bg-[#F6F4EF] dark:bg-[#141311] overflow-hidden">
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -55,17 +59,22 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
             onJumpToPage={onJumpToPage}
           />
         ) : (
-          // مرقوم: «خطة اليوم» beside the statistics
+          // مرقوم: one page, no scrolling — «خطة اليوم» · «إنجاز اليوم» (200px) · the statistics, fitted
           <div className="flex-1 min-h-0 flex flex-row overflow-hidden">
             <DayPlanPanel state={state} onUpdateState={onUpdateState} />
-            <StatsView
-              state={state}
-              activeSection={statsSection}
-              onChangeSection={onChangeStatsSection}
-              onUpdateState={onUpdateState}
-              onJumpToPage={onJumpToPage}
-              onNavigateOutputsTab={onChangeSubTab}
-            />
+            <FitToBox className="w-[200px] shrink-0 h-full">
+              <div className="pt-11 pb-3 px-1"><MarqumFlowFiles state={state} khatmah={khatmah} /></div>
+            </FitToBox>
+            <FitToBox className="flex-1 h-full">
+              <StatsView
+                state={state}
+                activeSection={statsSection}
+                onChangeSection={onChangeStatsSection}
+                onUpdateState={onUpdateState}
+                onJumpToPage={onJumpToPage}
+                onNavigateOutputsTab={onChangeSubTab}
+              />
+            </FitToBox>
           </div>
         )}
       </div>

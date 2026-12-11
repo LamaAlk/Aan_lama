@@ -15,7 +15,7 @@ const LEFT = '#D9D9D9';
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
 /** A donut of slices: [weight, read?]. */
-function Donut({ slices, size = 64 }: { slices: Array<[number, boolean]>; size?: number }) {
+function Donut({ slices, size = 52 }: { slices: Array<[number, boolean]>; size?: number }) {
   const total = slices.reduce((a, [w]) => a + w, 0) || 1;
   const read = slices.reduce((a, [w, r]) => a + (r ? w : 0), 0);
   const r = 15.5, c = 2 * Math.PI * r, gap = slices.length > 1 ? 0.6 : 0;
@@ -39,9 +39,9 @@ function Donut({ slices, size = 64 }: { slices: Array<[number, boolean]>; size?:
 /** Her folder: the black tab and a soft white body with the file's name on it. */
 function MiniFolder({ title }: { title: string }) {
   return (
-    <div className="relative w-[118px] h-[64px] shrink-0">
-      <svg viewBox="0 0 118 64" className="absolute inset-0 w-full h-full" aria-hidden="true">
-        <path d="M6 4h30l7 7h69a6 6 0 0 1 6 6v8H0V10a6 6 0 0 1 6-6Z" fill="#1A1A1A" />
+    <div className="relative w-[108px] h-[58px] shrink-0">
+      <svg viewBox="0 0 108 58" className="absolute inset-0 w-full h-full" aria-hidden="true">
+        <path d="M6 4h28l7 7h61a6 6 0 0 1 6 6v8H0V10a6 6 0 0 1 6-6Z" fill="#1A1A1A" />
       </svg>
       <div className="absolute left-0 right-0 bottom-0 top-[14px] rounded-[10px] bg-gradient-to-b from-[#FFFFFF] to-[#EDEDED] shadow-[inset_4px_4px_10px_rgba(255,255,255,0.9),0_6px_14px_-8px_rgba(0,0,0,0.35)] flex items-center justify-center px-2">
         <span className="text-[11px] font-bold text-[#2B2B2B] text-center leading-tight line-clamp-2">{title}</span>
@@ -60,17 +60,18 @@ export function MarqumFlowFiles({ state, khatmah, onOpenSurah }: {
   const khatmaToday = (state.page || 0) > 0 && khatmah.donePagesCount > 0;
 
   return (
-    <section className="rounded-[20px] bg-[#EDEDED] dark:bg-[#232323] p-3 space-y-2 text-[#2B2B2B] dark:text-[#E4E4E4]">
-      <h3 className="text-xs font-bold text-[#5A5A5A] dark:text-[#ABABAB]">ملفات ذكر فلو — إنجاز اليوم</h3>
+    <section className="rounded-[18px] bg-[#EDEDED] dark:bg-[#232323] p-2 space-y-1.5 text-[#2B2B2B] dark:text-[#E4E4E4]" style={{ filter: 'grayscale(1)' }}>
+      <h3 className="text-xs font-bold text-[#5A5A5A] dark:text-[#ABABAB]">إنجاز اليوم</h3>
 
       {khatmaToday && (
-        <div className="flex items-center gap-3 rounded-[14px] bg-[#F7F7F7] dark:bg-[#2C2C2C] p-2">
-          <MiniFolder title="ختمة القرآن" />
-          <div className="flex-1 min-w-0 text-[11px] leading-5 text-[#5A5A5A] dark:text-[#ABABAB]">
-            <div>وصلتِ إلى سورة {khatmah.currentSurahName} — الجزء {toAr(khatmah.currentJuz)}</div>
-            <div>{toAr(khatmah.donePagesCount)} صفحة · بقي {toAr(khatmah.remainingPagesCount)}</div>
+        <div className="rounded-[14px] bg-[#F7F7F7] dark:bg-[#2C2C2C] p-1.5 space-y-1">
+          <div className="flex items-center gap-2">
+            <MiniFolder title="ختمة القرآن" />
+            <Donut slices={[[khatmah.doneLettersCount, true], [khatmah.remainingLettersCount, false]]} />
           </div>
-          <Donut slices={[[khatmah.doneLettersCount, true], [khatmah.remainingLettersCount, false]]} />
+          <div className="text-[10px] leading-4 text-[#5A5A5A] dark:text-[#ABABAB]">
+            سورة {khatmah.currentSurahName} · الجزء {toAr(khatmah.currentJuz)} · {toAr(khatmah.donePagesCount)} صفحة، بقي {toAr(khatmah.remainingPagesCount)}
+          </div>
         </div>
       )}
 
@@ -80,21 +81,24 @@ export function MarqumFlowFiles({ state, khatmah, onOpenSurah }: {
         const slices = n.items.map((it) => [letters(it), it.doneOn === today] as [number, boolean]);
         const surahsRead = n.items.filter((it) => it.doneOn === today && it.ayahNumber === 1 && it.ayahEnd !== undefined && it.surahNumber > 0);
         return (
-          <div key={n.id} className="flex items-center gap-3 rounded-[14px] bg-[#F7F7F7] dark:bg-[#2C2C2C] p-2">
-            <MiniFolder title={n.title || 'ملف'} />
-            <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto">
-              {surahsRead.map((it) => (
-                <div key={it.id} className="scale-[0.72] origin-center -my-3 grayscale">
-                  <SurahBookCover name={it.surahName} onClick={onOpenSurah ? () => onOpenSurah(it.surahNumber) : undefined} />
-                </div>
-              ))}
-              {!surahsRead.length && (
-                <span className="text-[11px] text-[#8A8A8A]">
-                  {toAr(n.items.filter((it) => it.doneOn === today).length)} من {toAr(n.items.length)} بطاقة
-                </span>
-              )}
+          <div key={n.id} className="rounded-[14px] bg-[#F7F7F7] dark:bg-[#2C2C2C] p-1.5 space-y-1">
+            <div className="flex items-center gap-2">
+              <MiniFolder title={n.title || 'ملف'} />
+              <Donut slices={slices} />
             </div>
-            <Donut slices={slices} />
+            {surahsRead.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-0.5">
+                {surahsRead.map((it) => (
+                  <div key={it.id} className="w-[34px] h-[46px] overflow-hidden">
+                    <div className="scale-[0.55] origin-top-right grayscale">
+                      <SurahBookCover name={it.surahName} onClick={onOpenSurah ? () => onOpenSurah(it.surahNumber) : undefined} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-[10px] text-[#8A8A8A]">{toAr(n.items.filter((it) => it.doneOn === today).length)} من {toAr(n.items.length)} بطاقة</div>
+            )}
           </div>
         );
       })}

@@ -2606,3 +2606,8 @@ aside[aria-label="الشريط الجانبي"] button:not([class*="!bg-"]):hove
 /* مرقوم (Lama): no frames, and only shades of grey */
 .marqum-mono{filter:grayscale(1)}
 .marqum-mono,.marqum-mono *{border-width:0!important;outline:none!important;--tw-ring-shadow:0 0 #0000!important;--tw-ring-offset-shadow:0 0 #0000!important}
+
+/* المصحف: the double-tapped verses — coloured on the ink, never a box */
+.raqim-ayah-pick{color:#1D6FD1}
+.dark .raqim-ayah-pick{color:#7FB2F0}
+.raqim-ayah-found{color:#165645}
