@@ -638,6 +638,11 @@ export default function App() {
           setOutputsSubTab('stats');
           setActiveTab('outputs');
         }}
+        onSelectSahifa={() => {
+          setIsImmersive(false);
+          setOutputsSubTab('calendar');
+          setActiveTab('outputs');
+        }}
         onSelectLibrary={() => {
           setIsImmersive(false);
           setInputsSubTab('quran');

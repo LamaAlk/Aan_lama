@@ -52,7 +52,10 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
   return (
     <div className="flex flex-col h-full w-full bg-[#F6F4EF] dark:bg-[#141311] overflow-hidden">
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-        {subTab === 'community' ? (
+        {subTab === 'calendar' ? (
+          // مسطور: an empty page for now — its design comes next
+          <div dir="rtl" className="flex-1 min-h-0" aria-label="مسطور" />
+        ) : subTab === 'community' ? (
           <FamilySharingView
             state={state}
             onUpdateState={onUpdateState}
