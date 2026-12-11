@@ -40,7 +40,7 @@ function Donut({ slices, size = 52 }: { slices: Array<[number, boolean]>; size?:
 function MiniFolder({ title }: { title: string }) {
   return (
     <div className="relative w-[108px] h-[58px] shrink-0">
-      <svg viewBox="0 0 108 58" className="absolute inset-0 w-full h-full" aria-hidden="true">
+      <svg viewBox="0 0 108 58" className="absolute inset-0 w-full h-full" style={{ transform: 'scaleX(-1)' }} aria-hidden="true">
         <path d="M6 4h28l7 7h61a6 6 0 0 1 6 6v8H0V10a6 6 0 0 1 6-6Z" fill="#1A1A1A" />
       </svg>
       <div className="absolute left-0 right-0 bottom-0 top-[14px] rounded-[10px] bg-gradient-to-b from-[#FFFFFF] to-[#EDEDED] shadow-[inset_4px_4px_10px_rgba(255,255,255,0.9),0_6px_14px_-8px_rgba(0,0,0,0.35)] flex items-center justify-center px-2">

@@ -39,7 +39,7 @@ import { SURAHS_META } from '../utils/quranData';
 import { DuaRefsMark, VerseCheckMark } from './FlowMarks';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
-import { FlowGatheredStack, FlowKind, FlowLayeredCard, SurahBookCover } from './flow/FlowLayers';
+import { FlowGatheredStack, FlowKind, FlowLayeredCard, SurahBookCover, greyCornerOf } from './flow/FlowLayers';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
 import { createHisnNode, HISN_NODE_ID, hisnSeeded, markHisnSeeded } from '../data/hisnPath';
@@ -1743,7 +1743,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         <div
                           dir="rtl"
                           data-rep-popover="true"
-                          className="absolute top-[50px] left-[8px] w-[176px] rounded-xl bg-[#FFFFFF] dark:bg-[#1E1C19] border border-[#E5E1D8] dark:border-[#302D28] shadow-xl p-2.5 space-y-2 z-50"
+                          className="absolute top-[55px] right-[8px] w-[176px] rounded-xl bg-[#FFFFFF] dark:bg-[#1E1C19] border border-[#E5E1D8] dark:border-[#302D28] shadow-xl p-2.5 space-y-2 z-50"
                         >
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-[10.5px] font-alexandria font-bold text-[#4A4742] dark:text-[#CFC8BA]">عدد التكرار</span>
@@ -1795,9 +1795,10 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                               onClick={() => handleDeleteItem(node.id, item.id)}
                               title="حذف البطاقة"
                               aria-label="حذف البطاقة"
-                              className="absolute -top-2 -left-2 z-40 w-6 h-6 rounded-full bg-[#E4E2DE] dark:bg-[#3A3732] text-[#8A857C] dark:text-[#B8B0A2] hover:bg-[#D3D0CA] hover:text-[#4A4742] flex items-center justify-center shadow-sm cursor-pointer"
+                              style={greyCornerOf()}
+                              className="absolute z-40 w-4 h-4 rounded-full text-[#6E6E6E] dark:text-[#B8B0A2] hover:bg-[#D3D0CA] hover:text-[#2B2B2B] flex items-center justify-center cursor-pointer"
                             >
-                              <X className="w-3.5 h-3.5" />
+                              <X className="w-3 h-3" />
                             </button>
                             <FlowLayeredCard
                               kind={cardKind}

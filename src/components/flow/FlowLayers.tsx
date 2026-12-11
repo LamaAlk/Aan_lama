@@ -69,7 +69,7 @@ const BACK = { tabH: 22, slant: 22, rTab: 7, rTop: 16, rBottom: 12 };
 /** Layer 2 — white content folder. */
 const FRONT = { tabH: 20, slant: 20, rTab: 6, rTop: 14, rBottom: 14 };
 /** Vertical offsets of the three layers (px). */
-const BADGE_TOP = 0;
+const BADGE_TOP = 5; // Lama: the black tab sits 5px lower
 const BACK_TOP = 9;
 const FRONT_TOP = 31;
 
@@ -96,7 +96,7 @@ export const FlowCountTab: React.FC<{
       className={`absolute w-[40px] h-[49px] cursor-pointer ${className}`}
       style={style}
     >
-      <svg viewBox="0 0 211 258" className="absolute inset-0 w-full h-full" aria-hidden="true">
+      <svg viewBox="0 0 211 258" className="absolute inset-0 w-full h-full" style={{ transform: 'scaleX(-1)' }} aria-hidden="true">
         <defs>
           <linearGradient id={gid} x1="0" y1="1" x2="0" y2="0">
             <stop offset="0" stopColor={active ? '#2E4E8A' : '#262626'} />
@@ -106,7 +106,7 @@ export const FlowCountTab: React.FC<{
         </defs>
         <path d={COUNT_TAB_D} fill={`url(#${gid})`} />
       </svg>
-      <span className="absolute top-[4px] left-[5px] text-white text-[10px] font-sans font-bold tabular-nums leading-none whitespace-nowrap">
+      <span className="absolute top-[4px] right-[5px] text-white text-[10px] font-sans font-bold tabular-nums leading-none whitespace-nowrap">
         {typeof count === 'number' ? `X ${count}` : count}
       </span>
     </button>
@@ -114,6 +114,9 @@ export const FlowCountTab: React.FC<{
 };
 
 /** One three-layer card. `children` is the content layer's inside. */
+/** The grey back layer's top-left corner, free since the tabs moved to the right: the card's ×. */
+export const greyCornerOf = () => ({ top: BACK_TOP + BACK.tabH + 2, left: 10 });
+
 export const FlowLayeredCard: React.FC<{
   kind: FlowKind;
   count: number | string;
@@ -136,7 +139,7 @@ export const FlowLayeredCard: React.FC<{
       {box.w > 0 && (
         <svg
           className="pointer-events-none absolute left-0"
-          style={{ top: BACK_TOP }}
+          style={{ top: BACK_TOP, transform: 'scaleX(-1)' }}
           width={box.w}
           height={backH}
           viewBox={`0 0 ${box.w} ${backH}`}
@@ -154,7 +157,7 @@ export const FlowLayeredCard: React.FC<{
       )}
       <span
         className="pointer-events-none absolute z-[1] flex items-center font-alexandria font-semibold text-[11px] leading-none text-[#2B2B2B] dark:text-[#EDE7DB]"
-        style={{ top: BACK_TOP, height: BACK.tabH, left: 52 }}
+        style={{ top: BACK_TOP, height: BACK.tabH, right: 52 }}
       >
         {FLOW_KIND_LABEL[kind]}
       </span>
@@ -166,7 +169,7 @@ export const FlowLayeredCard: React.FC<{
         onClick={onCountClick}
         title="اضغطي لتعديل عدد مرات التكرار"
         className="z-[1]"
-        style={{ top: BADGE_TOP, left: 8 }}
+        style={{ top: BADGE_TOP, right: 8 }}
       />
       {countPopover}
 
@@ -179,7 +182,7 @@ export const FlowLayeredCard: React.FC<{
             height={front.h}
             viewBox={`0 0 ${front.w} ${front.h}`}
             aria-hidden="true"
-            style={{ filter: 'drop-shadow(0 2px 6px rgba(22,21,19,0.10))' }}
+            style={{ filter: 'drop-shadow(0 2px 6px rgba(22,21,19,0.10))', transform: 'scaleX(-1)' }}
           >
             <path
               d={folderPath(front.w, front.h, { ...FRONT, tabW: frontTabW })}
@@ -262,12 +265,12 @@ export const FlowGatheredStack: React.FC<{
     >
       {/* 5 — dark folder at the back */}
       {W > 0 && (
-        <svg className="pointer-events-none absolute left-0 top-[14px]" width={W} height={H - 14} viewBox={`0 0 ${W} ${H - 14}`} aria-hidden="true">
+        <svg className="pointer-events-none absolute left-0 top-[14px]" style={{ transform: 'scaleX(-1)' }} width={W} height={H - 14} viewBox={`0 0 ${W} ${H - 14}`} aria-hidden="true">
           <path d={folderPath(W, H - 14, { ...GROUP_FOLDER, tabW: folderTabW })} fill="#171717" />
         </svg>
       )}
       {/* group repetition total on its own black tab */}
-      <FlowCountTab count={toAr(cards.length)} title={`عدد البطاقات: ${cards.length}`} className="z-[1] pointer-events-none" style={{ top: 0, left: 10 }} />
+      <FlowCountTab count={toAr(cards.length)} title={`عدد البطاقات: ${cards.length}`} className="z-[1] pointer-events-none" style={{ top: 0, right: 10 }} />
 
       {/* the cards' tops, gathered */}
       {W > 0 &&
@@ -279,7 +282,7 @@ export const FlowGatheredStack: React.FC<{
           const tabW = Math.max(96, Math.round(w * 0.3));
           return (
             <div key={i} className="pointer-events-none absolute" style={{ top, left, width: w, height: h, zIndex: 2 + i }}>
-              <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0" aria-hidden="true">
+              <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0" style={{ transform: 'scaleX(-1)' }} aria-hidden="true">
                 <path
                   d={folderPath(w, h, { ...BACK, tabW })}
                   fill={i === shown.length - 1 ? (isDark ? '#2A2723' : '#FFFFFF') : isDark ? '#46423B' : '#D9D9D9'}
@@ -287,14 +290,14 @@ export const FlowGatheredStack: React.FC<{
                   strokeWidth={0.75}
                 />
               </svg>
-              <span className="absolute left-[12px] top-0 h-[22px] flex items-center font-alexandria text-[10px] font-semibold text-[#2B2B2B] dark:text-[#EDE7DB]">
+              <span className="absolute right-[12px] top-0 h-[22px] flex items-center font-alexandria text-[10px] font-semibold text-[#2B2B2B] dark:text-[#EDE7DB]">
                 {c}
               </span>
             </div>
           );
         })}
       {/* what the blur reads: the book of a surah, or a dark mark */}
-      <div className="pointer-events-none absolute z-[6] left-[14%] bottom-[22px]">
+      <div className="pointer-events-none absolute z-[6] right-[14%] bottom-[22px]">
         {cover ? (
           <img src={surahBook} alt="" className="w-[58px] h-[78px] object-contain" />
         ) : (
