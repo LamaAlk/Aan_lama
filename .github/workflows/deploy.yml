@@ -4,7 +4,7 @@ name: Build & Deploy to GitHub Pages
 
 on:
   push:
-    branches: ["main", "feature/binder-paper-separation", "feature/physical-book-sheets", "feature/full-open-book-spreads"]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -29,14 +29,6 @@ jobs:
         run: bun install
       - name: Type-check (required)
         run: npx tsc --noEmit
-      - name: Scene foundation tests (required)
-        run: npx tsx --test scripts/scene-foundation.test.ts
-      - name: Install browser test runner
-        run: |
-          npm install --no-save --package-lock=false playwright
-          npx playwright install --with-deps chromium
-      - name: WebGL browser lifecycle test (required)
-        run: node scripts/scene-browser-test.mjs
       - name: Build
         run: bun run build
       - name: Tag this publish

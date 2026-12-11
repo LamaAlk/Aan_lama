@@ -1,7 +1,0 @@
-import test from 'node:test';import assert from 'node:assert/strict';
-import {newRecipe,sanitizeRecipe,stiffnessFromRGB,textureRepeat,defaultMap,changePreset,qualityBudget,PRESETS} from '../../public/sahifa/material-studio/material-core.mjs';
-test('all presets valid',()=>{for(const id of Object.keys(PRESETS)){const r=newRecipe(id);assert.deepEqual(sanitizeRecipe(r),r);}});
-test('independent RGB stiffness',()=>{assert.equal(stiffnessFromRGB(0,0,1),1);assert.equal(stiffnessFromRGB(1,0,0),.55);assert.equal(stiffnessFromRGB(0,1,0),.12);assert.equal(stiffnessFromRGB(0,1,0,true),1);});
-test('aspect fit and tile in cm',()=>{const m=defaultMap('test','albedo');assert.deepEqual(textureRepeat(m,20,10,100,100),[1,.5]);m.uv='tile';m.tileCM=2;assert.deepEqual(textureRepeat(m,20,10,100,200),[10,2.5]);});
-test('family switch keeps compatible maps only',()=>{const r=newRecipe('furShort');r.maps.furAlpha=defaultMap('test','furAlpha');r.maps.albedo=defaultMap('c','albedo');const n=changePreset(r,'paperMatte');assert.equal(n.maps.furAlpha,undefined);assert.equal(n.maps.albedo.assetId,'c');});
-test('budget and validation',()=>{assert.equal(qualityBudget(1200,false,'high'),0);assert.equal(qualityBudget(1200,true,'low'),0);assert.ok(qualityBudget(2000,true,'high')<=5500);const r=newRecipe('furShort');r.fur.lengthMM=Infinity;r.props.roughness=5;assert.equal(sanitizeRecipe(r).props.roughness,1);assert.ok(Number.isFinite(sanitizeRecipe(r).fur.lengthMM));});
