@@ -4,6 +4,7 @@ import { RemoteFriendRecord, RemoteProfileDoc } from '../firebase';
 import { CalendarSticker } from '../utils/stickerStorage';
 import { StatsView, StatsViewSection } from './StatsView';
 import { FamilySharingView } from './FamilySharingView';
+import { DayPlanPanel } from './DayPlanPanel';
 
 interface OutputsPageProps {
   state: AppState;
@@ -54,14 +55,18 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
             onJumpToPage={onJumpToPage}
           />
         ) : (
-          <StatsView
-            state={state}
-            activeSection={statsSection}
-            onChangeSection={onChangeStatsSection}
-            onUpdateState={onUpdateState}
-            onJumpToPage={onJumpToPage}
-            onNavigateOutputsTab={onChangeSubTab}
-          />
+          // مرقوم: «خطة اليوم» beside the statistics
+          <div className="flex-1 min-h-0 flex flex-row overflow-hidden">
+            <DayPlanPanel state={state} onUpdateState={onUpdateState} />
+            <StatsView
+              state={state}
+              activeSection={statsSection}
+              onChangeSection={onChangeStatsSection}
+              onUpdateState={onUpdateState}
+              onJumpToPage={onJumpToPage}
+              onNavigateOutputsTab={onChangeSubTab}
+            />
+          </div>
         )}
       </div>
     </div>

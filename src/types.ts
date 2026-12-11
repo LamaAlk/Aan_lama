@@ -700,6 +700,29 @@ export interface AyahFlowNode {
   items: AyahFlowItem[];
 }
 
+/** What a task of «خطة اليوم» points at. notebook and pdf are ready for when محفوظ holds them. */
+export type DayTaskSource =
+  | { type: 'flow'; nodeId: string }
+  | { type: 'surah'; surah: number }
+  | { type: 'quran' }
+  | { type: 'notebook'; ref: string }
+  | { type: 'pdf'; ref: string };
+
+/** A task on today's timeline (مرقوم). */
+export interface DayTask {
+  id: string;
+  title: string;
+  /** minutes from midnight */
+  from: number;
+  to: number;
+  source?: DayTaskSource;
+  /** quick tasks: «أنجزتها» */
+  done?: boolean;
+  /** what the app can't measure: her own rating 0 … 100, with notes */
+  rating?: number;
+  note?: string;
+}
+
 export interface AyahFlowPlaybackSettings {
   activeGroup: ReciterGroupPresetId;
   selectedReciterId: string;
@@ -745,6 +768,8 @@ export interface MushafPlan {
 
 export interface AppState {
   mapMemories?: MapMemory[];
+  /** «خطة اليوم» in مرقوم, by day (YYYY-MM-DD) */
+  dayPlans?: Record<string, DayTask[]>;
   mushafPlans?: MushafPlan[];
   activeMushafPlanId?: string;
   page: number;

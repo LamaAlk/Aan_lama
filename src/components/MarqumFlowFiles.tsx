@@ -5,21 +5,14 @@
  * Lama's rules for مرقوم: no frames, shades of grey only.
  */
 import React from 'react';
-import type { AppState, AyahFlowItem } from '../types';
+import type { AppState } from '../types';
 import { SurahBookCover } from './flow/FlowLayers';
-import { todayKey } from './AyahFlowCanvas';
+import { itemLetters as letters, todayKey } from '../utils/flowProgress';
 import type { KhatmahAnalytics } from '../utils/khatmahAnalytics';
 
 const READ = '#3B3B3B';
 const LEFT = '#D9D9D9';
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
-
-/** Letters only (no diacritics or marks); a card without its text yet counts ~150 letters a verse. */
-function letters(it: AyahFlowItem): number {
-  const n = (it.text || '').replace(/[^ء-يٱ]/g, '').length;
-  if (n) return n;
-  return 150 * Math.max(1, (it.ayahEnd ?? it.ayahNumber) - it.ayahNumber + 1);
-}
 
 /** A donut of slices: [weight, read?]. */
 function Donut({ slices, size = 64 }: { slices: Array<[number, boolean]>; size?: number }) {

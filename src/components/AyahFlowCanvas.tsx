@@ -41,6 +41,7 @@ import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
 import { FlowGatheredStack, FlowKind, FlowLayeredCard, SurahBookCover } from './flow/FlowLayers';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
+import { todayKey } from '../utils/flowProgress';
 import { createHisnNode, HISN_NODE_ID, hisnSeeded, markHisnSeeded } from '../data/hisnPath';
 import { AZKAR_SABAH_NODE_ID, azkarSabahNode, azkarSabahSeeded, markAzkarSabahSeeded } from '../data/azkarSabah';
 import {
@@ -92,9 +93,6 @@ interface AyahFlowCanvasProps {
   onPlaybackChange?: (isPlaying: boolean) => void;
   onOpenVerseInQuran?: (surahNumber: number, ayahNumber: number) => void;
 }
-
-/** Today as YYYY-MM-DD in local time. */
-export const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 interface QueueEntry {
   kind: 'basmalah' | 'ayah';
