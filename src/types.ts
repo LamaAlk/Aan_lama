@@ -677,6 +677,8 @@ export interface AyahFlowItem {
   refs?: DuaReference[];
   /** A verse's text checked against the mushaf: true = matches, false = differs, missing = not checked yet. */
   verified?: boolean;
+  /** The virtue (فضل) of a dhikr, shown small under its text. */
+  virtue?: string;
 }
 
 export interface DuaReference {

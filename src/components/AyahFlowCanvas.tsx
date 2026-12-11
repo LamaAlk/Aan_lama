@@ -42,6 +42,7 @@ import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
 import { FlowGatheredStack, FlowKind, FlowLayeredCard, SurahBookCover } from './flow/FlowLayers';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { createHisnNode, HISN_NODE_ID, hisnSeeded, markHisnSeeded } from '../data/hisnPath';
+import { AZKAR_SABAH_NODE_ID, azkarSabahNode, azkarSabahSeeded, markAzkarSabahSeeded } from '../data/azkarSabah';
 import {
   ALL_FLOW_RECITERS,
   DISCIPLINED_RECITERS,
@@ -519,7 +520,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         const count=end-item.ayahNumber+1;
         const wordCount=item.text.trim().split(/\s+/).filter(Boolean).length;
         const approx=wordCount?Math.max(2,wordCount*0.85/count):8;
-        for(let rep=0;rep<Math.max(1,Math.min(99,item.repetitions||1));rep++){
+        for(let rep=0;rep<Math.max(1,Math.min(999,item.repetitions||1));rep++){
           for(let ayah=item.ayahNumber;ayah<=end;ayah++){
             const reader=pool[(start+((playback.rotateReciterPerAyah||playback.rotateReciterPerRep)?step:0))%pool.length];
             const known=knownDurations[durationKey(reader.id,item.surahNumber,ayah)];
@@ -656,7 +657,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
 
         let rotationStep = 0;
         orderedPairs.forEach(({ nodeId, item }) => {
-          const reps = Math.max(1, Math.min(99, item.repetitions || 1));
+          const reps = Math.max(1, Math.min(999, item.repetitions || 1));
           // a run (e.g. الفاتحة ١–٧) is recited whole each time, by the same reciter
           const last = Math.max(item.ayahNumber, item.ayahEnd ?? item.ayahNumber);
           for (let rep = 1; rep <= reps; rep++) {
@@ -859,7 +860,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
 
     const handleSetItemReps = useCallback(
       (nodeId: string, itemId: string, nextVal: number) => {
-        const clamped = Math.max(1, Math.min(99, Math.round(nextVal || 1)));
+        const clamped = Math.max(1, Math.min(999, Math.round(nextVal || 1)));
         onChangeFlowState((prev) => ({
           ...prev,
           nodes: prev.nodes.map((n) =>
@@ -894,6 +895,59 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       },
       [onChangeFlowState]
     );
+
+    /** drag-to-reorder: move the card at `from` to `to` inside one file */
+    const handleReorderItem = useCallback(
+      (nodeId: string, from: number, to: number) => {
+        if (from === to) return;
+        onChangeFlowState((prev) => ({
+          ...prev,
+          nodes: prev.nodes.map((n) => {
+            if (n.id !== nodeId) return n;
+            if (from < 0 || from >= n.items.length || to < 0 || to >= n.items.length) return n;
+            const next = [...n.items];
+            const [moved] = next.splice(from, 1);
+            next.splice(to, 0, moved);
+            return { ...n, items: next };
+          }),
+        }));
+      },
+      [onChangeFlowState]
+    );
+    const [cardDrag, setCardDrag] = useState<{ nodeId: string; from: number; over: number; active: boolean } | null>(null);
+    const cardDragRef = useRef<{ nodeId: string; from: number; over: number; active: boolean; x: number; y: number; pid: number } | null>(null);
+    const startCardDrag = useCallback((e: React.PointerEvent, nodeId: string, idx: number) => {
+      const t = e.target as HTMLElement;
+      if (e.button !== 0 || t.closest('button,input,textarea,a,[data-rep-popover],p,select')) return;
+      e.stopPropagation();
+      cardDragRef.current = { nodeId, from: idx, over: idx, active: false, x: e.clientX, y: e.clientY, pid: e.pointerId };
+      const move = (ev: PointerEvent) => {
+        const d = cardDragRef.current; if (!d || ev.pointerId !== d.pid) return;
+        if (!d.active) {
+          if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 6) return;
+          d.active = true;
+        }
+        ev.preventDefault();
+        const el = document.elementsFromPoint(ev.clientX, ev.clientY).find((x) => (x as HTMLElement).dataset?.flowCard) as HTMLElement | undefined;
+        if (el) {
+          const [nid, i] = (el.dataset.flowCard as string).split('|');
+          if (nid === d.nodeId) d.over = +i;
+        }
+        setCardDrag({ nodeId: d.nodeId, from: d.from, over: d.over, active: true });
+      };
+      const up = (ev: PointerEvent) => {
+        const d = cardDragRef.current; if (!d || ev.pointerId !== d.pid) return;
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        if (d.active) handleReorderItem(d.nodeId, d.from, d.over);
+        cardDragRef.current = null;
+        setCardDrag(null);
+      };
+      window.addEventListener('pointermove', move, { passive: false });
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    }, [handleReorderItem]);
 
     const handleDuplicateItem = useCallback(
       (nodeId: string, item: AyahFlowItem) => {
@@ -1064,6 +1118,18 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
     useEffect(() => {
       if (!hisnSeeded()) handleAddHisnPath();
     }, [handleAddHisnPath]);
+
+    // «أذكار الصباح» (islambook.com/ar/azkr/1): added once as its own file
+    useEffect(() => {
+      if (azkarSabahSeeded()) return;
+      onChangeFlowState((prev) => {
+        if (prev.nodes.some((n) => n.id === AZKAR_SABAH_NODE_ID)) return prev;
+        const x = prev.nodes.length ? Math.max(...prev.nodes.map((n) => n.x)) + COLUMN_FOOTPRINT_W + 72 : 80;
+        const y = prev.nodes.length ? prev.nodes[0].y : 44;
+        return { ...prev, nodes: [...prev.nodes, azkarSabahNode(Math.round(x), Math.round(y))] };
+      });
+      markAzkarSabahSeeded();
+    }, [onChangeFlowState]);
 
     useImperativeHandle(
       ref,
@@ -1238,7 +1304,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       repetitions: number;
     }) => {
       if (!pickerTarget) return;
-      const reps = Math.max(1, Math.min(99, payload.repetitions || 7));
+      const reps = Math.max(1, Math.min(999, payload.repetitions || 7));
       onChangeFlowState((prev) => ({
         ...prev,
         nodes: prev.nodes.map((n) => {
@@ -1618,9 +1684,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                           <button type="button" onClick={() => handleDuplicateItem(node.id, item)} title="تكرار البطاقة" className="w-5 h-5 rounded flex items-center justify-center text-[#8A857C] hover:text-[#161513] dark:hover:text-[#F3EFE7] cursor-pointer">
                             <Copy className="w-2.5 h-2.5" />
                           </button>
-                          <button type="button" onClick={() => handleDeleteItem(node.id, item.id)} title="حذف البطاقة" className="w-5 h-5 rounded flex items-center justify-center text-[#8A857C] hover:text-[#B93829] cursor-pointer">
-                            <Trash2 className="w-2.5 h-2.5" />
-                          </button>
                         </div>
                       );
 
@@ -1664,7 +1727,26 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                           {idx > 0 && (
                             <div className={`w-[2px] h-[26px] transition-colors ${isItemPlaying ? 'bg-[#5B85CF] dark:bg-[#7CA0DE]' : 'bg-[#3A3A3A] dark:bg-[#8C857A]'}`} />
                           )}
-                          <div className="group/card relative w-full raqim-flow-card">
+                          <div
+                            data-flow-card={`${node.id}|${idx}`}
+                            onPointerDown={(e) => startCardDrag(e, node.id, idx)}
+                            style={{ touchAction: cardDrag ? 'none' : undefined }}
+                            className={`group/card relative w-full raqim-flow-card cursor-grab active:cursor-grabbing transition-opacity ${
+                              cardDrag && cardDrag.nodeId === node.id && cardDrag.from === idx ? 'opacity-40' : ''
+                            }`}
+                          >
+                            {cardDrag && cardDrag.nodeId === node.id && cardDrag.over === idx && cardDrag.from !== idx && (
+                              <div className={`absolute inset-x-2 ${cardDrag.from < idx ? '-bottom-[15px]' : '-top-[15px]'} h-[3px] rounded-full bg-[#5B85CF] z-30 pointer-events-none`} />
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteItem(node.id, item.id)}
+                              title="حذف البطاقة"
+                              aria-label="حذف البطاقة"
+                              className="absolute -top-2 -left-2 z-40 w-6 h-6 rounded-full bg-[#E4E2DE] dark:bg-[#3A3732] text-[#8A857C] dark:text-[#B8B0A2] hover:bg-[#D3D0CA] hover:text-[#4A4742] flex items-center justify-center shadow-sm cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
                             <FlowLayeredCard
                               kind={cardKind}
                               isDark={isDark}
@@ -1692,9 +1774,14 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                   <div dir="rtl" className="my-2 flex items-center justify-center gap-2 px-1">
                                     {!isWritten && <FlowAyahBracket side="right" className="w-4 h-7 text-[#2A2825]/80 dark:text-[#E8E2D6]/80 shrink-0" />}
                                     {isWritten ? (
+                                      <div className="flex flex-col items-center">
                                       <p className={`font-alexandria text-[14px] leading-[2] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text ${isNote ? 'text-[13px] text-[#4A4742] dark:text-[#CFC8BA]' : ''}`}>
                                         {isNote ? item.text : `«${item.text}»`}
                                       </p>
+                                      {item.virtue ? (
+                                        <p className="mt-1 font-alexandria text-[11px] leading-[1.9] text-center text-[#8A857C] dark:text-[#8C857A]">{item.virtue}</p>
+                                      ) : null}
+                                      </div>
                                     ) : item.text ? (
                                       <p className={`font-quran text-[19px] leading-[2.2] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text ${isRun || isWholeSurah ? 'max-h-[232px] overflow-y-auto pe-1' : ''}`}>
                                         {item.text}
@@ -1704,6 +1791,9 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                     )}
                                     {!isWritten && <FlowAyahBracket side="left" className="w-4 h-7 text-[#2A2825]/80 dark:text-[#E8E2D6]/80 shrink-0" />}
                                   </div>
+                                  {!isWritten && item.virtue ? (
+                                    <p dir="rtl" className="-mt-1 mb-1 font-alexandria text-[11px] leading-[1.9] text-center text-[#8A857C] dark:text-[#8C857A]">{item.virtue}</p>
+                                  ) : null}
                                   <div dir="ltr" className="flex items-center justify-between gap-2 pt-0.5 min-h-[20px]">
                                     {isWritten ? (
                                       isNote ? <span /> : <DuaRefsMark refs={item.refs} text={item.text} onChange={refs=>patchItem(node.id,item.id,{refs})}/>
@@ -2181,7 +2271,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     </span>
                     <button
                       type="button"
-                      onClick={() => setPickerReps((r) => Math.min(99, r + 1))}
+                      onClick={() => setPickerReps((r) => Math.min(999, r + 1))}
                       className="w-6 h-6 flex items-center justify-center text-[#686259] hover:text-[#161513] dark:hover:text-[#F3EFE7] cursor-pointer"
                     >
                       <Plus className="w-3 h-3" />
