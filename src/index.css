@@ -2611,3 +2611,12 @@ aside[aria-label="الشريط الجانبي"] button:not([class*="!bg-"]):hove
 .raqim-ayah-pick{color:#1D6FD1}
 .dark .raqim-ayah-pick{color:#7FB2F0}
 .raqim-ayah-found{color:#165645}
+
+/* القراءة بالإصبع: the line being read opens up, the others darken a little */
+.raqim-mushaf-line{transition:background-color .35s ease}
+.raqim-mushaf-line.is-dim{background-color:rgba(0,0,0,.045)}
+.raqim-mushaf-line.is-focus{background-color:rgba(255,255,255,.96)}
+.dark .raqim-mushaf-line.is-dim{background-color:rgba(0,0,0,.25)}
+.dark .raqim-mushaf-line.is-focus{background-color:rgba(255,255,255,.06)}
+/* the word wheel: nothing shows a press */
+.raqim-word-wheel button,.raqim-word-wheel button:active,.raqim-word-wheel button:focus{background:transparent;outline:none;transform:none;box-shadow:none;-webkit-tap-highlight-color:transparent}

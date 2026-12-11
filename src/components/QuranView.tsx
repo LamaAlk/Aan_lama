@@ -64,7 +64,7 @@ function getMushafRows(page:number,verses:VerseItem[]){
   return rows;
 }
 // key is listed so the type check accepts it on this local component in every React types version
-function FittedMushafLine({children}:{children:React.ReactNode;key?:React.Key}){
+function FittedMushafLine({children,focus}:{children:React.ReactNode;key?:React.Key;focus?:boolean|null}){
   const outer=useRef<HTMLDivElement>(null),inner=useRef<HTMLDivElement>(null);
   const [scale,setScale]=useState(1);
   React.useLayoutEffect(()=>{
@@ -74,7 +74,7 @@ function FittedMushafLine({children}:{children:React.ReactNode;key?:React.Key}){
     let alive=true;void document.fonts.ready.then(()=>{if(alive)fit()});
     return()=>{alive=false;observer.disconnect()};
   },[]);
-  return <div className="raqim-mushaf-line" ref={outer}><div className="raqim-mushaf-line-text" ref={inner} style={{transform:'scaleX('+scale+')'}}>{children}</div></div>;
+  return <div className={'raqim-mushaf-line'+(focus===true?' is-focus':focus===false?' is-dim':'')} ref={outer}><div className="raqim-mushaf-line-text" ref={inner} style={{transform:'scaleX('+scale+')'}}>{children}</div></div>;
 }
 
 interface QuranViewProps {
@@ -306,6 +306,35 @@ export const QuranView: React.FC<QuranViewProps> = ({
     setFingerAt(index);
   };
   const fingerHandlers=mode==='finger'?{onPointerDown:tapWord}:{};
+  /** For whoever can't move a finger over the page: start at the page's first word, then step word by word —
+   *  with → (or Space), the wheel of the mouse, or the quiet arrows under the Quran. At the end of the spread
+   *  it turns the page and goes on from its first word. */
+  const currentWordKey=mode==='finger'&&fingerAt>=0?spreadWords[fingerAt]?.key??null:null;
+  const continueOnNextSpread=useRef(false);
+  const stepWord=(d:number)=>{
+    if(mode!=='finger'||!spreadWords.length)return;
+    if(fingerAt<0){setFingerAt(0);return}
+    const next=fingerAt+d;
+    if(next>=spreadWords.length){const to=(secondPage??page)+1;if(to<=604){continueOnNextSpread.current=true;handlePageChange(to)}return}
+    if(next<0)return;
+    setFingerAt(next);
+  };
+  useEffect(()=>{if(continueOnNextSpread.current&&spreadWords.length){continueOnNextSpread.current=false;setFingerAt(0)}},[spreadWords]);
+  const stepRef=useRef(stepWord);stepRef.current=stepWord;
+  useEffect(()=>{
+    if(mode!=='finger')return;
+    const key=(e:KeyboardEvent)=>{
+      const t=e.target as HTMLElement|null;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+      if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'||e.key==='Enter'){e.preventDefault();stepRef.current(1)}
+      else if(e.key==='ArrowLeft'||e.key==='Backspace'||e.key==='PageUp'){e.preventDefault();stepRef.current(-1)}
+    };
+    let acc=0;
+    const wheel=(e:WheelEvent)=>{e.preventDefault();acc+=e.deltaY||e.deltaX;while(Math.abs(acc)>=45){stepRef.current(acc>0?1:-1);acc-=Math.sign(acc)*45}};
+    const view=containerRef.current;
+    window.addEventListener('keydown',key);
+    view?.addEventListener('wheel',wheel,{passive:false});
+    return()=>{window.removeEventListener('keydown',key);view?.removeEventListener('wheel',wheel)};
+  },[mode]);
   // beside it, in the side indicators: how much of the page, then of the surah, has been read
   const fingerReading=useMemo(()=>{
     if(mode!=='finger'||fingerAt<0||!spreadWords[fingerAt])return null;
@@ -432,7 +461,7 @@ export const QuranView: React.FC<QuranViewProps> = ({
                   <button type="button" className="flex items-center gap-1" aria-pressed={favoriteSurahs.includes(meta.number)} aria-label={'حفظ سورة '+meta.name+' في المفضلة'} onClick={()=>toggleSurah(meta.number)}>سورة {meta.name}<Heart size={14} fill={favoriteSurahs.includes(meta.number)?'currentColor':'none'}/></button>
                 </header>
                 {rows?<div {...fingerHandlers} className={'raqim-mushaf-lines '+(sheet.number<=2?'raqim-mushaf-opening ':'')+(mode==='finger'?'raqim-finger':'')} style={{gridTemplateRows:'repeat('+rows.length+',minmax(0,1fr))'}}>
-                  {rows.map(row=>row.words?<FittedMushafLine key={row.line}>{row.words.map(({word,verse,label},i)=><span key={verse.verse_key+'-'+word.position+'-'+i} data-verse-key={verse.verse_key} data-wkey={word.char_type_name==='end'?undefined:wordKey(sheet.number,verse,word.position)} className={(word.char_type_name==='end'?'':wordClass(wordKey(sheet.number,verse,word.position))+' ')+(inPick(verse.verse_key)?'raqim-ayah-pick ':highlightedVerseKey===verse.verse_key?'raqim-ayah-found ':'')}>{word.char_type_name==='end'?<span className="raqim-mushaf-verse-no">{toArIndic(verse.verse_number)}</span>:label}{' '}</span>)}</FittedMushafLine>:<div key={row.line} className="raqim-mushaf-heading">{row.bismillah?'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ':<button type="button" aria-haspopup="menu" onClick={e=>setSurahMenu({number:row.heading!,x:e.clientX,y:e.clientY})}>سورة {SURAHS_META.find(m=>m.number===row.heading)?.name}</button>}</div>)}
+                  {rows.map(row=>row.words?<FittedMushafLine key={row.line} focus={currentWordKey?row.words.some(({word,verse})=>word.char_type_name!=='end'&&wordKey(sheet.number,verse,word.position)===currentWordKey):null}>{row.words.map(({word,verse,label},i)=><span key={verse.verse_key+'-'+word.position+'-'+i} data-verse-key={verse.verse_key} data-wkey={word.char_type_name==='end'?undefined:wordKey(sheet.number,verse,word.position)} className={(word.char_type_name==='end'?'':wordClass(wordKey(sheet.number,verse,word.position))+' ')+(inPick(verse.verse_key)?'raqim-ayah-pick ':highlightedVerseKey===verse.verse_key?'raqim-ayah-found ':'')}>{word.char_type_name==='end'?<span className="raqim-mushaf-verse-no">{toArIndic(verse.verse_number)}</span>:label}{' '}</span>)}</FittedMushafLine>:<div key={row.line} className="raqim-mushaf-heading">{row.bismillah?'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ':<button type="button" aria-haspopup="menu" onClick={e=>setSurahMenu({number:row.heading!,x:e.clientX,y:e.clientY})}>سورة {SURAHS_META.find(m=>m.number===row.heading)?.name}</button>}</div>)}
                 </div>:<div className="flex-1 space-y-2 select-text"><p className="text-[10px] text-neutral-500 text-center">عرض نص الصفحة — بيانات الأسطر الأصلية غير متاحة</p>{segments.map(seg=>{
                   const surahMeta=SURAHS_META.find(m=>m.number===seg.surahNum)||meta;
                   return <section key={seg.surahNum} className="space-y-2">
@@ -478,7 +507,14 @@ export const QuranView: React.FC<QuranViewProps> = ({
           <button type="button" aria-pressed={mode==='finger'} title={mode==='finger'?'إيقاف التحديد بالنقر':'التحديد بالنقر'} aria-label="التحديد بالنقر"
             disabled={!modesAvailable} onClick={()=>{fingerFrontier.current=null;setFingerAt(-1);setMode(m=>m==='finger'?'read':'finger')}}
             className={'w-8 h-8 rounded-full flex items-center justify-center disabled:opacity-30 '+(mode==='finger'?'bg-[#165645] text-white':'border')}><Hand size={15}/></button>
-          {mode==='finger'&&fingerAt>=0&&<button type="button" title="من البداية" aria-label="من البداية" onClick={()=>{fingerFrontier.current=null;setFingerAt(-1)}} className="w-8 h-8 rounded-full border flex items-center justify-center"><RotateCcw size={13}/></button>}
+          {mode==='finger'&&<>
+            <button type="button" title="ابدئي من أول كلمة في الصفحة" aria-label="ابدئي من أول كلمة في الصفحة" onClick={()=>{fingerFrontier.current=null;setFingerAt(0)}} className="w-8 h-8 rounded-full border flex items-center justify-center"><RotateCcw size={13}/></button>
+            {/* the quiet wheel: no press shows, the reading just rolls on */}
+            <span className="raqim-word-wheel inline-flex items-center rounded-full border overflow-hidden" aria-label="التنقل كلمة كلمة">
+              <button type="button" aria-label="الكلمة التالية" onClick={()=>stepWord(1)} className="w-10 h-8 flex items-center justify-center"><ChevronRight size={17}/></button>
+              <button type="button" aria-label="الكلمة السابقة" onClick={()=>stepWord(-1)} className="w-8 h-8 flex items-center justify-center"><ChevronLeft size={15} className="opacity-40"/></button>
+            </span>
+          </>}
           <form className="flex items-center gap-1" onSubmit={e=>{e.preventDefault();const v=goTo.trim().replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));if(!v)return;
             const n=Number(v);if(Number.isInteger(n)&&n>=1&&n<=604){handlePageChange(n);setGoTo('');return}
             const plain=(x:string)=>x.replace(/^سورة\s*/,'').replace(/[ًٌٍَُِّْ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
