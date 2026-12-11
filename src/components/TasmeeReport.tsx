@@ -1,4 +1,5 @@
-import { X } from 'lucide-react';
+import { useState } from 'react';
+import { Share2, X } from 'lucide-react';
 import type { TasmeeReport } from '../utils/useTasmee';
 import { SURAHS_META } from '../utils/quranData';
 
@@ -20,6 +21,22 @@ export function TasmeeReportCard({ report, pages, onClose, onRetry }: {
   report: TasmeeReport; pages: string; onClose: () => void; onRetry: () => void;
 }) {
   const minutes = Math.floor(report.seconds / 60), seconds = Math.round(report.seconds % 60);
+  const [shared, setShared] = useState<string | null>(null);
+  const surahName = (n: number) => SURAHS_META.find(s => s.number === n)?.name ?? '';
+  const shareText = () => [
+    `تقرير التسميع · ${pages} — كليم (آن)`,
+    `${toAr(report.total)} كلمة في ${minutes ? toAr(minutes) + ' د ' : ''}${toAr(seconds)} ث · السرعة ${toAr(report.wordsPerMinute)} كلمة في الدقيقة`,
+    `مدى الحفظ ${toAr(report.memorization)}٪ · الانسيابية ${toAr(report.fluency)}٪`,
+    `بنفسك ${toAr(report.shown)} · مرات التوقف ${toAr(report.late)} · بمساعدة القارئ ${toAr(report.helped)} · متجاوزة ${toAr(report.missed)}`,
+    ...(report.trouble.length ? ['مواضع التوقف والتعثر:', ...report.trouble.slice(0, 40).map(t => `• ${t.text} — ${stateLabel[t.state] ?? ''} (${surahName(t.surah)} ${toAr(t.ayah)})`)] : []),
+  ].join('\n');
+  const share = async () => {
+    const text = shareText();
+    try {
+      if (navigator.share) { await navigator.share({ title: 'تقرير التسميع', text }); setShared('تمت المشاركة'); return; }
+    } catch (e) { if ((e as Error)?.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text); setShared('نُسخ التقرير — الصقيه حيث تريدين'); } catch { setShared('تعذّرت المشاركة'); }
+  };
   return (
     <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="تقرير التسميع">
       <div className="w-full max-w-md max-h-[90vh] overflow-auto rounded-2xl bg-[#FAF9F6] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] p-5 space-y-4 text-right shadow-2xl">
@@ -48,8 +65,10 @@ export function TasmeeReportCard({ report, pages, onClose, onRetry }: {
         <p className="text-[11px] rounded-lg bg-[#FFF4E5] dark:bg-[#3A2A14] text-[#7A4A12] dark:text-[#F0C68A] px-3 py-2">النسخة تحت التدريب: التعرّف على الصوت عام وليس مخصصًا للتلاوة، فقد يخطئ في بعض الكلمات.</p>
         <div className="flex gap-2">
           <button type="button" onClick={onRetry} className="flex-1 rounded-lg bg-[#1A1917] dark:bg-[#C5A572] text-[#FAF9F6] dark:text-[#141311] py-2.5 text-sm font-semibold">إعادة التسميع</button>
+          <button type="button" onClick={() => void share()} className="rounded-lg border border-[#E5E1D8] dark:border-[#2C2A26] px-3 py-2.5 text-sm inline-flex items-center gap-1.5"><Share2 size={14} /> مشاركة التقرير</button>
           <button type="button" onClick={onClose} className="rounded-lg border border-[#E5E1D8] dark:border-[#2C2A26] px-4 py-2.5 text-sm">تم</button>
         </div>
+        {shared && <p role="status" className="text-[11px] text-center text-[#686259] dark:text-[#A69E91]">{shared}</p>}
       </div>
     </div>
   );

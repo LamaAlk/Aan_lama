@@ -2570,10 +2570,11 @@ img {
 /* Mushaf memorisation modes: hidden words keep their exact place on the Madinah line */
 .raqim-word{transition:color .25s,box-shadow .25s}
 .raqim-word.is-hidden,.raqim-word.is-late{color:transparent;box-shadow:inset 0 -.09em 0 rgba(120,110,98,.35);border-radius:2px}
-.raqim-word.is-late{box-shadow:inset 0 -.12em 0 #E8892B;background:rgba(232,137,43,.08)}
+/* كليم: التوقف أحمر، والتعثر (ما أكمله القارئ) برتقالي */
+.raqim-word.is-late{box-shadow:inset 0 -.12em 0 #B42318;background:rgba(180,35,24,.08)}
 .raqim-word.is-prompted{color:#D9731F}
 .raqim-word.is-helped{color:#B8611A}
-.raqim-word.is-missed{color:#B42318}
+.raqim-word.is-missed{color:#B42318;text-decoration:underline dotted rgba(180,35,24,.5)}
 .dark .raqim-word.is-hidden{box-shadow:inset 0 -.09em 0 rgba(230,220,205,.3)}
 .raqim-mushaf-lines.raqim-finger{touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
 @media(prefers-reduced-motion:reduce){.raqim-word{transition:none}}
