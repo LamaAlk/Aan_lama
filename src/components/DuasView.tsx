@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookHeart, Headphones, BookOpen, BookOpenText, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, FolderClosed, FolderOpen, GitBranch, Volume2, Heart, ImagePlus, Layers, LayoutGrid, Loader2, Maximize2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { BookHeart, Headphones, BookOpen, BookOpenText, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, FolderClosed, FolderOpen, GitBranch, Heart, ImagePlus, Layers, LayoutGrid, Loader2, Maximize2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X, ZoomIn, ZoomOut } from 'lucide-react';
 import {
   AppState,
   AyahFlowState,
@@ -294,7 +294,7 @@ const MisbahaTabIcon: React.FC<{ className?: string }> = ({ className = 'w-3.5 h
   </svg>
 );
 
-type LibrarySection = 'duas' | 'dhikr' | 'verses' | 'groups' | 'ayah_flow' | 'listen';
+type LibrarySection = 'duas' | 'dhikr' | 'verses' | 'groups' | 'ayah_flow';
 
 interface DuasViewProps {
   state: AppState;
@@ -447,6 +447,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
   );
 
   const [showFlowAdd, setShowFlowAdd] = useState(false);
+  const [showListening, setShowListening] = useState(false);
   // the saved azkar and duas for the «+» frame
   const savedFlowAzkar: SavedDhikr[] = useMemo(() => {
     const out: SavedDhikr[] = [];
@@ -1400,8 +1401,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
       ? `${filteredVerses.length} آية`
       : librarySection === 'ayah_flow'
       ? `${ayahFlowState.nodes.length} عقدة`
-      : librarySection === 'listen'
-      ? `${(state.ayahFlow?.playback.favoriteReciterIds.length ?? 0)} قارئ مفضل`
       : `${libraryCollections.length} مجموعة`;
 
   const libraryTabs: Array<{ id: LibrarySection; label: string; icon: React.ReactNode }> = [
@@ -1412,7 +1411,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
     },
     { id: 'verses', label: 'آياتي والسور المفضلة', icon: <Heart className="w-3 h-3 shrink-0" /> },
     { id: 'groups', label: 'مجموعات', icon: <Layers className="w-3 h-3 shrink-0" /> },
-    { id: 'listen', label: 'استماع — القرّاء المفضلون', icon: <Headphones className="w-3 h-3 shrink-0" /> },
   ];
 
   const saveQuranFavorite=async(v:DraggedVerse)=>{
@@ -2279,7 +2277,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
             </div>
           )}
 
-          {librarySection === 'listen' && <ListeningPanel state={state} onUpdateState={onUpdateState} />}
 
           {/* ========================================================= */}
           {/* TAB 4: مجموعات (مثل التحصين + مجموعات الآيات والأدعية والورد) */}
@@ -2475,6 +2472,8 @@ export const DuasView: React.FC<DuasViewProps> = ({
       </div>
       )}
 
+      {showListening && <ListeningPanel state={state} onUpdateState={onUpdateState} onClose={() => setShowListening(false)} />}
+
       {/* Left Vertical Library Rail (30px width) — tabs, search, view modes, typography & add actions */}
       <PageRail label="أدوات محفوظ" className="py-1.5 px-0.5">
         {/* Core library tools — slightly larger, set apart by a thin line */}
@@ -2483,13 +2482,10 @@ export const DuasView: React.FC<DuasViewProps> = ({
             [
               {
                 id: 'reciters',
-                label: 'القرّاء والتلاوة',
-                icon: <Volume2 className="w-4 h-4" />,
-                active: showFlowReciterSettings,
-                onClick: () => {
-                  setLibrarySection('ayah_flow');
-                  setShowFlowReciterSettings((v) => (librarySection === 'ayah_flow' ? !v : true));
-                },
+                label: 'القرّاء — الصوت والمفضلون والعيّنات',
+                icon: <Headphones className="w-4 h-4" />,
+                active: showListening,
+                onClick: () => setShowListening((v) => !v),
               },
             ] as const
           ).map((t) => (
@@ -2555,34 +2551,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
             )}
           </button>
 
-          {/* Favorites Toggle */}
-          {librarySection !== 'groups' && (
-            <button
-              type="button"
-              onClick={() => {
-                if (librarySection === 'ayah_flow') {
-                  setLibrarySection('verses');
-                  setShowFlowReciterSettings(false);
-                  setOnlyFavorites(true);
-                } else {
-                  setOnlyFavorites((v) => !v);
-                }
-              }}
-              data-tip={onlyFavorites ? 'إظهار الكل' : 'المفضلة فقط'}
-              aria-label={onlyFavorites ? 'إظهار الكل' : 'المفضلة فقط'}
-              className={`w-6 h-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-                onlyFavorites && librarySection !== 'ayah_flow'
-                  ? 'bg-[#964112]/12 text-[#964112] dark:text-[#D48A5A]'
-                  : 'text-[#686259] dark:text-[#A69E91] hover:bg-[#EFECE5] dark:hover:bg-[#24211D]'
-              }`}
-            >
-              <Heart
-                className={`w-3 h-3 ${
-                  onlyFavorites && librarySection !== 'ayah_flow' ? 'fill-current' : ''
-                }`}
-              />
-            </button>
-          )}
 
         </div>
 

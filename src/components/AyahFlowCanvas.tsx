@@ -348,6 +348,10 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
 
     // Sequential audio playback refs & state
     const audioRef = useRef<HTMLAudioElement | null>(null);
+    // «ارتفاع الصوت» from the reciters' menu (the headphones), applied to the playing verse too
+    const volumeRef = useRef(1);
+    volumeRef.current = flowState.playback?.volume ?? 1;
+    useEffect(() => { if (audioRef.current) audioRef.current.volume = volumeRef.current; }, [flowState.playback?.volume]);
     const queueRef = useRef<QueueEntry[]>([]);
     const queueIdxRef = useRef<number>(0);
     const urlAttemptRef = useRef<number>(0);
@@ -595,6 +599,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           audio.onloadedmetadata=()=>{if(attempt===0&&Number.isFinite(audio.duration)&&audio.duration>0){const key=durationKey(entry.reciter.id,entry.surahNumber,entry.ayahNumber);setKnownDurations(old=>old[key]===audio.duration?old:{...old,[key]:audio.duration})}};
           audio.src = currentUrlsRef.current[attempt];
           audio.playbackRate = entry.reciter.playbackRate || 1;
+          audio.volume = volumeRef.current;
           audio.play().catch(() => {
             loadAttempt(attempt + 1);
           });

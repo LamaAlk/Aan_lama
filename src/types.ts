@@ -704,6 +704,8 @@ export interface AyahFlowPlaybackSettings {
   rotateReciterPerRep: boolean;
   rotateReciterPerAyah?: boolean;
   favoriteReciterIds: string[];
+  /** The recitation volume, 0 … 1 (default 1). */
+  volume?: number;
 }
 
 export interface AyahFlowState {

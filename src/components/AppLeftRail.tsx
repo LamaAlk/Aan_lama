@@ -246,6 +246,9 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
                   <MenuItem icon={<Bell className="w-3.5 h-3.5" />} label={session.unreadCount ? `التنبيهات (${session.unreadCount} جديد)` : 'التنبيهات'}
                     onClick={() => { setShowProfileMenu(false); onOpenNotifications(); }} />
                 )}
+                {signedIn && (
+                  <MenuItem icon={<FlagGlyph className="w-3.5 h-3.5" />} label="المجتمع (القاعات والأعلام)" onClick={() => { setShowProfileMenu(false); onOpenHalls(); }} />
+                )}
                 <MenuItem icon={<SlidersHorizontal className="w-3.5 h-3.5" />} label="إعدادات التطبيق" onClick={() => { setShowProfileMenu(false); setShowSettingsMenu(true); }} />
                 <MenuItem icon={<Type className="w-3.5 h-3.5" />} label="خط المحتوى" onClick={() => { setShowProfileMenu(false); onOpenSettings(); }} />
               </div>
@@ -427,18 +430,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
           </div>
         )}
 
-        {signedIn && (
-          <button
-            type="button"
-            onClick={onOpenHalls}
-            data-tip="المجتمع (القاعات والأعلام)"
-            data-tip-pos="right"
-            aria-label="القاعات"
-            className={`${BTN} mt-0.5 text-[#964112] dark:text-[#C5A572]`}
-          >
-            <FlagGlyph className="w-3 h-3" />
-          </button>
-        )}
 
         {hasBookmark && (
           <button
