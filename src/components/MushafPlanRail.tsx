@@ -54,7 +54,9 @@ export const MushafPlanRail: React.FC<{
   onOpenPage: (page: number) => void;
   /** Lama: the 150px margin right of the Mushaf's frame */
   compact?: boolean;
-}> = ({ state, onUpdateState, onOpenPage, compact }) => {
+  /** «التحديد بالنقر»: how much of the page, then of the surah, the finger has passed (0 … 1) */
+  reading?: { page: number; pageNumber: number; surah: number; surahName: string } | null;
+}> = ({ state, onUpdateState, onOpenPage, compact, reading }) => {
   const ringSize = compact ? 112 : 118;
   const plans = state.mushafPlans || [];
   const plan = plans.find((p) => p.id === state.activeMushafPlanId) || plans[0];
@@ -103,6 +105,18 @@ export const MushafPlanRail: React.FC<{
 
   return (
     <aside dir="rtl" aria-label="خطط القراءة" className={(compact ? 'w-[150px] text-[11px] bg-white dark:bg-[#151515] ' : 'w-[230px] border-s border-[#E5E1D8] dark:border-[#2C2A26] bg-[#FAF9F6] dark:bg-[#171614] ') + 'shrink-0 h-full min-h-0 flex flex-col gap-2 p-2 text-[#1A1917] dark:text-[#F3EFE7] font-tajawal' + (compact ? '' : ' text-[12px]')}>
+      {reading && (
+        <div className="flex flex-col items-center gap-1 pb-1" aria-label="اكتمال القراءة">
+          <Ring value={reading.page} id="rail-ring-page" size={78}>
+            <span className="text-[13px] font-bold tabular-nums">{toAr(Math.round(reading.page * 100))}٪</span>
+            <span className="text-[9px] opacity-70">الصفحة {toAr(reading.pageNumber)}</span>
+          </Ring>
+          <Ring value={reading.surah} id="rail-ring-surah" size={78}>
+            <span className="text-[13px] font-bold tabular-nums">{toAr(Math.round(reading.surah * 100))}٪</span>
+            <span className="text-[9px] opacity-70 truncate max-w-[60px]">{reading.surahName}</span>
+          </Ring>
+        </div>
+      )}
       {/* the plan menu */}
       <div className="relative">
         <button type="button" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}

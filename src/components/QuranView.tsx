@@ -285,10 +285,10 @@ export const QuranView: React.FC<QuranViewProps> = ({
 
   const wordClass=(key:string)=>{
     if(mode==='finger'){
-      // Lama: the words light grey (the ayah markers and surah names stay black); the tapped word and the one
-      // after it black; what was passed green #165645
+      // Lama: the words light grey (the ayah markers and surah names stay black); only the tapped word black;
+      // what was passed green #165645
       const i=wordIndex.get(key);if(i==null||fingerAt<0)return 'raqim-word f-ahead';
-      if(i>=fingerAt&&i<=fingerAt+1)return 'raqim-word f-now';
+      if(i===fingerAt)return 'raqim-word f-now';
       return i>fingerAt?'raqim-word f-ahead':'raqim-word f-read';
     }
     if(mode==='voice'){const st:WordState=tasmee.states[key]??'hidden';return 'raqim-word is-'+st;}
@@ -306,6 +306,20 @@ export const QuranView: React.FC<QuranViewProps> = ({
     setFingerAt(index);
   };
   const fingerHandlers=mode==='finger'?{onPointerDown:tapWord}:{};
+  // beside it, in the side indicators: how much of the page, then of the surah, has been read
+  const fingerReading=useMemo(()=>{
+    if(mode!=='finger'||fingerAt<0||!spreadWords[fingerAt])return null;
+    const w=spreadWords[fingerAt];
+    const onPage=spreadWords.map((x,i)=>[x,i] as const).filter(([x])=>x.page===w.page);
+    const pageDone=onPage.filter(([,i])=>i<=fingerAt).length/Math.max(1,onPage.length);
+    const meta=SURAHS_META.find(m=>m.number===w.surah);
+    if(!meta)return null;
+    const first=meta.startPage,last=surahEndPage(meta.number);
+    const ofSurah=onPage.filter(([x])=>x.surah===w.surah);
+    const frac=ofSurah.filter(([,i])=>i<=fingerAt).length/Math.max(1,ofSurah.length);
+    const surahDone=Math.min(1,((w.page-first)+frac)/Math.max(1,last-first+1));
+    return {page:pageDone,pageNumber:w.page,surah:surahDone,surahName:'سورة '+meta.name};
+  },[mode,fingerAt,spreadWords]);
 
   // the voice recitation's report is kept as a reading of the pages reached
   const reportSaved=useRef<object|null>(null);
@@ -401,7 +415,7 @@ export const QuranView: React.FC<QuranViewProps> = ({
       )}
 
       {/* Aan_lama: the plans strip on the right («أدرج خطة» and its two rings) */}
-      {!isImmersive&&<MushafPlanRail state={state} onUpdateState={onUpdateState} onOpenPage={handlePageChange} compact/>}
+      {!isImmersive&&<MushafPlanRail state={state} onUpdateState={onUpdateState} onOpenPage={handlePageChange} compact reading={fingerReading}/>}
       {/* Madinah Mushaf Reading Sheet (مصحف المدينة النبوية) */}
       <div className="raqim-mushaf-reader flex-1 min-w-0 w-full min-h-0 flex flex-col">
         <div ref={containerRef} id="qView" onDoubleClick={pickVerseAt} className={'raqim-mushaf-viewport relative flex-1 min-h-0 overflow-auto'} onMouseUp={mode!=='read'?undefined:handleSelection} onTouchEnd={mode!=='read'?undefined:handleSelection}>
