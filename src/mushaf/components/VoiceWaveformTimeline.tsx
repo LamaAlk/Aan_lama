@@ -170,6 +170,52 @@ interface VoiceWaveformTimelineProps {
   criteriaCounts?: CriteriaCounts;
 }
 
+/**
+ * Lama: the time scale under the sound levels — on top, a little bigger, every single second;
+ * beneath it, every five seconds. Time runs on from part to part.
+ */
+const TimeRuler: React.FC<{ startMs: number; durationMs: number; width: number }> = ({
+  startMs,
+  durationMs,
+  width,
+}) => {
+  const dur = Math.max(1, durationMs);
+  const xAt = (ms: number) => ((ms - startMs) / dur) * width;
+  const ones: number[] = [];
+  for (let t = Math.ceil(startMs / 1000) * 1000; t <= startMs + dur; t += 1000) ones.push(t);
+  const fives = ones.filter((t) => (t / 1000) % 5 === 0);
+  return (
+    <svg width={width} height={30} viewBox={`0 0 ${width} 30`} className="block shrink-0" aria-label="مقياس الزمن">
+      {/* every second — on top, a little bigger */}
+      <line x1={0} y1={0.5} x2={width} y2={0.5} stroke="currentColor" strokeOpacity={0.35} />
+      {ones.map((t) => {
+        const x = Math.min(width - 0.5, Math.max(0.5, xAt(t)));
+        return (
+          <g key={`s${t}`}>
+            <line x1={x} y1={0} x2={x} y2={6} stroke="currentColor" strokeWidth={1.2} />
+            <text x={x} y={15} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="currentColor">
+              {toArabicDigits(t / 1000)}
+            </text>
+          </g>
+        );
+      })}
+      {/* every five seconds — beneath */}
+      <line x1={0} y1={19.5} x2={width} y2={19.5} stroke="currentColor" strokeOpacity={0.25} />
+      {fives.map((t) => {
+        const x = Math.min(width - 0.5, Math.max(0.5, xAt(t)));
+        return (
+          <g key={`f${t}`}>
+            <line x1={x} y1={19} x2={x} y2={23} stroke="currentColor" strokeWidth={1} />
+            <text x={x} y={29.5} textAnchor="middle" fontSize={7.5} fill="currentColor" fillOpacity={0.75}>
+              {`${toArabicDigits(t / 1000)}ث`}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+};
+
 const DEFAULT_IDLE_BARS = Array.from({ length: 28 }, () => 0.04);
 
 export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
@@ -201,7 +247,16 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
     el.scrollLeft = el.scrollWidth;
   }, [segments.length, isActiveCapture]);
 
-  const SEG_W = compact ? 136 : 196;
+  // Lama: each part is as wide as its time, so the scale underneath reads true across the strip
+  const PX_PER_SEC = compact ? 60 : 84;
+  const widthFor = (ms: number) => Math.max(48, Math.round((Math.max(0, ms) / 1000) * PX_PER_SEC));
+  const startsMs: number[] = [];
+  segments.reduce((acc, seg) => {
+    startsMs.push(acc);
+    return acc + seg.durationMs;
+  }, 0);
+  const liveStartMs = segments.reduce((acc, seg) => acc + seg.durationMs, 0);
+  const LIVE_W = widthFor(liveDurationMs);
   const SEG_H = compact ? 104 : 132;
   const MID_Y = compact ? 52 : 66;
   const AMP = compact ? 40 : 52;
@@ -385,6 +440,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
 
             {/* Completed Segments */}
             {segments.map((seg, idx) => {
+              const SEG_W = widthFor(seg.durationMs);
               const peaksColors = getTierColors(seg.peaksTier);
               const durColors = getTierColors(seg.durationTier);
               const [spanStart, spanEnd] = seg.peakSpan;
@@ -552,6 +608,8 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                     </div>
                   </div>
 
+                  <TimeRuler startMs={startsMs[idx]} durationMs={seg.durationMs} width={SEG_W} />
+
                   {/* Segment Duration Directly Beneath */}
                   <div
                     dir="rtl"
@@ -600,17 +658,17 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
               <div className="flex flex-col items-center">
                 <div
                   className="relative bg-[#FFFDF8] mono:bg-white dark:bg-[#171512] border-y border-r border-dashed border-[#14532D]/55 dark:border-[#4ADE80]/55"
-                  style={{ width: SEG_W, height: SEG_H }}
+                  style={{ width: LIVE_W, height: SEG_H }}
                 >
                   <svg
-                    width={SEG_W}
+                    width={LIVE_W}
                     height={SEG_H}
-                    viewBox={`0 0 ${SEG_W} ${SEG_H}`}
+                    viewBox={`0 0 ${LIVE_W} ${SEG_H}`}
                     className="block"
                     aria-label="الموجة الصوتية المباشرة الآن"
                   >
                     {Array.from({ length: GRID_LINES }, (_, g) => {
-                      const gx = ((g + 1) / (GRID_LINES + 1)) * SEG_W;
+                      const gx = ((g + 1) / (GRID_LINES + 1)) * LIVE_W;
                       return (
                         <line
                           key={g}
@@ -627,7 +685,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                     <line
                       x1={0}
                       y1={MID_Y}
-                      x2={SEG_W}
+                      x2={LIVE_W}
                       y2={MID_Y}
                       stroke="currentColor"
                       strokeWidth="0.9"
@@ -635,8 +693,8 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                     />
                     {liveSamples.map((sample, sIdx) => {
                       const count = Math.max(24, liveSamples.length);
-                      const bx = (sIdx / count) * SEG_W;
-                      const bw = Math.max(1.5, SEG_W / count - 0.8);
+                      const bx = (sIdx / count) * LIVE_W;
+                      const bw = Math.max(1.5, LIVE_W / count - 0.8);
                       const mag = Math.min(1, Math.abs(sample));
                       const halfH = Math.max(1.2, mag * AMP);
                       return (
@@ -653,7 +711,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                       );
                     })}
                     <path
-                      d={buildWavePath(liveSamples, SEG_W, MID_Y, AMP)}
+                      d={buildWavePath(liveSamples, LIVE_W, MID_Y, AMP)}
                       fill="none"
                       stroke="currentColor"
                       strokeWidth="1.8"
@@ -677,6 +735,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                   </div>
                 </div>
 
+                <TimeRuler startMs={liveStartMs} durationMs={liveDurationMs} width={LIVE_W} />
                 <div
                   dir="rtl"
                   className="mt-1 text-[10px] font-bold tabular-nums text-[#14532D] mono:text-black dark:text-[#4ADE80]"
