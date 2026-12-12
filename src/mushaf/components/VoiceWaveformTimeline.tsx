@@ -12,7 +12,7 @@ function mountainArea(levels: number[], width: number, midY: number, amp: number
 const PEAK_MATCH_COLOR = '#D97706'; // amber — blue now belongs to س
 /** Lama: the hiss of س، غ، ف and the signature marks */
 const HISS_COLOR = '#9333EA';
-import { agreedBins, ANCHOR_COLORS, BAND_COLORS, BAND_NAMES, BAND_RANGES, cumulativeSteps, DhikrPrediction, LetterBand, predictDhikr, predictionSimilarity, expectedAnchors, findAnchors, hissBinsOf, MatchTier, valleyBinsOf, VoiceSegmentRecord } from '../utils/kaleemAudio';
+import { agreedBins, ANCHOR_COLORS, BAND_COLORS, BAND_MID_LEVELS, BAND_NAMES, cumulativeSteps, DhikrPrediction, LetterBand, predictDhikr, predictionSimilarity, expectedAnchors, findAnchors, hissBinsOf, MatchTier, valleyBinsOf, VoiceSegmentRecord } from '../utils/kaleemAudio';
 
 function formatSegmentClock(durationMs: number): string {
   const totalTenths = Math.max(0, Math.round(durationMs / 100));
@@ -241,43 +241,44 @@ const TimeRuler: React.FC<{ startMs: number; durationMs: number; width: number }
  */
 const PredictionStrip: React.FC<{ prediction: DhikrPrediction }> = ({ prediction }) => {
   const W = 1000;
-  const H = 64;
+  const H = 70;
   const total = Math.max(1, prediction.totalMs);
   const xOf = (ms: number) => (ms / total) * W;
-  const yOf = (v: number) => H - v * H;
-  const bands: LetterBand[] = ['silence', 'hidden', 'stop', 'clear', 'ring'];
+  const yOf = (v: number) => H - 3 - v * (H - 8);
+  // the path through each letter at its expected height
+  const pts = [`0,${yOf(BAND_MID_LEVELS.silence).toFixed(1)}`];
+  prediction.letters.forEach((l) => pts.push(`${xOf(l.startMs + l.durMs / 2).toFixed(1)},${yOf(BAND_MID_LEVELS[l.band]).toFixed(1)}`));
+  pts.push(`${W},${yOf(BAND_MID_LEVELS.silence).toFixed(1)}`);
+  const ticks = Array.from({ length: Math.floor(total / 100) + 1 }, (_, k) => k * 100);
   return (
     <div className="rounded-lg border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FFFEFB] mono:bg-white dark:bg-[#141210] px-1.5 pt-1">
       <div className="flex items-center justify-between text-[10px] px-0.5">
         <span className="font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
-          التنبؤ بالتدرجات الصوتية · {toArabicDigits(prediction.letters.filter((l) => l.band !== 'silence').length)} حرفاً ≈{' '}
-          {toArabicDigits(Number((total / 1000).toFixed(1)))} ث
+          التنبؤ بالتدرجات الصوتية · {toArabicDigits(prediction.letters.filter((l) => l.band !== 'silence').length)} حرفاً ×
+          ٨٠ م.ث ≈ {toArabicDigits(Number((total / 1000).toFixed(2)))} ث
         </span>
         <span className="flex items-center gap-2">
-          {bands.slice().reverse().map((b) => (
+          {(['ring', 'clear', 'stop', 'hidden', 'silence'] as LetterBand[]).map((b) => (
             <span key={b} style={{ color: BAND_COLORS[b] }} className="font-semibold">
               {BAND_NAMES[b]}
             </span>
           ))}
         </span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-16" dir="ltr">
-        {bands.map((b) => (
-          <rect key={b} x={0} y={yOf(BAND_RANGES[b][1])} width={W} height={yOf(BAND_RANGES[b][0]) - yOf(BAND_RANGES[b][1])} fill={BAND_COLORS[b]} fillOpacity={b === 'silence' ? 0.1 : 0.08} />
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-[70px]" dir="ltr">
+        {/* the second cut into strips — one per letter, in its colour */}
+        {prediction.letters.map((l, k) => (
+          <rect key={`l${k}`} x={xOf(l.startMs)} y={0} width={Math.max(1, xOf(l.durMs))} height={H} fill={BAND_COLORS[l.band]} fillOpacity={l.band === 'silence' ? 0.35 : 0.22} />
         ))}
         {prediction.letters.map((l, k) => (
-          <rect key={`l${k}`} x={xOf(l.startMs)} y={yOf(BAND_RANGES[l.band][1])} width={Math.max(1, xOf(l.durMs) - 1)} height={yOf(BAND_RANGES[l.band][0]) - yOf(BAND_RANGES[l.band][1])} fill={BAND_COLORS[l.band]} fillOpacity={0.35} />
+          <line key={`d${k}`} x1={xOf(l.startMs)} y1={0} x2={xOf(l.startMs)} y2={H} stroke="#FFFFFF" strokeWidth={1} vectorEffect="non-scaling-stroke" />
         ))}
-        <polyline
-          points={prediction.levels.map((v, k) => `${xOf(k * 10).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ')}
-          fill="none"
-          stroke="#1C1917"
-          strokeWidth={1.6}
-          vectorEffect="non-scaling-stroke"
-          strokeLinejoin="round"
-        />
+        <polyline points={pts.join(' ')} fill="none" stroke="#1C1917" strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        {prediction.letters.map((l, k) => (
+          <circle key={`p${k}`} cx={xOf(l.startMs + l.durMs / 2)} cy={yOf(BAND_MID_LEVELS[l.band])} r={4} fill={BAND_COLORS[l.band]} stroke="#FFFFFF" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        ))}
       </svg>
-      <div className="relative h-4 font-quran text-[11px]" dir="ltr">
+      <div className="relative h-4 font-quran text-[12px]" dir="ltr">
         {prediction.letters.map((l, k) =>
           l.band === 'silence' ? null : (
             <span key={k} className="absolute -translate-x-1/2 font-bold" style={{ left: `${((l.startMs + l.durMs / 2) / total) * 100}%`, color: BAND_COLORS[l.band] }}>
@@ -286,11 +287,17 @@ const PredictionStrip: React.FC<{ prediction: DhikrPrediction }> = ({ prediction
           )
         )}
       </div>
+      <div className="relative h-3.5 text-[8.5px] text-[#7A6F5D] dark:text-[#9E9484]" dir="ltr">
+        {ticks.map((ms) => (
+          <span key={ms} className="absolute -translate-x-1/2 tabular-nums" style={{ left: `${(ms / total) * 100}%` }}>
+            {ms % 200 === 0 ? toArabicDigits(Number((ms / 1000).toFixed(1))) : '·'}
+          </span>
+        ))}
+      </div>
     </div>
   );
 };
 
-const SAMPLE_TONES = ['#1C1917', '#B45309', '#0F766E', '#7C3AED', '#BE123C'];
 
 /** Lama: overlay of the tapped samples on a 0–5 s axis; purple bands = hiss (س غ ف) and red ticks = valleys shared by ≥ 4 of 5. */
 const SamplesComparison: React.FC<{ samples: VoiceSegmentRecord[]; learned?: number; prediction?: DhikrPrediction }> = ({
@@ -298,68 +305,51 @@ const SamplesComparison: React.FC<{ samples: VoiceSegmentRecord[]; learned?: num
   learned = 0,
   prediction,
 }) => {
-  const W = 1000;
+  const W = 200;
   const H = 70;
-  const span = 5000;
   const need = Math.max(2, Math.ceil(samples.length * 0.8));
-  const timeOfBin = (seg: VoiceSegmentRecord, b: number) => ((b + 0.5) / Math.max(1, seg.envelope.length)) * seg.durationMs;
-  const xOf = (ms: number) => Math.min(W, (ms / span) * W);
-  // marks in time; a mark is "repeated" when enough samples have one within 150 ms
-  const marksMs = (kind: 'hiss' | 'valley') =>
-    samples.map((seg) => (kind === 'hiss' ? hissBinsOf(seg.hfEnvelope ?? []) : valleyBinsOf(seg.envelope)).map((b) => timeOfBin(seg, b)));
-  const repeated = (lists: number[][]) => {
-    const out: number[] = [];
-    lists.flat().sort((a, b) => a - b).forEach((t) => {
-      const votes = lists.filter((l) => l.some((u) => Math.abs(u - t) <= 150)).length;
-      if (votes >= need && !out.some((o) => Math.abs(o - t) <= 150)) out.push(t);
-    });
-    return out;
-  };
-  const hissRep = repeated(marksMs('hiss'));
-  const valleyRep = repeated(marksMs('valley'));
+  const marks = samples.map((seg) => ({ hiss: hissBinsOf(seg.hfEnvelope ?? []), valleys: valleyBinsOf(seg.envelope) }));
+  const repeatedHiss = agreedBins(marks.map((m) => m.hiss), need);
+  const repeatedValleys = agreedBins(marks.map((m) => m.valleys), need);
+  const total = Math.max(1, prediction?.totalMs ?? 1);
   return (
-    <div className="rounded-lg border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FFFEFB] mono:bg-white dark:bg-[#141210] px-1.5 pt-1">
+    <div className="rounded-lg border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FFFEFB] mono:bg-white dark:bg-[#141210] px-1.5 pt-1 pb-1">
       <div className="flex items-center justify-between text-[10px] px-0.5">
         <span className="font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
-          مقارنة العينات ({toArabicDigits(samples.length)}) على ٥ ثوانٍ
+          العينات جنب بعض ({toArabicDigits(samples.length)})
           {learned > 0 && <span className="font-normal text-[#14532D] dark:text-[#4ADE80]"> · وتعلّم من {toArabicDigits(learned)} مرة</span>}
         </span>
         <span className="text-[#7A6F5D] dark:text-[#9E9484]">
-          <span style={{ color: HISS_COLOR }}>صفير متكرر {toArabicDigits(hissRep.length)}</span> ·{' '}
-          <span className="text-[#DC2626]">قاع متكرر {toArabicDigits(valleyRep.length)}</span> — تكرار في {toArabicDigits(need)} من {toArabicDigits(samples.length)}
+          <span style={{ color: HISS_COLOR }}>صفير متكرر {toArabicDigits(repeatedHiss.length)}</span> ·{' '}
+          <span className="text-[#DC2626]">قاع متكرر {toArabicDigits(repeatedValleys.length)}</span> — تكرار في {toArabicDigits(need)} من {toArabicDigits(samples.length)}
         </span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-[70px]" dir="ltr">
-        {hissRep.map((t, i) => (
-          <rect key={`h${i}`} x={xOf(t) - 15} y={0} width={30} height={H} fill={HISS_COLOR} fillOpacity={0.16} />
-        ))}
-        {valleyRep.map((t, i) => (
-          <line key={`v${i}`} x1={xOf(t)} y1={0} x2={xOf(t)} y2={H} stroke="#DC2626" strokeWidth={1.5} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
-        ))}
+      <div className="flex gap-1.5 mt-0.5" dir="rtl">
         {samples.map((seg, k) => {
-          const pts = seg.envelope.map((v, b) => `${xOf(timeOfBin(seg, b)).toFixed(1)},${(H - 4 - v * (H - 10)).toFixed(1)}`);
+          const bins = Math.max(1, seg.envelope.length);
+          const pts = seg.envelope.map((v, b) => `${(((b + 0.5) / bins) * W).toFixed(1)},${(H - 4 - v * (H - 10)).toFixed(1)}`);
           return (
-            <polyline key={seg.id} points={pts.join(' ')} fill="none" stroke={SAMPLE_TONES[k % SAMPLE_TONES.length]} strokeWidth={1.3} strokeOpacity={0.8} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+            <div key={seg.id} className="flex-1 min-w-0">
+              <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-[70px] rounded border border-[#EFE8DA] dark:border-[#2B2620]">
+                {/* the predicted letter strips, stretched to this sample's length */}
+                {prediction?.letters.map((l, i) => (
+                  <rect key={`l${i}`} x={(l.startMs / total) * W} y={0} width={Math.max(0.5, (l.durMs / total) * W)} height={H} fill={BAND_COLORS[l.band]} fillOpacity={0.14} />
+                ))}
+                {repeatedHiss.map((b, i) => (
+                  <rect key={`h${i}`} x={(b / bins) * W} y={0} width={W / bins} height={H} fill={HISS_COLOR} fillOpacity={0.2} />
+                ))}
+                {repeatedValleys.map((b, i) => (
+                  <line key={`v${i}`} x1={((b + 0.5) / bins) * W} y1={0} x2={((b + 0.5) / bins) * W} y2={H} stroke="#DC2626" strokeWidth={1} strokeDasharray="3 2" vectorEffect="non-scaling-stroke" />
+                ))}
+                <polyline points={pts.join(' ')} fill="none" stroke="#1C1917" strokeWidth={1.6} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+              </svg>
+              <div className="flex justify-between text-[9px] text-[#7A6F5D] dark:text-[#9E9484] tabular-nums px-0.5" dir="rtl">
+                <span className="font-bold text-[#1C1917] dark:text-[#F5EFE2]">عينة {toArabicDigits(k + 1)}</span>
+                <span>{toArabicDigits(Number((seg.durationMs / 1000).toFixed(2)))} ث</span>
+              </div>
+            </div>
           );
         })}
-        {/* the prediction from the letters (80 ms each), dashed */}
-        {prediction && prediction.levels.length > 0 && (
-          <polyline
-            points={prediction.levels.map((v, k) => `${xOf(k * 10).toFixed(1)},${(H - 4 - v * (H - 10)).toFixed(1)}`).join(' ')}
-            fill="none"
-            stroke="#000000"
-            strokeWidth={1.4}
-            strokeDasharray="5 3"
-            vectorEffect="non-scaling-stroke"
-          />
-        )}
-      </svg>
-      <div className="relative h-3.5 text-[8.5px] text-[#7A6F5D] dark:text-[#9E9484]" dir="ltr">
-        {[0, 1, 2, 3, 4, 5].map((sec) => (
-          <span key={sec} className="absolute -translate-x-1/2" style={{ left: `${sec * 20}%` }}>
-            {toArabicDigits(sec)}ث
-          </span>
-        ))}
       </div>
     </div>
   );

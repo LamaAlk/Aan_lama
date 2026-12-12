@@ -1182,7 +1182,9 @@ export interface DhikrPrediction {
   levels: number[];
 }
 
-const BAND_MID: Record<LetterBand, number> = { silence: 0.06, hidden: 0.23, stop: 0.44, clear: 0.72, ring: 0.95 };
+/** The expected height of each level (the middle of its band). */
+export const BAND_MID_LEVELS: Record<LetterBand, number> = { silence: 0.06, hidden: 0.23, stop: 0.44, clear: 0.72, ring: 0.95 };
+const BAND_MID = BAND_MID_LEVELS;
 
 /** Reads the dhikr letter by letter as it is said (hamzat al-wasl and the sun lam drop, a shadda doubles, ة is ت mid-flow). */
 export function predictDhikr(text: string, msPerLetter = 80): DhikrPrediction {
