@@ -146,7 +146,7 @@ const LetterStrips: React.FC<{ prediction: DhikrPrediction; labels: boolean }> =
     <div className="absolute inset-0 flex flex-row" dir="rtl">
       {prediction.letters.map((l, k) => (
         <div key={k} className="relative h-full flex flex-col justify-end items-center pb-1" style={{ width: `${(l.durMs / total) * 100}%` }}>
-          <div className="absolute inset-0" style={{ backgroundColor: BAND_COLORS[l.band], opacity: 0.5 }} />
+          <div className="absolute inset-0" style={{ backgroundColor: BAND_COLORS[l.band], opacity: 0.3 }} />
           {labels && (
             <>
               <span className="relative z-[3] font-[Tajawal] text-[17px] font-extrabold text-[#111827] leading-none">{l.ch}</span>
