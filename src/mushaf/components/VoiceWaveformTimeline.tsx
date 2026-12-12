@@ -314,39 +314,50 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
           </span>
         </div>
 
-        {/* 28-Bar Live Sound Levels Meter */}
+        {/* Lama: the last second as one wave across the full width (same look as the parts below) */}
         <div
           dir="ltr"
-          aria-label="مقياس المستويات الصوتية المباشرة"
-          className={`relative w-full flex items-end gap-[2px] px-1.5 py-1 rounded-lg border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FFFEFB] mono:bg-white dark:bg-[#141210] ${
-            compact ? 'h-12' : 'h-16'
+          aria-label="موجة آخر ثانية"
+          className={`relative w-full px-1.5 py-1 rounded-lg border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FFFEFB] mono:bg-white dark:bg-[#141210] ${
+            compact ? 'h-14' : 'h-20'
           }`}
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-1 top-1/2 border-t border-dashed border-[#E5DCCB] dark:border-[#2B2620]"
-          />
-
-          {displayBars.map((val, i) => {
-            const clamped = isActiveCapture ? Math.max(0.08, Math.min(1, val)) : 0.1;
-            const heightPct = Math.round(clamped * 100);
-            const barColor = !isActiveCapture
-              ? 'bg-[#D6CCB8] mono:bg-neutral-300 dark:bg-[#332E27]'
-              : clamped >= 0.62
-              ? 'bg-[#22E584]'
-              : clamped >= 0.28
-              ? 'bg-[#15803D] dark:bg-[#2E9E5B]'
-              : 'bg-[#9A8E7A] dark:bg-[#5E564B]';
-
+          {(() => {
+            const W = 1000;
+            const H = 100;
+            const mid = H / 2;
+            const amp = H * 0.44;
+            const levels = displayBars.map((v) => (isActiveCapture ? Math.max(0.03, Math.min(1, v)) : 0.04));
+            const step = W / Math.max(1, levels.length);
+            const wave = levels.map((v, i) => (i % 2 === 0 ? v : -v));
             return (
-              <div key={i} className="relative z-10 flex-1 h-full flex items-end">
-                <div
-                  className={`w-full rounded-t-[2px] transition-[height] duration-75 ease-out ${barColor}`}
-                  style={{ height: `${heightPct}%` }}
-                />
-              </div>
+              <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-full">
+                <line x1={0} y1={mid} x2={W} y2={mid} stroke="#E5DCCB" strokeDasharray="6 6" vectorEffect="non-scaling-stroke" />
+                {/* faint level columns behind the wave */}
+                {levels.map((v, i) => (
+                  <rect key={i} x={i * step + step * 0.2} y={mid - v * amp} width={step * 0.6} height={v * amp * 2} fill="#8A7F6E" fillOpacity={0.16} />
+                ))}
+                {buildColoredWaveRuns(
+                  wave,
+                  levels.map((v) => (isActiveCapture && v >= 0.55 ? 'exact' : 'none')),
+                  W,
+                  mid,
+                  amp
+                ).map((run, r) => (
+                  <path
+                    key={r}
+                    d={run.d}
+                    fill="none"
+                    stroke={run.tier === 'exact' ? '#16C76E' : isActiveCapture ? '#3E3529' : '#BFB5A3'}
+                    strokeWidth={run.tier === 'exact' ? 2.2 : 1.6}
+                    vectorEffect="non-scaling-stroke"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                ))}
+              </svg>
             );
-          })}
+          })()}
         </div>
         {/* مقياس الثانية الواحدة: the beads above are the last second, oldest on the left */}
         <div dir="ltr" className="relative h-4 mx-1.5 text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484]" aria-label="مقياس ثانية واحدة">
@@ -370,7 +381,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
         <div className={`${criteriaCounts ? 'sm:w-[200px]' : 'sm:w-[138px]'} shrink-0 flex flex-row sm:flex-col justify-between sm:justify-center gap-2 py-1 px-2 rounded-lg bg-[#F5EFE2]/75 mono:bg-neutral-50 dark:bg-[#161411] border border-[#E6DEC9]/80 dark:border-[#2B2620] text-[10px] text-[#3D372E] dark:text-[#DFD7C8]`}>
           {criteriaCounts && (
             <div className="flex items-center gap-1.5 pb-1 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]">
-              <span className="font-semibold leading-tight">المقاطع المكتشفة</span>
+              <span className="font-semibold leading-tight" title="من أول موجة عالية إلى أول صمت = مرة واحدة">الكلام والصمت</span>
               <strong className="ms-auto tabular-nums text-[11px]">{toArabicDigits(criteriaCounts.segments)}</strong>
             </div>
           )}

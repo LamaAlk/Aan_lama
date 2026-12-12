@@ -604,10 +604,12 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           segmentWaveRef.current.push(waveVal);
           if (segmentWaveRef.current.length > 72) segmentWaveRef.current.shift();
 
-          const silenceBreakMs = sourceKind === 'file' ? 175 : 260;
+          // Lama's rule (الكلام والصمت): a part starts at the first high wave and ends at the first silence — one part each
+          const silenceBreakMs = 150;
+          const highWaveThreshold = speechOnsetThreshold * 2;
 
           if (!inSpeech) {
-            if (rms >= speechOnsetThreshold) {
+            if (rms >= highWaveThreshold) {
               inSpeech = true;
               segmentSpeechStartMsRef.current = now;
               silenceStartMs = 0;
@@ -616,23 +618,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             }
           } else {
             segmentRmsRef.current.push(rms);
-            const currentSpokenMs = now - segmentSpeechStartMsRef.current;
 
-            // Smart rhythmic dip guard for continuous uploaded dhikr recordings with very short gaps
-            const refDur = activeVpRef.current?.durationMs ?? 0;
-            const hitContinuousDip =
-              sourceKind === 'file' &&
-              refDur >= 400 &&
-              currentSpokenMs >= refDur * 0.92 &&
-              (rms < speechOnsetThreshold * 1.15 || currentSpokenMs >= refDur * 1.14);
-
-            if (hitContinuousDip) {
-              const cleanFrames = [...segmentRmsRef.current];
-              inSpeech = false;
-              silenceStartMs = 0;
-              setIsSpeakingNow(false);
-              commitAutoDetectedSegment(cleanFrames, currentSpokenMs);
-            } else if (rms < speechOffsetThreshold) {
+            if (rms < speechOffsetThreshold) {
               if (silenceStartMs === 0) silenceStartMs = now;
               if (now - silenceStartMs >= silenceBreakMs) {
                 const spokenDurationMs = silenceStartMs - segmentSpeechStartMsRef.current;
