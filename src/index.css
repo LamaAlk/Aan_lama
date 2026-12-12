@@ -2475,11 +2475,11 @@ img {
 .desk-notebook-turn button {pointer-events:auto;}
 
 
-/* Library only: neutralise existing decorative palettes without changing saved colours.
-   Apply to individual visual layers, not the app root, to preserve fixed-position popups. */
-[data-library-monochrome="true"] main,
+/* Library: the grey-and-white look is for the buttons (top bar, side rail) and the Quran only (Lama, Dec 2026) —
+   ذكر فلو, السبحة and كليم keep their colours. */
 [data-library-monochrome="true"] .raqim-topbar,
-[data-library-monochrome="true"] aside[aria-label="الشريط الجانبي"] {
+[data-library-monochrome="true"] aside[aria-label="الشريط الجانبي"],
+[data-library-monochrome="true"] iframe[data-mushaf-section="quran"] {
   filter: grayscale(1);
 }
 /* Owner-supplied book loader, scoped to avoid changing the rest of the app. */

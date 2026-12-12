@@ -61,6 +61,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, page, openAtP
       title="المصحف وكليم"
       src={initialSrc.current}
       allow="microphone; autoplay; clipboard-write"
+      data-mushaf-section={section}
       className="w-full h-full border-0 block"
     />
   );
