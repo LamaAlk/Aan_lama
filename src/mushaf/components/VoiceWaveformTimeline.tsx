@@ -12,7 +12,7 @@ function mountainArea(levels: number[], width: number, midY: number, amp: number
 const PEAK_MATCH_COLOR = '#D97706'; // amber — blue now belongs to س
 /** Lama: the hiss of س، غ، ف and the signature marks */
 const HISS_COLOR = '#9333EA';
-import { agreedBins, ANCHOR_COLORS, cumulativeAverage, expectedAnchors, findAnchors, hissBinsOf, MatchTier, valleyBinsOf, VoiceSegmentRecord } from '../utils/kaleemAudio';
+import { agreedBins, ANCHOR_COLORS, cumulativeSteps, expectedAnchors, findAnchors, hissBinsOf, MatchTier, valleyBinsOf, VoiceSegmentRecord } from '../utils/kaleemAudio';
 
 function formatSegmentClock(durationMs: number): string {
   const totalTenths = Math.max(0, Math.round(durationMs / 100));
@@ -492,42 +492,6 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
       <div dir="rtl" className="flex flex-col sm:flex-row items-stretch gap-2.5">
         {/* Right-Hand Side Stacked Labels aligned directly with the strip */}
         <div className={`${criteriaCounts ? 'sm:w-[200px]' : 'sm:w-[138px]'} shrink-0 flex flex-row sm:flex-col justify-between sm:justify-center gap-2 py-1 px-2 rounded-lg bg-[#F5EFE2]/75 mono:bg-neutral-50 dark:bg-[#161411] border border-[#E6DEC9]/80 dark:border-[#2B2620] text-[10px] text-[#3D372E] dark:text-[#DFD7C8]`}>
-          {(() => {
-            const ordered = [...allParts].sort((a, b) => (a.modelNo ?? 0) - (b.modelNo ?? 0));
-            const avg = cumulativeAverage(ordered);
-            if (!avg) return null;
-            const rows: [string, number][] = [
-              ['القمم', avg.peaks],
-              ['المدة', avg.duration],
-              ['رسمة الجبال', avg.contour],
-              ['الحروف المميزة', avg.letters],
-            ];
-            const overall = rows.reduce((a, [, v]) => a + v, 0) / rows.length;
-            return (
-              <div className="pb-1 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]">
-                <div className="px-1.5 py-1 rounded-t bg-[#14532D] mono:bg-black text-white font-bold" title="كل نموذج يقارَن بالنماذج التي قبله — لا بنفسه — ويتغيّر المتوسط مع كل نموذج جديد">
-                  متوسط تراكمي
-                </div>
-                <table className="w-full text-[10px] tabular-nums">
-                  <tbody>
-                    {rows.map(([name, v]) => (
-                      <tr key={name} className="odd:bg-[#EDE7DA] even:bg-[#F5F1E8] mono:odd:bg-neutral-100 mono:even:bg-neutral-50 dark:odd:bg-[#221F1A] dark:even:bg-[#1A1815]">
-                        <td className="px-1.5 py-0.5 font-semibold">{name}</td>
-                        <td className="px-1.5 py-0.5 text-left">{toArabicDigits(Math.round(v * 100))}٪</td>
-                      </tr>
-                    ))}
-                    <tr className="bg-[#DCEFE2] mono:bg-neutral-200 dark:bg-[#183323] font-bold">
-                      <td className="px-1.5 py-0.5">العام</td>
-                      <td className="px-1.5 py-0.5 text-left">{toArabicDigits(Math.round(overall * 100))}٪</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <div className="text-[9px] text-[#7A6F5D] dark:text-[#9E9484] mt-0.5">
-                  {toArabicDigits(ordered.length)} نموذج · {toArabicDigits(avg.pairs)} مقارنة
-                </div>
-              </div>
-            );
-          })()}
           {review && (
             <div className="pb-1 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] space-y-0.5">
               <div className="flex items-center gap-1.5">
@@ -1003,6 +967,61 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Lama: «التراكمي» — the table at the end. Step by step as the recording grows: 1–2, 1–3, 1–4 … */}
+      {(() => {
+        const ordered = [...allParts].sort((a, b) => (a.modelNo ?? 0) - (b.modelNo ?? 0));
+        const steps = cumulativeSteps(ordered);
+        if (steps.length === 0) return null;
+        const rows: [string, (st: (typeof steps)[number]) => number][] = [
+          ['القمم', (st) => st.peaks],
+          ['المدة', (st) => st.duration],
+          ['رسمة الجبال', (st) => st.contour],
+          ['الحروف المميزة', (st) => st.letters],
+          ['العام', (st) => (st.peaks + st.duration + st.contour + st.letters) / 4],
+        ];
+        return (
+          <div dir="rtl" className="rounded-lg border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] overflow-hidden">
+            <div className="px-2 py-1 bg-[#14532D] mono:bg-black text-white text-[11px] font-bold flex items-center justify-between">
+              <span>التراكمي</span>
+              <span className="font-normal text-[9.5px] opacity-90">كل خطوة تضيف نموذجاً وتقارنه بكل ما قبله — لا يقارَن نموذج بنفسه</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="text-[10px] tabular-nums whitespace-nowrap">
+                <thead>
+                  <tr className="bg-[#E4DCCB] mono:bg-neutral-200 dark:bg-[#2A2620]">
+                    <th className="px-2 py-0.5 text-right sticky right-0 bg-inherit">النماذج</th>
+                    {steps.map((st) => (
+                      <th key={st.upto} className="px-2 py-0.5 font-bold">
+                        ١–{toArabicDigits(st.upto)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map(([name, get], r) => (
+                    <tr
+                      key={name}
+                      className={
+                        r === rows.length - 1
+                          ? 'bg-[#DCEFE2] mono:bg-neutral-100 dark:bg-[#183323] font-bold'
+                          : 'odd:bg-[#F5F1E8] even:bg-[#EDE7DA] mono:odd:bg-white mono:even:bg-neutral-50 dark:odd:bg-[#1A1815] dark:even:bg-[#221F1A]'
+                      }
+                    >
+                      <td className="px-2 py-0.5 font-semibold text-right sticky right-0 bg-inherit">{name}</td>
+                      {steps.map((st) => (
+                        <td key={st.upto} className="px-2 py-0.5 text-center">
+                          {toArabicDigits(Math.round(get(st) * 100))}٪
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Compact Visual Legend */}
       {showMechanismLegend && (

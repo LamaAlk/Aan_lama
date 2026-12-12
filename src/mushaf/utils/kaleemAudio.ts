@@ -1104,10 +1104,11 @@ export function pairSimilarity(a: VoiceSegmentRecord, b: VoiceSegmentRecord): Pa
   return { peaks, duration, contour, letters };
 }
 
-/** The running average over every pair (earlier model, later model) seen so far. */
-export function cumulativeAverage(parts: VoiceSegmentRecord[]): (PairSimilarity & { pairs: number }) | null {
-  let pairs = 0;
+/** Lama's «التراكمي»: step by step — models 1–2, then 1–3, then 1–4 … each step the average of every pair so far. */
+export function cumulativeSteps(parts: VoiceSegmentRecord[]): (PairSimilarity & { upto: number; pairs: number })[] {
+  const steps: (PairSimilarity & { upto: number; pairs: number })[] = [];
   const sum: PairSimilarity = { peaks: 0, duration: 0, contour: 0, letters: 0 };
+  let pairs = 0;
   for (let j = 1; j < parts.length; j++) {
     for (let i = 0; i < j; i++) {
       const p = pairSimilarity(parts[i], parts[j]);
@@ -1117,7 +1118,14 @@ export function cumulativeAverage(parts: VoiceSegmentRecord[]): (PairSimilarity 
       sum.letters += p.letters;
       pairs += 1;
     }
+    steps.push({
+      upto: j + 1,
+      pairs,
+      peaks: sum.peaks / pairs,
+      duration: sum.duration / pairs,
+      contour: sum.contour / pairs,
+      letters: sum.letters / pairs,
+    });
   }
-  if (pairs === 0) return null;
-  return { peaks: sum.peaks / pairs, duration: sum.duration / pairs, contour: sum.contour / pairs, letters: sum.letters / pairs, pairs };
+  return steps;
 }
