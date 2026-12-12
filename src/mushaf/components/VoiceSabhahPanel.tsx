@@ -4,6 +4,7 @@ import { toArabicDigits } from '../data/surahs';
 import {
   buildVoiceSegmentRecord,
   countPhraseInTranscript,
+  rmsPercentile,
   createVoiceprintFromSegments,
   judgeSegmentCriteria,
   MatchTier,
@@ -34,7 +35,7 @@ const CALIBRATION_REPS = 5;
 /** Lama: the beads on top are one second of sound, a bead every 20 ms. */
 const SECOND_BEADS = 50;
 const idleBeads = () => Array.from({ length: SECOND_BEADS }, () => 0.05);
-const EMPTY_CRITERIA: CriteriaCounts = { segments: 0, peaks: 0, duration: 0, contour: 0, text: 0 };
+const EMPTY_CRITERIA: CriteriaCounts = { segments: 0, peaks: 0, duration: 0, contour: 0, signature: 0, text: 0 };
 
 function loadVoiceprints(): VoiceprintID[] {
   try {
@@ -123,6 +124,10 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
   // Mutable DSP Segment Buffers for 60fps loop + instant Sabhah tap
   const segmentRmsRef = useRef<number[]>([]);
+  // Lama: the hiss share (above 3 kHz) of each frame, in step with segmentRmsRef — where س، غ، ف show
+  const segmentHfRef = useRef<number[]>([]);
+  // every frame heard during the five-tap training — to learn the room's silence and her speaking level
+  const trainingRmsRef = useRef<number[]>([]);
   const segmentWaveRef = useRef<number[]>([]);
   const segmentStartMsRef = useRef<number>(0);
   const segmentSpeechStartMsRef = useRef<number>(0);
@@ -170,6 +175,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       peaks: c.peaks + (v.peaks ? 1 : 0),
       duration: c.duration + (v.duration ? 1 : 0),
       contour: c.contour + (v.contour ? 1 : 0),
+      signature: c.signature + (v.signature ? 1 : 0),
     }));
   }, []);
 
@@ -208,7 +214,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         setCriteriaCounts((c) => ({ ...c, text: transcriptCountBaseRef.current + heardThisRun }));
       };
       rec.onerror = (ev: any) => {
-        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        // no permission, or the speech service can't be reached: show «—», not a false zero
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'network') {
           recognitionRef.current = null;
           setCriteriaCounts((c) => ({ ...c, text: null }));
         }
@@ -231,6 +238,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   const resetActiveSegmentBuffer = useCallback(() => {
     const now = performance.now();
     segmentRmsRef.current = [];
+    segmentHfRef.current = [];
     segmentWaveRef.current = [];
     segmentStartMsRef.current = now;
     segmentSpeechStartMsRef.current = 0;
@@ -317,6 +325,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         : segmentStartMsRef.current || now - 900;
     const durationMs = Math.max(280, now - effectiveStart);
     const capturedFrames = [...segmentRmsRef.current];
+    const capturedHf = [...segmentHfRef.current];
 
     if (currentMode === 'enrolling') {
       const existing = calibrationSegmentsRef.current;
@@ -332,6 +341,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       const newSeg = buildVoiceSegmentRecord({
         index: existing.length + 1,
         rawFrames: capturedFrames,
+        hfFrames: capturedHf,
         durationMs,
         referenceVp: runningRef,
         thresholdPct: thresholdRef.current,
@@ -360,17 +370,23 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       resetActiveSegmentBuffer();
 
       if (nextList.length >= CALIBRATION_REPS) {
+        const heard = trainingRmsRef.current;
         const created = createVoiceprintFromSegments({
           label: phraseRef.current,
           target: targetRef.current || 33,
           segments: nextList,
+          silenceRms: rmsPercentile(heard, 0.15),
+          speechRms: rmsPercentile(heard, 0.9),
         });
         setVoiceprints((prev) => [created, ...prev]);
         setSelectedVpId(created.id);
         activeVpRef.current = created;
         setLiveSegments(nextList);
+        const silencePct = created.speechRms
+          ? Math.round(((created.silenceRms ?? 0) / created.speechRms) * 100)
+          : 0;
         setStatusBanner(
-          `اكتمل اختبار الـ ٥ مرات وتم اعتماد البصمة (${created.code}) — المسبحة تحتسب التكرار الآن تلقائياً.`
+          `اكتملت العينات الخمس واعتُمدت البصمة (${created.code}) — صمت الغرفة ≈ ${toArabicDigits(silencePct)}٪ من صوتك · القيم المتكررة: ${toArabicDigits(created.hissBins?.length ?? 0)} صفير (س غ ف) و${toArabicDigits(created.valleyBins?.length ?? 0)} قاع — أكملي بدون يديك.`
         );
         setMode('listening');
         modeRef.current = 'listening';
@@ -384,6 +400,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         const seg = buildVoiceSegmentRecord({
           index: Date.now() % 1000,
           rawFrames: capturedFrames,
+          hfFrames: capturedHf,
           durationMs,
           referenceVp: refVp,
           thresholdPct: thresholdRef.current,
@@ -470,9 +487,25 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       // starts at its first peak and teaches the level; after that the thresholds follow it.
       let voicePeak = 0;
       let segmentMax = 0;
+      let roomFloor = 0;
       let silenceStartMs = 0;
       let lastUiUpdate = 0;
       let phaseCounter = 0;
+
+      // hiss share: power above 3 kHz over all power, per frame
+      const spectrum = new Float32Array(analyser.frequencyBinCount);
+      const hiBin = Math.max(1, Math.round(3000 / (analyser.context.sampleRate / analyser.fftSize)));
+      const computeHiss = (): number => {
+        analyser.getFloatFrequencyData(spectrum);
+        let all = 0;
+        let hi = 0;
+        for (let k = 1; k < spectrum.length; k++) {
+          const pw = Math.pow(10, spectrum[k] / 10);
+          all += pw;
+          if (k >= hiBin) hi += pw;
+        }
+        return all > 0 ? hi / all : 0;
+      };
 
       const computeFrame = (): { rms: number; signedPeak: number } => {
         analyser.getFloatTimeDomainData(timeData);
@@ -493,12 +526,13 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         };
       };
 
-      const commitAutoDetectedSegment = (cleanFrames: number[], spokenDurationMs: number) => {
+      const commitAutoDetectedSegment = (cleanFrames: number[], spokenDurationMs: number, cleanHf: number[]) => {
         if (spokenDurationMs >= 240 && cleanFrames.length >= 5 && activeVpRef.current) {
           const refVp = activeVpRef.current;
           const seg = buildVoiceSegmentRecord({
             index: Date.now() % 1000,
             rawFrames: cleanFrames,
+            hfFrames: cleanHf,
             durationMs: spokenDurationMs,
             referenceVp: refVp,
             thresholdPct: thresholdRef.current,
@@ -542,6 +576,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         }
 
         const { rms, signedPeak } = computeFrame();
+        const hiss = computeHiss();
         phaseCounter += 1;
 
         if (modeRef.current === 'calibrating_noise') {
@@ -573,13 +608,17 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         secondHistory.push({ t: now, v: normAmp });
 
         if (modeRef.current === 'enrolling') {
+          trainingRmsRef.current.push(rms);
           if (segmentSpeechStartMsRef.current === 0 && rms >= speechOnsetThreshold) {
             segmentSpeechStartMsRef.current = now;
             segmentRmsRef.current = [rms];
+            segmentHfRef.current = [hiss];
           } else if (segmentSpeechStartMsRef.current > 0) {
             segmentRmsRef.current.push(rms);
+            segmentHfRef.current.push(hiss);
           } else if (segmentRmsRef.current.length < 40) {
             segmentRmsRef.current.push(rms);
+            segmentHfRef.current.push(hiss);
           }
 
           segmentWaveRef.current.push(waveVal);
@@ -610,10 +649,23 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
           // Lama's rule (الكلام والصمت): a part starts at the first high wave and ends at the first silence — one part each
           const silenceBreakMs = 150;
+          // After training: the room's silence is learned (and keeps learning between utterances),
+          // her speaking level too — the cutter sits between them instead of at a zero silence
+          const vpNow = activeVpRef.current;
+          const speechLevel = vpNow?.speechRms && vpNow.speechRms > 0 ? Math.max(vpNow.speechRms, voicePeak) : 0;
+          if (roomFloor === 0 && vpNow?.silenceRms) roomFloor = vpNow.silenceRms;
           const highWaveThreshold =
-            voicePeak > 0 ? Math.max(speechOnsetThreshold, voicePeak * 0.45) : speechOnsetThreshold * 2;
+            speechLevel > roomFloor && roomFloor > 0
+              ? roomFloor + (speechLevel - roomFloor) * 0.45
+              : voicePeak > 0
+              ? Math.max(speechOnsetThreshold, voicePeak * 0.45)
+              : speechOnsetThreshold * 2;
           const silenceThreshold =
-            voicePeak > 0 ? Math.max(speechOffsetThreshold, voicePeak * 0.12) : speechOffsetThreshold;
+            speechLevel > roomFloor && roomFloor > 0
+              ? roomFloor + (speechLevel - roomFloor) * 0.15
+              : voicePeak > 0
+              ? Math.max(speechOffsetThreshold, voicePeak * 0.12)
+              : speechOffsetThreshold;
 
           if (!inSpeech) {
             if (rms >= highWaveThreshold) {
@@ -621,11 +673,16 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               segmentSpeechStartMsRef.current = now;
               silenceStartMs = 0;
               segmentRmsRef.current = [rms];
+              segmentHfRef.current = [hiss];
               segmentMax = rms;
               setIsSpeakingNow(true);
+            } else if (roomFloor > 0 && rms < silenceThreshold) {
+              // between utterances: keep learning what this room's silence is
+              roomFloor = roomFloor * 0.98 + rms * 0.02;
             }
           } else {
             segmentRmsRef.current.push(rms);
+            segmentHfRef.current.push(hiss);
             if (rms > segmentMax) segmentMax = rms;
 
             if (rms < silenceThreshold) {
@@ -633,16 +690,15 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               if (now - silenceStartMs >= silenceBreakMs) {
                 const spokenDurationMs = silenceStartMs - segmentSpeechStartMsRef.current;
                 const trimCount = Math.min(segmentRmsRef.current.length - 1, 10);
-                const cleanFrames = segmentRmsRef.current.slice(
-                  0,
-                  Math.max(4, segmentRmsRef.current.length - trimCount)
-                );
+                const keep = Math.max(4, segmentRmsRef.current.length - trimCount);
+                const cleanFrames = segmentRmsRef.current.slice(0, keep);
+                const cleanHf = segmentHfRef.current.slice(0, keep);
                 inSpeech = false;
                 silenceStartMs = 0;
                 setIsSpeakingNow(false);
                 // learn her level: the loudest peak so far, slowly easing if she speaks softer
                 voicePeak = voicePeak > 0 ? Math.max(segmentMax, voicePeak * 0.9) : segmentMax;
-                commitAutoDetectedSegment(cleanFrames, spokenDurationMs);
+                commitAutoDetectedSegment(cleanFrames, spokenDurationMs, cleanHf);
               }
             } else {
               silenceStartMs = 0;
@@ -684,6 +740,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
       if (targetMode === 'enrolling') {
         setCalibrationSegments([]);
+        trainingRmsRef.current = [];
         calibrationSegmentsRef.current = [];
         setLastMatch(null);
       }
@@ -738,6 +795,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
       if (targetMode === 'enrolling') {
         setCalibrationSegments([]);
+        trainingRmsRef.current = [];
         calibrationSegmentsRef.current = [];
         setLiveSegments([]);
         setLastMatch(null);
@@ -859,6 +917,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       setLastMatch(null);
       setLiveSegments([]);
       setCalibrationSegments([]);
+      trainingRmsRef.current = [];
       calibrationSegmentsRef.current = [];
     }
     setVoiceprints((prev) => {
@@ -932,6 +991,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                       setTarget(preset.target);
                       setCount(0);
                       setCalibrationSegments([]);
+                      trainingRmsRef.current = [];
                       calibrationSegmentsRef.current = [];
                       setLiveSegments([]);
                       setLastMatch(null);
@@ -1320,6 +1380,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                 setCycles(0);
                 setLiveSegments([]);
                 setCalibrationSegments([]);
+                trainingRmsRef.current = [];
                 calibrationSegmentsRef.current = [];
                 setLastMatch(null);
                 setCriteriaCounts((c) => ({ ...EMPTY_CRITERIA, text: c.text === null ? null : 0 }));

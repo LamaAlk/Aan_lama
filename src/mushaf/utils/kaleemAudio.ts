@@ -95,6 +95,12 @@ export interface VoiceSegmentRecord {
   manualBoundary?: boolean;
   /** Lama: the peaks that found a twin in the voiceprint (coloured, and counted under the part) */
   matchedPeakIndices?: number[];
+  /** Lama: share of high-frequency hiss (above 3 kHz) in each of the 32 bins — where س، غ، ف live */
+  hfEnvelope?: number[];
+  /** Lama: the training sample's own hiss bins and valleys, or — on a live part — the ones that met the training signature */
+  signatureHits?: number[];
+  /** how many signature marks (hiss + valleys) the training samples agreed on */
+  signatureTotal?: number;
 }
 
 /** Lama: how many bends (every rise turning to a fall, and every fall turning to a rise) sit on matched contour. */
@@ -130,6 +136,12 @@ export interface VoiceprintID {
   sampleCount?: number;
   /** Calibration segments recorded during the 5-rep test */
   calibrationSegments?: VoiceSegmentRecord[];
+  /** Lama: learned in training — the room's silence and her speaking level (raw RMS) */
+  silenceRms?: number;
+  speechRms?: number;
+  /** Lama: the signature the training samples agree on (≥ 4 of 5): hiss bins (س غ ف) and valleys (قيعان) */
+  hissBins?: number[];
+  valleyBins?: number[];
   createdAt: number;
 }
 
@@ -308,8 +320,11 @@ export function createVoiceprintFromSegments(params: {
   label: string;
   target: number;
   segments: VoiceSegmentRecord[];
+  silenceRms?: number;
+  speechRms?: number;
 }): VoiceprintID {
-  const { label, target, segments } = params;
+  const { label, target, segments, silenceRms, speechRms } = params;
+  const signature = trainingSignature(segments);
   const valid = segments.length > 0 ? segments : [];
   const avgDurationMs =
     valid.length > 0
@@ -356,6 +371,10 @@ export function createVoiceprintFromSegments(params: {
     refPeakRms: 0.15,
     sampleCount: valid.length,
     calibrationSegments: valid,
+    silenceRms,
+    speechRms,
+    hissBins: signature.hissBins,
+    valleyBins: signature.valleyBins,
     createdAt: Date.now(),
   };
 }
@@ -539,6 +558,8 @@ export function buildVoiceSegmentRecord(params: {
   referenceVp: VoiceprintID | null;
   thresholdPct?: number;
   manualBoundary?: boolean;
+  /** per-frame high-frequency share, same length as rawFrames */
+  hfFrames?: number[];
 }): VoiceSegmentRecord {
   const {
     index,
@@ -547,7 +568,9 @@ export function buildVoiceSegmentRecord(params: {
     referenceVp,
     thresholdPct = 64,
     manualBoundary = false,
+    hfFrames = [],
   } = params;
+  const hfEnvelope = binAverage(hfFrames, ENVELOPE_BINS);
 
   const safeFrames = rawFrames.length >= 4 ? rawFrames : [0.05, 0.2, 0.45, 0.25, 0.1];
   const envelope = buildNormalizedEnvelope(safeFrames, ENVELOPE_BINS);
@@ -575,12 +598,14 @@ export function buildVoiceSegmentRecord(params: {
       matched: true,
       manualBoundary,
       matchedPeakIndices: peakIndices,
+      hfEnvelope,
+      signatureHits: [...hissBinsOf(hfEnvelope), ...valleyBinsOf(envelope)],
     };
   }
 
   const res = matchUtteranceToVoiceprint(referenceVp, safeFrames, durationMs, thresholdPct);
   const contourMatchTiers = computeContourMatchTiers(referenceVp.envelope, res.candidateEnvelope);
-  return {
+  const record: VoiceSegmentRecord = {
     id: `seg-${Date.now()}-${index}`,
     index,
     durationMs: res.candidateDurationMs,
@@ -600,7 +625,12 @@ export function buildVoiceSegmentRecord(params: {
     matchedPeakIndices: res.candidatePeaks.filter((cp) =>
       referenceVp.peakIndices.some((rp) => Math.abs(rp - cp) <= 4)
     ),
+    hfEnvelope,
   };
+  // Lama: matched against the training samples' agreed signature, never against itself
+  record.signatureHits = signatureHitsFor(referenceVp, record);
+  record.signatureTotal = (referenceVp.hissBins?.length ?? 0) + (referenceVp.valleyBins?.length ?? 0);
+  return record;
 }
 
 export const HELPER_RECITERS = [
@@ -721,6 +751,8 @@ export interface CriteriaVerdict {
   duration: boolean;
   /** رسمة الجبال — القمم والقيعان المتطابقة */
   contour: boolean;
+  /** الحروف المميزة: the hiss (س غ ف) and valleys the training samples agree on — 70% of them found */
+  signature: boolean;
 }
 
 export function judgeSegmentCriteria(ref: VoiceprintID, seg: VoiceSegmentRecord): CriteriaVerdict {
@@ -741,6 +773,7 @@ export function judgeSegmentCriteria(ref: VoiceprintID, seg: VoiceSegmentRecord)
     peaks: seg.peaksTier !== 'none',
     duration: spanRatio >= 0.8,
     contour: voiced > 0 && matched / voiced >= 0.6,
+    signature: (seg.signatureTotal ?? 0) > 0 && (seg.signatureHits?.length ?? 0) / (seg.signatureTotal ?? 1) >= 0.7,
   };
 }
 
@@ -764,4 +797,102 @@ export function countPhraseInTranscript(transcript: string, phrase: string): num
     }
   }
   return count;
+}
+
+/* ───────── Lama (Dec 2026): training by five taps → the sound value and valley that repeat ───────── */
+
+/** Averages per-frame values into `bins` bins without normalising (keeps the true hiss share). */
+export function binAverage(frames: number[], bins = ENVELOPE_BINS): number[] {
+  const out = new Array<number>(bins).fill(0);
+  if (frames.length === 0) return out;
+  const step = frames.length / bins;
+  for (let i = 0; i < bins; i++) {
+    const a = Math.floor(i * step);
+    const b = Math.max(a + 1, Math.floor((i + 1) * step));
+    let sum = 0;
+    let n = 0;
+    for (let j = a; j < b && j < frames.length; j++) {
+      sum += frames[j];
+      n++;
+    }
+    out[i] = n > 0 ? Number((sum / n).toFixed(4)) : 0;
+  }
+  return out;
+}
+
+/** Bins where the hiss stands out within this one utterance (relative to its own level). */
+export function hissBinsOf(hf: number[]): number[] {
+  if (hf.length === 0) return [];
+  const sorted = [...hf].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  const max = sorted[sorted.length - 1];
+  if (max - median < 0.04) return [];
+  const cut = median + (max - median) * 0.5;
+  const out: number[] = [];
+  for (let i = 0; i < hf.length; i++) {
+    const v = hf[i];
+    if (v >= cut && v >= (hf[i - 1] ?? 0) && v >= (hf[i + 1] ?? 0)) out.push(i);
+  }
+  return out;
+}
+
+/** Valleys (قيعان) in the loudness: a dip that both sides rise above. */
+export function valleyBinsOf(env: number[]): number[] {
+  const out: number[] = [];
+  for (let i = 1; i < env.length - 1; i++) {
+    const v = env[i];
+    if (v > env[i - 1] || v > env[i + 1]) continue;
+    const left = Math.max(...env.slice(Math.max(0, i - 3), i));
+    const right = Math.max(...env.slice(i + 1, Math.min(env.length, i + 4)));
+    if (left - v >= 0.12 && right - v >= 0.12) {
+      if (out.length === 0 || i - out[out.length - 1] >= 2) out.push(i);
+    }
+  }
+  return out;
+}
+
+/** Marks that at least `need` of the samples share within ±1 bin — the repeated, distinctive values. */
+function agreedBins(perSample: number[][], need: number): number[] {
+  const out: number[] = [];
+  for (let b = 0; b < ENVELOPE_BINS; b++) {
+    const votes = perSample.filter((marks) => marks.some((m) => Math.abs(m - b) <= 1)).length;
+    if (votes >= need && (out.length === 0 || b - out[out.length - 1] >= 2)) out.push(b);
+  }
+  return out;
+}
+
+export interface TrainingSignature {
+  hissBins: number[];
+  valleyBins: number[];
+}
+
+export function trainingSignature(samples: VoiceSegmentRecord[]): TrainingSignature {
+  const need = Math.max(2, Math.ceil(samples.length * 0.8));
+  return {
+    hissBins: agreedBins(samples.map((s) => hissBinsOf(s.hfEnvelope ?? [])), need),
+    valleyBins: agreedBins(samples.map((s) => valleyBinsOf(s.envelope)), need),
+  };
+}
+
+/** Which of the training signature's marks this live part also has (within ±2 bins). */
+export function signatureHitsFor(vp: VoiceprintID, seg: VoiceSegmentRecord): number[] {
+  const hiss = hissBinsOf(seg.hfEnvelope ?? []);
+  const valleys = valleyBinsOf(seg.envelope);
+  const hits: number[] = [];
+  (vp.hissBins ?? []).forEach((b) => {
+    const h = hiss.find((x) => Math.abs(x - b) <= 2);
+    if (h !== undefined) hits.push(h);
+  });
+  (vp.valleyBins ?? []).forEach((b) => {
+    const v = valleys.find((x) => Math.abs(x - b) <= 2);
+    if (v !== undefined) hits.push(v);
+  });
+  return hits;
+}
+
+/** Percentile of raw RMS values (room silence ≈ 15th, her speaking level ≈ 90th). */
+export function rmsPercentile(values: number[], p: number): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(sorted.length * p)))];
 }

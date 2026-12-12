@@ -10,6 +10,8 @@ function mountainArea(levels: number[], width: number, midY: number, amp: number
 
 /** Lama: matched peaks have their own colour; matched bends stay green. */
 const PEAK_MATCH_COLOR = '#2563EB';
+/** Lama: the hiss of س، غ، ف and the signature marks */
+const HISS_COLOR = '#9333EA';
 import { countMatchedBends, MatchTier, VoiceSegmentRecord } from '../utils/kaleemAudio';
 
 function formatSegmentClock(durationMs: number): string {
@@ -151,6 +153,8 @@ export interface CriteriaCounts {
   peaks: number;
   duration: number;
   contour: number;
+  /** الحروف المميزة — the hiss (س غ ف) and valleys the training samples agree on */
+  signature: number;
   text: number | null;
 }
 
@@ -243,7 +247,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
   }, [segments.length, isActiveCapture]);
 
   // Lama: each part is as wide as its time, so the scale underneath reads true across the strip
-  const PX_PER_SEC = compact ? 60 : 84;
+  const PX_PER_SEC = compact ? 100 : 120;
   const widthFor = (ms: number) => Math.max(48, Math.round((Math.max(0, ms) / 1000) * PX_PER_SEC));
   const startsMs: number[] = [];
   segments.reduce((acc, seg) => {
@@ -433,6 +437,17 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
             {tally(criteriaCounts?.contour)}
           </div>
 
+          {/* الحروف المميزة: س غ ف and the repeated valleys */}
+          {criteriaCounts && (
+            <div className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="w-4 text-center text-[10px] font-bold shrink-0" style={{ color: HISS_COLOR }}>س</span>
+              <span className="font-semibold leading-tight" title="الصفير (س غ ف) والقيعان التي اتفقت عليها ٤ من العينات الخمس">
+                الحروف المميزة
+              </span>
+              {tally(criteriaCounts.signature)}
+            </div>
+          )}
+
           {/* التعرّف بالكتابة: speech-to-text counts the dhikr's words */}
           {criteriaCounts && (
             <div className="flex items-center gap-1.5">
@@ -522,6 +537,29 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
 
                       {/* light area under her loudness line */}
                       <path d={mountainArea(seg.envelope, SEG_W, MID_Y, AMP)} fill="#8A7F6E" fillOpacity={0.12} />
+
+                      {/* signature marks (purple bands): hiss of س غ ف and the repeated valleys */}
+                      {(seg.signatureHits ?? []).map((b, k) => {
+                        const bw = SEG_W / Math.max(1, seg.envelope.length);
+                        return <rect key={`sig-${k}`} x={b * bw} y={0} width={bw} height={SEG_H} fill={HISS_COLOR} fillOpacity={0.13} />;
+                      })}
+
+                      {/* hiss line: share of sound above 3 kHz — rises on س، غ، ف */}
+                      {seg.hfEnvelope && seg.hfEnvelope.some((v) => v > 0) && (
+                        <path
+                          d={buildWavePath(
+                            seg.hfEnvelope.map((v) => Math.min(1, v * 1.6) * 2 - 1),
+                            SEG_W,
+                            MID_Y,
+                            AMP
+                          )}
+                          fill="none"
+                          stroke={HISS_COLOR}
+                          strokeWidth={1.1}
+                          strokeOpacity={0.75}
+                          strokeDasharray="3 2"
+                        />
+                      )}
 
                       {/* GREEN PEAK BOX */}
                       {seg.peaksTier !== 'none' && (
@@ -648,12 +686,17 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                   </div>
 
                   {/* What matched in this part, counted in its own colour */}
-                  <div dir="rtl" className="flex items-center justify-center gap-2 text-[9.5px] font-bold tabular-nums">
+                  <div dir="rtl" className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[9.5px] font-bold tabular-nums" style={{ maxWidth: SEG_W }}>
                     <span style={{ color: PEAK_MATCH_COLOR }} title="القمم المتطابقة">
                       قمم {toArabicDigits(matchedPeakSet.size)}/{toArabicDigits(seg.peakIndices.length)}
                     </span>
                     <span className="text-[#16C76E]" title="الانحناءات المتطابقة">
                       انحناءات {toArabicDigits(bendCount)}
+                    </span>
+                    <span style={{ color: HISS_COLOR }} title="الحروف المميزة: صفير س غ ف والقيعان المتكررة">
+                      {seg.signatureTotal
+                        ? `حروف ${toArabicDigits(seg.signatureHits?.length ?? 0)}/${toArabicDigits(seg.signatureTotal)}`
+                        : `علامات ${toArabicDigits(seg.signatureHits?.length ?? 0)}`}
                     </span>
                   </div>
                 </div>
