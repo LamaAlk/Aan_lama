@@ -389,9 +389,12 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
           <div className="flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="w-3 h-3 rounded-full shrink-0"
-              style={{ backgroundColor: PEAK_MATCH_COLOR }}
-            />
+              className="shrink-0 inline-flex"
+            >
+              <svg width="16" height="10" viewBox="0 0 16 10">
+                <path d="M1 8 L4 2 L7 8 L10 2 L13 8" fill="none" stroke={PEAK_MATCH_COLOR} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+              </svg>
+            </span>
             <span className="font-semibold leading-tight">تطابق القمم الصوتية</span>
             {tally(criteriaCounts?.peaks)}
           </div>
@@ -582,22 +585,28 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                         />
                       ))}
 
-                      {/* Peak Dots */}
-                      {seg.peakIndices.map((pIdx) => {
-                        const px = ((pIdx + 0.5) / Math.max(1, envBins)) * SEG_W;
-                        const py = Math.max(6, MID_Y - (seg.envelope[pIdx] ?? 0.5) * AMP);
-                        return (
-                          <circle
-                            key={`pk-${pIdx}`}
-                            cx={px}
-                            cy={py}
-                            r={matchedPeakSet.has(pIdx) ? (compact ? 2.8 : 3.4) : compact ? 1.8 : 2.4}
-                            fill={matchedPeakSet.has(pIdx) ? PEAK_MATCH_COLOR : '#A8A29E'}
-                            stroke="#FFFFFF"
-                            strokeWidth="0.7"
+                      {/* Matched peaks: the zigzag line itself turns blue over each peak that found its twin */}
+                      {buildColoredWaveRuns(
+                        seg.waveform,
+                        seg.envelope.map((_, b) =>
+                          [b - 1, b, b + 1].some((k) => matchedPeakSet.has(k)) ? 'exact' : 'none'
+                        ),
+                        SEG_W,
+                        MID_Y,
+                        AMP
+                      )
+                        .filter((run) => run.tier === 'exact')
+                        .map((run, rIdx) => (
+                          <path
+                            key={`pkrun-${rIdx}`}
+                            d={run.d}
+                            fill="none"
+                            stroke={PEAK_MATCH_COLOR}
+                            strokeWidth={compact ? '2.3' : '2.6'}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
                           />
-                        );
-                      })}
+                        ))}
 
                       {/* GREEN HORIZONTAL DURATION LINE (translucent so wave shines through) */}
                       {seg.durationTier !== 'none' && (
