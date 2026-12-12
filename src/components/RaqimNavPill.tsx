@@ -93,13 +93,21 @@ const MARKS: Array<{ id: Page; src: string; box: Box; line: Box; label: string }
 
 type LibraryPick = 'ayah_flow' | 'quran' | 'voice_quran' | 'misbaha' | 'voice_misbaha' | 'dhikr';
 /** Library sections, right to left. Art items use her lettering; the two beta items are grey text. */
+/** Lama: 15 px between the section words (at the bar's full size, 15 px ≈ 194 artboard units). */
+const GAP_15PX = Math.round((15 / ((ART_W / ART_H) * BAR_H)) * ART_W);
+const SECTION_W = [((184 / 96) * WORD_H * 1.55), (199 / 96) * WORD_H, (279 / 96) * WORD_H, (286 / 96) * WORD_H];
+const SECTION_RIGHT = SECTION_W.reduce<number[]>((acc, w, i) => {
+  acc.push(i === 0 ? 4880 : acc[i - 1] - SECTION_W[i - 1] - GAP_15PX);
+  return acc;
+}, []);
+
 const LIBRARY_SECTIONS: Array<{ id: LibraryPick; src: string; box: Box; label: string }> = [
   // Lama (Dec 2026): ذكر فلو · القرآن · السبحة · كليم — in her lettering
   // «ذكر» sits on «Flow»: the pair is drawn taller so «ذكر» itself matches the other words
-  { id: 'ayah_flow', src: wDhikrFlow, box: wordBox(4880, 184 / 96, WORD_TOP, WORD_H * 1.55), label: 'ذكر فلو' },
-  { id: 'quran', src: wQuran, box: wordBox(4106, 199 / 96), label: 'القرآن' },
-  { id: 'misbaha', src: wMisbaha, box: wordBox(3530, 279 / 96), label: 'السبحة' },
-  { id: 'voice_quran', src: wKalim, box: wordBox(2771, 286 / 96), label: 'كليم — التسميع' },
+  { id: 'ayah_flow', src: wDhikrFlow, box: wordBox(SECTION_RIGHT[0], 184 / 96, WORD_TOP, WORD_H * 1.55), label: 'ذكر فلو' },
+  { id: 'quran', src: wQuran, box: wordBox(SECTION_RIGHT[1], 199 / 96), label: 'القرآن' },
+  { id: 'misbaha', src: wMisbaha, box: wordBox(SECTION_RIGHT[2], 279 / 96), label: 'السبحة' },
+  { id: 'voice_quran', src: wKalim, box: wordBox(SECTION_RIGHT[3], 286 / 96), label: 'كليم — التسميع' },
 ];
 
 
