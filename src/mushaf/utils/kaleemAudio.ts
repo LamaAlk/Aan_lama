@@ -1,0 +1,679 @@
+/**
+ * Shared Arabic Recitation Normalization & Acoustic Voiceprint DSP Engine
+ * used by Kaleem (التلاوة + المسبحة الصوتية).
+ */
+
+const ARABIC_DIACRITICS_REGEX =
+  /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u06DF-\u06E8\u06EA-\u06ED]/g;
+
+/** Normalizes Uthmani Quranic or spoken Arabic words for reliable real-time speech matching */
+export function normalizeArabicWord(raw: string): string {
+  return raw
+    .replace(ARABIC_DIACRITICS_REGEX, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/[^\u0621-\u064A]/g, '')
+    .trim();
+}
+
+export function levenshteinDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+
+  const prev = new Array<number>(b.length + 1);
+  const curr = new Array<number>(b.length + 1);
+  for (let j = 0; j <= b.length; j++) prev[j] = j;
+
+  for (let i = 1; i <= a.length; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    for (let j = 0; j <= b.length; j++) prev[j] = curr[j];
+  }
+  return prev[b.length];
+}
+
+/** Similarity score [0..1] between a spoken Arabic word and a target Quranic word */
+export function arabicWordSimilarity(spokenRaw: string, targetRaw: string): number {
+  const spoken = normalizeArabicWord(spokenRaw);
+  const target = normalizeArabicWord(targetRaw);
+  if (!spoken || !target) return 0;
+  if (spoken === target) return 1;
+
+  // Handle Uthmani orthography omissions (e.g., الرحمن vs الرحمان, الصلوة vs الصلاه)
+  const spokenSlim = spoken.replace(/ا/g, '');
+  const targetSlim = target.replace(/ا/g, '');
+  if (spokenSlim.length >= 2 && spokenSlim === targetSlim) return 0.94;
+
+  if (spoken.includes(target) || target.includes(spoken)) {
+    const ratio = Math.min(spoken.length, target.length) / Math.max(spoken.length, target.length);
+    if (ratio >= 0.65) return 0.86;
+  }
+
+  const maxLen = Math.max(spoken.length, target.length);
+  const dist = levenshteinDistance(spoken, target);
+  return Math.max(0, 1 - dist / maxLen);
+}
+
+// ============================================================================
+// Acoustic Voiceprint ID Engine (المسبحة الصوتية)
+// ============================================================================
+
+export const ENVELOPE_BINS = 32;
+
+export type MatchTier = 'exact' | 'close' | 'none';
+
+export interface VoiceSegmentRecord {
+  id: string;
+  index: number;
+  durationMs: number;
+  /** Normalized 32-bin RMS amplitude envelope [0..1] */
+  envelope: number[];
+  /** Signed bipolar waveform samples [-1..1] for realistic oscilloscope rendering */
+  waveform: number[];
+  /** Indices [0..31] of unique acoustic peaks */
+  peakIndices: number[];
+  /** [startRatio, endRatio] in [0..1] spanning the dominant unique acoustic peaks cluster */
+  peakSpan: [number, number];
+  /** Match evaluation (populated from segment 2 onward in calibration, and on every live utterance) */
+  durationScore: number;
+  boundaryScore: number;
+  peaksScore: number;
+  overallScore: number;
+  durationTier: MatchTier;
+  peaksTier: MatchTier;
+  /** Per-bin rise/fall contour match tiers [length = ENVELOPE_BINS] to color matching parts of the waveform line green */
+  contourMatchTiers?: MatchTier[];
+  matched: boolean;
+  /** True when this segment was stamped manually via Sabhah tap */
+  manualBoundary?: boolean;
+}
+
+export interface VoiceprintID {
+  id: string;
+  code: string;
+  label: string;
+  target: number;
+  durationMs: number;
+  /** Normalized 32-bin RMS amplitude envelope [0..1] */
+  envelope: number[];
+  /** Indices [0..31] of prominent local acoustic peaks (قمم المستويات الصوتية الفريدة) */
+  peakIndices: number[];
+  /** Relative onset energy in first 15% of utterance (نقطة البداية) */
+  onsetEnergy: number;
+  /** Relative offset energy in last 15% of utterance (نقطة النهاية) */
+  offsetEnergy: number;
+  /** Peak RMS level during reference recording */
+  refPeakRms: number;
+  /** Number of calibration samples averaged into this voiceprint (default 5) */
+  sampleCount?: number;
+  /** Calibration segments recorded during the 5-rep test */
+  calibrationSegments?: VoiceSegmentRecord[];
+  createdAt: number;
+}
+
+export interface VoiceprintMatchResult {
+  matched: boolean;
+  overallScore: number; // 0..100
+  durationScore: number; // 0..100 (المدة)
+  boundaryScore: number; // 0..100 (نقطة البداية والنهاية)
+  peaksScore: number; // 0..100 (قمم المستويات الصوتية الفريدة)
+  durationTier: MatchTier;
+  peaksTier: MatchTier;
+  candidateDurationMs: number;
+  candidateEnvelope: number[];
+  candidatePeaks: number[];
+  candidatePeakSpan: [number, number];
+}
+
+/** Classifies a 0..100 factor score into exact match (أخضر فاقع), close unique value (أخضر غامق), or none */
+export function classifyMatchTier(
+  score: number,
+  exactThreshold = 82,
+  closeThreshold = 58
+): MatchTier {
+  if (score >= exactThreshold) return 'exact';
+  if (score >= closeThreshold) return 'close';
+  return 'none';
+}
+
+/** Computes [startRatio, endRatio] window covering the dominant unique peak cluster for visual highlight box */
+export function computePeakSpan(
+  envelope: number[],
+  peakIndices: number[]
+): [number, number] {
+  const bins = Math.max(1, envelope.length);
+  if (peakIndices.length === 0) {
+    return [0.28, 0.72];
+  }
+  // Focus on the strongest peaks (>= 55% of max peak height) so the green box frames the unique core peaks cleanly
+  const peakHeights = peakIndices.map((idx) => envelope[idx] ?? 0);
+  const maxPeak = Math.max(0.01, ...peakHeights);
+  const prominent = peakIndices.filter((idx) => (envelope[idx] ?? 0) >= maxPeak * 0.55);
+  const active = prominent.length > 0 ? prominent : peakIndices;
+
+  const minIdx = Math.min(...active);
+  const maxIdx = Math.max(...active);
+  const pad = Math.max(2, Math.round(bins * 0.08));
+  const startRatio = Math.max(0.06, (minIdx - pad) / (bins - 1));
+  const endRatio = Math.min(0.94, (maxIdx + pad) / (bins - 1));
+  if (endRatio - startRatio < 0.22) {
+    const mid = (startRatio + endRatio) / 2;
+    return [Math.max(0.06, mid - 0.14), Math.min(0.94, mid + 0.14)];
+  }
+  return [Number(startRatio.toFixed(3)), Number(endRatio.toFixed(3))];
+}
+
+/** Downsamples raw RMS envelope into a bipolar oscillating waveform [-1..1] for authentic oscilloscope rendering */
+export function buildOscilloscopeWaveform(
+  rmsFrames: number[],
+  points = 56
+): number[] {
+  const env = buildNormalizedEnvelope(rmsFrames, points);
+  const out = new Array<number>(points);
+  for (let i = 0; i < points; i++) {
+    // Modulate envelope with crisp harmonic carrier so each syllable burst renders like an authentic acoustic wave
+    const phase = i * 1.18;
+    const carrier = Math.sin(phase) * 0.82 + Math.sin(phase * 2.15 + 0.6) * 0.18;
+    out[i] = Number((env[i] * carrier).toFixed(3));
+  }
+  return out;
+}
+
+/** Resamples raw RMS frames into a fixed 32-bin normalized envelope [0..1] */
+export function buildNormalizedEnvelope(frames: number[], bins = ENVELOPE_BINS): number[] {
+  if (frames.length === 0) return new Array(bins).fill(0);
+  const resampled = new Array<number>(bins).fill(0);
+  const step = frames.length / bins;
+
+  for (let i = 0; i < bins; i++) {
+    const start = Math.floor(i * step);
+    const end = Math.max(start + 1, Math.floor((i + 1) * step));
+    let sum = 0;
+    let count = 0;
+    for (let j = start; j < end && j < frames.length; j++) {
+      sum += frames[j];
+      count++;
+    }
+    resampled[i] = count > 0 ? sum / count : 0;
+  }
+
+  // Light 3-point smoothing to remove micro-jitter while preserving syllable peaks
+  const smoothed = resampled.map((v, idx) => {
+    const prev = resampled[Math.max(0, idx - 1)];
+    const next = resampled[Math.min(bins - 1, idx + 1)];
+    return prev * 0.2 + v * 0.6 + next * 0.2;
+  });
+
+  const maxVal = Math.max(0.0001, ...smoothed);
+  return smoothed.map((v) => Number((v / maxVal).toFixed(4)));
+}
+
+/** Extracts indices of unique prominent acoustic peaks (syllable/stress peaks) */
+export function extractUniquePeaks(envelope: number[]): number[] {
+  const peaks: number[] = [];
+  const minPeakHeight = 0.28;
+  const minProminence = 0.06;
+
+  for (let i = 1; i < envelope.length - 1; i++) {
+    const curr = envelope[i];
+    if (curr >= minPeakHeight && curr >= envelope[i - 1] && curr >= envelope[i + 1]) {
+      const leftMin = Math.min(...envelope.slice(Math.max(0, i - 3), i));
+      const rightMin = Math.min(...envelope.slice(i + 1, Math.min(envelope.length, i + 4)));
+      if (curr - Math.max(leftMin, rightMin) >= minProminence || curr >= 0.72) {
+        // Avoid adjacent duplicate peaks within 2 bins
+        if (peaks.length === 0 || i - peaks[peaks.length - 1] >= 2) {
+          peaks.push(i);
+        } else if (curr > envelope[peaks[peaks.length - 1]]) {
+          peaks[peaks.length - 1] = i;
+        }
+      }
+    }
+  }
+
+  if (peaks.length === 0 && envelope.length > 0) {
+    let maxIdx = 0;
+    for (let i = 1; i < envelope.length; i++) {
+      if (envelope[i] > envelope[maxIdx]) maxIdx = i;
+    }
+    peaks.push(maxIdx);
+  }
+
+  return peaks;
+}
+
+/** Builds a complete VoiceprintID object from captured RMS frames and utterance duration */
+export function createVoiceprintFromFrames(params: {
+  label: string;
+  target: number;
+  rawFrames: number[];
+  durationMs: number;
+}): VoiceprintID {
+  const { label, target, rawFrames, durationMs } = params;
+  const envelope = buildNormalizedEnvelope(rawFrames, ENVELOPE_BINS);
+  const peakIndices = extractUniquePeaks(envelope);
+  const onsetSlice = envelope.slice(0, 5);
+  const offsetSlice = envelope.slice(-5);
+  const onsetEnergy = onsetSlice.reduce((a, b) => a + b, 0) / Math.max(1, onsetSlice.length);
+  const offsetEnergy = offsetSlice.reduce((a, b) => a + b, 0) / Math.max(1, offsetSlice.length);
+  const refPeakRms = Math.max(0.01, ...rawFrames);
+
+  const hashNum = Math.abs(
+    Math.round(durationMs * 7 + peakIndices.reduce((acc, p, idx) => acc + p * (idx + 13), 17))
+  )
+    .toString(16)
+    .toUpperCase()
+    .slice(0, 4)
+    .padStart(4, '0');
+
+  return {
+    id: `vp-${Date.now()}`,
+    code: `VP-${hashNum}`,
+    label: label.trim() || 'ذكر صوتي',
+    target: Math.max(1, target),
+    durationMs: Math.max(250, Math.round(durationMs)),
+    envelope,
+    peakIndices,
+    onsetEnergy: Number(onsetEnergy.toFixed(3)),
+    offsetEnergy: Number(offsetEnergy.toFixed(3)),
+    refPeakRms,
+    sampleCount: 1,
+    createdAt: Date.now(),
+  };
+}
+
+/** Averages 5 (or N) recorded calibration segments into a highly reliable multi-sample VoiceprintID */
+export function createVoiceprintFromSegments(params: {
+  label: string;
+  target: number;
+  segments: VoiceSegmentRecord[];
+}): VoiceprintID {
+  const { label, target, segments } = params;
+  const valid = segments.length > 0 ? segments : [];
+  const avgDurationMs =
+    valid.length > 0
+      ? Math.round(valid.reduce((acc, s) => acc + s.durationMs, 0) / valid.length)
+      : 1500;
+
+  const avgEnv = new Array<number>(ENVELOPE_BINS).fill(0);
+  if (valid.length > 0) {
+    for (let i = 0; i < ENVELOPE_BINS; i++) {
+      let sum = 0;
+      for (const seg of valid) {
+        sum += seg.envelope[i] ?? 0;
+      }
+      avgEnv[i] = sum / valid.length;
+    }
+  }
+  const maxEnv = Math.max(0.0001, ...avgEnv);
+  const normalizedEnv = avgEnv.map((v) => Number((v / maxEnv).toFixed(4)));
+  const peakIndices = extractUniquePeaks(normalizedEnv);
+
+  const onsetSlice = normalizedEnv.slice(0, 5);
+  const offsetSlice = normalizedEnv.slice(-5);
+  const onsetEnergy = onsetSlice.reduce((a, b) => a + b, 0) / Math.max(1, onsetSlice.length);
+  const offsetEnergy = offsetSlice.reduce((a, b) => a + b, 0) / Math.max(1, offsetSlice.length);
+
+  const hashNum = Math.abs(
+    Math.round(avgDurationMs * 11 + peakIndices.reduce((acc, p, idx) => acc + p * (idx + 17), 31))
+  )
+    .toString(16)
+    .toUpperCase()
+    .slice(0, 4)
+    .padStart(4, '0');
+
+  return {
+    id: `vp-${Date.now()}`,
+    code: `VP-${hashNum}`,
+    label: label.trim() || 'ذكر صوتي',
+    target: Math.max(1, target),
+    durationMs: Math.max(250, avgDurationMs),
+    envelope: normalizedEnv,
+    peakIndices,
+    onsetEnergy: Number(onsetEnergy.toFixed(3)),
+    offsetEnergy: Number(offsetEnergy.toFixed(3)),
+    refPeakRms: 0.15,
+    sampleCount: valid.length,
+    calibrationSegments: valid,
+    createdAt: Date.now(),
+  };
+}
+
+/** Computes shifted cosine similarity between two equal-length envelopes */
+function shiftedEnvelopeCorrelation(a: number[], b: number[]): number {
+  let best = 0;
+  for (let shift = -2; shift <= 2; shift++) {
+    let dot = 0;
+    let magA = 0;
+    let magB = 0;
+    for (let i = 0; i < a.length; i++) {
+      const j = i + shift;
+      if (j < 0 || j >= b.length) continue;
+      dot += a[i] * b[j];
+      magA += a[i] * a[i];
+      magB += b[j] * b[j];
+    }
+    const denom = Math.sqrt(magA * magB);
+    if (denom > 0) {
+      best = Math.max(best, dot / denom);
+    }
+  }
+  return best;
+}
+
+/**
+ * Evaluates a live spoken utterance against a recorded VoiceprintID across all 3 criteria:
+ * 1. المدة (Duration) -> green horizontal line (bright = exact, dark = close unique)
+ * 2. نقطة البداية والنهاية (Start & End boundary attack/decay profile) -> red vertical boundary markers
+ * 3. قمم المستويات الصوتية الفريدة (Unique acoustic peaks) -> green box over peaks (bright = exact, dark = close unique)
+ */
+export function matchUtteranceToVoiceprint(
+  ref: VoiceprintID,
+  candidateFrames: number[],
+  candidateDurationMs: number,
+  thresholdPct = 64
+): VoiceprintMatchResult {
+  const candidateEnvelope = buildNormalizedEnvelope(candidateFrames, ENVELOPE_BINS);
+  const candidatePeaks = extractUniquePeaks(candidateEnvelope);
+  const candidatePeakSpan = computePeakSpan(candidateEnvelope, candidatePeaks);
+
+  // Factor 1: Duration match (المدة)
+  const durationRatio =
+    Math.min(ref.durationMs, candidateDurationMs) /
+    Math.max(1, Math.max(ref.durationMs, candidateDurationMs));
+  // Forgive natural +-14% speaking tempo variance
+  const durationScore = Math.round(Math.min(1, durationRatio / 0.88) * 100);
+
+  // Factor 2: Start & End Boundary profile match (نقطة البداية والنهاية)
+  const candOnset =
+    candidateEnvelope.slice(0, 5).reduce((a, b) => a + b, 0) / 5;
+  const candOffset =
+    candidateEnvelope.slice(-5).reduce((a, b) => a + b, 0) / 5;
+  const onsetDiff = Math.abs(ref.onsetEnergy - candOnset);
+  const offsetDiff = Math.abs(ref.offsetEnergy - candOffset);
+  const boundarySim = Math.max(0, 1 - (onsetDiff + offsetDiff) * 0.85);
+  const boundaryScore = Math.round(boundarySim * 100);
+
+  // Factor 3: Unique Acoustic Peaks & Envelope Correlation (قمم المستويات الصوتية الفريدة)
+  const contourCorr = shiftedEnvelopeCorrelation(ref.envelope, candidateEnvelope);
+
+  // Peak count & peak position alignment
+  const maxPeaks = Math.max(1, Math.max(ref.peakIndices.length, candidatePeaks.length));
+  const peakCountSim =
+    1 - Math.abs(ref.peakIndices.length - candidatePeaks.length) / Math.max(2, maxPeaks);
+
+  let alignedPeaks = 0;
+  for (const rp of ref.peakIndices) {
+    const closest = candidatePeaks.reduce(
+      (best, cp) => Math.min(best, Math.abs(cp - rp)),
+      99
+    );
+    if (closest <= 4) alignedPeaks += 1;
+    else if (closest <= 6) alignedPeaks += 0.5;
+  }
+  const peakPosSim = alignedPeaks / Math.max(1, ref.peakIndices.length);
+  const peaksScore = Math.round(
+    Math.min(1, contourCorr * 0.52 + peakPosSim * 0.3 + Math.max(0, peakCountSim) * 0.18) * 100
+  );
+
+  // Weighted overall confidence score
+  const overallScore = Math.round(
+    durationScore * 0.3 + boundaryScore * 0.22 + peaksScore * 0.48
+  );
+
+  const durationTier = classifyMatchTier(durationScore, 84, 60);
+  const peaksTier = classifyMatchTier(peaksScore, 80, 56);
+
+  const matched =
+    overallScore >= thresholdPct &&
+    durationScore >= 45 &&
+    peaksScore >= 52;
+
+  return {
+    matched,
+    overallScore,
+    durationScore,
+    boundaryScore,
+    peaksScore,
+    durationTier,
+    peaksTier,
+    candidateDurationMs: Math.round(candidateDurationMs),
+    candidateEnvelope,
+    candidatePeaks,
+    candidatePeakSpan,
+  };
+}
+
+/**
+ * Compares the rise-and-fall acoustic contour (أشكال الارتفاع والانخفاض) bin-by-bin
+ * against the reference envelope so matching parts of the waveform line can be colored green.
+ */
+export function computeContourMatchTiers(
+  refEnvelope: number[],
+  candEnvelope: number[]
+): MatchTier[] {
+  const n = Math.min(refEnvelope.length, candEnvelope.length);
+  if (n === 0) return [];
+
+  const raw: MatchTier[] = new Array<MatchTier>(n).fill('none');
+  for (let i = 0; i < n; i++) {
+    const cVal = candEnvelope[i];
+    const cPrev = candEnvelope[Math.max(0, i - 1)];
+    const cNext = candEnvelope[Math.min(n - 1, i + 1)];
+    const cSlopeUp = cVal - cPrev;
+    const cSlopeDown = cNext - cVal;
+
+    // Ignore near-silent flat floor so only real rise/fall vocal shapes light up green
+    if (cVal < 0.14 && Math.abs(cSlopeUp) < 0.05 && Math.abs(cSlopeDown) < 0.05) {
+      raw[i] = 'none';
+      continue;
+    }
+
+    let bestSim = 0;
+    for (let shift = -1; shift <= 1; shift++) {
+      const j = i + shift;
+      if (j < 0 || j >= n) continue;
+      const rVal = refEnvelope[j];
+      const rPrev = refEnvelope[Math.max(0, j - 1)];
+      const rNext = refEnvelope[Math.min(n - 1, j + 1)];
+      if (rVal < 0.12) continue;
+
+      const rSlopeUp = rVal - rPrev;
+      const rSlopeDown = rNext - rVal;
+
+      const levelSim = Math.max(0, 1 - Math.abs(cVal - rVal) * 1.45);
+      const slopeDiff =
+        (Math.abs(cSlopeUp - rSlopeUp) + Math.abs(cSlopeDown - rSlopeDown)) * 1.35;
+      const slopeSim = Math.max(0, 1 - slopeDiff);
+      // Same rise/fall direction bonus
+      const sameDir =
+        (cSlopeUp >= 0 && rSlopeUp >= 0) || (cSlopeUp <= 0 && rSlopeUp <= 0) ? 0.08 : 0;
+
+      const sim = Math.min(1, levelSim * 0.52 + slopeSim * 0.44 + sameDir);
+      if (sim > bestSim) bestSim = sim;
+    }
+
+    if (bestSim >= 0.78) raw[i] = 'exact';
+    else if (bestSim >= 0.56) raw[i] = 'close';
+    else raw[i] = 'none';
+  }
+
+  // Light 1-bin continuity smoothing so matched rise/fall arcs render cleanly
+  return raw.map((tier, i) => {
+    if (tier !== 'none') return tier;
+    const left = raw[i - 1];
+    const right = raw[i + 1];
+    if (left && right && left !== 'none' && right !== 'none') {
+      return left === 'exact' && right === 'exact' ? 'exact' : 'close';
+    }
+    return 'none';
+  });
+}
+
+/** Builds a visual VoiceSegmentRecord from captured frames, scoring it against prior reference segments if present */
+export function buildVoiceSegmentRecord(params: {
+  index: number;
+  rawFrames: number[];
+  durationMs: number;
+  referenceVp: VoiceprintID | null;
+  thresholdPct?: number;
+  manualBoundary?: boolean;
+}): VoiceSegmentRecord {
+  const {
+    index,
+    rawFrames,
+    durationMs,
+    referenceVp,
+    thresholdPct = 64,
+    manualBoundary = false,
+  } = params;
+
+  const safeFrames = rawFrames.length >= 4 ? rawFrames : [0.05, 0.2, 0.45, 0.25, 0.1];
+  const envelope = buildNormalizedEnvelope(safeFrames, ENVELOPE_BINS);
+  const peakIndices = extractUniquePeaks(envelope);
+  const peakSpan = computePeakSpan(envelope, peakIndices);
+  const waveform = buildOscilloscopeWaveform(safeFrames, 56);
+
+  if (!referenceVp) {
+    // First calibration segment serves as the initial baseline (exact reference)
+    return {
+      id: `seg-${Date.now()}-${index}`,
+      index,
+      durationMs: Math.max(250, Math.round(durationMs)),
+      envelope,
+      waveform,
+      peakIndices,
+      peakSpan,
+      durationScore: 100,
+      boundaryScore: 100,
+      peaksScore: 100,
+      overallScore: 100,
+      durationTier: 'exact',
+      peaksTier: 'exact',
+      contourMatchTiers: envelope.map((v) => (v >= 0.3 ? 'exact' : 'none')),
+      matched: true,
+      manualBoundary,
+    };
+  }
+
+  const res = matchUtteranceToVoiceprint(referenceVp, safeFrames, durationMs, thresholdPct);
+  const contourMatchTiers = computeContourMatchTiers(referenceVp.envelope, res.candidateEnvelope);
+  return {
+    id: `seg-${Date.now()}-${index}`,
+    index,
+    durationMs: res.candidateDurationMs,
+    envelope: res.candidateEnvelope,
+    waveform,
+    peakIndices: res.candidatePeaks,
+    peakSpan: res.candidatePeakSpan,
+    durationScore: res.durationScore,
+    boundaryScore: res.boundaryScore,
+    peaksScore: res.peaksScore,
+    overallScore: res.overallScore,
+    durationTier: res.durationTier,
+    peaksTier: res.peaksTier,
+    contourMatchTiers,
+    matched: res.matched,
+    manualBoundary,
+  };
+}
+
+export const HELPER_RECITERS = [
+  { id: 'ar.alafasy', name: 'مشاري العفاسي' },
+  { id: 'ar.husary', name: 'محمود خليل الحصري' },
+  { id: 'ar.abdulbasitmurattal', name: 'عبد الباسط عبد الصمد' },
+] as const;
+
+export type HelperReciterId = (typeof HELPER_RECITERS)[number]['id'];
+
+export function getAyahAudioUrl(reciterId: HelperReciterId, globalAyahNumber: number): string {
+  return `https://cdn.islamic.network/quran/audio/128/${reciterId}/${globalAyahNumber}.mp3`;
+}
+
+const CORS_RECITER_FOLDERS: Record<HelperReciterId, string> = {
+  'ar.alafasy': 'Alafasy_128kbps',
+  'ar.husary': 'Husary_128kbps',
+  'ar.abdulbasitmurattal': 'Abdul_Basit_Murattal_192kbps',
+};
+
+/**
+ * Returns a CORS-enabled (`Access-Control-Allow-Origin: *`) MP3 URL from everyayah.com
+ * so Web Audio AnalyserNode can read real live sound levels & waveforms without CORS tainting.
+ */
+export function getCorsAyahAudioUrl(
+  reciterId: HelperReciterId,
+  surahNumber: number,
+  ayahInSurah: number
+): string {
+  const folder = CORS_RECITER_FOLDERS[reciterId] ?? CORS_RECITER_FOLDERS['ar.alafasy'];
+  const sss = String(Math.max(1, Math.min(114, surahNumber))).padStart(3, '0');
+  const aaa = String(Math.max(1, ayahInSurah)).padStart(3, '0');
+  return `https://everyayah.com/data/${folder}/${sss}${aaa}.mp3`;
+}
+
+/**
+ * Extracts normalized [0..1] sound level bars from a Web Audio AnalyserNode
+ * focusing on human voice frequency bands (~100 Hz – 4.5 kHz) for vivid visual feedback.
+ */
+export function extractAnalyserLevelBars(
+  analyser: AnalyserNode,
+  freqBuf: Uint8Array<ArrayBuffer>,
+  barCount = 28
+): { bars: number[]; peak: number } {
+  analyser.getByteFrequencyData(freqBuf);
+  // Focus on lower ~55% of FFT bins where Arabic speech harmonics live
+  const usableBins = Math.max(barCount, Math.floor(freqBuf.length * 0.52));
+  const step = usableBins / barCount;
+  const bars = new Array<number>(barCount);
+  let peak = 0;
+
+  for (let i = 0; i < barCount; i++) {
+    const start = Math.floor(i * step);
+    const end = Math.max(start + 1, Math.floor((i + 1) * step));
+    let maxInBin = 0;
+    let sumInBin = 0;
+    for (let j = start; j < end && j < freqBuf.length; j++) {
+      const v = freqBuf[j];
+      sumInBin += v;
+      if (v > maxInBin) maxInBin = v;
+    }
+    const avg = sumInBin / Math.max(1, end - start);
+    const blended = (maxInBin * 0.65 + avg * 0.35) / 255;
+    // Slight gamma boost so natural recitation dynamics are crisp & clearly legible
+    const shaped = Math.min(1, Math.pow(blended, 0.78) * 1.18);
+    bars[i] = Number(shaped.toFixed(3));
+    if (shaped > peak) peak = shaped;
+  }
+
+  return { bars, peak };
+}
+
+/** Generates a realistic voice-spectrum bar array from a scalar RMS amplitude when fallback runs */
+export function buildSyntheticLevelBars(
+  level: number,
+  phaseSeed: number,
+  barCount = 28
+): number[] {
+  const clamped = Math.max(0, Math.min(1, level));
+  const bars = new Array<number>(barCount);
+  for (let i = 0; i < barCount; i++) {
+    const normPos = i / Math.max(1, barCount - 1);
+    // Voice formant bell curve peaking in low-mid frequencies
+    const formant =
+      0.55 +
+      0.45 * Math.exp(-Math.pow((normPos - 0.34) / 0.28, 2)) +
+      0.28 * Math.exp(-Math.pow((normPos - 0.68) / 0.2, 2));
+    const ripple =
+      0.72 +
+      0.28 * Math.sin(phaseSeed * 0.45 + i * 0.9) * Math.cos(phaseSeed * 0.23 - i * 0.4);
+    bars[i] = Number(Math.min(1, Math.max(0.03, clamped * formant * ripple)).toFixed(3));
+  }
+  return bars;
+}
+

@@ -177,7 +177,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
         {page === 'library' &&
           LIBRARY_SECTIONS.map((s) => {
             const on =
-              (s.id === 'quran' && inputsSubTab === 'quran') || (s.id === 'misbaha' && inputsSubTab === 'misbaha');
+              (s.id === 'quran' && inputsSubTab === 'quran') || (s.id === 'voice_quran' && inputsSubTab === 'kaleem') || (s.id === 'misbaha' && inputsSubTab === 'misbaha');
             return (
               <button
                 key={s.id}

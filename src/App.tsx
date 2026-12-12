@@ -90,7 +90,6 @@ export default function App() {
   const [inputsSubTab, setInputsSubTab] = useState<InputsSubTab>('quran');
   const [outputsSubTab, setOutputsSubTab] = useState<OutputsSubTab>(openMas6or ? 'calendar' : 'stats');
   const [statsSection, setStatsSection] = useState<StatsViewSection>('charts');
-  const [highlightedVerseKey, setHighlightedVerseKey] = useState<string | null>(null);
   const [isImmersive, setIsImmersive] = useState<boolean>(false);
   const [showSyncModal, setShowSyncModal] = useState<boolean>(false);
   const [showProfileModal, setShowProfileModal] = useState<boolean>(false);
@@ -360,29 +359,12 @@ export default function App() {
     }));
   }, [handleUpdateState]);
 
-  const handleAddRibbonItem = useCallback(
-    (text: string, group: string) => {
-      const newItem = {
-        id: 'wird_' + Date.now(),
-        text,
-        group: group || 'أذكار',
-        createdAt: new Date().toLocaleDateString('ar-SA'),
-      };
-      handleUpdateState((prev) => ({
-        ...prev,
-        ribbon: [...prev.ribbon, newItem],
-      }));
-    },
-    [handleUpdateState]
-  );
-
   const handleJumpToPage = useCallback(
     (pageNum: number, verseKey?: string) => {
       handleUpdateState((prev) => ({
         ...prev,
         page: Math.max(1, Math.min(604, pageNum)),
       }));
-      setHighlightedVerseKey(verseKey || null);
       setIsImmersive(false);
       setActiveTab('inputs');
       setInputsSubTab('quran');
@@ -564,12 +546,7 @@ export default function App() {
                 setInputsSubTab(sub);
               }}
               onUpdateState={handleUpdateState}
-              isImmersive={isImmersive}
-              onToggleImmersive={() => setIsImmersive((prev) => !prev)}
-              onAddRibbonItem={handleAddRibbonItem}
               onJumpToPage={handleJumpToPage}
-              highlightedVerseKey={highlightedVerseKey}
-              onClearHighlightedVerse={() => setHighlightedVerseKey(null)}
               onOpenDhikrInMisbaha={handleOpenDhikrInMisbaha}
             />
           ) : (
@@ -632,9 +609,12 @@ export default function App() {
         onSelectLibrarySection={(section) => {
           setIsImmersive(false);
           setActiveTab('inputs');
-          if (section === 'voice_quran' || section === 'voice_misbaha') {
+          if (section === 'voice_quran') {
+            // كليم — her studio's كليم, beside القرآن in the same mushaf
+            setInputsSubTab('kaleem');
+          } else if (section === 'voice_misbaha') {
             // Beta: مُعِين التَّرْتِيل
-            setTarteelMode(section === 'voice_quran' ? 'quran' : 'dhikr');
+            setTarteelMode('dhikr');
           } else if (section === 'quran' || section === 'misbaha') {
             setInputsSubTab(section);
           } else {

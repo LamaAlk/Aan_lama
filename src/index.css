@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "./mushaf";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
@@ -42,36 +43,6 @@
   text-rendering: optimizeLegibility;
   word-spacing: 0.06em;
   letter-spacing: 0;
-}
-
-.mushaf-madinah-body {
-  font-family: 'Amiri Quran', 'KFGQPC Uthmanic Script HAFS', 'Amiri', serif;
-  font-feature-settings: "liga" 1, "clig" 1, "mark" 1, "mkmk" 1, "kern" 1;
-  text-rendering: optimizeLegibility;
-  direction: rtl;
-  unicode-bidi: isolate;
-  text-align: justify;
-  text-align-last: center;
-  line-height: 2.38;
-  word-spacing: 0.07em;
-}
-
-.mushaf-madinah-frame {
-  background: linear-gradient(180deg, #FCF9F0 0%, #FAF5E7 50%, #F7F1E1 100%);
-  border: 1.5px solid #C9B289;
-  box-shadow:
-    inset 0 0 0 4px #FCF9F0,
-    inset 0 0 0 5px rgba(155, 124, 76, 0.45),
-    0 2px 14px rgba(42, 31, 18, 0.06);
-}
-
-.dark .mushaf-madinah-frame {
-  background: linear-gradient(180deg, #1A1815 0%, #171512 50%, #151310 100%);
-  border: 1.5px solid #3C352B;
-  box-shadow:
-    inset 0 0 0 4px #181613,
-    inset 0 0 0 5px rgba(197, 165, 114, 0.28),
-    0 2px 14px rgba(0, 0, 0, 0.32);
 }
 
 .font-tajawal {
@@ -2511,25 +2482,6 @@ img {
 [data-library-monochrome="true"] aside[aria-label="الشريط الجانبي"] {
   filter: grayscale(1);
 }
-[data-library-monochrome="true"] .mushaf-madinah-frame {
-  background: #fff;
-  border: 1px solid #d4d4d4;
-  box-shadow: 0 2px 12px #0000000d;
-}
-[data-library-monochrome="true"].dark .mushaf-madinah-frame {
-  background: #191919;
-  border-color: #444;
-}
-.raqim-quran-spread { direction: rtl; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:12px; }
-.raqim-quran-spread .mushaf-madinah-body { font-size: clamp(16px,2.15vw,29px); line-height:2.15; }
-@media (max-width: 540px) {
-  .raqim-quran-spread {gap:5px;}
-  .raqim-quran-spread .mushaf-madinah-body {font-size:clamp(12px,3.7vw,19px);line-height:2.1;word-spacing:0;}
-}
-
-
-
-
 /* Owner-supplied book loader, scoped to avoid changing the rest of the app. */
 .raqim-loading-screen{position:absolute;inset:0;display:grid;place-items:center;background:#fff;color:#151515;z-index:18;overflow:hidden}
 .raqim-book-loader{--color:#151515;--line-width:.5ch;--border-half:calc(var(--line-width)/2);--duration:1.2s;--spine-length:5ch;--spine-height:calc(var(--spine-length)*.5);--page-length:7ch;--cover-length:var(--page-length);--page-offset-y:.4ch;--page-offset-x:.5ch;--page-anim-offset:calc(var(--duration)/4);--book-width:calc(2*var(--cover-length) + var(--spine-length) + 2*var(--line-width));--leaf-width:calc(var(--cover-length) + var(--line-width) + var(--spine-length)/2);position:relative;width:var(--book-width);height:calc(var(--leaf-width) + var(--spine-height) + var(--page-offset-y));direction:ltr;font-size:8px;box-sizing:border-box}
@@ -2548,37 +2500,6 @@ img {
 @media(prefers-reduced-motion:reduce){.raqim-book-loader .page:not(.static){display:none}}
 
 
-/* Full available reading area: fixed Madani rows, no extra wrapping or verse relocation. */
-.raqim-mushaf-reader{padding:2px 4px 3px}
-.raqim-mushaf-viewport{background:#fff}
-.dark .raqim-mushaf-viewport{background:#151515}
-.raqim-quran-spread{height:100%;min-height:0;gap:4px;align-items:stretch}
-.raqim-quran-spread .raqim-mushaf-sheet{width:100%;min-height:0;padding:4px clamp(5px,1vw,15px);border-radius:0;box-shadow:none;border:1px solid #dedede;background:#fff}
-.dark .raqim-quran-spread .raqim-mushaf-sheet{background:#181818;border-color:#383838}
-.raqim-mushaf-pagehead{min-height:16px;font-size:10px;border-bottom:1px solid #8883}
-.raqim-mushaf-pagenum{min-height:14px;border-top:1px solid #8883;margin-top:2px}
-.raqim-mushaf-lines{direction:rtl;flex:1;min-height:0;display:grid;container-type:size;font-family:'Amiri Quran','KFGQPC Uthmanic Script HAFS','Amiri',serif}
-.raqim-mushaf-line{min-width:0;display:flex;align-items:center;justify-content:center;overflow:visible;direction:rtl}
-.raqim-mushaf-line-text{width:max-content;max-width:none;flex-shrink:0;white-space:nowrap;transform-origin:center;font-size:min(4.3cqh,5.1cqw);line-height:1.7}
-.raqim-mushaf-opening .raqim-mushaf-line-text{font-size:min(7.6cqh,6.2cqw)}
-.raqim-mushaf-heading{display:flex;justify-content:center;align-items:center;font-size:min(4.2cqh,5.1cqw);line-height:1.5}
-.raqim-mushaf-opening .raqim-mushaf-heading{font-size:min(7cqh,6.2cqw)}
-.raqim-mushaf-verse-no{display:inline-grid;place-items:center;vertical-align:middle;border:1px solid currentColor;border-radius:50%;font-size:.55em;width:1.8em;height:1.8em;line-height:1;margin-inline:.12em}
-.raqim-quran-spread .raqim-mushaf-fallback{height:auto;min-height:100%;align-self:start}
-@media(max-width:600px){.raqim-mushaf-reader{padding:1px}.raqim-quran-spread{gap:2px}.raqim-quran-spread .raqim-mushaf-sheet{padding:3px}.raqim-mushaf-pagehead{font-size:8px}}
-
-/* Mushaf memorisation modes: hidden words keep their exact place on the Madinah line */
-.raqim-word{transition:color .25s,box-shadow .25s}
-.raqim-word.is-hidden,.raqim-word.is-late{color:transparent;box-shadow:inset 0 -.09em 0 rgba(120,110,98,.35);border-radius:2px}
-/* كليم: التوقف أحمر، والتعثر (ما أكمله القارئ) برتقالي */
-.raqim-word.is-late{box-shadow:inset 0 -.12em 0 #B42318;background:rgba(180,35,24,.08)}
-.raqim-word.is-prompted{color:#D9731F}
-.raqim-word.is-helped{color:#B8611A}
-.raqim-word.is-missed{color:#B42318;text-decoration:underline dotted rgba(180,35,24,.5)}
-.dark .raqim-word.is-hidden{box-shadow:inset 0 -.09em 0 rgba(230,220,205,.3)}
-.raqim-mushaf-lines.raqim-finger{touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
-@media(prefers-reduced-motion:reduce){.raqim-word{transition:none}}
-
 /* Archived planner content opens in a separate window, never projected onto the desk. */
 .raqim-archive-content>[data-desk-projected]{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;height:100%!important;visibility:visible!important;pointer-events:auto!important;max-width:none!important;max-height:none!important;box-shadow:none!important;background-image:none!important}
 .raqim-archive-content [data-desk-projected="calendar-top"],.raqim-archive-content[data-raqim-archive="binder"] [data-desk-projected="calendar"],.raqim-archive-content[data-raqim-archive="calendar"] [data-desk-projected="binder"],.raqim-archive-content[data-raqim-archive="calendar"] [data-desk-projected="notebook"]{display:none!important}
@@ -2592,31 +2513,6 @@ aside[aria-label="الشريط الجانبي"] :is(button, nav, div)[class*="bg
 aside[aria-label="الشريط الجانبي"] div[class*="bg-[#EFECE5]"] { background: transparent !important; box-shadow: none !important; }
 aside[aria-label="الشريط الجانبي"] button:not([class*="!bg-"]):hover { background: rgba(255, 255, 255, 0.12) !important; }
 
-/* Lama's finger tracking (text edition): the words light grey while the ayah markers and surah names stay black;
-   the word under the finger and the two ahead of it black; what the finger has passed green */
-.raqim-word.f-ahead{color:rgba(26,25,23,.3)}
-.raqim-word.f-now{color:#000}
-.raqim-word.f-read{color:#165645}
-.raqim-finger .raqim-mushaf-verse-no,.raqim-finger .raqim-mushaf-heading{color:#000}
-.dark .raqim-word.f-ahead{color:rgba(243,239,231,.3)}
-.dark .raqim-word.f-now{color:#fff}
-.dark .raqim-word.f-read{color:#3E9C83}
-.dark .raqim-finger .raqim-mushaf-verse-no,.dark .raqim-finger .raqim-mushaf-heading{color:#fff}
-
 /* مرقوم (Lama): no frames, and only shades of grey */
 .marqum-mono{filter:grayscale(1)}
 .marqum-mono,.marqum-mono *{border-width:0!important;outline:none!important;--tw-ring-shadow:0 0 #0000!important;--tw-ring-offset-shadow:0 0 #0000!important}
-
-/* المصحف: the double-tapped verses — coloured on the ink, never a box */
-.raqim-ayah-pick{color:#1D6FD1}
-.dark .raqim-ayah-pick{color:#7FB2F0}
-.raqim-ayah-found{color:#165645}
-
-/* القراءة بالإصبع: the line being read opens up, the others darken a little */
-.raqim-mushaf-line{transition:background-color .35s ease}
-.raqim-mushaf-line.is-dim{background-color:rgba(0,0,0,.045)}
-.raqim-mushaf-line.is-focus{background-color:rgba(255,255,255,.96)}
-.dark .raqim-mushaf-line.is-dim{background-color:rgba(0,0,0,.25)}
-.dark .raqim-mushaf-line.is-focus{background-color:rgba(255,255,255,.06)}
-/* the word wheel: nothing shows a press */
-.raqim-word-wheel button,.raqim-word-wheel button:active,.raqim-word-wheel button:focus{background:transparent;outline:none;transform:none;box-shadow:none;-webkit-tap-highlight-color:transparent}

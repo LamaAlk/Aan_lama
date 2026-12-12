@@ -1,0 +1,710 @@
+import React, { useEffect, useRef } from 'react';
+import { toArabicDigits } from '../data/surahs';
+import { MatchTier, VoiceSegmentRecord } from '../utils/kaleemAudio';
+
+function formatSegmentClock(durationMs: number): string {
+  const totalTenths = Math.max(0, Math.round(durationMs / 100));
+  const totalSec = Math.floor(totalTenths / 10);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  const tenths = totalTenths % 10;
+  if (mins > 0) {
+    return `${toArabicDigits(String(mins).padStart(2, '0'))}:${toArabicDigits(
+      String(secs).padStart(2, '0')
+    )}`;
+  }
+  return `٠٠:${toArabicDigits(String(secs).padStart(2, '0'))}.${toArabicDigits(tenths)}`;
+}
+
+function getTierColors(tier: MatchTier): {
+  boxFill: string;
+  boxStroke: string;
+  lineFill: string;
+  label: string;
+} {
+  if (tier === 'exact') {
+    // أخضر فاقع شفاف = تطابق
+    return {
+      boxFill: 'rgba(34, 229, 132, 0.24)',
+      boxStroke: 'rgba(22, 199, 110, 0.5)',
+      lineFill: '#22E584',
+      label: 'تطابق (أخضر فاقع)',
+    };
+  }
+  if (tier === 'close') {
+    // أخضر غامق شفاف = قيمة متقاربة فريدة
+    return {
+      boxFill: 'rgba(21, 128, 61, 0.26)',
+      boxStroke: 'rgba(20, 83, 45, 0.5)',
+      lineFill: '#15803D',
+      label: 'قيمة متقاربة فريدة (أخضر غامق)',
+    };
+  }
+  return {
+    boxFill: 'transparent',
+    boxStroke: 'transparent',
+    lineFill: 'transparent',
+    label: 'خارج النطاق',
+  };
+}
+
+/** Converts bipolar samples [-1..1] into a smooth SVG polyline/curve inside [0..w] around midY */
+function buildWavePath(samples: number[], width: number, midY: number, amp: number): string {
+  if (samples.length === 0) return `M 0 ${midY} L ${width} ${midY}`;
+  const stepX = width / Math.max(1, samples.length - 1);
+  let d = '';
+  for (let i = 0; i < samples.length; i++) {
+    const x = i * stepX;
+    const y = midY - samples[i] * amp;
+    if (i === 0) {
+      d += `M ${x.toFixed(1)} ${y.toFixed(1)}`;
+    } else {
+      const prevX = (i - 1) * stepX;
+      const prevY = midY - samples[i - 1] * amp;
+      const cx = ((prevX + x) / 2).toFixed(1);
+      d += ` Q ${prevX.toFixed(1)} ${prevY.toFixed(1)}, ${cx} ${((prevY + y) / 2).toFixed(1)}`;
+    }
+  }
+  const lastX = width;
+  const lastY = midY - samples[samples.length - 1] * amp;
+  d += ` L ${lastX.toFixed(1)} ${lastY.toFixed(1)}`;
+  return d;
+}
+
+/**
+ * Splits the waveform line into contiguous runs colored by rise/fall contour match tier
+ * so ONLY the matching rise-and-fall shapes of the wave are highlighted in green.
+ */
+function buildColoredWaveRuns(
+  samples: number[],
+  contourTiers: MatchTier[] | undefined,
+  width: number,
+  midY: number,
+  amp: number
+): { d: string; tier: MatchTier }[] {
+  if (samples.length < 2) {
+    return [{ d: buildWavePath(samples, width, midY, amp), tier: 'none' }];
+  }
+  const n = samples.length;
+  const stepX = width / Math.max(1, n - 1);
+  const tiersLen = contourTiers?.length ?? 0;
+
+  const getPointTier = (i: number): MatchTier => {
+    if (!contourTiers || tiersLen === 0) return 'none';
+    const bin = Math.min(tiersLen - 1, Math.floor((i / n) * tiersLen));
+    return contourTiers[bin] ?? 'none';
+  };
+
+  const runs: { d: string; tier: MatchTier }[] = [];
+  let runStart = 0;
+  let currentTier = getPointTier(0);
+
+  const flushRun = (startIdx: number, endIdx: number, tier: MatchTier) => {
+    // Include 1-point overlap at the start so adjacent colored arcs join seamlessly without gaps
+    const from = Math.max(0, startIdx - 1);
+    const to = Math.min(n - 1, endIdx);
+    if (to <= from) return;
+    let d = '';
+    for (let i = from; i <= to; i++) {
+      const x = i * stepX;
+      const y = midY - samples[i] * amp;
+      if (i === from) {
+        d += `M ${x.toFixed(1)} ${y.toFixed(1)}`;
+      } else {
+        const prevX = (i - 1) * stepX;
+        const prevY = midY - samples[i - 1] * amp;
+        const cx = ((prevX + x) / 2).toFixed(1);
+        d += ` Q ${prevX.toFixed(1)} ${prevY.toFixed(1)}, ${cx} ${((prevY + y) / 2).toFixed(1)}`;
+      }
+    }
+    const lastX = to * stepX;
+    const lastY = midY - samples[to] * amp;
+    d += ` L ${lastX.toFixed(1)} ${lastY.toFixed(1)}`;
+    runs.push({ d, tier });
+  };
+
+  for (let i = 1; i < n; i++) {
+    const t = getPointTier(i);
+    if (t !== currentTier) {
+      flushRun(runStart, i - 1, currentTier);
+      runStart = i;
+      currentTier = t;
+    }
+  }
+  flushRun(runStart, n - 1, currentTier);
+  return runs;
+}
+
+interface VoiceWaveformTimelineProps {
+  segments: VoiceSegmentRecord[];
+  /** Live bipolar waveform samples of the segment currently being spoken */
+  liveSamples: number[];
+  /** Live multi-band acoustic sound levels [0..1] for real-time meter display */
+  liveBars?: number[];
+  /** Current scalar sound intensity [0..1] */
+  liveLevel?: number;
+  /** Live elapsed milliseconds of the active segment */
+  liveDurationMs: number;
+  /** Whether the microphone or online audio sample is actively recording/listening */
+  isActiveCapture: boolean;
+  /** True during the 5-repetition calibration flow */
+  isCalibrationMode: boolean;
+  /** Target calibration count (default 5) */
+  calibrationTarget?: number;
+  /** Whether the speaker is currently above the noise floor */
+  isSpeakingNow: boolean;
+  /** Show the interactive visual legend explaining exact vs close green indicators */
+  showMechanismLegend?: boolean;
+  /** Compact strip styling for sitting directly beneath the Sabhah ring */
+  compact?: boolean;
+}
+
+const DEFAULT_IDLE_BARS = Array.from({ length: 28 }, () => 0.04);
+
+export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
+  segments,
+  liveSamples,
+  liveBars = DEFAULT_IDLE_BARS,
+  liveLevel = 0,
+  liveDurationMs,
+  isActiveCapture,
+  isCalibrationMode,
+  calibrationTarget = 5,
+  isSpeakingNow,
+  showMechanismLegend = true,
+  compact = false,
+}) => {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  // Auto-scroll to show the newest segment / live waveform
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollLeft = el.scrollWidth;
+  }, [segments.length, isActiveCapture]);
+
+  const SEG_W = compact ? 136 : 196;
+  const SEG_H = compact ? 104 : 132;
+  const MID_Y = compact ? 52 : 66;
+  const AMP = compact ? 40 : 52;
+  const PEAK_BOX_H = compact ? 36 : 46;
+  const PEAK_BOX_Y = compact ? 7 : 9;
+  const SLOT_W = compact ? 90 : 122;
+  const GRID_LINES = compact ? 10 : 14;
+
+  const remainingSlots = isCalibrationMode
+    ? Math.max(0, calibrationTarget - segments.length - (isActiveCapture ? 1 : 0))
+    : 0;
+
+  const displayBars = liveBars.length > 0 ? liveBars : DEFAULT_IDLE_BARS;
+  const levelPct = Math.min(100, Math.max(0, Math.round(liveLevel * 100)));
+  const dbValue = liveLevel > 0.008 ? Math.max(-54, Math.round(20 * Math.log10(liveLevel))) : -60;
+
+  return (
+    <div
+      dir="rtl"
+      className={`rounded-xl border border-[#DFD6C5] mono:border-neutral-300 dark:border-[#2E2922] bg-[#FAF7F0] mono:bg-white dark:bg-[#1A1815] ${
+        compact ? 'p-2.5 space-y-2' : 'p-3.5 sm:p-4 space-y-3'
+      }`}
+    >
+      {/* Compact Header + Live 28-Bar Sound Levels Strip */}
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10.5px]">
+          <div className="flex items-center gap-1.5">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isActiveCapture
+                  ? isSpeakingNow
+                    ? 'bg-[#22E584] animate-pulse shadow-[0_0_6px_rgba(34,229,132,0.7)]'
+                    : 'bg-[#DC2626] animate-pulse'
+                  : 'bg-[#BFB5A3] dark:bg-[#5A5247]'
+              }`}
+            />
+            <span className="font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
+              {isCalibrationMode
+                ? `مستويات الصوت (${toArabicDigits(segments.length)} / ${toArabicDigits(
+                    calibrationTarget
+                  )})`
+                : 'مسجّل مستويات الصوت'}
+            </span>
+            <span
+              className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold tabular-nums ${
+                isActiveCapture && levelPct >= 55
+                  ? 'bg-[#22E584]/25 text-[#0E6B3B] dark:text-[#34D399]'
+                  : isActiveCapture && levelPct >= 18
+                  ? 'bg-[#15803D]/15 text-[#15803D] dark:text-[#4ADE80]'
+                  : 'bg-[#EFE7D5] dark:bg-[#24201B] text-[#7A6F5D] dark:text-[#9E9484]'
+              }`}
+            >
+              {isActiveCapture ? `${toArabicDigits(levelPct)}٪` : 'جاهز'}
+            </span>
+            {isActiveCapture && (
+              <span
+                dir="ltr"
+                className="text-[9.5px] font-mono tabular-nums text-[#7A6F5D] dark:text-[#9E9484]"
+              >
+                {dbValue} dB
+              </span>
+            )}
+          </div>
+
+          <span className="text-[9.5px] text-[#7A6F5D] dark:text-[#9E9484]">
+            أخضر فاقع: تطابق · غامق: متقارب · أحمر: فاصل الجزء
+          </span>
+        </div>
+
+        {/* 28-Bar Live Sound Levels Meter */}
+        <div
+          dir="ltr"
+          aria-label="مقياس المستويات الصوتية المباشرة"
+          className={`relative w-full flex items-end gap-[2.5px] px-1.5 py-1 rounded-lg border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FFFEFB] mono:bg-white dark:bg-[#141210] ${
+            compact ? 'h-12' : 'h-16'
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-1 top-1/2 border-t border-dashed border-[#E5DCCB] dark:border-[#2B2620]"
+          />
+
+          {displayBars.map((val, i) => {
+            const clamped = isActiveCapture ? Math.max(0.08, Math.min(1, val)) : 0.1;
+            const heightPct = Math.round(clamped * 100);
+            const barColor = !isActiveCapture
+              ? 'bg-[#D6CCB8] mono:bg-neutral-300 dark:bg-[#332E27]'
+              : clamped >= 0.62
+              ? 'bg-[#22E584]'
+              : clamped >= 0.28
+              ? 'bg-[#15803D] dark:bg-[#2E9E5B]'
+              : 'bg-[#9A8E7A] dark:bg-[#5E564B]';
+
+            return (
+              <div key={i} className="relative z-10 flex-1 h-full flex items-end">
+                <div
+                  className={`w-full rounded-t-[2px] transition-[height] duration-75 ease-out ${barColor}`}
+                  style={{ height: `${heightPct}%` }}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Right-Side Key Labels (من اليمين) + Horizontal Oscilloscope Segmented Timeline */}
+      <div dir="rtl" className="flex flex-col sm:flex-row items-stretch gap-2.5">
+        {/* Right-Hand Side Stacked Labels aligned directly with the strip */}
+        <div className="sm:w-[138px] shrink-0 flex flex-row sm:flex-col justify-between sm:justify-center gap-2 py-1 px-2 rounded-lg bg-[#F5EFE2]/75 mono:bg-neutral-50 dark:bg-[#161411] border border-[#E6DEC9]/80 dark:border-[#2B2620] text-[10px] text-[#3D372E] dark:text-[#DFD7C8]">
+          {/* Top: Green Box = تطابق القمم الصوتية */}
+          <div className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="w-3.5 h-3 rounded-[2.5px] shrink-0 border border-[#16C76E]/55"
+              style={{ backgroundColor: 'rgba(34, 229, 132, 0.24)' }}
+            />
+            <span className="font-semibold leading-tight">تطابق القمم الصوتية</span>
+          </div>
+
+          {/* Below it: -- Green Dashed Line = تطابق المدة */}
+          <div className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="w-4 border-t-2 border-dashed border-[#22E584]/80 shrink-0"
+            />
+            <span className="font-semibold leading-tight">تطابق المدة</span>
+          </div>
+
+          {/* Below it: Green Wave Contour = تطابق الارتفاع والانخفاض */}
+          <div className="flex items-center gap-1.5">
+            <svg
+              width="16"
+              height="10"
+              viewBox="0 0 16 10"
+              className="shrink-0"
+              aria-hidden="true"
+            >
+              <path
+                d="M1 7 Q4 1, 8 5 T15 3"
+                fill="none"
+                stroke="#16C76E"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span className="font-semibold leading-tight">تطابق الارتفاع والانخفاض</span>
+          </div>
+        </div>
+
+        {/* Scrollable Waveform Strip */}
+        <div ref={scrollRef} dir="ltr" className="flex-1 min-w-0 overflow-x-auto pb-0.5">
+          <div className="inline-flex items-stretch min-w-full">
+            {(segments.length > 0 || isActiveCapture) && (
+              <div
+                aria-hidden="true"
+                className={`w-[1.5px] rounded-full bg-[#EF4444]/85 shrink-0 self-stretch ${
+                  compact ? 'mb-5' : 'mb-7'
+                }`}
+              />
+            )}
+
+            {/* Completed Segments */}
+            {segments.map((seg, idx) => {
+              const peaksColors = getTierColors(seg.peaksTier);
+              const durColors = getTierColors(seg.durationTier);
+              const [spanStart, spanEnd] = seg.peakSpan;
+              const boxX = Math.round(spanStart * SEG_W);
+              const boxW = Math.max(20, Math.round((spanEnd - spanStart) * SEG_W));
+              const coloredWaveRuns = buildColoredWaveRuns(
+                seg.waveform,
+                seg.contourMatchTiers,
+                SEG_W,
+                MID_Y,
+                AMP
+              );
+              const envBins = seg.envelope.length;
+              const peakSet = new Set(seg.peakIndices);
+
+            return (
+              <div key={seg.id} className="inline-flex items-stretch shrink-0">
+                <div className="flex flex-col items-center">
+                  <div
+                    className="relative bg-[#FFFEFB] mono:bg-white dark:bg-[#141210] border-y border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2E2922]"
+                    style={{ width: SEG_W, height: SEG_H }}
+                    title={`الجزء ${toArabicDigits(idx + 1)} · المدة: ${formatSegmentClock(
+                      seg.durationMs
+                    )} · القمم: ${toArabicDigits(seg.peaksScore)}٪ · المدة: ${toArabicDigits(
+                      seg.durationScore
+                    )}٪`}
+                  >
+                    <svg
+                      width={SEG_W}
+                      height={SEG_H}
+                      viewBox={`0 0 ${SEG_W} ${SEG_H}`}
+                      className="block"
+                      aria-label={`موجة الجزء ${toArabicDigits(idx + 1)}`}
+                    >
+                      {Array.from({ length: GRID_LINES }, (_, g) => {
+                        const gx = ((g + 1) / (GRID_LINES + 1)) * SEG_W;
+                        return (
+                          <line
+                            key={g}
+                            x1={gx}
+                            y1={3}
+                            x2={gx}
+                            y2={SEG_H - 3}
+                            stroke="currentColor"
+                            strokeWidth="0.9"
+                            className="text-[#EAE4D8] mono:text-neutral-200 dark:text-[#27231E]"
+                          />
+                        );
+                      })}
+
+                      <line
+                        x1={0}
+                        y1={MID_Y}
+                        x2={SEG_W}
+                        y2={MID_Y}
+                        stroke="currentColor"
+                        strokeWidth="0.9"
+                        className="text-[#D8CEBC] dark:text-[#332E27]"
+                      />
+
+                      {/* Acoustic Sound-Level Envelope Columns */}
+                      {seg.envelope.map((envVal, eIdx) => {
+                        const barW = Math.max(1.5, SEG_W / Math.max(1, envBins) - 1.2);
+                        const bx = (eIdx / Math.max(1, envBins)) * SEG_W + 0.6;
+                        const halfH = Math.max(1.5, envVal * (AMP - 1));
+                        const isPeakBin = peakSet.has(eIdx);
+                        return (
+                          <rect
+                            key={`env-${eIdx}`}
+                            x={bx}
+                            y={MID_Y - halfH}
+                            width={barW}
+                            height={halfH * 2}
+                            rx={0.8}
+                            fill={isPeakBin ? '#15803D' : '#8A7F6E'}
+                            fillOpacity={isPeakBin ? 0.34 : 0.16}
+                          />
+                        );
+                      })}
+
+                      {/* GREEN PEAK BOX */}
+                      {seg.peaksTier !== 'none' && (
+                        <rect
+                          x={boxX}
+                          y={PEAK_BOX_Y}
+                          width={boxW}
+                          height={PEAK_BOX_H}
+                          rx={2.5}
+                          fill={peaksColors.boxFill}
+                          stroke={peaksColors.boxStroke}
+                          strokeWidth="0.9"
+                        />
+                      )}
+
+                      {/* Oscillating Waveform — matched rise/fall contour portions colored green */}
+                      {coloredWaveRuns.map((run, rIdx) => (
+                        <path
+                          key={`wrun-${rIdx}`}
+                          d={run.d}
+                          fill="none"
+                          stroke={
+                            run.tier === 'exact'
+                              ? '#16C76E'
+                              : run.tier === 'close'
+                              ? '#15803D'
+                              : 'currentColor'
+                          }
+                          strokeWidth={
+                            run.tier !== 'none'
+                              ? compact
+                                ? '2.1'
+                                : '2.4'
+                              : compact
+                              ? '1.5'
+                              : '1.8'
+                          }
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className={
+                            run.tier === 'none'
+                              ? 'text-[#3E3529]/80 mono:text-neutral-900 dark:text-[#E7DFD1]/80'
+                              : ''
+                          }
+                        />
+                      ))}
+
+                      {/* Peak Dots */}
+                      {seg.peakIndices.map((pIdx) => {
+                        const px = ((pIdx + 0.5) / Math.max(1, envBins)) * SEG_W;
+                        const py = Math.max(6, MID_Y - (seg.envelope[pIdx] ?? 0.5) * AMP);
+                        return (
+                          <circle
+                            key={`pk-${pIdx}`}
+                            cx={px}
+                            cy={py}
+                            r={compact ? 2.1 : 2.8}
+                            fill={seg.peaksTier === 'exact' ? '#16C76E' : '#15803D'}
+                            stroke="#FFFFFF"
+                            strokeWidth="0.7"
+                          />
+                        );
+                      })}
+
+                      {/* GREEN HORIZONTAL DURATION LINE (translucent so wave shines through) */}
+                      {seg.durationTier !== 'none' && (
+                        <rect
+                          x={2}
+                          y={MID_Y - (compact ? 1.5 : 2)}
+                          width={SEG_W - 4}
+                          height={compact ? 3 : 4}
+                          rx={1.5}
+                          fill={durColors.lineFill}
+                          fillOpacity={0.42}
+                        />
+                      )}
+                    </svg>
+
+                    <div
+                      dir="rtl"
+                      className="absolute top-1 right-1 px-1 py-0.2 rounded bg-[#FCF9F2]/90 dark:bg-[#1E1B17]/90 border border-[#DFD6C5] dark:border-[#342F27] text-[8.5px] font-bold text-[#3D372E] dark:text-[#E5DDD0] tabular-nums"
+                    >
+                      {idx === 0 && isCalibrationMode
+                        ? 'مرجع ١'
+                        : `#${toArabicDigits(idx + 1)} · ${toArabicDigits(seg.overallScore)}٪`}
+                    </div>
+                  </div>
+
+                  {/* Segment Duration Directly Beneath */}
+                  <div
+                    dir="rtl"
+                    className="mt-1 flex items-center justify-center gap-1 text-[10px] font-bold tabular-nums text-[#1C1917] mono:text-black dark:text-[#F2ECE0]"
+                  >
+                    <span>{formatSegmentClock(seg.durationMs)}</span>
+                    {idx > 0 || !isCalibrationMode ? (
+                      <span
+                        className={`text-[9px] font-semibold ${
+                          seg.peaksTier === 'exact' && seg.durationTier === 'exact'
+                            ? 'text-[#12B76A] dark:text-[#34D399]'
+                            : seg.matched
+                            ? 'text-[#15803D] dark:text-[#4ADE80]'
+                            : 'text-[#EA580C] dark:text-[#FB923C]'
+                        }`}
+                      >
+                        {seg.peaksTier === 'exact' && seg.durationTier === 'exact'
+                          ? 'تطابق'
+                          : seg.matched
+                          ? 'متقارب'
+                          : 'مختلف'}
+                      </span>
+                    ) : (
+                      <span className="text-[9px] font-medium text-[#7A6F5D] dark:text-[#9E9484]">
+                        الأساس
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* THIN RED VERTICAL BOUNDARY LINE */}
+                <div
+                  aria-hidden="true"
+                  title="نقطة النهاية وبداية الجزء التالي"
+                  className={`w-[1.5px] rounded-full bg-[#EF4444]/90 shrink-0 self-stretch ${
+                    compact ? 'mb-5' : 'mb-7'
+                  }`}
+                />
+              </div>
+            );
+          })}
+
+          {/* LIVE ACTIVE RECORDING SEGMENT */}
+          {isActiveCapture && (
+            <div className="inline-flex items-stretch shrink-0">
+              <div className="flex flex-col items-center">
+                <div
+                  className="relative bg-[#FFFDF8] mono:bg-white dark:bg-[#171512] border-y border-r border-dashed border-[#14532D]/55 dark:border-[#4ADE80]/55"
+                  style={{ width: SEG_W, height: SEG_H }}
+                >
+                  <svg
+                    width={SEG_W}
+                    height={SEG_H}
+                    viewBox={`0 0 ${SEG_W} ${SEG_H}`}
+                    className="block"
+                    aria-label="الموجة الصوتية المباشرة الآن"
+                  >
+                    {Array.from({ length: GRID_LINES }, (_, g) => {
+                      const gx = ((g + 1) / (GRID_LINES + 1)) * SEG_W;
+                      return (
+                        <line
+                          key={g}
+                          x1={gx}
+                          y1={3}
+                          x2={gx}
+                          y2={SEG_H - 3}
+                          stroke="currentColor"
+                          strokeWidth="0.9"
+                          className="text-[#EAE4D8] mono:text-neutral-200 dark:text-[#27231E]"
+                        />
+                      );
+                    })}
+                    <line
+                      x1={0}
+                      y1={MID_Y}
+                      x2={SEG_W}
+                      y2={MID_Y}
+                      stroke="currentColor"
+                      strokeWidth="0.9"
+                      className="text-[#D8CEBC] dark:text-[#332E27]"
+                    />
+                    {liveSamples.map((sample, sIdx) => {
+                      const count = Math.max(24, liveSamples.length);
+                      const bx = (sIdx / count) * SEG_W;
+                      const bw = Math.max(1.5, SEG_W / count - 0.8);
+                      const mag = Math.min(1, Math.abs(sample));
+                      const halfH = Math.max(1.2, mag * AMP);
+                      return (
+                        <rect
+                          key={`lv-${sIdx}`}
+                          x={bx}
+                          y={MID_Y - halfH}
+                          width={bw}
+                          height={halfH * 2}
+                          rx={0.8}
+                          fill={mag >= 0.58 ? '#22E584' : '#15803D'}
+                          fillOpacity={mag >= 0.58 ? 0.45 : 0.25}
+                        />
+                      );
+                    })}
+                    <path
+                      d={buildWavePath(liveSamples, SEG_W, MID_Y, AMP)}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className={
+                        isSpeakingNow
+                          ? 'text-[#14532D] mono:text-black dark:text-[#4ADE80]'
+                          : 'text-[#8A7F6E] dark:text-[#787063]'
+                      }
+                    />
+                  </svg>
+
+                  <div
+                    dir="rtl"
+                    className="absolute top-1 right-1 px-1 py-0.2 rounded bg-[#14532D] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2] text-[8.5px] font-semibold"
+                  >
+                    {isCalibrationMode
+                      ? `تكرار ${toArabicDigits(segments.length + 1)}`
+                      : 'مباشر'}
+                  </div>
+                </div>
+
+                <div
+                  dir="rtl"
+                  className="mt-1 text-[10px] font-bold tabular-nums text-[#14532D] mono:text-black dark:text-[#4ADE80]"
+                >
+                  {formatSegmentClock(liveDurationMs)}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Placeholder remaining slots during 5-rep calibration */}
+          {remainingSlots > 0 &&
+            Array.from({ length: remainingSlots }, (_, idx) => {
+              const slotNum = segments.length + (isActiveCapture ? 2 : 1) + idx;
+              return (
+                <div key={`slot-${slotNum}`} className="inline-flex items-stretch shrink-0">
+                  <div className="flex flex-col items-center opacity-55">
+                    <div
+                      className="relative bg-[#F5EFE2]/60 mono:bg-neutral-50 dark:bg-[#1E1B17]/60 border border-dashed border-[#D8CEBC] mono:border-neutral-300 dark:border-[#322D25] flex flex-col items-center justify-center text-center px-1.5"
+                      style={{ width: SLOT_W, height: SEG_H }}
+                    >
+                      <span className="text-[10px] font-bold text-[#7A6F5D] dark:text-[#9E9484]">
+                        الجزء {toArabicDigits(slotNum)}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[9.5px] tabular-nums text-[#9A8E7A]">٠٠:٠٠</div>
+                  </div>
+                </div>
+              );
+            })}
+
+          {segments.length === 0 && !isActiveCapture && !isCalibrationMode && (
+            <div
+              dir="rtl"
+              className="w-full py-3 text-center text-[11px] text-[#7A6F5D] dark:text-[#9E9484]"
+            >
+              تظهر هنا موجات صوتك مقسّمة بالخط الأحمر مع تلوين الأجزاء المتطابقة بالأخضر فور البدء.
+            </div>
+          )}
+          </div>
+        </div>
+      </div>
+
+      {/* Compact Visual Legend */}
+      {showMechanismLegend && (
+        <div
+          dir="rtl"
+          className="pt-1.5 border-t border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[9.5px] text-[#5D5344] dark:text-[#B8AE9E]"
+        >
+          <span className="inline-flex items-center gap-1">
+            <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-[#22E584]/70" />
+            <span>أخضر فاقع: تطابق</span>
+          </span>
+
+          <span className="inline-flex items-center gap-1">
+            <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-[#15803D]/70" />
+            <span>أخضر غامق: متقارب فريد</span>
+          </span>
+
+          <span className="inline-flex items-center gap-1">
+            <span aria-hidden="true" className="w-[1.5px] h-3 rounded-full bg-[#EF4444]/90" />
+            <span>خط أحمر: نهاية/بداية الجزء</span>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+};
+

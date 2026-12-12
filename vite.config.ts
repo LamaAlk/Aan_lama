@@ -17,6 +17,13 @@ export default defineConfig(() => {
     build: {
       assetsInlineLimit: 4096,
       chunkSizeWarningLimit: 4000,
+      // Lama (Dec 2026): المصحف وكليم from her studio are their own page, opened inside «آن».
+      rollupOptions: {
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          mushaf: path.resolve(__dirname, 'mushaf.html'),
+        },
+      },
     },
     resolve: {
       alias: {

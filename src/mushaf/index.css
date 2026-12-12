@@ -1,0 +1,507 @@
+/* Lama (Dec 2026): the mushaf from her studio — its own page (mushaf.html), so «آن»'s 9px root and
+   type downscale don't touch it. Tailwind reads only this folder; fonts are «آن»'s offline ones. */
+@import "../fonts-offline.css";
+@import "tailwindcss" source(none);
+@source "./";
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant mono (&:where(.mono, .mono *));
+
+@layer base {
+  :root {
+    --font-ui: 'Tajawal', system-ui, -apple-system, sans-serif;
+    --font-surah: 'Amiri', Georgia, serif;
+    --font-quran: 'Amiri Quran', 'Amiri', serif;
+  }
+
+  html {
+    font-family: var(--font-ui);
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-quran {
+  font-family: var(--font-quran);
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+.font-surah {
+  font-family: var(--font-surah);
+}
+
+.font-ui {
+  font-family: var(--font-ui);
+}
+
+/* Archival Mushaf paper subtle texture */
+.mushaf-paper {
+  background-color: #FCF9F2;
+  background-image:
+    radial-gradient(rgba(138, 106, 59, 0.045) 1px, transparent 0),
+    linear-gradient(90deg, rgba(138, 106, 59, 0.06) 0%, rgba(252, 249, 242, 0) 4%, rgba(252, 249, 242, 0) 96%, rgba(138, 106, 59, 0.05) 100%);
+  background-size: 24px 24px, 100% 100%;
+}
+
+.mono .mushaf-paper {
+  background-color: #FFFFFF;
+  background-image:
+    radial-gradient(rgba(0, 0, 0, 0.025) 1px, transparent 0),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.035) 0%, rgba(255, 255, 255, 0) 4%, rgba(255, 255, 255, 0) 96%, rgba(0, 0, 0, 0.03) 100%);
+  background-size: 24px 24px, 100% 100%;
+}
+
+.dark .mushaf-paper {
+  background-color: #1B1916;
+  background-image:
+    radial-gradient(rgba(214, 195, 160, 0.035) 1px, transparent 0),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.25) 0%, rgba(27, 25, 22, 0) 5%, rgba(27, 25, 22, 0) 95%, rgba(0, 0, 0, 0.2) 100%);
+  background-size: 24px 24px, 100% 100%;
+}
+
+/* Quran word transitions during finger tracing & gradual line illumination */
+.quran-word {
+  transition: color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+              text-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Subtle custom range slider for flexible RTL page bar */
+input[type='range'].mushaf-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range'].mushaf-slider::-webkit-slider-runnable-track {
+  height: 3.5px;
+  border-radius: 999px;
+}
+
+input[type='range'].mushaf-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #14532D;
+  border: 2px solid #FCF9F2;
+  box-shadow: 0 1px 5px rgba(20, 83, 45, 0.3);
+  margin-top: -5.25px;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mono input[type='range'].mushaf-slider::-webkit-slider-thumb {
+  background: #171717;
+  border-color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.dark input[type='range'].mushaf-slider::-webkit-slider-thumb {
+  background: #4ADE80;
+  border-color: #1B1916;
+}
+
+input[type='range'].mushaf-slider:active::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+
+/* Corner peel subtle animation */
+.corner-peel-left {
+  background: linear-gradient(45deg, transparent 48%, rgba(28, 25, 23, 0.08) 49%, #EFE8D8 52%, #FAF6EE 100%);
+  box-shadow: 3px -3px 10px rgba(28, 25, 23, 0.09);
+}
+
+.mono .corner-peel-left {
+  background: linear-gradient(45deg, transparent 48%, rgba(0, 0, 0, 0.1) 49%, #EBEBEB 52%, #FAFAFA 100%);
+  box-shadow: 3px -3px 10px rgba(0, 0, 0, 0.1);
+}
+
+.dark .corner-peel-left {
+  background: linear-gradient(45deg, transparent 48%, rgba(0, 0, 0, 0.35) 49%, #2A2621 52%, #353029 100%);
+  box-shadow: 3px -3px 12px rgba(0, 0, 0, 0.35);
+}
+
+.corner-peel-right {
+  background: linear-gradient(-45deg, transparent 48%, rgba(28, 25, 23, 0.08) 49%, #EFE8D8 52%, #FAF6EE 100%);
+  box-shadow: -3px -3px 10px rgba(28, 25, 23, 0.09);
+}
+
+.mono .corner-peel-right {
+  background: linear-gradient(-45deg, transparent 48%, rgba(0, 0, 0, 0.1) 49%, #EBEBEB 52%, #FAFAFA 100%);
+  box-shadow: -3px -3px 10px rgba(0, 0, 0, 0.1);
+}
+
+.dark .corner-peel-right {
+  background: linear-gradient(-45deg, transparent 48%, rgba(0, 0, 0, 0.35) 49%, #2A2621 52%, #353029 100%);
+  box-shadow: -3px -3px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Smooth page flip keyframes */
+@keyframes pageTurnNext {
+  0% {
+    opacity: 0.45;
+    transform: perspective(1400px) rotateY(-8deg) translateX(-14px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes pageTurnPrev {
+  0% {
+    opacity: 0.45;
+    transform: perspective(1400px) rotateY(8deg) translateX(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) translateX(0);
+  }
+}
+
+.animate-turn-next {
+  animation: pageTurnNext 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-turn-prev {
+  animation: pageTurnPrev 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes redCaretBlink {
+  0%, 48% {
+    opacity: 1;
+  }
+  55%, 90% {
+    opacity: 0.42;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-red-caret {
+  animation: redCaretBlink 1.15s ease-in-out infinite;
+}
+
+/* Realistic Open-Book Physical Page Curvature & Stacked Page Fore-Edges */
+.book-spread-shell {
+  box-shadow:
+    0 20px 38px -18px rgba(28, 22, 14, 0.28),
+    0 6px 14px -6px rgba(28, 22, 14, 0.14);
+}
+
+.mono .book-spread-shell {
+  box-shadow:
+    0 20px 38px -18px rgba(0, 0, 0, 0.2),
+    0 6px 14px -6px rgba(0, 0, 0, 0.1);
+}
+
+.dark .book-spread-shell {
+  box-shadow:
+    0 24px 44px -16px rgba(0, 0, 0, 0.78),
+    0 8px 18px -6px rgba(0, 0, 0, 0.55);
+}
+
+/* Right page in RTL 2-page spread: tight binding valley on LEFT (0%), gentle arch highlight */
+.book-curve-right {
+  background: linear-gradient(
+    90deg,
+    rgba(28, 22, 14, 0.16) 0%,
+    rgba(28, 22, 14, 0.06) 1.8%,
+    rgba(28, 22, 14, 0.015) 4%,
+    rgba(255, 255, 255, 0.35) 11%,
+    transparent 30%,
+    transparent 95%,
+    rgba(28, 22, 14, 0.06) 100%
+  );
+}
+
+/* Left page in RTL 2-page spread: tight binding valley on RIGHT (100%), gentle arch highlight */
+.book-curve-left {
+  background: linear-gradient(
+    270deg,
+    rgba(28, 22, 14, 0.16) 0%,
+    rgba(28, 22, 14, 0.06) 1.8%,
+    rgba(28, 22, 14, 0.015) 4%,
+    rgba(255, 255, 255, 0.35) 11%,
+    transparent 30%,
+    transparent 95%,
+    rgba(28, 22, 14, 0.06) 100%
+  );
+}
+
+/* Single-page mode: soft binding valley on RIGHT (100%) beside margin, gentle arch highlight */
+.book-curve-single {
+  background: linear-gradient(
+    270deg,
+    rgba(28, 22, 14, 0.12) 0%,
+    rgba(28, 22, 14, 0.04) 1.8%,
+    rgba(255, 255, 255, 0.3) 9%,
+    transparent 26%,
+    transparent 95%,
+    rgba(28, 22, 14, 0.05) 100%
+  );
+}
+
+.mono .book-curve-right {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.14) 0%,
+    rgba(0, 0, 0, 0.05) 1.8%,
+    rgba(0, 0, 0, 0.01) 4%,
+    rgba(255, 255, 255, 0.4) 11%,
+    transparent 30%,
+    transparent 95%,
+    rgba(0, 0, 0, 0.05) 100%
+  );
+}
+
+.mono .book-curve-left {
+  background: linear-gradient(
+    270deg,
+    rgba(0, 0, 0, 0.14) 0%,
+    rgba(0, 0, 0, 0.05) 1.8%,
+    rgba(0, 0, 0, 0.01) 4%,
+    rgba(255, 255, 255, 0.4) 11%,
+    transparent 30%,
+    transparent 95%,
+    rgba(0, 0, 0, 0.05) 100%
+  );
+}
+
+.mono .book-curve-single {
+  background: linear-gradient(
+    270deg,
+    rgba(0, 0, 0, 0.1) 0%,
+    rgba(0, 0, 0, 0.035) 1.8%,
+    rgba(255, 255, 255, 0.35) 9%,
+    transparent 26%,
+    transparent 95%,
+    rgba(0, 0, 0, 0.04) 100%
+  );
+}
+
+.dark .book-curve-right {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.52) 0%,
+    rgba(0, 0, 0, 0.2) 2.2%,
+    rgba(0, 0, 0, 0.04) 5%,
+    rgba(255, 250, 240, 0.045) 13%,
+    transparent 34%,
+    transparent 95%,
+    rgba(0, 0, 0, 0.2) 100%
+  );
+}
+
+.dark .book-curve-left {
+  background: linear-gradient(
+    270deg,
+    rgba(0, 0, 0, 0.52) 0%,
+    rgba(0, 0, 0, 0.2) 2.2%,
+    rgba(0, 0, 0, 0.04) 5%,
+    rgba(255, 250, 240, 0.045) 13%,
+    transparent 34%,
+    transparent 95%,
+    rgba(0, 0, 0, 0.2) 100%
+  );
+}
+
+.dark .book-curve-single {
+  background: linear-gradient(
+    270deg,
+    rgba(0, 0, 0, 0.48) 0%,
+    rgba(0, 0, 0, 0.18) 3%,
+    rgba(255, 250, 240, 0.045) 14%,
+    transparent 38%,
+    transparent 93%,
+    rgba(0, 0, 0, 0.25) 100%
+  );
+}
+
+/* Layered stacked paper fore-edge thickness strips */
+.book-stack-left {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #F3ECDD 0px,
+    #F3ECDD 1.2px,
+    #CFC3AE 1.2px,
+    #CFC3AE 2.2px
+  );
+  box-shadow: inset -1px 0 2px rgba(28, 22, 14, 0.16), -2px 0 6px rgba(28, 22, 14, 0.12);
+}
+
+.book-stack-right {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #CFC3AE 0px,
+    #CFC3AE 1px,
+    #F3ECDD 1px,
+    #F3ECDD 2.2px
+  );
+  box-shadow: inset 1px 0 2px rgba(28, 22, 14, 0.16), 2px 0 6px rgba(28, 22, 14, 0.12);
+}
+
+.mono .book-stack-left {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #FAFAFA 0px,
+    #FAFAFA 1.2px,
+    #D4D4D4 1.2px,
+    #D4D4D4 2.2px
+  );
+  box-shadow: inset -1px 0 2px rgba(0, 0, 0, 0.12), -2px 0 6px rgba(0, 0, 0, 0.08);
+}
+
+.mono .book-stack-right {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #D4D4D4 0px,
+    #D4D4D4 1px,
+    #FAFAFA 1px,
+    #FAFAFA 2.2px
+  );
+  box-shadow: inset 1px 0 2px rgba(0, 0, 0, 0.12), 2px 0 6px rgba(0, 0, 0, 0.08);
+}
+
+.dark .book-stack-left {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #25211B 0px,
+    #25211B 1.2px,
+    #0E0C0A 1.2px,
+    #0E0C0A 2.2px
+  );
+  box-shadow: inset -1px 0 3px rgba(0, 0, 0, 0.65), -2px 0 8px rgba(0, 0, 0, 0.55);
+}
+
+.dark .book-stack-right {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #0E0C0A 0px,
+    #0E0C0A 1px,
+    #25211B 1px,
+    #25211B 2.2px
+  );
+  box-shadow: inset 1px 0 3px rgba(0, 0, 0, 0.65), 2px 0 8px rgba(0, 0, 0, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-turn-next,
+  .animate-turn-prev,
+  .animate-red-caret {
+    animation: none;
+  }
+}
+
+/* StPageFlip exact full-bleed stage alignment (fixes .sft__wrapper typo in page-flip 2.0.7) */
+.stf__parent {
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden;
+}
+
+.stf__wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* Artisanal Ruled Notebook Paper for Dhikr Flow ("ملف دفتري") */
+.notebook-ruled-paper {
+  background-color: #FCF9F2;
+  background-image:
+    linear-gradient(
+      to left,
+      transparent 0,
+      transparent 28px,
+      rgba(180, 83, 60, 0.22) 28px,
+      rgba(180, 83, 60, 0.22) 29px,
+      transparent 29px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 31px,
+      rgba(138, 106, 59, 0.14) 31px,
+      rgba(138, 106, 59, 0.14) 32px
+    );
+  background-position: 0 0, 0 12px;
+}
+
+.mono .notebook-ruled-paper {
+  background-color: #FFFFFF;
+  background-image:
+    linear-gradient(
+      to left,
+      transparent 0,
+      transparent 28px,
+      rgba(0, 0, 0, 0.12) 28px,
+      rgba(0, 0, 0, 0.12) 29px,
+      transparent 29px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 31px,
+      rgba(0, 0, 0, 0.08) 31px,
+      rgba(0, 0, 0, 0.08) 32px
+    );
+  background-position: 0 0, 0 12px;
+}
+
+.dark .notebook-ruled-paper {
+  background-color: #1B1916;
+  background-image:
+    linear-gradient(
+      to left,
+      transparent 0,
+      transparent 28px,
+      rgba(220, 120, 90, 0.16) 28px,
+      rgba(220, 120, 90, 0.16) 29px,
+      transparent 29px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 31px,
+      rgba(214, 195, 160, 0.08) 31px,
+      rgba(214, 195, 160, 0.08) 32px
+    );
+  background-position: 0 0, 0 12px;
+}
+
+/* Brushed metallic twin-wire notebook spiral ring */
+.notebook-wire-ring {
+  background: linear-gradient(
+    90deg,
+    #3F3A32 0%,
+    #A69D8F 22%,
+    #F5F2EB 48%,
+    #8A8174 74%,
+    #2E2A24 100%
+  );
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.dark .notebook-wire-ring {
+  background: linear-gradient(
+    90deg,
+    #181613 0%,
+    #5A544B 24%,
+    #9C9488 50%,
+    #4F4941 76%,
+    #12100E 100%
+  );
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+

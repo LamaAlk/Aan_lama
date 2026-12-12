@@ -845,7 +845,7 @@ export interface AppState {
 }
 
 export type ActiveTab = 'inputs' | 'outputs';
-export type InputsSubTab = 'quran' | 'misbaha' | 'duas';
+export type InputsSubTab = 'quran' | 'kaleem' | 'misbaha' | 'duas';
 export type OutputsSubTab = 'goals' | 'stats' | 'calendar' | 'community';
 export type GanttMode = 'monthly' | 'weekly' | 'daily' | 'plan' | 'yearly' | 'plans_tool';
 
