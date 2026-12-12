@@ -1238,6 +1238,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               showMechanismLegend={true}
               compact={true}
               criteriaCounts={isEnrollingFlow ? undefined : criteriaCounts}
+              trainingSamples={isEnrollingFlow ? calibrationSegments : activeVp?.calibrationSegments ?? []}
             />
 
             {/* Single-Line 3-Factor Scores + Sensitivity */}

@@ -751,7 +751,7 @@ export interface CriteriaVerdict {
   duration: boolean;
   /** رسمة الجبال — القمم والقيعان المتطابقة */
   contour: boolean;
-  /** الحروف المميزة: the hiss (س غ ف) and valleys the training samples agree on — 70% of them found */
+  /** الحروف المميزة: agrees (hiss س غ ف + valleys) with at least 3 of the 5 training samples */
   signature: boolean;
 }
 
@@ -773,7 +773,11 @@ export function judgeSegmentCriteria(ref: VoiceprintID, seg: VoiceSegmentRecord)
     peaks: seg.peaksTier !== 'none',
     duration: spanRatio >= 0.8,
     contour: voiced > 0 && matched / voiced >= 0.6,
-    signature: (seg.signatureTotal ?? 0) > 0 && (seg.signatureHits?.length ?? 0) / (seg.signatureTotal ?? 1) >= 0.7,
+    // agrees with at least 3 of the 5 training samples
+    signature: (() => {
+      const { votes, total } = sampleVotes(seg, ref.calibrationSegments ?? []);
+      return total > 0 && votes >= Math.ceil(total * 0.6);
+    })(),
   };
 }
 
@@ -852,7 +856,7 @@ export function valleyBinsOf(env: number[]): number[] {
 }
 
 /** Marks that at least `need` of the samples share within ±1 bin — the repeated, distinctive values. */
-function agreedBins(perSample: number[][], need: number): number[] {
+export function agreedBins(perSample: number[][], need: number): number[] {
   const out: number[] = [];
   for (let b = 0; b < ENVELOPE_BINS; b++) {
     const votes = perSample.filter((marks) => marks.some((m) => Math.abs(m - b) <= 1)).length;
@@ -895,4 +899,31 @@ export function rmsPercentile(values: number[], p: number): number {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(sorted.length * p)))];
+}
+
+/* Lama: the comparison is between the five samples — never a sample with itself. */
+
+/** Does this part carry most of one training sample's marks (hiss + valleys, ±2 bins)? */
+export function agreesWithSample(seg: VoiceSegmentRecord, sample: VoiceSegmentRecord): boolean {
+  const mine = { hiss: hissBinsOf(seg.hfEnvelope ?? []), valleys: valleyBinsOf(seg.envelope) };
+  const theirs = { hiss: hissBinsOf(sample.hfEnvelope ?? []), valleys: valleyBinsOf(sample.envelope) };
+  const total = theirs.hiss.length + theirs.valleys.length;
+  if (total === 0) return false;
+  let hit = 0;
+  theirs.hiss.forEach((x) => {
+    if (mine.hiss.some((y) => Math.abs(y - x) <= 2)) hit += 1;
+  });
+  theirs.valleys.forEach((x) => {
+    if (mine.valleys.some((y) => Math.abs(y - x) <= 2)) hit += 1;
+  });
+  return hit / total >= 0.7;
+}
+
+/** How many of the training samples (other than this one) the part agrees with. */
+export function sampleVotes(
+  seg: VoiceSegmentRecord,
+  samples: VoiceSegmentRecord[]
+): { votes: number; total: number } {
+  const others = samples.filter((s) => s.id !== seg.id);
+  return { votes: others.filter((s) => agreesWithSample(seg, s)).length, total: others.length };
 }

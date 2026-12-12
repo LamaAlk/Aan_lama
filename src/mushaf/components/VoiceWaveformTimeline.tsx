@@ -12,7 +12,7 @@ function mountainArea(levels: number[], width: number, midY: number, amp: number
 const PEAK_MATCH_COLOR = '#2563EB';
 /** Lama: the hiss of س، غ، ف and the signature marks */
 const HISS_COLOR = '#9333EA';
-import { countMatchedBends, MatchTier, VoiceSegmentRecord } from '../utils/kaleemAudio';
+import { agreedBins, countMatchedBends, hissBinsOf, MatchTier, sampleVotes, valleyBinsOf, VoiceSegmentRecord } from '../utils/kaleemAudio';
 
 function formatSegmentClock(durationMs: number): string {
   const totalTenths = Math.max(0, Math.round(durationMs / 100));
@@ -182,6 +182,8 @@ interface VoiceWaveformTimelineProps {
   compact?: boolean;
   /** Per-yardstick tallies shown beside the labels while listening */
   criteriaCounts?: CriteriaCounts;
+  /** Lama: the five tapped training samples — every part is compared with them, never with itself */
+  trainingSamples?: VoiceSegmentRecord[];
 }
 
 /** Lama: the five-second scale under the parts; time runs on from part to part. */
@@ -215,6 +217,65 @@ const TimeRuler: React.FC<{ startMs: number; durationMs: number; width: number }
   );
 };
 
+const SAMPLE_TONES = ['#1C1917', '#B45309', '#0F766E', '#7C3AED', '#BE123C'];
+
+/** Lama: overlay of the tapped samples on a 0–5 s axis; purple bands = hiss (س غ ف) and red ticks = valleys shared by ≥ 4 of 5. */
+const SamplesComparison: React.FC<{ samples: VoiceSegmentRecord[] }> = ({ samples }) => {
+  const W = 1000;
+  const H = 70;
+  const span = 5000;
+  const need = Math.max(2, Math.ceil(samples.length * 0.8));
+  const timeOfBin = (seg: VoiceSegmentRecord, b: number) => ((b + 0.5) / Math.max(1, seg.envelope.length)) * seg.durationMs;
+  const xOf = (ms: number) => Math.min(W, (ms / span) * W);
+  // marks in time; a mark is "repeated" when enough samples have one within 150 ms
+  const marksMs = (kind: 'hiss' | 'valley') =>
+    samples.map((seg) => (kind === 'hiss' ? hissBinsOf(seg.hfEnvelope ?? []) : valleyBinsOf(seg.envelope)).map((b) => timeOfBin(seg, b)));
+  const repeated = (lists: number[][]) => {
+    const out: number[] = [];
+    lists.flat().sort((a, b) => a - b).forEach((t) => {
+      const votes = lists.filter((l) => l.some((u) => Math.abs(u - t) <= 150)).length;
+      if (votes >= need && !out.some((o) => Math.abs(o - t) <= 150)) out.push(t);
+    });
+    return out;
+  };
+  const hissRep = repeated(marksMs('hiss'));
+  const valleyRep = repeated(marksMs('valley'));
+  return (
+    <div className="rounded-lg border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FFFEFB] mono:bg-white dark:bg-[#141210] px-1.5 pt-1">
+      <div className="flex items-center justify-between text-[10px] px-0.5">
+        <span className="font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
+          مقارنة العينات ({toArabicDigits(samples.length)}) على ٥ ثوانٍ
+        </span>
+        <span className="text-[#7A6F5D] dark:text-[#9E9484]">
+          <span style={{ color: HISS_COLOR }}>صفير متكرر {toArabicDigits(hissRep.length)}</span> ·{' '}
+          <span className="text-[#DC2626]">قاع متكرر {toArabicDigits(valleyRep.length)}</span> — تكرار في {toArabicDigits(need)} من {toArabicDigits(samples.length)}
+        </span>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-[70px]" dir="ltr">
+        {hissRep.map((t, i) => (
+          <rect key={`h${i}`} x={xOf(t) - 15} y={0} width={30} height={H} fill={HISS_COLOR} fillOpacity={0.16} />
+        ))}
+        {valleyRep.map((t, i) => (
+          <line key={`v${i}`} x1={xOf(t)} y1={0} x2={xOf(t)} y2={H} stroke="#DC2626" strokeWidth={1.5} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
+        ))}
+        {samples.map((seg, k) => {
+          const pts = seg.envelope.map((v, b) => `${xOf(timeOfBin(seg, b)).toFixed(1)},${(H - 4 - v * (H - 10)).toFixed(1)}`);
+          return (
+            <polyline key={seg.id} points={pts.join(' ')} fill="none" stroke={SAMPLE_TONES[k % SAMPLE_TONES.length]} strokeWidth={1.3} strokeOpacity={0.8} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+          );
+        })}
+      </svg>
+      <div className="relative h-3.5 text-[8.5px] text-[#7A6F5D] dark:text-[#9E9484]" dir="ltr">
+        {[0, 1, 2, 3, 4, 5].map((sec) => (
+          <span key={sec} className="absolute -translate-x-1/2" style={{ left: `${sec * 20}%` }}>
+            {toArabicDigits(sec)}ث
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const DEFAULT_IDLE_BARS = Array.from({ length: 50 }, () => 0.04);
 
 export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
@@ -230,6 +291,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
   showMechanismLegend = true,
   compact = false,
   criteriaCounts,
+  trainingSamples = [],
 }) => {
   const tally = (n: number | null | undefined) =>
     criteriaCounts ? (
@@ -267,6 +329,22 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
   const remainingSlots = isCalibrationMode
     ? Math.max(0, calibrationTarget - segments.length - (isActiveCapture ? 1 : 0))
     : 0;
+
+  // Lama: the peaks and valleys that repeat across the training samples get names (قمة أ، ب … قاع أ، ب …),
+  // and each name counts how many parts — samples and live — carry it (±2 bins)
+  const NAMES = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'];
+  const need = Math.max(2, Math.ceil(trainingSamples.length * 0.8));
+  const namedPeaks = trainingSamples.length >= 2 ? agreedBins(trainingSamples.map((t) => t.peakIndices), need) : [];
+  const namedValleys = trainingSamples.length >= 2 ? agreedBins(trainingSamples.map((t) => valleyBinsOf(t.envelope)), need) : [];
+  const allParts = [...trainingSamples, ...segments.filter((sg) => !trainingSamples.some((t) => t.id === sg.id))];
+  const similarCount = (bin: number, kind: 'peak' | 'valley') =>
+    allParts.filter((sg) =>
+      (kind === 'peak' ? sg.peakIndices : valleyBinsOf(sg.envelope)).some((b) => Math.abs(b - bin) <= 2)
+    ).length;
+  const nameOfPeakBin = (b: number) => {
+    const k = namedPeaks.findIndex((n) => Math.abs(n - b) <= 2);
+    return k >= 0 ? NAMES[k % NAMES.length] : null;
+  };
 
   const displayBars = liveBars.length > 0 ? liveBars : DEFAULT_IDLE_BARS;
   const levelPct = Math.min(100, Math.max(0, Math.round(liveLevel * 100)));
@@ -382,6 +460,11 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
         </div>
       </div>
 
+      {/* Lama: the five training samples side by side on one 5-second scale — what repeats across them */}
+      {trainingSamples.length > 0 && (
+        <SamplesComparison samples={trainingSamples} />
+      )}
+
       {/* Right-Side Key Labels (من اليمين) + Horizontal Oscilloscope Segmented Timeline */}
       <div dir="rtl" className="flex flex-col sm:flex-row items-stretch gap-2.5">
         {/* Right-Hand Side Stacked Labels aligned directly with the strip */}
@@ -390,6 +473,23 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
             <div className="flex items-center gap-1.5 pb-1 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]">
               <span className="font-semibold leading-tight" title="من أول موجة عالية إلى أول صمت = مرة واحدة">الكلام والصمت</span>
               <strong className="ms-auto tabular-nums text-[11px]">{toArabicDigits(criteriaCounts.segments)}</strong>
+            </div>
+          )}
+          {(namedPeaks.length > 0 || namedValleys.length > 0) && (
+            <div className="pb-1 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] space-y-0.5">
+              <div className="font-bold">عدد القمم المتشابهة</div>
+              {namedPeaks.map((b, k) => (
+                <div key={`np${k}`} className="flex items-center gap-1.5">
+                  <span className="font-semibold" style={{ color: PEAK_MATCH_COLOR }}>قمة {NAMES[k % NAMES.length]}</span>
+                  <span className="ms-auto tabular-nums">تشابه {toArabicDigits(similarCount(b, 'peak'))} مرات</span>
+                </div>
+              ))}
+              {namedValleys.map((b, k) => (
+                <div key={`nv${k}`} className="flex items-center gap-1.5">
+                  <span className="font-semibold text-[#DC2626]">قاع {NAMES[k % NAMES.length]}</span>
+                  <span className="ms-auto tabular-nums">تشابه {toArabicDigits(similarCount(b, 'valley'))} مرات</span>
+                </div>
+              ))}
             </div>
           )}
           {/* Top: Green Box = تطابق القمم الصوتية */}
@@ -630,6 +730,19 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                           />
                         ))}
 
+                      {/* the named peaks (أ، ب …) over this part's own peaks */}
+                      {seg.peakIndices.map((pIdx) => {
+                        const name = nameOfPeakBin(pIdx);
+                        if (!name) return null;
+                        const px = ((pIdx + 0.5) / Math.max(1, seg.envelope.length)) * SEG_W;
+                        const py = MID_Y - ((seg.envelope[pIdx] ?? 0.5) * 2 - 1) * AMP;
+                        return (
+                          <text key={`nm-${pIdx}`} x={px} y={Math.max(9, py - 3)} textAnchor="middle" fontSize={9} fontWeight={700} fill={PEAK_MATCH_COLOR}>
+                            {name}
+                          </text>
+                        );
+                      })}
+
                       {/* GREEN HORIZONTAL DURATION LINE (translucent so wave shines through) */}
                       {seg.durationTier !== 'none' && (
                         <rect
@@ -693,11 +806,14 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                     <span className="text-[#16C76E]" title="الانحناءات المتطابقة">
                       انحناءات {toArabicDigits(bendCount)}
                     </span>
-                    <span style={{ color: HISS_COLOR }} title="الحروف المميزة: صفير س غ ف والقيعان المتكررة">
-                      {seg.signatureTotal
-                        ? `حروف ${toArabicDigits(seg.signatureHits?.length ?? 0)}/${toArabicDigits(seg.signatureTotal)}`
-                        : `علامات ${toArabicDigits(seg.signatureHits?.length ?? 0)}`}
-                    </span>
+{trainingSamples.length > 1 && (() => {
+                      const { votes, total } = sampleVotes(seg, trainingSamples);
+                      return (
+                        <span style={{ color: HISS_COLOR }} title="مع كم عينة من عينات التدريب يتطابق (الصفير س غ ف + القيعان) — لا يقارن بنفسه">
+                          يطابق {toArabicDigits(votes)} من {toArabicDigits(total)}
+                        </span>
+                      );
+                    })()}
                   </div>
                 </div>
 
