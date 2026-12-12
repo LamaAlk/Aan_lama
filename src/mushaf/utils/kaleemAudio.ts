@@ -138,6 +138,8 @@ export interface VoiceprintID {
   calibrationSegments?: VoiceSegmentRecord[];
   /** Lama: optional extra models per dhikr — recited loud, normal or soft (more accuracy for whoever wants it) */
   level?: 'loud' | 'normal' | 'soft';
+  /** Lama: how many confident parts the model has learned from in use */
+  learnedCount?: number;
   /** Lama: learned in training — the room's silence and her speaking level (raw RMS) */
   silenceRms?: number;
   speechRms?: number;
@@ -933,4 +935,141 @@ export function sampleVotes(
 ): { votes: number; total: number } {
   const others = samples.filter((s) => s.id !== seg.id);
   return { votes: others.filter((s) => agreesWithSample(seg, s)).length, total: others.length };
+}
+
+/* ───────── Lama: the letters that ring out — each dhikr's distinctive letters, read from its text ───────── */
+
+export type LetterKind = 'sibilant' | 'fricative' | 'stop' | 'hidden';
+
+/**
+ * صفيرية — strong hiss above 4 kHz; احتكاكية — softer noise; وقفة — the closure is all but silence, then a burst
+ * (ب ت د ط ك ق ض and the hamza); خفية — soft letters that blend into the vowels and nearly vanish (Lama: ل، ا، ب …).
+ */
+export const RINGING_LETTERS: Record<string, LetterKind> = {
+  س: 'sibilant', ص: 'sibilant', ز: 'sibilant', ش: 'sibilant', ج: 'sibilant',
+  ف: 'fricative', ث: 'fricative', ذ: 'fricative', ح: 'fricative', خ: 'fricative', غ: 'fricative', ظ: 'fricative',
+  ب: 'stop', ت: 'stop', د: 'stop', ط: 'stop', ك: 'stop', ق: 'stop', ض: 'stop', ء: 'stop', أ: 'stop', إ: 'stop', ؤ: 'stop', ئ: 'stop',
+  ل: 'hidden', ا: 'hidden', آ: 'hidden', ى: 'hidden', و: 'hidden', ي: 'hidden', م: 'hidden', ن: 'hidden', ر: 'hidden', ه: 'hidden', ع: 'hidden',
+};
+
+/** The dhikr's letters by kind, in the order they're said (ة is left out — it's ت in the flow and ه only at a pause). */
+export function distinctiveLetters(text: string): { letter: string; kind: LetterKind }[] {
+  const plain = text.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '');
+  const out: { letter: string; kind: LetterKind }[] = [];
+  for (const ch of plain) {
+    const kind = RINGING_LETTERS[ch];
+    if (kind) out.push({ letter: ch, kind });
+  }
+  return out;
+}
+
+/** Lama: the model grows with use — a part counted with confidence joins it (the five taps stay, up to 20 learned). */
+export function growVoiceprint(vp: VoiceprintID, seg: VoiceSegmentRecord): VoiceprintID {
+  const all = vp.calibrationSegments ?? [];
+  const taps = all.slice(0, 5);
+  const learned = [...all.slice(5), seg].slice(-20);
+  const grown = createVoiceprintFromSegments({
+    label: vp.label,
+    target: vp.target,
+    segments: [...taps, ...learned],
+    silenceRms: vp.silenceRms,
+    speechRms: vp.speechRms,
+  });
+  return {
+    ...grown,
+    id: vp.id,
+    code: vp.code,
+    level: vp.level,
+    createdAt: vp.createdAt,
+    learnedCount: (vp.learnedCount ?? 0) + 1,
+  };
+}
+
+/* ───────── Lama: a colour for each kind of letter, and finding them in the voice ─────────
+   «ا"س" تـ "غف"ـر ا"لله"»: first point blue (س), second red (غف), third green (لله — the full, heavy lam). */
+
+export type AnchorKind = 'sibilant' | 'fricative' | 'heavy' | 'stop';
+
+export const ANCHOR_COLORS: Record<AnchorKind | 'hidden', string> = {
+  sibilant: '#2563EB', // صفير — blue
+  fricative: '#DC2626', // احتكاك — red
+  heavy: '#16A34A', // لام مفخّمة (الله) — green
+  stop: '#1C1917', // وقفة تكاد تساوي الصمت — black
+  hidden: '#A8A29E', // خفي — grey
+};
+
+export const ANCHOR_NAMES: Record<AnchorKind, string> = {
+  sibilant: 'صفير',
+  fricative: 'احتكاك',
+  heavy: 'لام مفخّمة',
+  stop: 'وقفة',
+};
+
+/** The points the dhikr should show, in the order they're said: letters of a kind side by side make one point. */
+export function expectedAnchors(text: string): { kind: AnchorKind; label: string }[] {
+  const plain = text.replace(/[ً-ٰٟۖ-ۭ]/g, '');
+  const out: { kind: AnchorKind; label: string; at: number }[] = [];
+  // the heavy lam of «الله / لله»
+  for (let i = plain.indexOf('لله'); i >= 0; i = plain.indexOf('لله', i + 3)) out.push({ kind: 'heavy', label: 'لله', at: i });
+  const chars = [...plain];
+  for (let i = 0; i < chars.length; i++) {
+    const kind = RINGING_LETTERS[chars[i]];
+    if (kind !== 'sibilant' && kind !== 'fricative' && kind !== 'stop') continue;
+    if (kind === 'stop' && (i === 0 || chars[i - 1] === ' ')) continue; // a word's opening hamza has no silence before it to find
+    const prev = out[out.length - 1];
+    if (prev && prev.kind === kind && kind !== 'stop' && prev.at === i - prev.label.length) {
+      prev.label += chars[i];
+    } else {
+      out.push({ kind, label: chars[i], at: i });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at).map(({ kind, label }) => ({ kind, label }));
+}
+
+export interface FoundAnchor {
+  kind: AnchorKind;
+  bin: number;
+  label: string;
+}
+
+/** Finds the expected points in one part: hiss peaks (strong = س, softer = غف), the loud low-hiss swell of «لله», the deepest dips. */
+export function findAnchors(seg: VoiceSegmentRecord, expected: { kind: AnchorKind; label: string }[]): FoundAnchor[] {
+  const env = seg.envelope;
+  const hf = seg.hfEnvelope ?? [];
+  const n = env.length;
+  if (n === 0 || expected.length === 0) return [];
+  const sorted = [...hf].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
+  const maxHf = sorted[sorted.length - 1] ?? 0;
+  const range = Math.max(0.0001, maxHf - median);
+  const rel = (i: number) => ((hf[i] ?? 0) - median) / range;
+  const isLocalMax = (arr: number[], i: number) => arr[i] >= (arr[i - 1] ?? -1) && arr[i] >= (arr[i + 1] ?? -1);
+
+  const taken = new Set<number>();
+  const free = (b: number) => ![...taken].some((t) => Math.abs(t - b) <= 1);
+  const pick = (cands: number[], count: number) => {
+    const chosen: number[] = [];
+    for (const b of cands) {
+      if (chosen.length >= count) break;
+      if (free(b)) {
+        chosen.push(b);
+        taken.add(b);
+      }
+    }
+    return chosen.sort((a, b) => a - b);
+  };
+  const want = (k: AnchorKind) => expected.filter((e) => e.kind === k);
+  const label = (k: AnchorKind, bins: number[]) => bins.map((bin, i) => ({ kind: k, bin, label: want(k)[i]?.label ?? '' }));
+
+  const hfPeaks = hf.map((_, i) => i).filter((i) => isLocalMax(hf, i) && rel(i) >= 0.25 && maxHf - median >= 0.03);
+  const sib = pick([...hfPeaks].filter((i) => rel(i) >= 0.5).sort((a, b) => rel(b) - rel(a)), want('sibilant').length);
+  const fri = pick([...hfPeaks].sort((a, b) => rel(b) - rel(a)), want('fricative').length);
+  const hfn = hf.map((v) => (maxHf > 0 ? v / maxHf : 0));
+  const heavyScore = env.map((v, i) => v * (1 - (hfn[i] ?? 0)));
+  const heavy = pick(
+    heavyScore.map((_, i) => i).filter((i) => isLocalMax(heavyScore, i) && env[i] >= 0.45).sort((a, b) => heavyScore[b] - heavyScore[a]),
+    want('heavy').length
+  );
+  const stops = pick([...valleyBinsOf(env)].sort((a, b) => env[a] - env[b]), want('stop').length);
+  return [...label('sibilant', sib), ...label('fricative', fri), ...label('heavy', heavy), ...label('stop', stops)].sort((a, b) => a.bin - b.bin);
 }

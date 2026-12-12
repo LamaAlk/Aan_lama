@@ -6,6 +6,9 @@ import {
   countPhraseInTranscript,
   rmsPercentile,
   createVoiceprintFromSegments,
+  ANCHOR_COLORS,
+  distinctiveLetters,
+  growVoiceprint,
   judgeSegmentCriteria,
   yesCount,
   MatchTier,
@@ -613,6 +616,11 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           const refVp = best.ref;
           const seg = best.seg;
           const nearestYes = tallyCriteria(refVp, seg);
+          // grows with use: a part most yardsticks agree on, letters included, joins the model
+          const verdict = judgeSegmentCriteria(refVp, seg);
+          if (verdict.signature && yesCount(verdict) >= 3) {
+            setVoiceprints((prev) => prev.map((v) => (v.id === refVp.id ? growVoiceprint(v, seg) : v)));
+          }
           setLiveSegments((prev) => [...prev.slice(-11), seg]);
           setLastMatch({
             matched: seg.matched,
@@ -1139,6 +1147,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                         <div className="text-[9.5px] font-mono text-[#14532D] dark:text-[#4ADE80] tabular-nums">
                           {vp.code} · {toArabicDigits((vp.durationMs / 1000).toFixed(1))} ث ·{' '}
                           {vp.level === 'loud' ? 'عالٍ' : vp.level === 'soft' ? 'منخفض' : 'عادي'}
+                          {vp.learnedCount ? ` · تعلّم من ${toArabicDigits(vp.learnedCount)}` : ''}
                         </div>
                       </button>
                       <button
@@ -1220,6 +1229,27 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             <p className="font-quran text-2xl sm:text-[28px] leading-[1.7] text-[#181613] mono:text-black dark:text-[#F5EFE2]">
               {activePhraseText}
             </p>
+            {(() => {
+              const letters = distinctiveLetters(activePhraseText);
+              if (letters.length === 0) return null;
+              const tone = ANCHOR_COLORS;
+              const kindName = { sibilant: 'صفير', fricative: 'احتكاك', stop: 'وقفة — تكاد تساوي الصمت', hidden: 'خفي' } as const;
+              return (
+                <div className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[10.5px]" title="الحروف الرنانة والمميزة في الذكر بترتيب نطقها">
+                  <span className="text-[#7A6F5D] dark:text-[#9E9484]">الحروف المميزة:</span>
+                  {letters.map((l, k) => (
+                    <span key={k} className={l.kind === 'hidden' ? 'font-normal' : 'font-bold'} style={{ color: tone[l.kind] }} title={kindName[l.kind]}>
+                      {l.letter}
+                    </span>
+                  ))}
+                  <span className="text-[#7A6F5D] dark:text-[#9E9484]">
+                    — <span style={{ color: tone.sibilant }}>صفير</span> · <span style={{ color: tone.fricative }}>احتكاك</span> ·{' '}
+                    <span style={{ color: tone.heavy }}>لام مفخّمة (الله)</span> ·{' '}
+                    <span style={{ color: tone.stop }}>وقفة (تكاد تساوي الصمت)</span> · <span style={{ color: tone.hidden }}>خفي</span>
+                  </span>
+                </div>
+              );
+            })()}
             {isEnrollingFlow && (
               <p className="text-[11px] text-[#5D5344] dark:text-[#B8AE9E]">
                 الاختبار الأول (٥ مرات): اضغط السبحة بنهاية كل ذكر لوضع{' '}
@@ -1324,6 +1354,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               compact={true}
               criteriaCounts={isEnrollingFlow ? undefined : criteriaCounts}
               review={mode === 'listening' ? review : undefined}
+              phrase={activePhraseText}
               trainingSamples={isEnrollingFlow ? calibrationSegments : activeVp?.calibrationSegments ?? []}
             />
 

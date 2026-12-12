@@ -9,10 +9,10 @@ function mountainArea(levels: number[], width: number, midY: number, amp: number
 }
 
 /** Lama: matched peaks have their own colour; matched bends stay green. */
-const PEAK_MATCH_COLOR = '#2563EB';
+const PEAK_MATCH_COLOR = '#D97706'; // amber — blue now belongs to س
 /** Lama: the hiss of س، غ، ف and the signature marks */
 const HISS_COLOR = '#9333EA';
-import { agreedBins, countMatchedBends, hissBinsOf, MatchTier, sampleVotes, valleyBinsOf, VoiceSegmentRecord } from '../utils/kaleemAudio';
+import { agreedBins, ANCHOR_COLORS, ANCHOR_NAMES, AnchorKind, countMatchedBends, expectedAnchors, findAnchors, hissBinsOf, MatchTier, sampleVotes, valleyBinsOf, VoiceSegmentRecord } from '../utils/kaleemAudio';
 
 function formatSegmentClock(durationMs: number): string {
   const totalTenths = Math.max(0, Math.round(durationMs / 100));
@@ -198,6 +198,8 @@ interface VoiceWaveformTimelineProps {
   trainingSamples?: VoiceSegmentRecord[];
   /** the instant count and the five-second true average */
   review?: ReviewState;
+  /** the dhikr's text — its letters tell which coloured points to look for */
+  phrase?: string;
 }
 
 /** Lama: the five-second scale under the parts; time runs on from part to part. */
@@ -234,7 +236,7 @@ const TimeRuler: React.FC<{ startMs: number; durationMs: number; width: number }
 const SAMPLE_TONES = ['#1C1917', '#B45309', '#0F766E', '#7C3AED', '#BE123C'];
 
 /** Lama: overlay of the tapped samples on a 0–5 s axis; purple bands = hiss (س غ ف) and red ticks = valleys shared by ≥ 4 of 5. */
-const SamplesComparison: React.FC<{ samples: VoiceSegmentRecord[] }> = ({ samples }) => {
+const SamplesComparison: React.FC<{ samples: VoiceSegmentRecord[]; learned?: number }> = ({ samples, learned = 0 }) => {
   const W = 1000;
   const H = 70;
   const span = 5000;
@@ -259,6 +261,7 @@ const SamplesComparison: React.FC<{ samples: VoiceSegmentRecord[] }> = ({ sample
       <div className="flex items-center justify-between text-[10px] px-0.5">
         <span className="font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
           مقارنة العينات ({toArabicDigits(samples.length)}) على ٥ ثوانٍ
+          {learned > 0 && <span className="font-normal text-[#14532D] dark:text-[#4ADE80]"> · وتعلّم من {toArabicDigits(learned)} مرة</span>}
         </span>
         <span className="text-[#7A6F5D] dark:text-[#9E9484]">
           <span style={{ color: HISS_COLOR }}>صفير متكرر {toArabicDigits(hissRep.length)}</span> ·{' '}
@@ -307,7 +310,10 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
   criteriaCounts,
   trainingSamples = [],
   review,
+  phrase = '',
 }) => {
+  const expected = React.useMemo(() => expectedAnchors(phrase), [phrase]);
+  const expectedKinds = (['sibilant', 'fricative', 'heavy', 'stop'] as AnchorKind[]).filter((k) => expected.some((e) => e.kind === k));
   const tally = (n: number | null | undefined) =>
     criteriaCounts ? (
       <strong className="ms-auto tabular-nums text-[11px] text-[#14532D] mono:text-black dark:text-[#4ADE80]">
@@ -477,7 +483,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
 
       {/* Lama: the five training samples side by side on one 5-second scale — what repeats across them */}
       {trainingSamples.length > 0 && (
-        <SamplesComparison samples={trainingSamples} />
+        <SamplesComparison samples={trainingSamples.slice(0, 5)} learned={Math.max(0, trainingSamples.length - 5)} />
       )}
 
       {/* Right-Side Key Labels (من اليمين) + Horizontal Oscilloscope Segmented Timeline */}
@@ -764,6 +770,22 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                           />
                         ))}
 
+                      {/* Lama's points: each kind of letter in its colour, found in this part */}
+                      {findAnchors(seg, expected).map((a, k) => {
+                        const ax = ((a.bin + 0.5) / Math.max(1, seg.envelope.length)) * SEG_W;
+                        const ay = MID_Y - ((seg.envelope[a.bin] ?? 0.5) * 2 - 1) * AMP;
+                        return (
+                          <g key={`an-${k}`}>
+                            <circle cx={ax} cy={ay} r={compact ? 4 : 5} fill={ANCHOR_COLORS[a.kind]} stroke="#FFFFFF" strokeWidth={1.2} />
+                            {a.kind !== 'stop' && (
+                              <text x={ax} y={SEG_H - 4} textAnchor="middle" fontSize={9} fontWeight={700} fill={ANCHOR_COLORS[a.kind]}>
+                                {a.label}
+                              </text>
+                            )}
+                          </g>
+                        );
+                      })}
+
                       {/* the named peaks (أ، ب …) over this part's own peaks */}
                       {seg.peakIndices.map((pIdx) => {
                         const name = nameOfPeakBin(pIdx);
@@ -831,6 +853,20 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                       </span>
                     )}
                   </div>
+
+                  {expectedKinds.length > 0 && (() => {
+                    const found = findAnchors(seg, expected);
+                    return (
+                      <div dir="rtl" className="flex flex-wrap items-center justify-center gap-x-1.5 text-[9.5px] font-bold tabular-nums" style={{ maxWidth: SEG_W }}>
+                        {expectedKinds.map((k) => (
+                          <span key={k} style={{ color: ANCHOR_COLORS[k] }} title={ANCHOR_NAMES[k]}>
+                            {k === 'stop' ? 'وقفة' : expected.find((e) => e.kind === k)?.label}{' '}
+                            {toArabicDigits(found.filter((f) => f.kind === k).length)}/{toArabicDigits(expected.filter((e) => e.kind === k).length)}
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  })()}
 
                   {/* What matched in this part, counted in its own colour */}
                   <div dir="rtl" className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[9.5px] font-bold tabular-nums" style={{ maxWidth: SEG_W }}>
