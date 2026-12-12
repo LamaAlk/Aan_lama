@@ -66,26 +66,40 @@ const Art: React.FC<{ src: string }> = ({ src }) => (
 
 type Page = 'library' | 'marqum' | 'sahifa';
 
+/**
+ * Lama: every word the same height. Each box is exactly her lettering's proportion (width ÷ height of the
+ * trimmed image) at one shared height, so nothing is shrunk to fit a box.
+ */
+const WORD_TOP = 135;
+const WORD_H = 220;
+const MARK_TOP = 145;
+const MARK_H = 200;
+/** A box at the shared height that ends at `right` (artboard units), as wide as the image's proportion. */
+const wordBox = (right: number, ratio: number, top = WORD_TOP, h = WORD_H): Box => [right - ratio * h, top, right, top + h];
+/** Same, centred on `cx`. */
+const markBox = (cx: number, ratio: number): Box => [cx - (ratio * MARK_H) / 2, MARK_TOP, cx + (ratio * MARK_H) / 2, MARK_TOP + MARK_H];
+
 const NAMES: Record<Page, { src: string; box: Box; label: string }> = {
-  library: { src: nameMahfouz, box: [6300, 110, 7100, 389], label: 'محفوظ' },
-  marqum: { src: nameMarqum, box: [6300, 110, 7100, 389], label: 'مرقوم' },
-  sahifa: { src: nameMastour, box: [6300, 110, 7100, 389], label: 'مسطور' },
+  library: { src: nameMahfouz, box: wordBox(7100, 348 / 96), label: 'محفوظ' },
+  marqum: { src: nameMarqum, box: wordBox(7100, 269 / 96), label: 'مرقوم' },
+  sahifa: { src: nameMastour, box: wordBox(7100, 327 / 96), label: 'مسطور' },
 };
 
 const MARKS: Array<{ id: Page; src: string; box: Box; line: Box; label: string }> = [
-  { id: 'library', src: markMahfouz, box: [5849, 148, 6025, 342], line: [5805, 463, 6072, 484], label: 'محفوظ' },
-  { id: 'marqum', src: markMarqum, box: [5482, 123, 5643, 330], line: [5420, 463, 5687, 484], label: 'مرقوم' },
-  { id: 'sahifa', src: markMastour, box: [5117, 108, 5261, 339], line: [5075, 463, 5342, 484], label: 'مسطور' },
+  { id: 'library', src: markMahfouz, box: markBox(5937, 81 / 96), line: [5805, 463, 6072, 484], label: 'محفوظ' },
+  { id: 'marqum', src: markMarqum, box: markBox(5562, 55 / 96), line: [5420, 463, 5687, 484], label: 'مرقوم' },
+  { id: 'sahifa', src: markMastour, box: markBox(5189, 121 / 96), line: [5075, 463, 5342, 484], label: 'مسطور' },
 ];
 
 type LibraryPick = 'ayah_flow' | 'quran' | 'voice_quran' | 'misbaha' | 'voice_misbaha' | 'dhikr';
 /** Library sections, right to left. Art items use her lettering; the two beta items are grey text. */
 const LIBRARY_SECTIONS: Array<{ id: LibraryPick; src: string; box: Box; label: string }> = [
   // Lama (Dec 2026): ذكر فلو · القرآن · السبحة · كليم — in her lettering
-  { id: 'ayah_flow', src: wDhikrFlow, box: [4300, 80, 4880, 410], label: 'ذكر فلو' },
-  { id: 'quran', src: wQuran, box: [3780, 120, 4180, 380], label: 'القرآن' },
-  { id: 'misbaha', src: wMisbaha, box: [3160, 120, 3640, 380], label: 'السبحة' },
-  { id: 'voice_quran', src: wKalim, box: [2560, 110, 3060, 390], label: 'كليم — التسميع' },
+  // «ذكر» sits on «Flow»: the pair is drawn taller so «ذكر» itself matches the other words
+  { id: 'ayah_flow', src: wDhikrFlow, box: wordBox(4880, 184 / 96, WORD_TOP, WORD_H * 1.55), label: 'ذكر فلو' },
+  { id: 'quran', src: wQuran, box: wordBox(4106, 199 / 96), label: 'القرآن' },
+  { id: 'misbaha', src: wMisbaha, box: wordBox(3530, 279 / 96), label: 'السبحة' },
+  { id: 'voice_quran', src: wKalim, box: wordBox(2771, 286 / 96), label: 'كليم — التسميع' },
 ];
 
 
