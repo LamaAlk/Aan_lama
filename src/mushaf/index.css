@@ -57,6 +57,21 @@
   background-size: 24px 24px, 100% 100%;
 }
 
+/* Lama (Dec 2026): the Quran page sits two shades darker than its lit line —
+   day: #EFEDE9 around a white line · grey: #E8E8E8 around white · dark: #404040 around #595959 */
+.quran-sheet {
+  background-color: #EFEDE9;
+  background-image: none;
+}
+.mono .quran-sheet {
+  background-color: #E8E8E8;
+  background-image: none;
+}
+.dark .quran-sheet {
+  background-color: #404040;
+  background-image: none;
+}
+
 /* Quran word transitions during finger tracing & gradual line illumination */
 .quran-word {
   transition: color 220ms cubic-bezier(0.16, 1, 0.3, 1),

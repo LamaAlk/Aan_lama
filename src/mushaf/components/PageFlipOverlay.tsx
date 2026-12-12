@@ -87,7 +87,7 @@ function buildIncomingSheetElement(
 ): HTMLElement {
   const sheet = document.createElement('div');
   sheet.className =
-    'mushaf-paper relative w-full h-full flex flex-col overflow-hidden select-none';
+    'mushaf-paper quran-sheet relative w-full h-full flex flex-col overflow-hidden select-none';
   sheet.setAttribute('dir', 'rtl');
 
   const curveClass =
@@ -198,7 +198,7 @@ function buildIncomingSheetElement(
 function cloneLiveSheetElement(sourceEl: HTMLElement | null, fallbackPage: number): HTMLElement {
   const wrapper = document.createElement('div');
   wrapper.className =
-    'mushaf-paper relative w-full h-full flex flex-col overflow-hidden select-none';
+    'mushaf-paper quran-sheet relative w-full h-full flex flex-col overflow-hidden select-none';
   wrapper.setAttribute('dir', 'rtl');
 
   if (sourceEl) {

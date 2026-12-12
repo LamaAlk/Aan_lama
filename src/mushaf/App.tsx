@@ -1372,7 +1372,7 @@ export default function App() {
             {/* Open-Book Spread Area with Tight Outer Margins so Font Grows Larger */}
             <div className="flex-1 min-w-0 min-h-0 flex flex-col px-1.5 sm:px-2.5 md:px-3 pt-1 pb-0.5 overflow-hidden">
               <div
-                className={`book-spread-shell relative flex-1 min-w-0 min-h-0 h-full mushaf-paper ${
+                className={`book-spread-shell relative flex-1 min-w-0 min-h-0 h-full mushaf-paper quran-sheet ${
                   isDouble ? 'grid grid-cols-2' : 'flex flex-col'
                 }`}
               >

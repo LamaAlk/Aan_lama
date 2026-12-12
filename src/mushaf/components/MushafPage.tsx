@@ -583,7 +583,7 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
             }}
           >
             {/* Pure #FFFFFF solid white illuminated band behind the active line */}
-            <div className="absolute inset-0 bg-white mono:bg-white dark:bg-[#26221C] rounded-lg shadow-[0_0_24px_rgba(255,255,255,0.95)] mono:shadow-[0_0_16px_rgba(0,0,0,0.04)] dark:shadow-[0_0_24px_rgba(255,255,255,0.05)]" />
+            <div className="absolute inset-0 bg-white mono:bg-white dark:bg-[#595959] rounded-lg shadow-[0_0_24px_rgba(255,255,255,0.95)] mono:shadow-[0_0_16px_rgba(0,0,0,0.04)] dark:shadow-[0_0_24px_rgba(255,255,255,0.05)]" />
           </div>
         )}
 
