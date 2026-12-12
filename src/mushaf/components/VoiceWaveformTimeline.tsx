@@ -191,18 +191,27 @@ const VoiceprintBoard: React.FC<{
   return (
     <div dir="rtl" className="flex flex-row gap-6 items-start">
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* the predicted voiceprint */}
-        <div className="relative w-full mb-[3px]" style={{ height: mainH }}>
+        {/* the predicted voiceprint — a long dhikr scrolls sideways so every letter keeps room (≈0.55 px per ms) */}
+        <div className="w-full overflow-x-auto mb-[3px]" dir="rtl">
+        <div className="relative" style={{ height: mainH, width: `max(100%, ${Math.round(total * 0.55)}px)` }}>
           <LetterStrips prediction={prediction} labels />
           <svg viewBox={`0 0 ${W} ${mainH}`} preserveAspectRatio="none" className="absolute inset-0 w-full h-full z-[4] pointer-events-none">
             <path d={main.area} fill="#000000" fillOpacity={0.06} />
             <path d={main.d} fill="none" stroke="#000000" strokeWidth={1.4} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-            {main.pts.slice(1, -1).map((p, k) => (
-              <ellipse key={k} cx={p.x} cy={p.y} rx={2.2} ry={2.2 * (mainH / W) * 4} fill="#000000" />
-            ))}
           </svg>
+          {/* round dots at each letter, drawn outside the stretched svg so they stay round */}
+          {main.pts.slice(1, -1).map((p, k) => (
+            <span
+              key={k}
+              className="absolute z-[5] w-[5px] h-[5px] rounded-full bg-black -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ left: `${(p.x / W) * 100}%`, top: p.y }}
+            />
+          ))}
         </div>
-        {/* the five samples, side by side */}
+        </div>
+        {/* the five samples, side by side — they scroll too when the dhikr is long */}
+        <div className="w-full overflow-x-auto" dir="rtl">
+        <div style={{ width: `max(100%, ${Math.round(total * 0.55 * 1.6)}px)` }}>
         <div className="w-full flex flex-row" style={{ height: miniH }} dir="rtl">
           {slots.map((seg, k) => {
             const base = miniH - 6;
@@ -238,6 +247,8 @@ const VoiceprintBoard: React.FC<{
               {seg ? `${toArabicDigits(Number((seg.durationMs / 1000).toFixed(1)))} ثانية` : '—'}
             </div>
           ))}
+        </div>
+        </div>
         </div>
       </div>
 

@@ -1055,10 +1055,9 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                       // the dhikr's own model (normal first) becomes the active one
                       const own = voiceprints.filter((v) => v.label === preset.text);
                       const pick = own.find((v) => (v.level ?? 'normal') === 'normal') ?? own[0];
-                      if (pick) {
-                        setSelectedVpId(pick.id);
-                        setLiveSegments(pick.calibrationSegments ?? []);
-                      }
+                      // the samples below change with the dhikr: its own model, or empty until it's trained
+                      setSelectedVpId(pick ? pick.id : null);
+                      setLiveSegments(pick ? pick.calibrationSegments ?? [] : []);
                     }}
                     className={`w-full py-2 px-2 text-right rounded-md transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                       isSelected
@@ -1199,7 +1198,14 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               )}
             </div>
             {/* Lama: the dhikr coloured by her five sound levels (the lam of «الله» purple) */}
-            <p className="font-[Tajawal] text-2xl sm:text-[28px] leading-[1.7] text-[#181613] mono:text-black dark:text-[#F5EFE2]">
+            <p
+              className={`font-[Tajawal] text-[#181613] mono:text-black dark:text-[#F5EFE2] ${
+                activePhraseText.split(/\s+/).length > 8
+                  ? 'text-[15px] leading-[1.6] max-h-[4.9em] overflow-y-auto px-2'
+                  : 'text-2xl sm:text-[28px] leading-[1.7]'
+              }`}
+              title={noMarks(activePhraseText)}
+            >
               {activePhraseText.split(' ').map((word, w) => {
                 const isAllah = /^(الله|بالله|لله|والله|تالله|فالله)[،,]?$/.test(word.replace(/[\u064B-\u065F\u0670]/g, ''));
                 const units: string[] = [];
@@ -1328,7 +1334,13 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               isActiveCapture={isActiveCapture && !isFilePaused}
               compact={true}
               phrase={activePhraseText}
-              trainingSamples={isEnrollingFlow ? calibrationSegments : activeVp?.calibrationSegments ?? []}
+              trainingSamples={
+                isEnrollingFlow
+                  ? calibrationSegments
+                  : activeVp && activeVp.label === activePhraseText
+                  ? activeVp.calibrationSegments ?? []
+                  : []
+              }
             />
 
             {/* Single-Line 3-Factor Scores + Sensitivity */}
