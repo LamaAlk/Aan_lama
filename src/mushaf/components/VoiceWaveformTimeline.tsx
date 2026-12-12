@@ -1,6 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { toArabicDigits } from '../data/surahs';
-import { MatchTier, VoiceSegmentRecord } from '../utils/kaleemAudio';
+
+/** Lama: matched peaks have their own colour; matched bends stay green. */
+const PEAK_MATCH_COLOR = '#2563EB';
+import { countMatchedBends, MatchTier, VoiceSegmentRecord } from '../utils/kaleemAudio';
 
 function formatSegmentClock(durationMs: number): string {
   const totalTenths = Math.max(0, Math.round(durationMs / 100));
@@ -375,8 +378,8 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
           <div className="flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="w-3.5 h-3 rounded-[2.5px] shrink-0 border border-[#16C76E]/55"
-              style={{ backgroundColor: 'rgba(34, 229, 132, 0.24)' }}
+              className="w-3 h-3 rounded-full shrink-0"
+              style={{ backgroundColor: PEAK_MATCH_COLOR }}
             />
             <span className="font-semibold leading-tight">تطابق القمم الصوتية</span>
             {tally(criteriaCounts?.peaks)}
@@ -454,6 +457,8 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
               );
               const envBins = seg.envelope.length;
               const peakSet = new Set(seg.peakIndices);
+              const matchedPeakSet = new Set(seg.matchedPeakIndices ?? []);
+              const bendCount = countMatchedBends(seg.envelope, seg.contourMatchTiers);
 
             return (
               <div key={seg.id} className="inline-flex items-stretch shrink-0">
@@ -575,8 +580,8 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                             key={`pk-${pIdx}`}
                             cx={px}
                             cy={py}
-                            r={compact ? 2.1 : 2.8}
-                            fill={seg.peaksTier === 'exact' ? '#16C76E' : '#15803D'}
+                            r={matchedPeakSet.has(pIdx) ? (compact ? 2.8 : 3.4) : compact ? 1.8 : 2.4}
+                            fill={matchedPeakSet.has(pIdx) ? PEAK_MATCH_COLOR : '#A8A29E'}
                             stroke="#FFFFFF"
                             strokeWidth="0.7"
                           />
@@ -636,6 +641,16 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                         الأساس
                       </span>
                     )}
+                  </div>
+
+                  {/* What matched in this part, counted in its own colour */}
+                  <div dir="rtl" className="flex items-center justify-center gap-2 text-[9.5px] font-bold tabular-nums">
+                    <span style={{ color: PEAK_MATCH_COLOR }} title="القمم المتطابقة">
+                      قمم {toArabicDigits(matchedPeakSet.size)}/{toArabicDigits(seg.peakIndices.length)}
+                    </span>
+                    <span className="text-[#16C76E]" title="الانحناءات المتطابقة">
+                      انحناءات {toArabicDigits(bendCount)}
+                    </span>
                   </div>
                 </div>
 

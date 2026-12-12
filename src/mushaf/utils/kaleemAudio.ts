@@ -93,6 +93,21 @@ export interface VoiceSegmentRecord {
   matched: boolean;
   /** True when this segment was stamped manually via Sabhah tap */
   manualBoundary?: boolean;
+  /** Lama: the peaks that found a twin in the voiceprint (coloured, and counted under the part) */
+  matchedPeakIndices?: number[];
+}
+
+/** Lama: how many bends (every rise turning to a fall, and every fall turning to a rise) sit on matched contour. */
+export function countMatchedBends(envelope: number[], tiers: MatchTier[] | undefined): number {
+  if (!tiers) return 0;
+  let bends = 0;
+  for (let i = 1; i < envelope.length - 1; i++) {
+    if (!tiers[i] || tiers[i] === 'none') continue;
+    const up = envelope[i] - envelope[i - 1];
+    const down = envelope[i + 1] - envelope[i];
+    if ((up > 0.01 && down < -0.01) || (up < -0.01 && down > 0.01)) bends += 1;
+  }
+  return bends;
 }
 
 export interface VoiceprintID {
@@ -559,6 +574,7 @@ export function buildVoiceSegmentRecord(params: {
       contourMatchTiers: envelope.map((v) => (v >= 0.3 ? 'exact' : 'none')),
       matched: true,
       manualBoundary,
+      matchedPeakIndices: peakIndices,
     };
   }
 
@@ -581,6 +597,9 @@ export function buildVoiceSegmentRecord(params: {
     contourMatchTiers,
     matched: res.matched,
     manualBoundary,
+    matchedPeakIndices: res.candidatePeaks.filter((cp) =>
+      referenceVp.peakIndices.some((rp) => Math.abs(rp - cp) <= 4)
+    ),
   };
 }
 
