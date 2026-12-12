@@ -1158,6 +1158,14 @@ export const BAND_NAMES: Record<LetterBand, string> = {
   ring: 'رنانة',
 };
 
+/** The letters of each level, as Lama listed them (shown above the dhikr). */
+export const BAND_LETTERS: Record<Exclude<LetterBand, 'silence'>, string> = {
+  ring: 'ق س ز',
+  clear: 'ح خ غ ع ض ص ط ظ ش ج ث ذ ف (الله)',
+  stop: 'م ن د ب ك ت',
+  hidden: 'ا ي و ل ه ر',
+};
+
 const HIDDEN_SET = new Set(['ا', 'أ', 'إ', 'آ', 'ء', 'ؤ', 'ئ', 'ى', 'ي', 'و', 'ل', 'ه', 'ة', 'ر']);
 const STOP_SET = new Set(['م', 'ن', 'د', 'ب', 'ك', 'ت']);
 const CLEAR_SET = new Set(['ح', 'خ', 'غ', 'ع', 'ض', 'ص', 'ط', 'ظ', 'ش', 'ج', 'ث', 'ذ', 'ف']);

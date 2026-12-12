@@ -7,14 +7,13 @@ import {
   rmsPercentile,
   createVoiceprintFromSegments,
   BAND_COLORS,
+  BAND_LETTERS,
   BAND_NAMES,
   letterBand,
   growVoiceprint,
   judgeSegmentCriteria,
   yesCount,
-  MatchTier,
   VoiceprintID,
-  VoiceprintMatchResult,
   VoiceSegmentRecord,
 } from '../utils/kaleemAudio';
 import { CriteriaCounts, VoiceWaveformTimeline } from './VoiceWaveformTimeline';
@@ -25,8 +24,6 @@ import {
   Mic,
   Pause,
   Play,
-  Radio,
-  RotateCcw,
   Square,
   Trash2,
   Upload,
@@ -34,7 +31,6 @@ import {
 } from 'lucide-react';
 
 const VOICEPRINTS_STORAGE_KEY = 'kaleem_voice_sabhah_prints_v1';
-const TARGET_OPTIONS = [33, 99, 100, 0] as const;
 const BEAD_COUNT = 33;
 const CALIBRATION_REPS = 5;
 /** Lama: the adhkar are shown without harakat — the dialect changes them. */
@@ -55,12 +51,6 @@ function loadVoiceprints(): VoiceprintID[] {
     // ignore
   }
   return [];
-}
-
-function tierColorClass(tier: MatchTier): string {
-  if (tier === 'exact') return 'text-[#10B968] dark:text-[#22E584]';
-  if (tier === 'close') return 'text-[#15803D] dark:text-[#4ADE80]';
-  return 'text-[#EA580C] dark:text-[#FB923C]';
 }
 
 interface VoiceSabhahPanelProps {
@@ -102,12 +92,10 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   const [micError, setMicError] = useState<string | null>(null);
   const [liveLevel, setLiveLevel] = useState<number>(0);
   const [liveBars, setLiveBars] = useState<number[]>(() => idleBeads());
-  const [thresholdPct, setThresholdPct] = useState<number>(64);
 
   // 5-Repetition First Test Calibration & Live Segments
   const [calibrationSegments, setCalibrationSegments] = useState<VoiceSegmentRecord[]>([]);
   const [liveSegments, setLiveSegments] = useState<VoiceSegmentRecord[]>([]);
-  const [lastMatch, setLastMatch] = useState<VoiceprintMatchResult | null>(null);
   const [matchPulse, setMatchPulse] = useState<boolean>(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
@@ -139,8 +127,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
   const modeRef = useRef<EngineMode>('idle');
   modeRef.current = mode;
-  const thresholdRef = useRef<number>(thresholdPct);
-  thresholdRef.current = thresholdPct;
+  // matching threshold (the «متوازن» setting)
+  const thresholdRef = useRef<number>(64);
   const phraseRef = useRef<string>(activePhraseText);
   phraseRef.current = activePhraseText;
   const targetRef = useRef<number>(target);
@@ -148,9 +136,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
   const activeVp = voiceprints.find((v) => v.id === selectedVpId) ?? null;
   // Lama: the models are tied to the dhikr; up to three per dhikr — loud, normal, soft (optional)
-  const [trainLevel, setTrainLevel] = useState<'loud' | 'normal' | 'soft'>('normal');
-  const trainLevelRef = useRef(trainLevel);
-  trainLevelRef.current = trainLevel;
+  const trainLevelRef = useRef<'loud' | 'normal' | 'soft'>('normal');
   const phraseModels = voiceprints.filter((v) => v.label === activePhraseText);
   const phraseModelsRef = useRef<VoiceprintID[]>(phraseModels);
   phraseModelsRef.current = phraseModels;
@@ -435,19 +421,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       calibrationSegmentsRef.current = nextList;
       incrementCounter(undefined, targetRef.current);
 
-      setLastMatch({
-        matched: newSeg.matched,
-        overallScore: newSeg.overallScore,
-        durationScore: newSeg.durationScore,
-        boundaryScore: newSeg.boundaryScore,
-        peaksScore: newSeg.peaksScore,
-        durationTier: newSeg.durationTier,
-        peaksTier: newSeg.peaksTier,
-        candidateDurationMs: newSeg.durationMs,
-        candidateEnvelope: newSeg.envelope,
-        candidatePeaks: newSeg.peakIndices,
-        candidatePeakSpan: newSeg.peakSpan,
-      });
 
       resetActiveSegmentBuffer();
 
@@ -491,19 +464,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         seg.modelNo = modelNoRef.current;
         seg.dhikrNo = dhikrNoRef.current;
         setLiveSegments((prev) => [...prev.slice(-11), seg]);
-        setLastMatch({
-          matched: seg.matched,
-          overallScore: seg.overallScore,
-          durationScore: seg.durationScore,
-          boundaryScore: seg.boundaryScore,
-          peaksScore: seg.peaksScore,
-          durationTier: seg.durationTier,
-          peaksTier: seg.peaksTier,
-          candidateDurationMs: seg.durationMs,
-          candidateEnvelope: seg.envelope,
-          candidatePeaks: seg.peakIndices,
-          candidatePeakSpan: seg.peakSpan,
-        });
       }
       incrementCounter(refVp?.id, targetRef.current);
       resetActiveSegmentBuffer();
@@ -626,19 +586,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             setVoiceprints((prev) => prev.map((v) => (v.id === refVp.id ? growVoiceprint(v, seg) : v)));
           }
           setLiveSegments((prev) => [...prev.slice(-11), seg]);
-          setLastMatch({
-            matched: seg.matched,
-            overallScore: seg.overallScore,
-            durationScore: seg.durationScore,
-            boundaryScore: seg.boundaryScore,
-            peaksScore: seg.peaksScore,
-            durationTier: seg.durationTier,
-            peaksTier: seg.peaksTier,
-            candidateDurationMs: seg.durationMs,
-            candidateEnvelope: seg.envelope,
-            candidatePeaks: seg.peakIndices,
-            candidatePeakSpan: seg.peakSpan,
-          });
           if (nearestYes) {
             incrementCounter(refVp.id, targetRef.current);
           }
@@ -800,7 +747,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         setCalibrationSegments([]);
         trainingRmsRef.current = [];
         calibrationSegmentsRef.current = [];
-        setLastMatch(null);
       }
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -856,7 +802,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         trainingRmsRef.current = [];
         calibrationSegmentsRef.current = [];
         setLiveSegments([]);
-        setLastMatch(null);
         setCount(0);
       }
 
@@ -971,7 +916,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   const handleDeleteVoiceprint = (id: string) => {
     if (selectedVpId === id) {
       stopAudioEngine();
-      setLastMatch(null);
       setLiveSegments([]);
       setCalibrationSegments([]);
       trainingRmsRef.current = [];
@@ -1051,7 +995,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                       trainingRmsRef.current = [];
                       calibrationSegmentsRef.current = [];
                       setLiveSegments([]);
-                      setLastMatch(null);
                       // the dhikr's own model (normal first) becomes the active one
                       const own = voiceprints.filter((v) => v.label === preset.text);
                       const pick = own.find((v) => (v.level ?? 'normal') === 'normal') ?? own[0];
@@ -1108,7 +1051,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                           setTarget(vp.target);
                           setLiveSegments(vp.calibrationSegments ?? []);
                           setCount(0);
-                          setLastMatch(null);
                         }}
                         className="flex-1 min-w-0 text-right cursor-pointer"
                       >
@@ -1197,6 +1139,15 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                 </>
               )}
             </div>
+            {/* Lama: the letters' rule first, then the dhikr coloured by it */}
+            <div className="mb-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[11px] font-[Tajawal]">
+              {(['ring', 'clear', 'stop', 'hidden'] as const).map((b) => (
+                <span key={b} style={{ color: BAND_COLORS[b] }}>
+                  <span className="font-bold">{BAND_NAMES[b]}:</span> {BAND_LETTERS[b]}
+                </span>
+              ))}
+              <span className="text-[#7A6F5D] dark:text-[#9E9484]">· ٧٠–٩٠ م.ث للحرف</span>
+            </div>
             {/* Lama: the dhikr coloured by her five sound levels (the lam of «الله» purple) */}
             <p
               className={`font-[Tajawal] text-[#181613] mono:text-black dark:text-[#F5EFE2] ${
@@ -1229,14 +1180,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                 );
               })}
             </p>
-            <div className="mt-0.5 flex flex-wrap items-center justify-center gap-x-2 text-[10.5px]">
-              {(['ring', 'clear', 'stop', 'hidden'] as const).map((b) => (
-                <span key={b} className="font-semibold" style={{ color: BAND_COLORS[b] }}>
-                  {BAND_NAMES[b]}
-                </span>
-              ))}
-              <span className="text-[#7A6F5D] dark:text-[#9E9484]">· ٨٠ م.ث لكل حرف</span>
-            </div>
             {isEnrollingFlow && (
               <p className="text-[11px] text-[#5D5344] dark:text-[#B8AE9E]">
                 الاختبار الأول (٥ مرات): اضغط السبحة بنهاية كل ذكر لوضع{' '}
@@ -1247,6 +1190,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
           {/* Lama: the sound levels sit beside the sabhah button, not under it — one screen */}
           <div className="w-full flex items-start gap-4">
+          {/* Lama: the sabhah, and under it the one button that starts the voice sabhah */}
+          <div className="shrink-0 flex flex-col items-center gap-2.5">
           {/* 33-Bead Tactile Circular Rosary Ring */}
           <button
             type="button"
@@ -1325,6 +1270,36 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             </div>
           </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              if (isActiveCapture) {
+                stopAudioEngine();
+              } else {
+                // the dhikr's own model counts straight away; without one, the five-tap training comes first
+                startMicSession(phraseModels.length > 0 ? 'listening' : 'enrolling');
+              }
+            }}
+            className={`h-9 px-4 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              isActiveCapture
+                ? 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
+                : 'bg-[#14532D] hover:bg-[#104424] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2]'
+            }`}
+          >
+            {isActiveCapture ? (
+              <>
+                <Square className="w-3 h-3 fill-current" />
+                <span>إيقاف المسبحة الصوتية</span>
+              </>
+            ) : (
+              <>
+                <Mic className="w-3.5 h-3.5" />
+                <span>بدء وضع المسبحة الصوتية</span>
+              </>
+            )}
+          </button>
+          </div>
+
           {/* SOUND LEVELS STRIP — beside the sabhah ring */}
           <div className="flex-1 min-w-0 space-y-1.5 text-right">
             <VoiceWaveformTimeline
@@ -1343,193 +1318,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               }
             />
 
-            {/* Single-Line 3-Factor Scores + Sensitivity */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[10.5px]">
-              <div className="flex flex-wrap items-center gap-3 tabular-nums text-[#5D5344] dark:text-[#B8AE9E]">
-                <span>
-                  المدة:{' '}
-                  <strong className={lastMatch ? tierColorClass(lastMatch.durationTier) : ''}>
-                    {lastMatch ? `${toArabicDigits(lastMatch.durationScore)}٪` : '—'}
-                  </strong>
-                </span>
-                <span>
-                  البداية والنهاية:{' '}
-                  <strong className="text-[#DC2626] dark:text-[#F87171]">
-                    {lastMatch ? `${toArabicDigits(lastMatch.boundaryScore)}٪` : '—'}
-                  </strong>
-                </span>
-                <span>
-                  القمم الفريدة:{' '}
-                  <strong className={lastMatch ? tierColorClass(lastMatch.peaksTier) : ''}>
-                    {lastMatch ? `${toArabicDigits(lastMatch.peaksScore)}٪` : '—'}
-                  </strong>
-                </span>
-              </div>
-
-              <div className="inline-flex items-center gap-1 text-[10px] text-[#7A6F5D] dark:text-[#9E9484]">
-                <span>الدقة:</span>
-                {[
-                  { label: 'مرن', val: 56 },
-                  { label: 'متوازن', val: 64 },
-                  { label: 'دقيق', val: 75 },
-                ].map((opt) => (
-                  <button
-                    key={opt.val}
-                    type="button"
-                    onClick={() => setThresholdPct(opt.val)}
-                    className={`px-1.5 py-0.5 rounded font-medium cursor-pointer ${
-                      thresholdPct === opt.val
-                        ? 'bg-[#14532D] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2]'
-                        : 'bg-[#E8DFCE] mono:bg-neutral-200 dark:bg-[#24201B] text-[#5D5344] dark:text-[#B8AE9E]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
 
-          </div>
-
-          {/* Lama: the dhikr's models — optional loud / normal / soft, each its own five-tap training */}
-          <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10.5px]">
-            <span className="text-[#7A6F5D] dark:text-[#9E9484]">نماذج هذا الذكر (اختياري لدقة أعلى):</span>
-            {(
-              [
-                ['loud', 'صوت عالٍ'],
-                ['normal', 'صوت عادي'],
-                ['soft', 'صوت منخفض'],
-              ] as const
-            ).map(([lvl, name]) => {
-              const has = phraseModels.some((m) => (m.level ?? 'normal') === lvl);
-              const on = trainLevel === lvl;
-              return (
-                <button
-                  key={lvl}
-                  type="button"
-                  disabled={isEnrollingFlow}
-                  onClick={() => setTrainLevel(lvl)}
-                  title={has ? 'مسجّل — اختره ثم «إعادة ٥ مرات» لتسجيله من جديد' : 'غير مسجّل — اختره ثم سجّل ٥ مرات'}
-                  className={`h-6 px-2 rounded-full border inline-flex items-center gap-1 cursor-pointer ${
-                    on
-                      ? 'border-[#14532D] mono:border-black bg-[#14532D] mono:bg-black text-white'
-                      : 'border-[#D8CEBC] dark:border-[#363028] text-[#5D5344] dark:text-[#B8AE9E]'
-                  }`}
-                >
-                  <span>{name}</span>
-                  <span className={has ? '' : 'opacity-50'}>{has ? '✓' : '—'}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Unified Compact Controls Row */}
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
-            {/* Start / Stop Live Mic */}
-            <button
-              type="button"
-              onClick={() => {
-                if (isActiveCapture && inputSource === 'mic') {
-                  stopAudioEngine();
-                } else {
-                  startMicSession(activeVp ? 'listening' : 'enrolling');
-                }
-              }}
-              className={`h-8 px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                isActiveCapture && inputSource === 'mic'
-                  ? 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
-                  : 'bg-[#14532D] hover:bg-[#104424] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2]'
-              }`}
-            >
-              {isActiveCapture && inputSource === 'mic' ? (
-                <>
-                  <Square className="w-3 h-3 fill-current" />
-                  <span>إيقاف الميكروفون</span>
-                </>
-              ) : activeVp ? (
-                <>
-                  <Radio className="w-3.5 h-3.5" />
-                  <span>تشغيل بصوتك</span>
-                </>
-              ) : (
-                <>
-                  <Mic className="w-3.5 h-3.5" />
-                  <span>اختبار ٥ مرات بصوتك</span>
-                </>
-              )}
-            </button>
-
-            {/* Upload Local Audio File from Laptop */}
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="h-8 px-3.5 rounded-full border border-[#14532D]/45 mono:border-black bg-[#14532D]/8 hover:bg-[#14532D]/15 dark:bg-[#4ADE80]/12 text-[#14532D] mono:text-black dark:text-[#6EE7B7] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>رفع صوت من الجهاز</span>
-            </button>
-
-            {/* Re-calibrate 5 reps */}
-            {activeVp && !isEnrollingFlow && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (uploadedFileUrl && uploadedFileName && inputSource === 'file') {
-                    startUploadedFileSession(uploadedFileUrl, uploadedFileName, 'enrolling');
-                  } else {
-                    startMicSession('enrolling');
-                  }
-                }}
-                title="إعادة اختبار البصمة الصوتية (٥ مرات)"
-                className="h-8 px-2.5 rounded-lg border border-[#D8CEBC] dark:border-[#363028] text-[11px] font-medium text-[#5D5344] dark:text-[#B8AE9E] hover:text-[#1C1917] inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Fingerprint className="w-3.5 h-3.5" />
-                <span>إعادة ٥ مرات</span>
-              </button>
-            )}
-
-            {/* Target Selector */}
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-[#EFE8DA] mono:bg-neutral-100 dark:bg-[#23201B] border border-[#DFD6C5] mono:border-neutral-200 dark:border-[#322D25]">
-              {TARGET_OPTIONS.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => {
-                    setTarget(opt);
-                    setCount(0);
-                  }}
-                  className={`px-2 py-0.5 rounded-md text-[11px] font-medium tabular-nums transition-colors cursor-pointer ${
-                    target === opt
-                      ? 'bg-[#FCF9F2] mono:bg-white dark:bg-[#14532D] text-[#14532D] mono:text-black dark:text-[#FCF9F2] shadow-xs'
-                      : 'text-[#6E6352] mono:text-neutral-500 dark:text-[#9E9484]'
-                  }`}
-                >
-                  {opt === 0 ? 'مفتوح' : toArabicDigits(opt)}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setCount(0);
-                setCycles(0);
-                setLiveSegments([]);
-                setCalibrationSegments([]);
-                trainingRmsRef.current = [];
-                calibrationSegmentsRef.current = [];
-                setLastMatch(null);
-                setCriteriaCounts((c) => ({ ...EMPTY_CRITERIA, text: c.text === null ? null : 0 }));
-                transcriptCountBaseRef.current = 0;
-                countRef.current = 0;
-                resetReview();
-              }}
-              className="h-8 px-2.5 rounded-lg border border-[#D8CEBC] mono:border-neutral-300 dark:border-[#363028] text-[11px] text-[#6E6352] dark:text-[#A39A8B] hover:text-[#1C1917] inline-flex items-center gap-1 cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>تصفير</span>
-            </button>
           </div>
 
           {/* Clean Compact Uploaded Audio File Bar (visible whenever user uploads an audio file from laptop) */}

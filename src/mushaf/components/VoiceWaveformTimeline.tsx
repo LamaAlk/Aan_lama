@@ -211,7 +211,7 @@ const VoiceprintBoard: React.FC<{
         </div>
         {/* the five samples, side by side — they scroll too when the dhikr is long */}
         <div className="w-full overflow-x-auto" dir="rtl">
-        <div style={{ width: `max(100%, ${Math.round(total * 0.55 * 1.6)}px)` }}>
+        <div style={{ width: `max(100%, ${Math.round(total * 0.6)}px)` }}>
         <div className="w-full flex flex-row" style={{ height: miniH }} dir="rtl">
           {slots.map((seg, k) => {
             const base = miniH - 6;
