@@ -5,7 +5,6 @@ import {
   buildVoiceSegmentRecord,
   countPhraseInTranscript,
   createVoiceprintFromSegments,
-  extractAnalyserLevelBars,
   judgeSegmentCriteria,
   MatchTier,
   VoiceprintID,
@@ -32,6 +31,9 @@ const VOICEPRINTS_STORAGE_KEY = 'kaleem_voice_sabhah_prints_v1';
 const TARGET_OPTIONS = [33, 99, 100, 0] as const;
 const BEAD_COUNT = 33;
 const CALIBRATION_REPS = 5;
+/** Lama: the beads on top are one second of sound, a bead every 20 ms. */
+const SECOND_BEADS = 50;
+const idleBeads = () => Array.from({ length: SECOND_BEADS }, () => 0.05);
 const EMPTY_CRITERIA: CriteriaCounts = { segments: 0, peaks: 0, duration: 0, contour: 0, text: 0 };
 
 function loadVoiceprints(): VoiceprintID[] {
@@ -91,7 +93,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   const [inputSource, setInputSource] = useState<AudioInputSource>('none');
   const [micError, setMicError] = useState<string | null>(null);
   const [liveLevel, setLiveLevel] = useState<number>(0);
-  const [liveBars, setLiveBars] = useState<number[]>(() => Array.from({ length: 28 }, () => 0.05));
+  const [liveBars, setLiveBars] = useState<number[]>(() => idleBeads());
   const [liveWaveSamples, setLiveWaveSamples] = useState<number[]>([]);
   const [liveDurationMs, setLiveDurationMs] = useState<number>(0);
   const [isSpeakingNow, setIsSpeakingNow] = useState<boolean>(false);
@@ -265,7 +267,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     setInputSource('none');
     setIsFilePaused(false);
     setLiveLevel(0);
-    setLiveBars(Array.from({ length: 28 }, () => 0.05));
+    setLiveBars(idleBeads());
     setLiveWaveSamples([]);
     setLiveDurationMs(0);
     setIsSpeakingNow(false);
@@ -435,7 +437,17 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       audioEl?: HTMLAudioElement
     ) => {
       const timeData = new Float32Array(analyser.fftSize);
-      const freqData = new Uint8Array(analyser.frequencyBinCount);
+      // the last second of levels, for the bead strip on top
+      const secondHistory: { t: number; v: number }[] = [];
+      const lastSecondBeads = (now: number): number[] => {
+        while (secondHistory.length > 0 && secondHistory[0].t < now - 1000) secondHistory.shift();
+        const beads = new Array<number>(SECOND_BEADS).fill(0);
+        for (const h of secondHistory) {
+          const b = Math.min(SECOND_BEADS - 1, Math.floor(((h.t - (now - 1000)) / 1000) * SECOND_BEADS));
+          if (h.v > beads[b]) beads[b] = h.v;
+        }
+        return beads;
+      };
       const noiseSamples: number[] = [];
       const startedAt = performance.now();
 
@@ -518,7 +530,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           if (now - lastUiUpdate > 80) {
             lastUiUpdate = now;
             setLiveLevel(0);
-            setLiveBars(Array.from({ length: 28 }, () => 0.05));
+            setLiveBars(idleBeads());
             setIsSpeakingNow(false);
           }
           rafRef.current = requestAnimationFrame(tick);
@@ -554,6 +566,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             ? 1
             : -1;
         const waveVal = Number((normAmp * sign).toFixed(3));
+        secondHistory.push({ t: now, v: normAmp });
 
         if (modeRef.current === 'enrolling') {
           if (segmentSpeechStartMsRef.current === 0 && rms >= speechOnsetThreshold) {
@@ -570,7 +583,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
           if (now - lastUiUpdate > 38) {
             lastUiUpdate = now;
-            const { bars } = extractAnalyserLevelBars(analyser, freqData, 28);
+            const bars = lastSecondBeads(now);
             setLiveLevel(normAmp);
             setLiveBars(bars);
             setIsSpeakingNow(speakingNow);
@@ -640,7 +653,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
           if (now - lastUiUpdate > 38) {
             lastUiUpdate = now;
-            const { bars } = extractAnalyserLevelBars(analyser, freqData, 28);
+            const bars = lastSecondBeads(now);
             setLiveLevel(normAmp);
             setLiveBars(bars);
             setLiveWaveSamples([...segmentWaveRef.current]);
@@ -764,7 +777,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           setIsFilePaused(true);
           setIsSpeakingNow(false);
           setLiveLevel(0);
-          setLiveBars(Array.from({ length: 28 }, () => 0.05));
+          setLiveBars(idleBeads());
         };
 
         await audio.play();

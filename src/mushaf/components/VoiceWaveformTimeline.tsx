@@ -170,45 +170,30 @@ interface VoiceWaveformTimelineProps {
   criteriaCounts?: CriteriaCounts;
 }
 
-/**
- * Lama: the time scale under the sound levels — on top, a little bigger, every single second;
- * beneath it, every five seconds. Time runs on from part to part.
- */
+/** Lama: the five-second scale under the parts; time runs on from part to part. */
 const TimeRuler: React.FC<{ startMs: number; durationMs: number; width: number }> = ({
   startMs,
   durationMs,
   width,
 }) => {
   const dur = Math.max(1, durationMs);
-  const xAt = (ms: number) => ((ms - startMs) / dur) * width;
-  const ones: number[] = [];
-  for (let t = Math.ceil(startMs / 1000) * 1000; t <= startMs + dur; t += 1000) ones.push(t);
-  const fives = ones.filter((t) => (t / 1000) % 5 === 0);
+  const xAt = (ms: number) => Math.min(width - 0.5, Math.max(0.5, ((ms - startMs) / dur) * width));
+  const seconds: number[] = [];
+  for (let t = Math.ceil(startMs / 1000) * 1000; t <= startMs + dur; t += 1000) seconds.push(t);
   return (
-    <svg width={width} height={30} viewBox={`0 0 ${width} 30`} className="block shrink-0" aria-label="مقياس الزمن">
-      {/* every second — on top, a little bigger */}
-      <line x1={0} y1={0.5} x2={width} y2={0.5} stroke="currentColor" strokeOpacity={0.35} />
-      {ones.map((t) => {
-        const x = Math.min(width - 0.5, Math.max(0.5, xAt(t)));
+    <svg width={width} height={18} viewBox={`0 0 ${width} 18`} className="block shrink-0" aria-label="مقياس خمس ثوانٍ">
+      <line x1={0} y1={0.5} x2={width} y2={0.5} stroke="currentColor" strokeOpacity={0.3} />
+      {seconds.map((t) => {
+        const five = (t / 1000) % 5 === 0;
+        const x = xAt(t);
         return (
-          <g key={`s${t}`}>
-            <line x1={x} y1={0} x2={x} y2={6} stroke="currentColor" strokeWidth={1.2} />
-            <text x={x} y={15} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="currentColor">
-              {toArabicDigits(t / 1000)}
-            </text>
-          </g>
-        );
-      })}
-      {/* every five seconds — beneath */}
-      <line x1={0} y1={19.5} x2={width} y2={19.5} stroke="currentColor" strokeOpacity={0.25} />
-      {fives.map((t) => {
-        const x = Math.min(width - 0.5, Math.max(0.5, xAt(t)));
-        return (
-          <g key={`f${t}`}>
-            <line x1={x} y1={19} x2={x} y2={23} stroke="currentColor" strokeWidth={1} />
-            <text x={x} y={29.5} textAnchor="middle" fontSize={7.5} fill="currentColor" fillOpacity={0.75}>
-              {`${toArabicDigits(t / 1000)}ث`}
-            </text>
+          <g key={t}>
+            <line x1={x} y1={0} x2={x} y2={five ? 7 : 3} stroke="currentColor" strokeWidth={five ? 1.4 : 0.8} strokeOpacity={five ? 1 : 0.5} />
+            {five && (
+              <text x={x} y={16.5} textAnchor="middle" fontSize={9} fontWeight={700} fill="currentColor">
+                {`${toArabicDigits(t / 1000)}ث`}
+              </text>
+            )}
           </g>
         );
       })}
@@ -216,7 +201,7 @@ const TimeRuler: React.FC<{ startMs: number; durationMs: number; width: number }
   );
 };
 
-const DEFAULT_IDLE_BARS = Array.from({ length: 28 }, () => 0.04);
+const DEFAULT_IDLE_BARS = Array.from({ length: 50 }, () => 0.04);
 
 export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
   segments,
@@ -330,7 +315,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
         <div
           dir="ltr"
           aria-label="مقياس المستويات الصوتية المباشرة"
-          className={`relative w-full flex items-end gap-[2.5px] px-1.5 py-1 rounded-lg border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FFFEFB] mono:bg-white dark:bg-[#141210] ${
+          className={`relative w-full flex items-end gap-[2px] px-1.5 py-1 rounded-lg border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FFFEFB] mono:bg-white dark:bg-[#141210] ${
             compact ? 'h-12' : 'h-16'
           }`}
         >
@@ -359,6 +344,20 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
               </div>
             );
           })}
+        </div>
+        {/* مقياس الثانية الواحدة: the beads above are the last second, oldest on the left */}
+        <div dir="ltr" className="relative h-4 mx-1.5 text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484]" aria-label="مقياس ثانية واحدة">
+          {Array.from({ length: 11 }, (_, i) => (
+            <span
+              key={i}
+              aria-hidden="true"
+              className={`absolute top-0 w-px bg-current ${i % 5 === 0 ? 'h-2' : 'h-1'}`}
+              style={{ left: `${i * 10}%` }}
+            />
+          ))}
+          <span className="absolute top-1.5 left-0 text-[9px]">قبل ثانية</span>
+          <span className="absolute top-1.5 left-1/2 -translate-x-1/2 text-[9px] tabular-nums">½</span>
+          <span className="absolute top-1.5 right-0 text-[9px] font-bold">الآن</span>
         </div>
       </div>
 
