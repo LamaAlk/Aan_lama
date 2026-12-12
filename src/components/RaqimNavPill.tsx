@@ -1,9 +1,8 @@
 /**
- * Top bar — Lama's design (all words in her own lettering): the page name first, then the three page marks
- * with a green line under the open page, then the page's main sections.
- *   محفوظ (كانت «مكتبة»):  ذكر فلو · قرآن · مسبحة · كليم (التسميع)
- *   مرقوم:  (name and marks only)
- * Everything is placed in the coordinates of her artboard (7370 × 491) so it keeps her proportions.
+ * Top bar — Lama's design (Dec 2026), all words in her own lettering. It starts at the far right:
+ * the «آن» circle, 20 px, then the pages (the open page's name and the three page marks, a green line under
+ * the open one), then a second, smaller frosted layer holding the open page's sections
+ * (محفوظ: ذكر فلو · القرآن · السبحة · كليم), 15 px apart, every word the same height.
  */
 import React from 'react';
 import { ActiveTab, InputsSubTab, OutputsSubTab } from '../types';
@@ -18,40 +17,16 @@ import wDhikrFlow from '../assets/brand/nav/w-dhikrflow.png';
 import wQuran from '../assets/brand/nav/w-quran.png';
 import wMisbaha from '../assets/brand/nav/w-misbaha.png';
 import wKalim from '../assets/brand/nav/w-kalim.png';
-
-const ART_W = 7370;
-const ART_H = 491;
-/** Bar height on screen (px); the width follows her proportions. */
-const BAR_H = 38;
-
-type Box = [number, number, number, number];
-const place = ([x0, y0, x1, y1]: Box): React.CSSProperties => ({
-  left: `${(x0 / ART_W) * 100}%`,
-  top: `${(y0 / ART_H) * 100}%`,
-  width: `${((x1 - x0) / ART_W) * 100}%`,
-  height: `${((y1 - y0) / ART_H) * 100}%`,
-});
-/** A larger, easier tap area around a piece of art. */
-const grow = ([x0, y0, x1, y1]: Box, by = 70): Box => [x0 - by, Math.max(0, y0 - by), x1 + by, Math.min(ART_H, y1 + by)];
-
-/** Where `inner` sits inside `outer`, in percent of `outer`. */
-const inside = (outer: Box, inner: Box): React.CSSProperties => {
-  const w = outer[2] - outer[0];
-  const h = outer[3] - outer[1];
-  return {
-    left: `${((inner[0] - outer[0]) / w) * 100}%`,
-    top: `${((inner[1] - outer[1]) / h) * 100}%`,
-    width: `${((inner[2] - inner[0]) / w) * 100}%`,
-    height: `${((inner[3] - inner[1]) / h) * 100}%`,
-  };
-};
+import aanCircle from '../assets/brand/aan-circle.png';
 
 /** Her lettering, drawn in the current text colour (so the open item and dark mode still tint it). */
-const Art: React.FC<{ src: string }> = ({ src }) => (
+const Art: React.FC<{ src: string; ratio: number; h: number }> = ({ src, ratio, h }) => (
   <span
     aria-hidden="true"
-    className="block w-full h-full bg-current"
+    className="block shrink-0 bg-current"
     style={{
+      width: Math.round(ratio * h),
+      height: h,
       WebkitMaskImage: `url(${src})`,
       maskImage: `url(${src})`,
       WebkitMaskRepeat: 'no-repeat',
@@ -66,50 +41,30 @@ const Art: React.FC<{ src: string }> = ({ src }) => (
 
 type Page = 'library' | 'marqum' | 'sahifa';
 
-/**
- * Lama: every word the same height. Each box is exactly her lettering's proportion (width ÷ height of the
- * trimmed image) at one shared height, so nothing is shrunk to fit a box.
- */
-const WORD_TOP = 135;
-const WORD_H = 220;
-const MARK_TOP = 145;
-const MARK_H = 200;
-/** A box at the shared height that ends at `right` (artboard units), as wide as the image's proportion. */
-const wordBox = (right: number, ratio: number, top = WORD_TOP, h = WORD_H): Box => [right - ratio * h, top, right, top + h];
-/** Same, centred on `cx`. */
-const markBox = (cx: number, ratio: number): Box => [cx - (ratio * MARK_H) / 2, MARK_TOP, cx + (ratio * MARK_H) / 2, MARK_TOP + MARK_H];
+/** Every word at one height; the ratio is each trimmed image's width ÷ height. */
+const WORD_H = 18;
+const MARK_H = 16;
 
-const NAMES: Record<Page, { src: string; box: Box; label: string }> = {
-  library: { src: nameMahfouz, box: wordBox(7100, 348 / 96), label: 'محفوظ' },
-  marqum: { src: nameMarqum, box: wordBox(7100, 269 / 96), label: 'مرقوم' },
-  sahifa: { src: nameMastour, box: wordBox(7100, 327 / 96), label: 'مسطور' },
+const NAMES: Record<Page, { src: string; ratio: number; label: string }> = {
+  library: { src: nameMahfouz, ratio: 348 / 96, label: 'محفوظ' },
+  marqum: { src: nameMarqum, ratio: 269 / 96, label: 'مرقوم' },
+  sahifa: { src: nameMastour, ratio: 327 / 96, label: 'مسطور' },
 };
 
-const MARKS: Array<{ id: Page; src: string; box: Box; line: Box; label: string }> = [
-  { id: 'library', src: markMahfouz, box: markBox(5937, 81 / 96), line: [5805, 463, 6072, 484], label: 'محفوظ' },
-  { id: 'marqum', src: markMarqum, box: markBox(5562, 55 / 96), line: [5420, 463, 5687, 484], label: 'مرقوم' },
-  { id: 'sahifa', src: markMastour, box: markBox(5189, 121 / 96), line: [5075, 463, 5342, 484], label: 'مسطور' },
+const MARKS: Array<{ id: Page; src: string; ratio: number; label: string }> = [
+  { id: 'library', src: markMahfouz, ratio: 81 / 96, label: 'محفوظ' },
+  { id: 'marqum', src: markMarqum, ratio: 55 / 96, label: 'مرقوم' },
+  { id: 'sahifa', src: markMastour, ratio: 121 / 96, label: 'مسطور' },
 ];
 
 type LibraryPick = 'ayah_flow' | 'quran' | 'voice_quran' | 'misbaha' | 'voice_misbaha' | 'dhikr';
-/** Library sections, right to left. Art items use her lettering; the two beta items are grey text. */
-/** Lama: 15 px between the section words (at the bar's full size, 15 px ≈ 194 artboard units). */
-const GAP_15PX = Math.round((15 / ((ART_W / ART_H) * BAR_H)) * ART_W);
-const SECTION_W = [((184 / 96) * WORD_H * 1.55), (199 / 96) * WORD_H, (279 / 96) * WORD_H, (286 / 96) * WORD_H];
-const SECTION_RIGHT = SECTION_W.reduce<number[]>((acc, w, i) => {
-  acc.push(i === 0 ? 4880 : acc[i - 1] - SECTION_W[i - 1] - GAP_15PX);
-  return acc;
-}, []);
-
-const LIBRARY_SECTIONS: Array<{ id: LibraryPick; src: string; box: Box; label: string }> = [
-  // Lama (Dec 2026): ذكر فلو · القرآن · السبحة · كليم — in her lettering
-  // «ذكر» sits on «Flow»: the pair is drawn taller so «ذكر» itself matches the other words
-  { id: 'ayah_flow', src: wDhikrFlow, box: wordBox(SECTION_RIGHT[0], 184 / 96, WORD_TOP, WORD_H * 1.55), label: 'ذكر فلو' },
-  { id: 'quran', src: wQuran, box: wordBox(SECTION_RIGHT[1], 199 / 96), label: 'القرآن' },
-  { id: 'misbaha', src: wMisbaha, box: wordBox(SECTION_RIGHT[2], 279 / 96), label: 'السبحة' },
-  { id: 'voice_quran', src: wKalim, box: wordBox(SECTION_RIGHT[3], 286 / 96), label: 'كليم — التسميع' },
+const LIBRARY_SECTIONS: Array<{ id: LibraryPick; src: string; ratio: number; tall?: boolean; label: string }> = [
+  // «ذكر» sits on «Flow»: drawn taller so «ذكر» itself matches the other words
+  { id: 'ayah_flow', src: wDhikrFlow, ratio: 184 / 96, tall: true, label: 'ذكر فلو' },
+  { id: 'quran', src: wQuran, ratio: 199 / 96, label: 'القرآن' },
+  { id: 'misbaha', src: wMisbaha, ratio: 279 / 96, label: 'السبحة' },
+  { id: 'voice_quran', src: wKalim, ratio: 286 / 96, label: 'كليم — التسميع' },
 ];
-
 
 interface RaqimNavPillProps {
   activeTab: ActiveTab;
@@ -138,35 +93,24 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
   const page: Page =
     activeTab === 'inputs' ? 'library' : outputsSubTab === 'calendar' ? 'sahifa' : 'marqum';
   const go: Record<Page, () => void> = { library: onSelectLibrary, marqum: onSelectMarqum, sahifa: onSelectSahifa };
-  const activeMark = MARKS.find((m) => m.id === page)!;
   const name = NAMES[page];
-
-  const itemClass =
-    'absolute flex items-center justify-center cursor-pointer rounded-full transition-opacity hover:opacity-70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#13501B]/40';
+  const btn =
+    'relative flex items-center justify-center cursor-pointer transition-opacity hover:opacity-70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#13501B]/40 rounded-md';
 
   return (
-    <div
-      dir="ltr"
-      className="fixed top-1 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex justify-center"
-      style={{ width: `min(${(ART_W / ART_H) * BAR_H}px, calc(100vw - 180px))` }}
+    <nav
+      dir="rtl"
+      aria-label="التنقل الرئيسي"
+      className="raqim-topbar frost-dark fixed top-1 right-2 z-50 h-[46px] rounded-full flex items-center ps-1 pe-2"
     >
-      <nav
-        aria-label="التنقل الرئيسي"
-        className="raqim-topbar frost-dark relative w-full pointer-events-auto rounded-full"
-        style={{ aspectRatio: `${ART_W} / ${ART_H}`, containerType: 'inline-size' }}
-      >
-        {/* 1. Page name */}
-        <span
-          role="heading"
-          aria-level={1}
-          aria-label={name.label}
-          className="absolute text-[#4D553F] dark:text-[#A9B88F]"
-          style={place(name.box)}
-        >
-          <Art src={name.src} />
-        </span>
+      {/* 1. The «آن» circle */}
+      <img src={aanCircle} alt="آن" className="w-[38px] h-[38px] rounded-full object-cover shrink-0" draggable={false} />
 
-        {/* 2. Page marks, with the green line under the open page */}
+      {/* 2. 20 px, then the pages: the open page's name and the three marks */}
+      <span role="heading" aria-level={1} aria-label={name.label} className="ms-5 text-[#4D553F] dark:text-[#A9B88F]">
+        <Art src={name.src} ratio={name.ratio} h={WORD_H} />
+      </span>
+      <span className="ms-4 flex items-center gap-3">
         {MARKS.map((m) => (
           <button
             key={m.id}
@@ -175,25 +119,24 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
             aria-label={m.label}
             aria-current={page === m.id ? 'page' : undefined}
             title={m.label}
-            className={`${itemClass} text-[#3A3A3A] dark:text-[#EAE4DA]`}
-            style={place(grow(m.box, 60))}
+            className={`${btn} h-[34px] px-1 text-[#3A3A3A] dark:text-[#EAE4DA]`}
           >
-            <span className="absolute" style={inside(grow(m.box, 60), m.box)}>
-              <Art src={m.src} />
-            </span>
+            <Art src={m.src} ratio={m.ratio} h={MARK_H} />
+            {page === m.id && (
+              <span aria-hidden="true" className="absolute bottom-0 inset-x-0 h-[2px] rounded-[1px] bg-[#13501B] dark:bg-[#8FC79D]" />
+            )}
           </button>
         ))}
-        <span
-          aria-hidden="true"
-          className="absolute rounded-[1px] bg-[#13501B] dark:bg-[#8FC79D] transition-[left] duration-300 ease-out"
-          style={place(activeMark.line)}
-        />
+      </span>
 
-        {/* 3. The page's main sections */}
-        {page === 'library' &&
-          LIBRARY_SECTIONS.map((s) => {
+      {/* 3. A second, smaller frosted layer with the open page's sections */}
+      {page === 'library' && (
+        <span className="frost-dark ms-4 h-[34px] rounded-full flex items-center gap-[15px] px-3.5">
+          {LIBRARY_SECTIONS.map((s) => {
             const on =
-              (s.id === 'quran' && inputsSubTab === 'quran') || (s.id === 'voice_quran' && inputsSubTab === 'kaleem') || (s.id === 'misbaha' && inputsSubTab === 'misbaha');
+              (s.id === 'quran' && inputsSubTab === 'quran') ||
+              (s.id === 'voice_quran' && inputsSubTab === 'kaleem') ||
+              (s.id === 'misbaha' && inputsSubTab === 'misbaha');
             return (
               <button
                 key={s.id}
@@ -202,21 +145,14 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
                 aria-label={s.label}
                 aria-pressed={on}
                 title={s.label}
-                className={`${itemClass} ${
-                  on
-                      ? 'text-[#1A1917] dark:text-[#F3EFE6]'
-                      : 'text-[#5C5C5C] dark:text-[#CFC8BC]'
-                }`}
-                style={place(grow(s.box))}
+                className={`${btn} h-[30px] ${on ? 'text-[#1A1917] dark:text-[#F3EFE6]' : 'text-[#5C5C5C] dark:text-[#CFC8BC]'}`}
               >
-                <span className="absolute flex flex-col items-center justify-center" style={inside(grow(s.box), s.box)}>
-                  <Art src={s.src} />
-                </span>
+                <Art src={s.src} ratio={s.ratio} h={s.tall ? Math.round(WORD_H * 1.55) : WORD_H} />
               </button>
             );
           })}
-
-      </nav>
-    </div>
+        </span>
+      )}
+    </nav>
   );
 };
