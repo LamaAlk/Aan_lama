@@ -466,6 +466,10 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       }
 
       let inSpeech = false;
+      // Lama: the range is the speaker's own — from 0 up to her loudest peak. The first utterance
+      // starts at its first peak and teaches the level; after that the thresholds follow it.
+      let voicePeak = 0;
+      let segmentMax = 0;
       let silenceStartMs = 0;
       let lastUiUpdate = 0;
       let phaseCounter = 0;
@@ -606,7 +610,10 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
           // Lama's rule (الكلام والصمت): a part starts at the first high wave and ends at the first silence — one part each
           const silenceBreakMs = 150;
-          const highWaveThreshold = speechOnsetThreshold * 2;
+          const highWaveThreshold =
+            voicePeak > 0 ? Math.max(speechOnsetThreshold, voicePeak * 0.45) : speechOnsetThreshold * 2;
+          const silenceThreshold =
+            voicePeak > 0 ? Math.max(speechOffsetThreshold, voicePeak * 0.12) : speechOffsetThreshold;
 
           if (!inSpeech) {
             if (rms >= highWaveThreshold) {
@@ -614,12 +621,14 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               segmentSpeechStartMsRef.current = now;
               silenceStartMs = 0;
               segmentRmsRef.current = [rms];
+              segmentMax = rms;
               setIsSpeakingNow(true);
             }
           } else {
             segmentRmsRef.current.push(rms);
+            if (rms > segmentMax) segmentMax = rms;
 
-            if (rms < speechOffsetThreshold) {
+            if (rms < silenceThreshold) {
               if (silenceStartMs === 0) silenceStartMs = now;
               if (now - silenceStartMs >= silenceBreakMs) {
                 const spokenDurationMs = silenceStartMs - segmentSpeechStartMsRef.current;
@@ -631,6 +640,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                 inSpeech = false;
                 silenceStartMs = 0;
                 setIsSpeakingNow(false);
+                // learn her level: the loudest peak so far, slowly easing if she speaks softer
+                voicePeak = voicePeak > 0 ? Math.max(segmentMax, voicePeak * 0.9) : segmentMax;
                 commitAutoDetectedSegment(cleanFrames, spokenDurationMs);
               }
             } else {
