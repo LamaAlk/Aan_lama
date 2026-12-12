@@ -149,7 +149,7 @@ const LetterStrips: React.FC<{ prediction: DhikrPrediction; labels: boolean }> =
           <div className="absolute inset-0" style={{ backgroundColor: BAND_COLORS[l.band], opacity: 0.5 }} />
           {labels && (
             <>
-              <span className="relative z-[3] font-[Tajawal] text-[17px] font-extrabold text-[#111827] leading-none">{l.shown}</span>
+              <span className="relative z-[3] font-[Tajawal] text-[17px] font-extrabold text-[#111827] leading-none">{l.ch}</span>
               <span className="relative z-[3] text-[10px] font-bold text-[#374151] tabular-nums mt-0.5">{l.durMs}ms</span>
             </>
           )}

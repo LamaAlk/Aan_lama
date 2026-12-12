@@ -37,6 +37,8 @@ const VOICEPRINTS_STORAGE_KEY = 'kaleem_voice_sabhah_prints_v1';
 const TARGET_OPTIONS = [33, 99, 100, 0] as const;
 const BEAD_COUNT = 33;
 const CALIBRATION_REPS = 5;
+/** Lama: the adhkar are shown without harakat — the dialect changes them. */
+const noMarks = (t: string) => t.replace(/[\u064B-\u065F\u0670]/g, '');
 /** Lama: the beads on top are one second of sound, a bead every 20 ms. */
 const SECOND_BEADS = 50;
 const idleBeads = () => Array.from({ length: SECOND_BEADS }, () => 0.05);
@@ -1064,7 +1066,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                         : 'text-[#3D372E] mono:text-neutral-800 dark:text-[#DFD7C8] hover:bg-[#F5EFE2] mono:hover:bg-neutral-50 dark:hover:bg-[#1F1C18]'
                     }`}
                   >
-                    <span className="font-[Tajawal] text-sm truncate">{preset.text}</span>
+                    <span className="font-[Tajawal] text-sm truncate">{noMarks(preset.text)}</span>
                     <span className="text-[10.5px] tabular-nums opacity-70 shrink-0">
                       {toArabicDigits(preset.target)}
                     </span>
@@ -1112,7 +1114,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                         className="flex-1 min-w-0 text-right cursor-pointer"
                       >
                         <div className="font-[Tajawal] text-xs font-semibold text-[#1C1917] dark:text-[#F5EFE2] truncate">
-                          {vp.label}
+                          {noMarks(vp.label)}
                         </div>
                         <div className="text-[9.5px] font-mono text-[#14532D] dark:text-[#4ADE80] tabular-nums">
                           {vp.code} · {toArabicDigits((vp.durationMs / 1000).toFixed(1))} ث ·{' '}
@@ -1202,8 +1204,9 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                 const isAllah = /^(الله|بالله|لله|والله|تالله|فالله)[،,]?$/.test(word.replace(/[\u064B-\u065F\u0670]/g, ''));
                 const units: string[] = [];
                 for (const c of Array.from(word) as string[]) {
-                  if (/[\u064B-\u065F\u0670]/.test(c) && units.length) units[units.length - 1] += c;
-                  else units.push(c);
+                  // Lama: no harakat shown — the dialect changes them
+                  if (/[\u064B-\u065F\u0670]/.test(c)) continue;
+                  units.push(c);
                 }
                 return (
                   <React.Fragment key={w}>
