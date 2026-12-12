@@ -6,8 +6,9 @@ import {
   countPhraseInTranscript,
   rmsPercentile,
   createVoiceprintFromSegments,
-  ANCHOR_COLORS,
-  distinctiveLetters,
+  BAND_COLORS,
+  BAND_NAMES,
+  letterBand,
   growVoiceprint,
   judgeSegmentCriteria,
   yesCount,
@@ -1243,30 +1244,38 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                 </>
               )}
             </div>
+            {/* Lama: the dhikr coloured by her five sound levels (the lam of «الله» purple) */}
             <p className="font-quran text-2xl sm:text-[28px] leading-[1.7] text-[#181613] mono:text-black dark:text-[#F5EFE2]">
-              {activePhraseText}
+              {activePhraseText.split(' ').map((word, w) => {
+                const isAllah = /^(الله|بالله|لله|والله|تالله|فالله)[،,]?$/.test(word.replace(/[\u064B-\u065F\u0670]/g, ''));
+                const units: string[] = [];
+                for (const c of Array.from(word) as string[]) {
+                  if (/[\u064B-\u065F\u0670]/.test(c) && units.length) units[units.length - 1] += c;
+                  else units.push(c);
+                }
+                return (
+                  <React.Fragment key={w}>
+                    {w > 0 && ' '}
+                    {units.map((u, k) => {
+                      const band = letterBand(u[0], isAllah && u[0] === 'ل');
+                      return (
+                        <span key={k} style={band ? { color: BAND_COLORS[band] } : undefined}>
+                          {u}
+                        </span>
+                      );
+                    })}
+                  </React.Fragment>
+                );
+              })}
             </p>
-            {(() => {
-              const letters = distinctiveLetters(activePhraseText);
-              if (letters.length === 0) return null;
-              const tone = ANCHOR_COLORS;
-              const kindName = { sibilant: 'صفير', fricative: 'احتكاك', stop: 'وقفة — تكاد تساوي الصمت', hidden: 'خفي' } as const;
-              return (
-                <div className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[10.5px]" title="الحروف الرنانة والمميزة في الذكر بترتيب نطقها">
-                  <span className="text-[#7A6F5D] dark:text-[#9E9484]">الحروف المميزة:</span>
-                  {letters.map((l, k) => (
-                    <span key={k} className={l.kind === 'hidden' ? 'font-normal' : 'font-bold'} style={{ color: tone[l.kind] }} title={kindName[l.kind]}>
-                      {l.letter}
-                    </span>
-                  ))}
-                  <span className="text-[#7A6F5D] dark:text-[#9E9484]">
-                    — <span style={{ color: tone.sibilant }}>صفير</span> · <span style={{ color: tone.fricative }}>احتكاك</span> ·{' '}
-                    <span style={{ color: tone.heavy }}>لام مفخّمة (الله)</span> ·{' '}
-                    <span style={{ color: tone.stop }}>وقفة (تكاد تساوي الصمت)</span> · <span style={{ color: tone.hidden }}>خفي</span>
-                  </span>
-                </div>
-              );
-            })()}
+            <div className="mt-0.5 flex flex-wrap items-center justify-center gap-x-2 text-[10.5px]">
+              {(['ring', 'clear', 'stop', 'hidden'] as const).map((b) => (
+                <span key={b} className="font-semibold" style={{ color: BAND_COLORS[b] }}>
+                  {BAND_NAMES[b]}
+                </span>
+              ))}
+              <span className="text-[#7A6F5D] dark:text-[#9E9484]">· ٨٠ م.ث لكل حرف</span>
+            </div>
             {isEnrollingFlow && (
               <p className="text-[11px] text-[#5D5344] dark:text-[#B8AE9E]">
                 الاختبار الأول (٥ مرات): اضغط السبحة بنهاية كل ذكر لوضع{' '}

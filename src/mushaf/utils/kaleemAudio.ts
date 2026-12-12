@@ -950,22 +950,12 @@ export type LetterKind = 'sibilant' | 'fricative' | 'stop' | 'hidden';
  * (ب ت د ط ك ق ض and the hamza); خفية — soft letters that blend into the vowels and nearly vanish (Lama: ل، ا، ب …).
  */
 export const RINGING_LETTERS: Record<string, LetterKind> = {
-  س: 'sibilant', ص: 'sibilant', ز: 'sibilant', ش: 'sibilant', ج: 'sibilant',
-  ف: 'fricative', ث: 'fricative', ذ: 'fricative', ح: 'fricative', خ: 'fricative', غ: 'fricative', ظ: 'fricative',
-  ب: 'stop', ت: 'stop', د: 'stop', ط: 'stop', ك: 'stop', ق: 'stop', ض: 'stop', ء: 'stop', أ: 'stop', إ: 'stop', ؤ: 'stop', ئ: 'stop',
-  ل: 'hidden', ا: 'hidden', آ: 'hidden', ى: 'hidden', و: 'hidden', ي: 'hidden', م: 'hidden', ن: 'hidden', ر: 'hidden', ه: 'hidden', ع: 'hidden',
+  // Lama's five levels: رنانة (red) → 'sibilant', واضحة/رخوة (purple) → 'fricative', توقف (blue) → 'stop', خفية (grey) → 'hidden'
+  ق: 'sibilant', س: 'sibilant', ز: 'sibilant',
+  ح: 'fricative', خ: 'fricative', غ: 'fricative', ع: 'fricative', ض: 'fricative', ص: 'fricative', ط: 'fricative', ظ: 'fricative', ش: 'fricative', ج: 'fricative', ث: 'fricative', ذ: 'fricative', ف: 'fricative',
+  م: 'stop', ن: 'stop', د: 'stop', ب: 'stop', ك: 'stop', ت: 'stop',
+  ا: 'hidden', أ: 'hidden', إ: 'hidden', آ: 'hidden', ء: 'hidden', ؤ: 'hidden', ئ: 'hidden', ى: 'hidden', ي: 'hidden', و: 'hidden', ل: 'hidden', ه: 'hidden', ر: 'hidden',
 };
-
-/** The dhikr's letters by kind, in the order they're said (ة is left out — it's ت in the flow and ه only at a pause). */
-export function distinctiveLetters(text: string): { letter: string; kind: LetterKind }[] {
-  const plain = text.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '');
-  const out: { letter: string; kind: LetterKind }[] = [];
-  for (const ch of plain) {
-    const kind = RINGING_LETTERS[ch];
-    if (kind) out.push({ letter: ch, kind });
-  }
-  return out;
-}
 
 /** Lama: the model grows with use — a part counted with confidence joins it (the five taps stay, up to 20 learned). */
 export function growVoiceprint(vp: VoiceprintID, seg: VoiceSegmentRecord): VoiceprintID {
@@ -995,19 +985,19 @@ export function growVoiceprint(vp: VoiceprintID, seg: VoiceSegmentRecord): Voice
 export type AnchorKind = 'sibilant' | 'fricative' | 'heavy' | 'stop';
 
 export const ANCHOR_COLORS: Record<AnchorKind | 'hidden', string> = {
-  // Lama: the ringing, distinctive letters in shades of red and orange; the hidden ones blue — all drawn see-through
-  sibilant: '#E11D1D', // صفير — red
-  fricative: '#F25C05', // احتكاك — red-orange
-  heavy: '#F59E0B', // لام مفخّمة (الله) — orange
-  stop: '#FBBF24', // وقفة تكاد تساوي الصمت — light orange
-  hidden: '#2563EB', // خفي — blue
+  // Lama's colours: رنانة red, واضحة/رخوة and the lam of «الله» purple, توقف blue, خفية grey
+  sibilant: '#EF4444',
+  fricative: '#7C3AED',
+  heavy: '#7C3AED',
+  stop: '#2563EB',
+  hidden: '#64748B',
 };
 
 export const ANCHOR_NAMES: Record<AnchorKind, string> = {
-  sibilant: 'صفير',
-  fricative: 'احتكاك',
-  heavy: 'لام مفخّمة',
-  stop: 'وقفة',
+  sibilant: 'رنانة',
+  fricative: 'واضحة/رخوة',
+  heavy: 'لام الجلالة',
+  stop: 'توقف',
 };
 
 /** The points the dhikr should show, in the order they're said: letters of a kind side by side make one point. */
@@ -1128,4 +1118,126 @@ export function cumulativeSteps(parts: VoiceSegmentRecord[]): (PairSimilarity & 
     });
   }
   return steps;
+}
+
+/* ───────── Lama (Dec 2026): the five sound levels of Arabic letters, and predicting a dhikr's gradations ─────────
+   From the bottom up: الصمت التام (black) · خفية (grey) · توقف (blue) · واضحة/رخوة (purple, with the lam of «الله») ·
+   رنانة (red). Each letter in measured recitation (الحدر المتزن) lasts about 70–90 ms — 80 ms here. */
+
+export type LetterBand = 'silence' | 'hidden' | 'stop' | 'clear' | 'ring';
+
+/** Where each band sits on the level scale (0 = silence, 1 = the top). */
+export const BAND_RANGES: Record<LetterBand, [number, number]> = {
+  silence: [0, 0.12],
+  hidden: [0.12, 0.34],
+  stop: [0.34, 0.54],
+  clear: [0.54, 0.9],
+  ring: [0.9, 1],
+};
+
+export const BAND_COLORS: Record<LetterBand, string> = {
+  silence: '#000000',
+  hidden: '#64748B',
+  stop: '#2563EB',
+  clear: '#7C3AED',
+  ring: '#EF4444',
+};
+
+export const BAND_NAMES: Record<LetterBand, string> = {
+  silence: 'الصمت التام',
+  hidden: 'خفية',
+  stop: 'توقف',
+  clear: 'واضحة/رخوة',
+  ring: 'رنانة',
+};
+
+const HIDDEN_SET = new Set(['ا', 'أ', 'إ', 'آ', 'ء', 'ؤ', 'ئ', 'ى', 'ي', 'و', 'ل', 'ه', 'ة', 'ر']);
+const STOP_SET = new Set(['م', 'ن', 'د', 'ب', 'ك', 'ت']);
+const CLEAR_SET = new Set(['ح', 'خ', 'غ', 'ع', 'ض', 'ص', 'ط', 'ظ', 'ش', 'ج', 'ث', 'ذ', 'ف']);
+const RING_SET = new Set(['ق', 'س', 'ز']);
+const SUN_LETTERS = new Set(['ت', 'ث', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ل', 'ن']);
+const MARKS = /[ً-ٰٟ]/;
+const ALLAH_WORD = /^(الله|بالله|لله|والله|تالله|فالله)$/;
+
+export function letterBand(ch: string, allahLam = false): LetterBand | null {
+  if (ch === 'ل' && allahLam) return 'clear';
+  if (RING_SET.has(ch)) return 'ring';
+  if (CLEAR_SET.has(ch)) return 'clear';
+  if (STOP_SET.has(ch)) return 'stop';
+  if (HIDDEN_SET.has(ch)) return 'hidden';
+  return null;
+}
+
+export interface PredictedLetter {
+  ch: string;
+  band: LetterBand;
+  startMs: number;
+  durMs: number;
+}
+
+export interface DhikrPrediction {
+  letters: PredictedLetter[];
+  totalMs: number;
+  /** predicted level every 10 ms, 0..1 */
+  levels: number[];
+}
+
+const BAND_MID: Record<LetterBand, number> = { silence: 0.06, hidden: 0.23, stop: 0.44, clear: 0.72, ring: 0.95 };
+
+/** Reads the dhikr letter by letter as it is said (hamzat al-wasl and the sun lam drop, a shadda doubles, ة is ت mid-flow). */
+export function predictDhikr(text: string, msPerLetter = 80): DhikrPrediction {
+  const letters: PredictedLetter[] = [];
+  let t = 0;
+  const words = text.replace(/[.؟!]/g, ' ').split(/\s+/).filter(Boolean);
+  words.forEach((rawWord, w) => {
+    const pause = /[،,]$/.test(rawWord);
+    const word = rawWord.replace(/[،,]/g, '');
+    const clean = word.replace(new RegExp(MARKS.source, 'g'), '');
+    const isAllah = ALLAH_WORD.test(clean);
+    // base letters with their marks
+    const units: { ch: string; shadda: boolean }[] = [];
+    for (const c of Array.from(word) as string[]) {
+      if (MARKS.test(c)) {
+        if (c === 'ّ' && units.length) units[units.length - 1].shadda = true;
+        continue;
+      }
+      units.push({ ch: c, shadda: false });
+    }
+    // the definite article: alif drops mid-phrase; lam drops before a sun letter (which then doubles)
+    const alIndex = clean.startsWith('ال') ? 0 : /^(و|ف|ب|ك)ال/.test(clean) ? 1 : -1;
+    units.forEach((u, i) => {
+      if (alIndex >= 0 && i === alIndex && u.ch === 'ا' && (w > 0 || alIndex > 0)) return;
+      if (alIndex >= 0 && i === alIndex + 1 && u.ch === 'ل' && !isAllah && SUN_LETTERS.has(units[i + 1]?.ch ?? '')) return;
+      let ch = u.ch;
+      if (ch === 'ة') ch = w === words.length - 1 && i === units.length - 1 ? 'ه' : 'ت';
+      const band = letterBand(ch, isAllah && ch === 'ل');
+      if (!band) return;
+      const dur = msPerLetter * (u.shadda ? 2 : 1);
+      letters.push({ ch, band, startMs: t, durMs: dur });
+      t += dur;
+    });
+    if (pause && w < words.length - 1) {
+      letters.push({ ch: '،', band: 'silence', startMs: t, durMs: 250 });
+      t += 250;
+    }
+  });
+  const steps = Math.max(1, Math.ceil(t / 10));
+  const raw = new Array<number>(steps).fill(BAND_MID.silence);
+  letters.forEach((l) => {
+    for (let k = Math.floor(l.startMs / 10); k < Math.min(steps, Math.ceil((l.startMs + l.durMs) / 10)); k++) raw[k] = BAND_MID[l.band];
+  });
+  const levels = raw.map((_, k) => {
+    const a = raw[Math.max(0, k - 1)];
+    const b = raw[k];
+    const c = raw[Math.min(steps - 1, k + 1)];
+    return (a + b + c) / 3;
+  });
+  return { letters, totalMs: t, levels };
+}
+
+/** How close a recorded model is to the predicted gradations (shape, 0..1). */
+export function predictionSimilarity(seg: VoiceSegmentRecord, prediction: DhikrPrediction): number {
+  if (prediction.levels.length === 0) return 0;
+  const predicted = binAverage(prediction.levels, seg.envelope.length || ENVELOPE_BINS);
+  return Math.max(0, shiftedEnvelopeCorrelation(seg.envelope, predicted));
 }
