@@ -677,3 +677,72 @@ export function buildSyntheticLevelBars(
   return bars;
 }
 
+
+/* ───────── Lama (Dec 2026): four separate yardsticks, each counted on its own, so a test
+   recording shows which one finds the dhikr most truly ───────── */
+
+/** Share of the utterance from its first real peak to the silence that ends it (المدة: من أول قمة إلى أول صمت). */
+function firstPeakToSilenceShare(envelope: number[]): number {
+  const n = envelope.length;
+  if (n < 3) return 1;
+  const max = Math.max(0.01, ...envelope);
+  for (let i = 0; i < n; i++) {
+    const v = envelope[i];
+    const prev = envelope[Math.max(0, i - 1)];
+    const next = envelope[Math.min(n - 1, i + 1)];
+    if (v >= max * 0.5 && v >= prev && v >= next) return (n - i) / n;
+  }
+  return 1;
+}
+
+export interface CriteriaVerdict {
+  /** تطابق القمم الصوتية */
+  peaks: boolean;
+  /** تطابق المدة — من أول قمة إلى أول صمت */
+  duration: boolean;
+  /** رسمة الجبال — القمم والقيعان المتطابقة */
+  contour: boolean;
+}
+
+export function judgeSegmentCriteria(ref: VoiceprintID, seg: VoiceSegmentRecord): CriteriaVerdict {
+  const refSpan = ref.durationMs * firstPeakToSilenceShare(ref.envelope);
+  const segSpan = seg.durationMs * firstPeakToSilenceShare(seg.envelope);
+  const spanRatio = Math.min(refSpan, segSpan) / Math.max(1, Math.max(refSpan, segSpan));
+
+  const tiers = seg.contourMatchTiers ?? [];
+  let voiced = 0;
+  let matched = 0;
+  seg.envelope.forEach((v, i) => {
+    if (v < 0.14) return;
+    voiced += 1;
+    if (tiers[i] && tiers[i] !== 'none') matched += 1;
+  });
+
+  return {
+    peaks: seg.peaksTier !== 'none',
+    duration: spanRatio >= 0.8,
+    contour: voiced > 0 && matched / voiced >= 0.6,
+  };
+}
+
+/** How many times the dhikr's words appear, in order, in what the speech-to-text heard (التعرّف بالكتابة). */
+export function countPhraseInTranscript(transcript: string, phrase: string): number {
+  const said = transcript.split(/\s+/).map(normalizeArabicWord).filter(Boolean);
+  const want = phrase.split(/\s+/).map(normalizeArabicWord).filter(Boolean);
+  if (want.length === 0 || said.length === 0) return 0;
+  // A long dhikr counts once its first words (up to four) are heard
+  const key = want.slice(0, Math.min(4, want.length));
+  let count = 0;
+  let i = 0;
+  while (i <= said.length - key.length) {
+    let sum = 0;
+    for (let k = 0; k < key.length; k++) sum += arabicWordSimilarity(said[i + k], key[k]);
+    if (sum / key.length >= 0.72) {
+      count += 1;
+      i += key.length;
+    } else {
+      i += 1;
+    }
+  }
+  return count;
+}

@@ -3,14 +3,16 @@ import { SABHAH_PRESETS } from '../data/adhkar';
 import { toArabicDigits } from '../data/surahs';
 import {
   buildVoiceSegmentRecord,
+  countPhraseInTranscript,
   createVoiceprintFromSegments,
   extractAnalyserLevelBars,
+  judgeSegmentCriteria,
   MatchTier,
   VoiceprintID,
   VoiceprintMatchResult,
   VoiceSegmentRecord,
 } from '../utils/kaleemAudio';
-import { VoiceWaveformTimeline } from './VoiceWaveformTimeline';
+import { CriteriaCounts, VoiceWaveformTimeline } from './VoiceWaveformTimeline';
 import {
   Check,
   FileAudio,
@@ -30,6 +32,7 @@ const VOICEPRINTS_STORAGE_KEY = 'kaleem_voice_sabhah_prints_v1';
 const TARGET_OPTIONS = [33, 99, 100, 0] as const;
 const BEAD_COUNT = 33;
 const CALIBRATION_REPS = 5;
+const EMPTY_CRITERIA: CriteriaCounts = { segments: 0, peaks: 0, duration: 0, contour: 0, text: 0 };
 
 function loadVoiceprints(): VoiceprintID[] {
   try {
@@ -155,6 +158,74 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     };
   }, [uploadedFileUrl]);
 
+  // Lama: each yardstick counted on its own, so a test recording shows which one is truest
+  const [criteriaCounts, setCriteriaCounts] = useState<CriteriaCounts>(EMPTY_CRITERIA);
+  const tallyCriteria = useCallback((ref: VoiceprintID, seg: VoiceSegmentRecord) => {
+    const v = judgeSegmentCriteria(ref, seg);
+    setCriteriaCounts((c) => ({
+      ...c,
+      segments: c.segments + 1,
+      peaks: c.peaks + (v.peaks ? 1 : 0),
+      duration: c.duration + (v.duration ? 1 : 0),
+      contour: c.contour + (v.contour ? 1 : 0),
+    }));
+  }, []);
+
+  // التعرّف بالكتابة: the browser's speech-to-text hears the microphone and counts the dhikr's words
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+  const transcriptCountBaseRef = useRef(0);
+  const stopTranscriptCounter = useCallback(() => {
+    const rec = recognitionRef.current;
+    recognitionRef.current = null;
+    try {
+      rec?.stop();
+    } catch {
+      // ignore
+    }
+  }, []);
+  const startTranscriptCounter = useCallback(() => {
+    stopTranscriptCounter();
+    const w = window as unknown as Record<string, any>;
+    const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setCriteriaCounts((c) => ({ ...c, text: null }));
+      return;
+    }
+    transcriptCountBaseRef.current = 0;
+    setCriteriaCounts((c) => ({ ...c, text: 0 }));
+    const begin = () => {
+      const rec = new SpeechRec();
+      rec.lang = 'ar-SA';
+      rec.continuous = true;
+      rec.interimResults = false;
+      let heardThisRun = 0;
+      rec.onresult = (event: any) => {
+        let full = '';
+        for (let i = 0; i < event.results.length; i++) full += `${event.results[i][0]?.transcript ?? ''} `;
+        heardThisRun = countPhraseInTranscript(full, phraseRef.current);
+        setCriteriaCounts((c) => ({ ...c, text: transcriptCountBaseRef.current + heardThisRun }));
+      };
+      rec.onerror = (ev: any) => {
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+          recognitionRef.current = null;
+          setCriteriaCounts((c) => ({ ...c, text: null }));
+        }
+      };
+      // The browser ends a session after a pause; carry the count over and keep listening
+      rec.onend = () => {
+        transcriptCountBaseRef.current += heardThisRun;
+        if (recognitionRef.current === rec) begin();
+      };
+      recognitionRef.current = rec;
+      try {
+        rec.start();
+      } catch {
+        recognitionRef.current = null;
+      }
+    };
+    begin();
+  }, [stopTranscriptCounter]);
+
   const resetActiveSegmentBuffer = useCallback(() => {
     const now = performance.now();
     segmentRmsRef.current = [];
@@ -166,6 +237,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   }, []);
 
   const stopAudioEngine = useCallback(() => {
+    stopTranscriptCounter();
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -197,7 +269,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     setLiveWaveSamples([]);
     setLiveDurationMs(0);
     setIsSpeakingNow(false);
-  }, []);
+  }, [stopTranscriptCounter]);
 
   useEffect(() => {
     return () => stopAudioEngine();
@@ -315,6 +387,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           thresholdPct: thresholdRef.current,
           manualBoundary: true,
         });
+        tallyCriteria(refVp, seg);
         setLiveSegments((prev) => [...prev.slice(-11), seg]);
         setLastMatch({
           matched: seg.matched,
@@ -333,7 +406,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       incrementCounter(refVp?.id, targetRef.current);
       resetActiveSegmentBuffer();
     }
-  }, [incrementCounter, resetActiveSegmentBuffer]);
+  }, [incrementCounter, resetActiveSegmentBuffer, tallyCriteria]);
 
   // Support Spacebar tap just like the regular Sabhah
   useEffect(() => {
@@ -415,6 +488,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             thresholdPct: thresholdRef.current,
             manualBoundary: false,
           });
+          tallyCriteria(refVp, seg);
           setLiveSegments((prev) => [...prev.slice(-11), seg]);
           setLastMatch({
             matched: seg.matched,
@@ -587,7 +661,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
       rafRef.current = requestAnimationFrame(tick);
     },
-    [incrementCounter, resetActiveSegmentBuffer]
+    [incrementCounter, resetActiveSegmentBuffer, tallyCriteria]
   );
 
   /** Starts real Microphone Web Audio DSP capture */
@@ -635,12 +709,13 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         setInputSource('mic');
 
         runAnalyserDspLoop(analyser, targetMode, 'mic');
+        if (targetMode === 'listening') startTranscriptCounter();
       } catch {
         setMicError('يرجى السماح بصلاحية الميكروفون، أو رفع ملف صوتي من جهازك للاختبار.');
         stopAudioEngine();
       }
     },
-    [runAnalyserDspLoop, stopAudioEngine]
+    [runAnalyserDspLoop, stopAudioEngine, startTranscriptCounter]
   );
 
   /** Starts REAL Web Audio playback & live sound-level analysis on an uploaded audio file from the laptop */
@@ -694,6 +769,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
         await audio.play();
         runAnalyserDspLoop(analyser, targetMode, 'file', audio);
+        // speech-to-text hears only the microphone
+        setCriteriaCounts((c) => ({ ...c, text: null }));
 
         if (targetMode === 'enrolling') {
           setStatusBanner(
@@ -948,7 +1025,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
       {/* Main Stage: Calm Centered Sabhah + Sound Levels Strip Directly Underneath */}
       <main className="flex-1 min-w-0 min-h-0 mushaf-paper flex flex-col items-center justify-center px-4 sm:px-6 py-4 text-center overflow-y-auto">
-        <div className="max-w-2xl w-full flex flex-col items-center gap-3.5">
+        <div className="w-full flex flex-col items-center gap-3.5">
           {micError && (
             <div className="w-full p-2.5 rounded-xl border border-[#DC2626]/30 bg-[#DC2626]/8 text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
               {micError}
@@ -1089,6 +1166,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               isSpeakingNow={isSpeakingNow}
               showMechanismLegend={true}
               compact={true}
+              criteriaCounts={isEnrollingFlow ? undefined : criteriaCounts}
             />
 
             {/* Single-Line 3-Factor Scores + Sensitivity */}
@@ -1233,6 +1311,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                 setCalibrationSegments([]);
                 calibrationSegmentsRef.current = [];
                 setLastMatch(null);
+                setCriteriaCounts((c) => ({ ...EMPTY_CRITERIA, text: c.text === null ? null : 0 }));
+                transcriptCountBaseRef.current = 0;
               }}
               className="h-8 px-2.5 rounded-lg border border-[#D8CEBC] mono:border-neutral-300 dark:border-[#363028] text-[11px] text-[#6E6352] dark:text-[#A39A8B] hover:text-[#1C1917] inline-flex items-center gap-1 cursor-pointer"
             >

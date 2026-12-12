@@ -135,6 +135,15 @@ function buildColoredWaveRuns(
   return runs;
 }
 
+/** Lama: how many repetitions each yardstick found on its own (null = not available here). */
+export interface CriteriaCounts {
+  segments: number;
+  peaks: number;
+  duration: number;
+  contour: number;
+  text: number | null;
+}
+
 interface VoiceWaveformTimelineProps {
   segments: VoiceSegmentRecord[];
   /** Live bipolar waveform samples of the segment currently being spoken */
@@ -157,6 +166,8 @@ interface VoiceWaveformTimelineProps {
   showMechanismLegend?: boolean;
   /** Compact strip styling for sitting directly beneath the Sabhah ring */
   compact?: boolean;
+  /** Per-yardstick tallies shown beside the labels while listening */
+  criteriaCounts?: CriteriaCounts;
 }
 
 const DEFAULT_IDLE_BARS = Array.from({ length: 28 }, () => 0.04);
@@ -173,7 +184,14 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
   isSpeakingNow,
   showMechanismLegend = true,
   compact = false,
+  criteriaCounts,
 }) => {
+  const tally = (n: number | null | undefined) =>
+    criteriaCounts ? (
+      <strong className="ms-auto tabular-nums text-[11px] text-[#14532D] mono:text-black dark:text-[#4ADE80]">
+        {n === null || n === undefined ? '—' : toArabicDigits(n)}
+      </strong>
+    ) : null;
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   // Auto-scroll to show the newest segment / live waveform
@@ -292,7 +310,13 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
       {/* Right-Side Key Labels (من اليمين) + Horizontal Oscilloscope Segmented Timeline */}
       <div dir="rtl" className="flex flex-col sm:flex-row items-stretch gap-2.5">
         {/* Right-Hand Side Stacked Labels aligned directly with the strip */}
-        <div className="sm:w-[138px] shrink-0 flex flex-row sm:flex-col justify-between sm:justify-center gap-2 py-1 px-2 rounded-lg bg-[#F5EFE2]/75 mono:bg-neutral-50 dark:bg-[#161411] border border-[#E6DEC9]/80 dark:border-[#2B2620] text-[10px] text-[#3D372E] dark:text-[#DFD7C8]">
+        <div className={`${criteriaCounts ? 'sm:w-[200px]' : 'sm:w-[138px]'} shrink-0 flex flex-row sm:flex-col justify-between sm:justify-center gap-2 py-1 px-2 rounded-lg bg-[#F5EFE2]/75 mono:bg-neutral-50 dark:bg-[#161411] border border-[#E6DEC9]/80 dark:border-[#2B2620] text-[10px] text-[#3D372E] dark:text-[#DFD7C8]`}>
+          {criteriaCounts && (
+            <div className="flex items-center gap-1.5 pb-1 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]">
+              <span className="font-semibold leading-tight">المقاطع المكتشفة</span>
+              <strong className="ms-auto tabular-nums text-[11px]">{toArabicDigits(criteriaCounts.segments)}</strong>
+            </div>
+          )}
           {/* Top: Green Box = تطابق القمم الصوتية */}
           <div className="flex items-center gap-1.5">
             <span
@@ -301,6 +325,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
               style={{ backgroundColor: 'rgba(34, 229, 132, 0.24)' }}
             />
             <span className="font-semibold leading-tight">تطابق القمم الصوتية</span>
+            {tally(criteriaCounts?.peaks)}
           </div>
 
           {/* Below it: -- Green Dashed Line = تطابق المدة */}
@@ -309,7 +334,8 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
               aria-hidden="true"
               className="w-4 border-t-2 border-dashed border-[#22E584]/80 shrink-0"
             />
-            <span className="font-semibold leading-tight">تطابق المدة</span>
+            <span className="font-semibold leading-tight" title="من أول قمة إلى أول صمت">تطابق المدة</span>
+            {tally(criteriaCounts?.duration)}
           </div>
 
           {/* Below it: Green Wave Contour = تطابق الارتفاع والانخفاض */}
@@ -329,8 +355,20 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                 strokeLinecap="round"
               />
             </svg>
-            <span className="font-semibold leading-tight">تطابق الارتفاع والانخفاض</span>
+            <span className="font-semibold leading-tight">رسمة الجبال (القمم والقيعان)</span>
+            {tally(criteriaCounts?.contour)}
           </div>
+
+          {/* التعرّف بالكتابة: speech-to-text counts the dhikr's words */}
+          {criteriaCounts && (
+            <div className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="w-4 text-center text-[10px] font-bold shrink-0">أ</span>
+              <span className="font-semibold leading-tight" title="يحوّل الصوت إلى نص ويعدّ كلمات الذكر — الميكروفون فقط">
+                التعرّف بالكتابة
+              </span>
+              {tally(criteriaCounts.text)}
+            </div>
+          )}
         </div>
 
         {/* Scrollable Waveform Strip */}
