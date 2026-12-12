@@ -298,17 +298,19 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toastMessage]);
 
-  // Sync theme classes ('paper' | 'mono' | 'dark') on <html>
+  // Sync theme classes on <html>. Lama: the app is white and greys; only the Quran page has
+  // its three modes — نهاري ('paper') · كشاف ('mono') · ليلي ('dark'). Elsewhere (كليم) it is always white/grey.
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle('dark', theme === 'dark');
-    root.classList.toggle('mono', theme === 'mono');
+    const shown = activeSection === 'quran' ? theme : 'mono';
+    root.classList.toggle('dark', shown === 'dark');
+    root.classList.toggle('mono', shown === 'mono');
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
       // ignore
     }
-  }, [theme]);
+  }, [theme, activeSection]);
 
   useEffect(() => {
     try {
@@ -1601,8 +1603,8 @@ export default function App() {
                       type="button"
                       role="radio"
                       aria-checked={theme === 'mono'}
-                      aria-label="وضع الأبيض وتدرجات الرمادي والأسود"
-                      title="الأبيض والرمادي والأسود"
+                      aria-label="وضع الكشّاف"
+                      title="الكشّاف"
                       onClick={() => setTheme('mono')}
                       className={`w-[18px] h-[18px] rounded-full border flex items-center justify-center transition-all cursor-pointer ${
                         theme === 'mono'
