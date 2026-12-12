@@ -12,7 +12,7 @@ function mountainArea(levels: number[], width: number, midY: number, amp: number
 const PEAK_MATCH_COLOR = '#D97706'; // amber — blue now belongs to س
 /** Lama: the hiss of س، غ، ف and the signature marks */
 const HISS_COLOR = '#9333EA';
-import { agreedBins, ANCHOR_COLORS, BAND_COLORS, BAND_MID_LEVELS, BAND_NAMES, cumulativeSteps, DhikrPrediction, LetterBand, predictDhikr, predictionSimilarity, expectedAnchors, findAnchors, hissBinsOf, MatchTier, valleyBinsOf, VoiceSegmentRecord } from '../utils/kaleemAudio';
+import { agreedBins, ANCHOR_COLORS, BAND_COLORS, cumulativeSteps, DhikrPrediction, predictDhikr, predictionSimilarity, expectedAnchors, findAnchors, MatchTier, valleyBinsOf, VoiceSegmentRecord } from '../utils/kaleemAudio';
 
 function formatSegmentClock(durationMs: number): string {
   const totalTenths = Math.max(0, Math.round(durationMs / 100));
@@ -235,121 +235,136 @@ const TimeRuler: React.FC<{ startMs: number; durationMs: number; width: number }
   );
 };
 
-/**
- * Lama: the dhikr's predicted sound gradations, read from its letters — five levels from silence (black, bottom)
- * to the ringing letters (red, top), 80 ms a letter.
- */
-const PredictionStrip: React.FC<{ prediction: DhikrPrediction }> = ({ prediction }) => {
-  const W = 1000;
-  const H = 70;
+/** Lama's curve: medium smoothness — neither sharp nor fully round (control points at 30% and 70%). */
+function voiceprintPath(points: { x: number; y: number }[]): string {
+  if (points.length === 0) return '';
+  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i];
+    const p1 = points[i + 1];
+    const c1 = p0.x + (p1.x - p0.x) * 0.3;
+    const c2 = p0.x + (p1.x - p0.x) * 0.7;
+    d += ` C ${c1.toFixed(1)} ${p0.y.toFixed(1)}, ${c2.toFixed(1)} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+/** The letter strips (right to left), each as wide as its time and tinted in its level's colour. */
+const LetterStrips: React.FC<{ prediction: DhikrPrediction; labels: boolean }> = ({ prediction, labels }) => {
   const total = Math.max(1, prediction.totalMs);
-  const xOf = (ms: number) => (ms / total) * W;
-  const yOf = (v: number) => H - 3 - v * (H - 8);
-  // the path through each letter at its expected height
-  const pts = [`0,${yOf(BAND_MID_LEVELS.silence).toFixed(1)}`];
-  prediction.letters.forEach((l) => pts.push(`${xOf(l.startMs + l.durMs / 2).toFixed(1)},${yOf(BAND_MID_LEVELS[l.band]).toFixed(1)}`));
-  pts.push(`${W},${yOf(BAND_MID_LEVELS.silence).toFixed(1)}`);
-  const ticks = Array.from({ length: Math.floor(total / 100) + 1 }, (_, k) => k * 100);
   return (
-    <div className="rounded-lg border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FFFEFB] mono:bg-white dark:bg-[#141210] px-1.5 pt-1">
-      <div className="flex items-center justify-between text-[10px] px-0.5">
-        <span className="font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
-          التنبؤ بالتدرجات الصوتية · {toArabicDigits(prediction.letters.filter((l) => l.band !== 'silence').length)} حرفاً ×
-          ٨٠ م.ث ≈ {toArabicDigits(Number((total / 1000).toFixed(2)))} ث
-        </span>
-        <span className="flex items-center gap-2">
-          {(['ring', 'clear', 'stop', 'hidden', 'silence'] as LetterBand[]).map((b) => (
-            <span key={b} style={{ color: BAND_COLORS[b] }} className="font-semibold">
-              {BAND_NAMES[b]}
-            </span>
-          ))}
-        </span>
-      </div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-[70px]" dir="ltr">
-        {/* the second cut into strips — one per letter, in its colour */}
-        {prediction.letters.map((l, k) => (
-          <rect key={`l${k}`} x={xOf(l.startMs)} y={0} width={Math.max(1, xOf(l.durMs))} height={H} fill={BAND_COLORS[l.band]} fillOpacity={l.band === 'silence' ? 0.35 : 0.22} />
-        ))}
-        {prediction.letters.map((l, k) => (
-          <line key={`d${k}`} x1={xOf(l.startMs)} y1={0} x2={xOf(l.startMs)} y2={H} stroke="#FFFFFF" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-        ))}
-        <polyline points={pts.join(' ')} fill="none" stroke="#1C1917" strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-        {prediction.letters.map((l, k) => (
-          <circle key={`p${k}`} cx={xOf(l.startMs + l.durMs / 2)} cy={yOf(BAND_MID_LEVELS[l.band])} r={4} fill={BAND_COLORS[l.band]} stroke="#FFFFFF" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-        ))}
-      </svg>
-      <div className="relative h-4 font-quran text-[12px]" dir="ltr">
-        {prediction.letters.map((l, k) =>
-          l.band === 'silence' ? null : (
-            <span key={k} className="absolute -translate-x-1/2 font-bold" style={{ left: `${((l.startMs + l.durMs / 2) / total) * 100}%`, color: BAND_COLORS[l.band] }}>
-              {l.ch}
-            </span>
-          )
-        )}
-      </div>
-      <div className="relative h-3.5 text-[8.5px] text-[#7A6F5D] dark:text-[#9E9484]" dir="ltr">
-        {ticks.map((ms) => (
-          <span key={ms} className="absolute -translate-x-1/2 tabular-nums" style={{ left: `${(ms / total) * 100}%` }}>
-            {ms % 200 === 0 ? toArabicDigits(Number((ms / 1000).toFixed(1))) : '·'}
-          </span>
-        ))}
-      </div>
+    <div className="absolute inset-0 flex flex-row" dir="rtl">
+      {prediction.letters.map((l, k) => (
+        <div key={k} className="relative h-full flex flex-col justify-end items-center pb-1" style={{ width: `${(l.durMs / total) * 100}%` }}>
+          <div className="absolute inset-0" style={{ backgroundColor: BAND_COLORS[l.band], opacity: 0.5 }} />
+          {labels && (
+            <>
+              <span className="relative z-[3] font-quran text-[17px] font-extrabold text-[#111827] leading-none">{l.shown}</span>
+              <span className="relative z-[3] text-[10px] font-bold text-[#374151] tabular-nums mt-0.5">{l.durMs}ms</span>
+            </>
+          )}
+        </div>
+      ))}
     </div>
   );
 };
 
-
-/** Lama: overlay of the tapped samples on a 0–5 s axis; purple bands = hiss (س غ ف) and red ticks = valleys shared by ≥ 4 of 5. */
-const SamplesComparison: React.FC<{ samples: VoiceSegmentRecord[]; learned?: number; prediction?: DhikrPrediction }> = ({
-  samples,
-  learned = 0,
-  prediction,
-}) => {
-  const W = 200;
-  const H = 70;
-  const need = Math.max(2, Math.ceil(samples.length * 0.8));
-  const marks = samples.map((seg) => ({ hiss: hissBinsOf(seg.hfEnvelope ?? []), valleys: valleyBinsOf(seg.envelope) }));
-  const repeatedHiss = agreedBins(marks.map((m) => m.hiss), need);
-  const repeatedValleys = agreedBins(marks.map((m) => m.valleys), need);
-  const total = Math.max(1, prediction?.totalMs ?? 1);
+/**
+ * Lama's voiceprint board: the predicted voiceprint on top (from the dhikr's letters), the five samples side by side
+ * beneath it with red dividers and each one's time, and «المتوسط الإجمالي» beside them.
+ */
+const VoiceprintBoard: React.FC<{
+  prediction: DhikrPrediction;
+  samples: VoiceSegmentRecord[];
+  summary: { peaks: number; duration: number; valleys: number; contour: number } | null;
+  compact: boolean;
+}> = ({ prediction, samples, summary, compact }) => {
+  const W = 1000;
+  const total = Math.max(1, prediction.totalMs);
+  const mainH = compact ? 170 : 210;
+  const miniH = compact ? 80 : 95;
+  const mainCurve = (H: number, base: number, top: number) => {
+    const amp = base - top;
+    const pts = [{ x: W, y: base }];
+    let x = W;
+    prediction.letters.forEach((l) => {
+      const w = (l.durMs / total) * W;
+      pts.push({ x: x - w / 2, y: base - (l.height / 100) * amp });
+      x -= w;
+    });
+    pts.push({ x: 0, y: base });
+    return { d: voiceprintPath(pts), pts, area: `${voiceprintPath(pts)} L 0 ${H} L ${W} ${H} Z` };
+  };
+  const main = mainCurve(mainH, mainH - 46, 6);
+  const slots = Array.from({ length: 5 }, (_, k) => samples[k] ?? null);
+  const pct = (v: number) => `${toArabicDigits(Math.round(v * 100))}٪`;
   return (
-    <div className="rounded-lg border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FFFEFB] mono:bg-white dark:bg-[#141210] px-1.5 pt-1 pb-1">
-      <div className="flex items-center justify-between text-[10px] px-0.5">
-        <span className="font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
-          العينات جنب بعض ({toArabicDigits(samples.length)})
-          {learned > 0 && <span className="font-normal text-[#14532D] dark:text-[#4ADE80]"> · وتعلّم من {toArabicDigits(learned)} مرة</span>}
-        </span>
-        <span className="text-[#7A6F5D] dark:text-[#9E9484]">
-          <span style={{ color: HISS_COLOR }}>صفير متكرر {toArabicDigits(repeatedHiss.length)}</span> ·{' '}
-          <span className="text-[#DC2626]">قاع متكرر {toArabicDigits(repeatedValleys.length)}</span> — تكرار في {toArabicDigits(need)} من {toArabicDigits(samples.length)}
-        </span>
-      </div>
-      <div className="flex gap-1.5 mt-0.5" dir="rtl">
-        {samples.map((seg, k) => {
-          const bins = Math.max(1, seg.envelope.length);
-          const pts = seg.envelope.map((v, b) => `${(((b + 0.5) / bins) * W).toFixed(1)},${(H - 4 - v * (H - 10)).toFixed(1)}`);
-          return (
-            <div key={seg.id} className="flex-1 min-w-0">
-              <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-[70px] rounded border border-[#EFE8DA] dark:border-[#2B2620]">
-                {/* the predicted letter strips, stretched to this sample's length */}
-                {prediction?.letters.map((l, i) => (
-                  <rect key={`l${i}`} x={(l.startMs / total) * W} y={0} width={Math.max(0.5, (l.durMs / total) * W)} height={H} fill={BAND_COLORS[l.band]} fillOpacity={0.14} />
-                ))}
-                {repeatedHiss.map((b, i) => (
-                  <rect key={`h${i}`} x={(b / bins) * W} y={0} width={W / bins} height={H} fill={HISS_COLOR} fillOpacity={0.2} />
-                ))}
-                {repeatedValleys.map((b, i) => (
-                  <line key={`v${i}`} x1={((b + 0.5) / bins) * W} y1={0} x2={((b + 0.5) / bins) * W} y2={H} stroke="#DC2626" strokeWidth={1} strokeDasharray="3 2" vectorEffect="non-scaling-stroke" />
-                ))}
-                <polyline points={pts.join(' ')} fill="none" stroke="#1C1917" strokeWidth={1.6} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-              </svg>
-              <div className="flex justify-between text-[9px] text-[#7A6F5D] dark:text-[#9E9484] tabular-nums px-0.5" dir="rtl">
-                <span className="font-bold text-[#1C1917] dark:text-[#F5EFE2]">عينة {toArabicDigits(k + 1)}</span>
-                <span>{toArabicDigits(Number((seg.durationMs / 1000).toFixed(2)))} ث</span>
-              </div>
+    <div dir="rtl" className="flex flex-row gap-6 items-start">
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* the predicted voiceprint */}
+        <div className="relative w-full mb-[3px]" style={{ height: mainH }}>
+          <LetterStrips prediction={prediction} labels />
+          <svg viewBox={`0 0 ${W} ${mainH}`} preserveAspectRatio="none" className="absolute inset-0 w-full h-full z-[4] pointer-events-none">
+            <path d={main.area} fill="#000000" fillOpacity={0.06} />
+            <path d={main.d} fill="none" stroke="#000000" strokeWidth={1.4} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            {main.pts.slice(1, -1).map((p, k) => (
+              <ellipse key={k} cx={p.x} cy={p.y} rx={2.2} ry={2.2 * (mainH / W) * 4} fill="#000000" />
+            ))}
+          </svg>
+        </div>
+        {/* the five samples, side by side */}
+        <div className="w-full flex flex-row" style={{ height: miniH }} dir="rtl">
+          {slots.map((seg, k) => {
+            const base = miniH - 6;
+            const amp = base - 4;
+            const bins = seg ? Math.max(1, seg.envelope.length) : 1;
+            const pts = seg
+              ? [{ x: W, y: base }, ...seg.envelope.map((v, b) => ({ x: W - ((b + 0.5) / bins) * W, y: base - v * amp })), { x: 0, y: base }]
+              : [];
+            const d = voiceprintPath(pts);
+            return (
+              <React.Fragment key={k}>
+                {k > 0 && <div className="w-[2px] h-full bg-[#EF4444] shrink-0" />}
+                <div className="relative flex-1 h-full">
+                  <LetterStrips prediction={prediction} labels={false} />
+                  {seg ? (
+                    <svg viewBox={`0 0 ${W} ${miniH}`} preserveAspectRatio="none" className="absolute inset-0 w-full h-full z-[4] pointer-events-none">
+                      <path d={`${d} L 0 ${miniH} L ${W} ${miniH} Z`} fill="#000000" fillOpacity={0.06} />
+                      <path d={d} fill="none" stroke="#000000" strokeWidth={1.6} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                    </svg>
+                  ) : (
+                    <div className="absolute inset-0 z-[4] flex items-center justify-center text-[10px] font-bold text-[#111827]/60">
+                      عينة {toArabicDigits(k + 1)}
+                    </div>
+                  )}
+                </div>
+              </React.Fragment>
+            );
+          })}
+        </div>
+        <div className="w-full flex flex-row mt-1.5" dir="rtl">
+          {slots.map((seg, k) => (
+            <div key={k} className="flex-1 text-center text-[12px] font-extrabold text-[#EF4444] tabular-nums">
+              {seg ? `${toArabicDigits(Number((seg.durationMs / 1000).toFixed(1)))} ثانية` : '—'}
             </div>
-          );
-        })}
+          ))}
+        </div>
+      </div>
+
+      <div className="w-[240px] shrink-0 flex flex-col gap-[22px] pt-1">
+        <h3 className="text-[17px] font-extrabold m-0 text-[#111827] dark:text-[#F5EFE2]">المتوسط الإجمالي :</h3>
+        {(
+          [
+            ['إجمالي القمم المتطابقة', summary?.peaks],
+            ['إجمالي المدة الزمنية المتطابقة', summary?.duration],
+            ['إجمالي القيعان المتطابقة', summary?.valleys],
+            ['إجمالي رسمة المنحنيات المتطابقة', summary?.contour],
+          ] as [string, number | undefined][]
+        ).map(([name, v]) => (
+          <div key={name} className="text-[14px] font-bold text-[#374151] dark:text-[#D6CEC0]">
+            {name} : {v === undefined ? '' : pct(v)}
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -441,6 +456,12 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
     allParts.filter((sg) =>
       (kind === 'peak' ? sg.peakIndices : valleyBinsOf(sg.envelope)).some((b) => Math.abs(b - bin) <= 2)
     ).length;
+  const orderedParts = [...allParts].sort((a, b) => (a.modelNo ?? 0) - (b.modelNo ?? 0));
+  const cumulative = cumulativeSteps(orderedParts);
+  const lastStep = cumulative[cumulative.length - 1];
+  const cumulativeSummary = lastStep
+    ? { peaks: lastStep.peaks, duration: lastStep.duration, valleys: lastStep.valleys, contour: lastStep.contour }
+    : null;
   const nameOfPeakBin = (b: number) => {
     const k = namedPeaks.findIndex((n) => Math.abs(n - b) <= 2);
     return k >= 0 ? NAMES[k % NAMES.length] : null;
@@ -561,10 +582,13 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
       </div>
 
       {/* Lama: the five training samples side by side on one 5-second scale — what repeats across them */}
-      {prediction.letters.length > 0 && <PredictionStrip prediction={prediction} />}
-
-      {trainingSamples.length > 0 && (
-        <SamplesComparison prediction={prediction} samples={trainingSamples.slice(0, 5)} learned={Math.max(0, trainingSamples.length - 5)} />
+      {prediction.letters.length > 0 && (
+        <VoiceprintBoard
+          prediction={prediction}
+          samples={trainingSamples.slice(0, 5)}
+          summary={cumulativeSummary}
+          compact={compact}
+        />
       )}
 
       {/* Right-Side Key Labels (من اليمين) + Horizontal Oscilloscope Segmented Timeline */}
@@ -1049,8 +1073,8 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
 
       {/* Lama: «التراكمي» — the table at the end. Step by step as the recording grows: 1–2, 1–3, 1–4 … */}
       {(() => {
-        const ordered = [...allParts].sort((a, b) => (a.modelNo ?? 0) - (b.modelNo ?? 0));
-        const steps = cumulativeSteps(ordered);
+        const ordered = orderedParts;
+        const steps = cumulative;
         // how close models 1..N have been, on average, to the gradations predicted from the letters
         const predRun: number[] = [];
         if (prediction.levels.length > 0) {
@@ -1065,6 +1089,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
           ['القمم', (st) => st.peaks],
           ['المدة', (st) => st.duration],
           ['رسمة الجبال', (st) => st.contour],
+          ['القيعان', (st) => st.valleys],
           ['الحروف المميزة', (st) => st.letters],
           ...(predRun.length > 0 ? ([['التنبؤ (من الحروف)', (st) => predRun[st.upto - 2] ?? 0]] as [string, (st: (typeof steps)[number]) => number][]) : []),
           ['العام', (st) => (st.peaks + st.duration + st.contour + st.letters) / 4],

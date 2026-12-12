@@ -1077,6 +1077,8 @@ export interface PairSimilarity {
   duration: number;
   contour: number;
   letters: number;
+  /** القيعان المتطابقة */
+  valleys: number;
 }
 
 /** How alike two different models are on each yardstick, 0..1. */
@@ -1091,13 +1093,16 @@ export function pairSimilarity(a: VoiceSegmentRecord, b: VoiceSegmentRecord): Pa
   const ma = marks(a);
   const mb = marks(b);
   const letters = ma.length + mb.length === 0 ? 0 : (near(ma, mb) + near(mb, ma)) / 2;
-  return { peaks, duration, contour, letters };
+  const va = valleyBinsOf(a.envelope);
+  const vb = valleyBinsOf(b.envelope);
+  const valleys = va.length + vb.length === 0 ? 1 : (near(va, vb) + near(vb, va)) / 2;
+  return { peaks, duration, contour, letters, valleys };
 }
 
 /** Lama's «التراكمي»: step by step — models 1–2, then 1–3, then 1–4 … each step the average of every pair so far. */
 export function cumulativeSteps(parts: VoiceSegmentRecord[]): (PairSimilarity & { upto: number; pairs: number })[] {
   const steps: (PairSimilarity & { upto: number; pairs: number })[] = [];
-  const sum: PairSimilarity = { peaks: 0, duration: 0, contour: 0, letters: 0 };
+  const sum: PairSimilarity = { peaks: 0, duration: 0, contour: 0, letters: 0, valleys: 0 };
   let pairs = 0;
   for (let j = 1; j < parts.length; j++) {
     for (let i = 0; i < j; i++) {
@@ -1106,9 +1111,11 @@ export function cumulativeSteps(parts: VoiceSegmentRecord[]): (PairSimilarity & 
       sum.duration += p.duration;
       sum.contour += p.contour;
       sum.letters += p.letters;
+      sum.valleys += p.valleys;
       pairs += 1;
     }
     steps.push({
+      valleys: sum.valleys / pairs,
       upto: j + 1,
       pairs,
       peaks: sum.peaks / pairs,
@@ -1170,9 +1177,13 @@ export function letterBand(ch: string, allahLam = false): LetterBand | null {
 
 export interface PredictedLetter {
   ch: string;
+  /** the letter as written, with its marks (for the strip label) */
+  shown: string;
   band: LetterBand;
   startMs: number;
   durMs: number;
+  /** expected height, 0..100 */
+  height: number;
 }
 
 export interface DhikrPrediction {
@@ -1184,56 +1195,83 @@ export interface DhikrPrediction {
 
 /** The expected height of each level (the middle of its band). */
 export const BAND_MID_LEVELS: Record<LetterBand, number> = { silence: 0.06, hidden: 0.23, stop: 0.44, clear: 0.72, ring: 0.95 };
-const BAND_MID = BAND_MID_LEVELS;
 
-/** Reads the dhikr letter by letter as it is said (hamzat al-wasl and the sun lam drop, a shadda doubles, ة is ت mid-flow). */
+/**
+ * Reads the dhikr letter by letter as it is said, with Lama's measures (her «أستغفر الله»: أ 85 · س 95 · ت 80 · غ 110 ·
+ * ف 95 · ر 85 · ا 40 · لّ 290 · ه 120 ms; heights 28 · 100 · 50 · 86 · 82 · 35 · 10 · 78 · 22):
+ * a voweled letter ≈ 80–85 ms; a ringing/clear letter with sukun lingers (95 / 110); hamzat al-wasl is a 40 ms trace;
+ * the doubled lam of «الله» with its long ā ≈ 290 ms; the last letter of the dhikr ≈ 120 ms; a shadda doubles.
+ */
 export function predictDhikr(text: string, msPerLetter = 80): DhikrPrediction {
   const letters: PredictedLetter[] = [];
   let t = 0;
+  const SUKUN = '\u0652';
+  const SHADDA = '\u0651';
   const words = text.replace(/[.؟!]/g, ' ').split(/\s+/).filter(Boolean);
+  const push = (ch: string, shown: string, band: LetterBand, durMs: number, height: number) => {
+    letters.push({ ch, shown, band, startMs: t, durMs, height });
+    t += durMs;
+  };
   words.forEach((rawWord, w) => {
     const pause = /[،,]$/.test(rawWord);
     const word = rawWord.replace(/[،,]/g, '');
     const clean = word.replace(new RegExp(MARKS.source, 'g'), '');
     const isAllah = ALLAH_WORD.test(clean);
-    // base letters with their marks
-    const units: { ch: string; shadda: boolean }[] = [];
+    const units: { ch: string; marks: string }[] = [];
     for (const c of Array.from(word) as string[]) {
       if (MARKS.test(c)) {
-        if (c === 'ّ' && units.length) units[units.length - 1].shadda = true;
+        if (units.length) units[units.length - 1].marks += c;
         continue;
       }
-      units.push({ ch: c, shadda: false });
+      units.push({ ch: c, marks: '' });
     }
-    // the definite article: alif drops mid-phrase; lam drops before a sun letter (which then doubles)
     const alIndex = clean.startsWith('ال') ? 0 : /^(و|ف|ب|ك)ال/.test(clean) ? 1 : -1;
+    const lastWord = w === words.length - 1;
     units.forEach((u, i) => {
-      if (alIndex >= 0 && i === alIndex && u.ch === 'ا' && (w > 0 || alIndex > 0)) return;
+      const lastLetter = lastWord && i === units.length - 1;
+      // hamzat al-wasl mid-phrase: only a faint trace
+      if (alIndex >= 0 && i === alIndex && u.ch === 'ا' && (w > 0 || alIndex > 0)) {
+        push('ا', 'ا', 'hidden', 40, 10);
+        return;
+      }
+      // the sun lam is not said; the next letter doubles
       if (alIndex >= 0 && i === alIndex + 1 && u.ch === 'ل' && !isAllah && SUN_LETTERS.has(units[i + 1]?.ch ?? '')) return;
       let ch = u.ch;
-      if (ch === 'ة') ch = w === words.length - 1 && i === units.length - 1 ? 'ه' : 'ت';
-      const band = letterBand(ch, isAllah && ch === 'ل');
+      if (ch === 'ة') ch = lastLetter ? 'ه' : 'ت';
+      const allahLam = isAllah && ch === 'ل';
+      const band = letterBand(ch, allahLam);
       if (!band) return;
-      const dur = msPerLetter * (u.shadda ? 2 : 1);
-      letters.push({ ch, band, startMs: t, durMs: dur });
-      t += dur;
+      // the lam of «الله»: the first (unvoweled) one folds into the doubled one
+      if (allahLam && !u.marks.includes(SHADDA) && units[i + 1]?.ch === 'ل') return;
+      const shown = u.ch + u.marks;
+      let dur = msPerLetter;
+      let height = { ring: 100, clear: 82, stop: 50, hidden: 28, silence: 0 }[band];
+      if (allahLam) {
+        dur = 290;
+        height = 78;
+      } else {
+        if (u.marks.includes(SUKUN) && band === 'ring') dur = 95;
+        else if (u.marks.includes(SUKUN) && band === 'clear') dur = 110;
+        else if (band === 'clear') dur = 95;
+        else if (band === 'hidden') dur = 85;
+        if (u.marks.includes(SHADDA)) dur *= 2;
+        if (ch === 'ر') height = 35;
+        if (band === 'clear' && u.marks.includes(SUKUN)) height = 86;
+      }
+      if (lastLetter) {
+        dur = Math.max(dur, 120);
+        if (band === 'hidden') height = 22;
+      }
+      push(ch, shown, band, dur, height);
     });
-    if (pause && w < words.length - 1) {
-      letters.push({ ch: '،', band: 'silence', startMs: t, durMs: 250 });
-      t += 250;
-    }
+    if (pause && w < words.length - 1) push('،', '،', 'silence', 250, 0);
   });
   const steps = Math.max(1, Math.ceil(t / 10));
-  const raw = new Array<number>(steps).fill(BAND_MID.silence);
+  const raw = new Array<number>(steps).fill(0.02);
   letters.forEach((l) => {
-    for (let k = Math.floor(l.startMs / 10); k < Math.min(steps, Math.ceil((l.startMs + l.durMs) / 10)); k++) raw[k] = BAND_MID[l.band];
+    for (let k = Math.floor(l.startMs / 10); k < Math.min(steps, Math.ceil((l.startMs + l.durMs) / 10)); k++) raw[k] = l.height / 100;
   });
-  const levels = raw.map((_, k) => {
-    const a = raw[Math.max(0, k - 1)];
-    const b = raw[k];
-    const c = raw[Math.min(steps - 1, k + 1)];
-    return (a + b + c) / 3;
-  });
+  const levels = raw.map((_, k) => (raw[Math.max(0, k - 1)] + raw[k] + raw[Math.min(steps - 1, k + 1)]) / 3);
   return { letters, totalMs: t, levels };
 }
 
