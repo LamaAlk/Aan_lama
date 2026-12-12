@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { toArabicDigits } from '../data/surahs';
 
 /** Lama: the line is her real loudness — 0 at the bottom, her loudest at the top (رسمة الجبال), no decorative zigzag. */
@@ -8,57 +8,8 @@ function mountainArea(levels: number[], width: number, midY: number, amp: number
   return `${buildWavePath(m, width, midY, amp)} L ${width} ${midY + amp} L 0 ${midY + amp} Z`;
 }
 
-/** Lama: matched peaks have their own colour; matched bends stay green. */
-const PEAK_MATCH_COLOR = '#D97706'; // amber — blue now belongs to س
-/** Lama: the hiss of س، غ، ف and the signature marks */
-const HISS_COLOR = '#9333EA';
-import { agreedBins, ANCHOR_COLORS, BAND_COLORS, cumulativeSteps, DhikrPrediction, predictDhikr, predictionSimilarity, expectedAnchors, findAnchors, MatchTier, valleyBinsOf, VoiceSegmentRecord } from '../utils/kaleemAudio';
+import { BAND_COLORS, cumulativeSteps, DhikrPrediction, MatchTier, predictDhikr, predictionSimilarity, VoiceSegmentRecord } from '../utils/kaleemAudio';
 
-function formatSegmentClock(durationMs: number): string {
-  const totalTenths = Math.max(0, Math.round(durationMs / 100));
-  const totalSec = Math.floor(totalTenths / 10);
-  const mins = Math.floor(totalSec / 60);
-  const secs = totalSec % 60;
-  const tenths = totalTenths % 10;
-  if (mins > 0) {
-    return `${toArabicDigits(String(mins).padStart(2, '0'))}:${toArabicDigits(
-      String(secs).padStart(2, '0')
-    )}`;
-  }
-  return `٠٠:${toArabicDigits(String(secs).padStart(2, '0'))}.${toArabicDigits(tenths)}`;
-}
-
-function getTierColors(tier: MatchTier): {
-  boxFill: string;
-  boxStroke: string;
-  lineFill: string;
-  label: string;
-} {
-  if (tier === 'exact') {
-    // أخضر فاقع شفاف = تطابق
-    return {
-      boxFill: 'rgba(34, 229, 132, 0.24)',
-      boxStroke: 'rgba(22, 199, 110, 0.5)',
-      lineFill: '#22E584',
-      label: 'تطابق (أخضر فاقع)',
-    };
-  }
-  if (tier === 'close') {
-    // أخضر غامق شفاف = قيمة متقاربة فريدة
-    return {
-      boxFill: 'rgba(21, 128, 61, 0.26)',
-      boxStroke: 'rgba(20, 83, 45, 0.5)',
-      lineFill: '#15803D',
-      label: 'قيمة متقاربة فريدة (أخضر غامق)',
-    };
-  }
-  return {
-    boxFill: 'transparent',
-    boxStroke: 'transparent',
-    lineFill: 'transparent',
-    label: 'خارج النطاق',
-  };
-}
 
 /** Converts bipolar samples [-1..1] into a smooth SVG polyline/curve inside [0..w] around midY */
 function buildWavePath(samples: number[], width: number, midY: number, amp: number): string {
@@ -158,82 +109,21 @@ export interface CriteriaCounts {
   text: number | null;
 }
 
-/** Lama: in the moment the nearest-to-yes answer counts; every five seconds the true average replaces it. */
-export interface ReviewState {
-  /** parts counted in the moment (any yardstick said yes) */
-  instant: number;
-  /** the reviewed total — the average of the yardsticks, window by window */
-  average: number;
-  /** how many five-second reviews have run */
-  windows: number;
-  /** the yardsticks' counts in the last window (peaks, duration, contour, letters, [text]) */
-  lastValues: number[];
-}
 
 interface VoiceWaveformTimelineProps {
+  /** the parts heard (live) — counted with the training samples in «التراكمي» */
   segments: VoiceSegmentRecord[];
-  /** Live bipolar waveform samples of the segment currently being spoken */
-  liveSamples: number[];
-  /** Live multi-band acoustic sound levels [0..1] for real-time meter display */
+  /** the last second of levels for the wave on top */
   liveBars?: number[];
-  /** Current scalar sound intensity [0..1] */
   liveLevel?: number;
-  /** Live elapsed milliseconds of the active segment */
-  liveDurationMs: number;
-  /** Whether the microphone or online audio sample is actively recording/listening */
   isActiveCapture: boolean;
-  /** True during the 5-repetition calibration flow */
-  isCalibrationMode: boolean;
-  /** Target calibration count (default 5) */
-  calibrationTarget?: number;
-  /** Whether the speaker is currently above the noise floor */
-  isSpeakingNow: boolean;
-  /** Show the interactive visual legend explaining exact vs close green indicators */
-  showMechanismLegend?: boolean;
-  /** Compact strip styling for sitting directly beneath the Sabhah ring */
   compact?: boolean;
-  /** Per-yardstick tallies shown beside the labels while listening */
-  criteriaCounts?: CriteriaCounts;
-  /** Lama: the five tapped training samples — every part is compared with them, never with itself */
+  /** Lama: the five tapped training samples — every model is compared with the ones before it, never with itself */
   trainingSamples?: VoiceSegmentRecord[];
-  /** the instant count and the five-second true average */
-  review?: ReviewState;
-  /** the dhikr's text — its letters tell which coloured points to look for */
+  /** the dhikr's text — its letters give the predicted voiceprint */
   phrase?: string;
-  /** the dhikr's short name for «أستغفر الله k» under each model */
-  phraseShort?: string;
 }
 
-/** Lama: the five-second scale under the parts; time runs on from part to part. */
-const TimeRuler: React.FC<{ startMs: number; durationMs: number; width: number }> = ({
-  startMs,
-  durationMs,
-  width,
-}) => {
-  const dur = Math.max(1, durationMs);
-  const xAt = (ms: number) => Math.min(width - 0.5, Math.max(0.5, ((ms - startMs) / dur) * width));
-  const seconds: number[] = [];
-  for (let t = Math.ceil(startMs / 1000) * 1000; t <= startMs + dur; t += 1000) seconds.push(t);
-  return (
-    <svg width={width} height={18} viewBox={`0 0 ${width} 18`} className="block shrink-0" aria-label="مقياس خمس ثوانٍ">
-      <line x1={0} y1={0.5} x2={width} y2={0.5} stroke="currentColor" strokeOpacity={0.3} />
-      {seconds.map((t) => {
-        const five = (t / 1000) % 5 === 0;
-        const x = xAt(t);
-        return (
-          <g key={t}>
-            <line x1={x} y1={0} x2={x} y2={five ? 7 : 3} stroke="currentColor" strokeWidth={five ? 1.4 : 0.8} strokeOpacity={five ? 1 : 0.5} />
-            {five && (
-              <text x={x} y={16.5} textAnchor="middle" fontSize={9} fontWeight={700} fill="currentColor">
-                {`${toArabicDigits(t / 1000)}ث`}
-              </text>
-            )}
-          </g>
-        );
-      })}
-    </svg>
-  );
-};
 
 /** Lama's curve: medium smoothness — neither sharp nor fully round (control points at 30% and 70%). */
 function voiceprintPath(points: { x: number; y: number }[]): string {
@@ -259,7 +149,7 @@ const LetterStrips: React.FC<{ prediction: DhikrPrediction; labels: boolean }> =
           <div className="absolute inset-0" style={{ backgroundColor: BAND_COLORS[l.band], opacity: 0.5 }} />
           {labels && (
             <>
-              <span className="relative z-[3] font-quran text-[17px] font-extrabold text-[#111827] leading-none">{l.shown}</span>
+              <span className="relative z-[3] font-[Tajawal] text-[17px] font-extrabold text-[#111827] leading-none">{l.shown}</span>
               <span className="relative z-[3] text-[10px] font-bold text-[#374151] tabular-nums mt-0.5">{l.durMs}ms</span>
             </>
           )}
@@ -374,98 +264,21 @@ const DEFAULT_IDLE_BARS = Array.from({ length: 50 }, () => 0.04);
 
 export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
   segments,
-  liveSamples,
   liveBars = DEFAULT_IDLE_BARS,
   liveLevel = 0,
-  liveDurationMs,
   isActiveCapture,
-  isCalibrationMode,
-  calibrationTarget = 5,
-  isSpeakingNow,
-  showMechanismLegend = true,
   compact = false,
-  criteriaCounts,
   trainingSamples = [],
-  review,
   phrase = '',
-  phraseShort = 'الذكر',
 }) => {
-  const expected = React.useMemo(() => expectedAnchors(phrase), [phrase]);
   const prediction = React.useMemo(() => predictDhikr(phrase), [phrase]);
-  const tally = (n: number | null | undefined) =>
-    criteriaCounts ? (
-      <strong className="ms-auto tabular-nums text-[11px] text-[#14532D] mono:text-black dark:text-[#4ADE80]">
-        {n === null || n === undefined ? '—' : toArabicDigits(n)}
-      </strong>
-    ) : null;
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-
-  // Auto-scroll to show the newest segment / live waveform
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    el.scrollLeft = el.scrollWidth;
-  }, [segments.length, isActiveCapture]);
-
-  // Lama: each part is as wide as its time, so the scale underneath reads true across the strip —
-  // and the parts stretch together to the end of the space when they'd otherwise leave it empty
-  const [stripW, setStripW] = useState(0);
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => setStripW(el.clientWidth));
-    ro.observe(el);
-    setStripW(el.clientWidth);
-    return () => ro.disconnect();
-  }, []);
-  const BASE_PX_PER_SEC = compact ? 100 : 120;
-  const naturalW = (ms: number) => Math.max(48, Math.round((Math.max(0, ms) / 1000) * BASE_PX_PER_SEC));
-  const naturalTotal =
-    segments.reduce((acc, sg) => acc + naturalW(sg.durationMs), 0) +
-    (isActiveCapture ? naturalW(liveDurationMs) : 0);
-  const fixedW = (isCalibrationMode ? Math.max(0, calibrationTarget - segments.length - (isActiveCapture ? 1 : 0)) * (compact ? 90 : 122) : 0) + (segments.length + 2) * 2;
-  const stretch = naturalTotal > 0 && stripW > 0 ? Math.max(1, (stripW - fixedW) / naturalTotal) : 1;
-  const widthFor = (ms: number) => Math.floor(naturalW(ms) * stretch);
-  const startsMs: number[] = [];
-  segments.reduce((acc, seg) => {
-    startsMs.push(acc);
-    return acc + seg.durationMs;
-  }, 0);
-  const liveStartMs = segments.reduce((acc, seg) => acc + seg.durationMs, 0);
-  const LIVE_W = widthFor(liveDurationMs);
-  const SEG_H = compact ? 104 : 132;
-  const MID_Y = compact ? 52 : 66;
-  const AMP = compact ? 40 : 52;
-  const PEAK_BOX_H = compact ? 36 : 46;
-  const PEAK_BOX_Y = compact ? 7 : 9;
-  const SLOT_W = compact ? 90 : 122;
-  const GRID_LINES = compact ? 10 : 14;
-
-  const remainingSlots = isCalibrationMode
-    ? Math.max(0, calibrationTarget - segments.length - (isActiveCapture ? 1 : 0))
-    : 0;
-
-  // Lama: the peaks and valleys that repeat across the training samples get names (قمة أ، ب … قاع أ، ب …),
-  // and each name counts how many parts — samples and live — carry it (±2 bins)
-  const NAMES = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'];
-  const need = Math.max(2, Math.ceil(trainingSamples.length * 0.8));
-  const namedPeaks = trainingSamples.length >= 2 ? agreedBins(trainingSamples.map((t) => t.peakIndices), need) : [];
-  const namedValleys = trainingSamples.length >= 2 ? agreedBins(trainingSamples.map((t) => valleyBinsOf(t.envelope)), need) : [];
   const allParts = [...trainingSamples, ...segments.filter((sg) => !trainingSamples.some((t) => t.id === sg.id))];
-  const similarCount = (bin: number, kind: 'peak' | 'valley') =>
-    allParts.filter((sg) =>
-      (kind === 'peak' ? sg.peakIndices : valleyBinsOf(sg.envelope)).some((b) => Math.abs(b - bin) <= 2)
-    ).length;
   const orderedParts = [...allParts].sort((a, b) => (a.modelNo ?? 0) - (b.modelNo ?? 0));
   const cumulative = cumulativeSteps(orderedParts);
   const lastStep = cumulative[cumulative.length - 1];
   const cumulativeSummary = lastStep
     ? { peaks: lastStep.peaks, duration: lastStep.duration, valleys: lastStep.valleys, contour: lastStep.contour }
     : null;
-  const nameOfPeakBin = (b: number) => {
-    const k = namedPeaks.findIndex((n) => Math.abs(n - b) <= 2);
-    return k >= 0 ? NAMES[k % NAMES.length] : null;
-  };
 
   const displayBars = liveBars.length > 0 ? liveBars : DEFAULT_IDLE_BARS;
   const levelPct = Math.min(100, Math.max(0, Math.round(liveLevel * 100)));
@@ -485,18 +298,14 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
             <span
               className={`w-2 h-2 rounded-full ${
                 isActiveCapture
-                  ? isSpeakingNow
+                  ? levelPct >= 18
                     ? 'bg-[#22E584] animate-pulse shadow-[0_0_6px_rgba(34,229,132,0.7)]'
                     : 'bg-[#DC2626] animate-pulse'
                   : 'bg-[#BFB5A3] dark:bg-[#5A5247]'
               }`}
             />
             <span className="font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
-              {isCalibrationMode
-                ? `مستويات الصوت (${toArabicDigits(segments.length)} / ${toArabicDigits(
-                    calibrationTarget
-                  )})`
-                : 'مسجّل مستويات الصوت'}
+              مسجّل مستويات الصوت
             </span>
             <span
               className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold tabular-nums ${
@@ -519,12 +328,9 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
             )}
           </div>
 
-          <span className="text-[9.5px] text-[#7A6F5D] dark:text-[#9E9484]">
-            أخضر فاقع: تطابق · غامق: متقارب · أحمر: فاصل الجزء
-          </span>
         </div>
 
-        {/* Lama: the last second as one wave across the full width (same look as the parts below) */}
+        {/* Lama: the last second as one wave across the full width */}
         <div
           dir="ltr"
           aria-label="موجة آخر ثانية"
@@ -590,486 +396,6 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
           compact={compact}
         />
       )}
-
-      {/* Right-Side Key Labels (من اليمين) + Horizontal Oscilloscope Segmented Timeline */}
-      <div dir="rtl" className="flex flex-col sm:flex-row items-stretch gap-2.5">
-        {/* Right-Hand Side Stacked Labels aligned directly with the strip */}
-        <div className={`${criteriaCounts ? 'sm:w-[200px]' : 'sm:w-[138px]'} shrink-0 flex flex-row sm:flex-col justify-between sm:justify-center gap-2 py-1 px-2 rounded-lg bg-[#F5EFE2]/75 mono:bg-neutral-50 dark:bg-[#161411] border border-[#E6DEC9]/80 dark:border-[#2B2620] text-[10px] text-[#3D372E] dark:text-[#DFD7C8]`}>
-          {review && (
-            <div className="pb-1 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] space-y-0.5">
-              <div className="flex items-center gap-1.5">
-                <span className="font-semibold" title="في اللحظة: يُحسب الجزء إذا قال أي معيار نعم">اللحظي (الأقرب للإيجاب)</span>
-                <strong className="ms-auto tabular-nums text-[12px]">{toArabicDigits(review.instant)}</strong>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-semibold" title="كل خمس ثوانٍ: متوسط المعايير يصحّح عدّ تلك الثواني">المتوسط الحقيقي (كل ٥ث)</span>
-                <strong className="ms-auto tabular-nums text-[12px] text-[#14532D] mono:text-black dark:text-[#4ADE80]">{toArabicDigits(review.average)}</strong>
-              </div>
-              {review.lastValues.length > 0 && (
-                <div className="text-[9px] text-[#7A6F5D] dark:text-[#9E9484] tabular-nums" dir="rtl">
-                  آخر ٥ث: {review.lastValues.map((v) => toArabicDigits(v)).join(' · ')} ← {toArabicDigits(
-                    Number((review.lastValues.reduce((a, b) => a + b, 0) / review.lastValues.length).toFixed(1))
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-          {criteriaCounts && (
-            <div className="flex items-center gap-1.5 pb-1 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]">
-              <span className="font-semibold leading-tight" title="من أول موجة عالية إلى أول صمت = مرة واحدة">الكلام والصمت</span>
-              <strong className="ms-auto tabular-nums text-[11px]">{toArabicDigits(criteriaCounts.segments)}</strong>
-            </div>
-          )}
-          {(namedPeaks.length > 0 || namedValleys.length > 0) && (
-            <div className="pb-1 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] space-y-0.5">
-              <div className="font-bold">عدد القمم المتشابهة</div>
-              {namedPeaks.map((b, k) => (
-                <div key={`np${k}`} className="flex items-center gap-1.5">
-                  <span className="font-semibold" style={{ color: PEAK_MATCH_COLOR }}>قمة {NAMES[k % NAMES.length]}</span>
-                  <span className="ms-auto tabular-nums">تشابه {toArabicDigits(similarCount(b, 'peak'))} مرات</span>
-                </div>
-              ))}
-              {namedValleys.map((b, k) => (
-                <div key={`nv${k}`} className="flex items-center gap-1.5">
-                  <span className="font-semibold text-[#DC2626]">قاع {NAMES[k % NAMES.length]}</span>
-                  <span className="ms-auto tabular-nums">تشابه {toArabicDigits(similarCount(b, 'valley'))} مرات</span>
-                </div>
-              ))}
-            </div>
-          )}
-          {/* Top: Green Box = تطابق القمم الصوتية */}
-          <div className="flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="shrink-0 inline-flex"
-            >
-              <svg width="16" height="10" viewBox="0 0 16 10">
-                <path d="M1 8 L4 2 L7 8 L10 2 L13 8" fill="none" stroke={PEAK_MATCH_COLOR} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
-              </svg>
-            </span>
-            <span className="font-semibold leading-tight">تطابق القمم الصوتية</span>
-            {tally(criteriaCounts?.peaks)}
-          </div>
-
-          {/* Below it: -- Green Dashed Line = تطابق المدة */}
-          <div className="flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="w-4 border-t-2 border-dashed border-[#22E584]/80 shrink-0"
-            />
-            <span className="font-semibold leading-tight" title="من أول قمة إلى أول صمت">تطابق المدة</span>
-            {tally(criteriaCounts?.duration)}
-          </div>
-
-          {/* Below it: Green Wave Contour = تطابق الارتفاع والانخفاض */}
-          <div className="flex items-center gap-1.5">
-            <svg
-              width="16"
-              height="10"
-              viewBox="0 0 16 10"
-              className="shrink-0"
-              aria-hidden="true"
-            >
-              <path
-                d="M1 7 Q4 1, 8 5 T15 3"
-                fill="none"
-                stroke="#16C76E"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span className="font-semibold leading-tight">رسمة الجبال (القمم والقيعان)</span>
-            {tally(criteriaCounts?.contour)}
-          </div>
-
-          {/* الحروف المميزة: س غ ف and the repeated valleys */}
-          {criteriaCounts && (
-            <div className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="w-4 text-center text-[10px] font-bold shrink-0" style={{ color: HISS_COLOR }}>س</span>
-              <span className="font-semibold leading-tight" title="الصفير (س غ ف) والقيعان التي اتفقت عليها ٤ من العينات الخمس">
-                الحروف المميزة
-              </span>
-              {tally(criteriaCounts.signature)}
-            </div>
-          )}
-
-          {/* التعرّف بالكتابة: speech-to-text counts the dhikr's words */}
-          {criteriaCounts && (
-            <div className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="w-4 text-center text-[10px] font-bold shrink-0">أ</span>
-              <span className="font-semibold leading-tight" title="يحوّل الصوت إلى نص ويعدّ كلمات الذكر — الميكروفون فقط">
-                التعرّف بالكتابة
-              </span>
-              {tally(criteriaCounts.text)}
-            </div>
-          )}
-        </div>
-
-        {/* Scrollable Waveform Strip */}
-        <div ref={scrollRef} dir="ltr" className="flex-1 min-w-0 overflow-x-auto pb-0.5">
-          <div className="inline-flex items-stretch min-w-full">
-            {(segments.length > 0 || isActiveCapture) && (
-              <div
-                aria-hidden="true"
-                className={`w-[1.5px] rounded-full bg-[#EF4444]/85 shrink-0 self-stretch ${
-                  compact ? 'mb-5' : 'mb-7'
-                }`}
-              />
-            )}
-
-            {/* Completed Segments */}
-            {segments.map((seg, idx) => {
-              const SEG_W = widthFor(seg.durationMs);
-              const peaksColors = getTierColors(seg.peaksTier);
-              const durColors = getTierColors(seg.durationTier);
-              const [spanStart, spanEnd] = seg.peakSpan;
-              const boxX = Math.round(spanStart * SEG_W);
-              const boxW = Math.max(20, Math.round((spanEnd - spanStart) * SEG_W));
-              const coloredWaveRuns = buildColoredWaveRuns(
-                toMountain(seg.envelope),
-                seg.contourMatchTiers,
-                SEG_W,
-                MID_Y,
-                AMP
-              );
-              const matchedPeakSet = new Set(seg.matchedPeakIndices ?? []);
-
-            return (
-              <div key={seg.id} className="inline-flex items-stretch shrink-0">
-                <div className="flex flex-col items-center">
-                  <div
-                    className="relative bg-[#FFFEFB] mono:bg-white dark:bg-[#141210] border-y border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2E2922]"
-                    style={{ width: SEG_W, height: SEG_H }}
-                    title={`الجزء ${toArabicDigits(idx + 1)} · المدة: ${formatSegmentClock(
-                      seg.durationMs
-                    )} · القمم: ${toArabicDigits(seg.peaksScore)}٪ · المدة: ${toArabicDigits(
-                      seg.durationScore
-                    )}٪`}
-                  >
-                    <svg
-                      width={SEG_W}
-                      height={SEG_H}
-                      viewBox={`0 0 ${SEG_W} ${SEG_H}`}
-                      className="block"
-                      aria-label={`موجة الجزء ${toArabicDigits(idx + 1)}`}
-                    >
-                      {Array.from({ length: GRID_LINES }, (_, g) => {
-                        const gx = ((g + 1) / (GRID_LINES + 1)) * SEG_W;
-                        return (
-                          <line
-                            key={g}
-                            x1={gx}
-                            y1={3}
-                            x2={gx}
-                            y2={SEG_H - 3}
-                            stroke="currentColor"
-                            strokeWidth="0.9"
-                            className="text-[#EAE4D8] mono:text-neutral-200 dark:text-[#27231E]"
-                          />
-                        );
-                      })}
-
-                      <line
-                        x1={0}
-                        y1={MID_Y}
-                        x2={SEG_W}
-                        y2={MID_Y}
-                        stroke="currentColor"
-                        strokeWidth="0.9"
-                        className="text-[#D8CEBC] dark:text-[#332E27]"
-                      />
-
-                      {/* light area under her loudness line */}
-                      <path d={mountainArea(seg.envelope, SEG_W, MID_Y, AMP)} fill="#8A7F6E" fillOpacity={0.12} />
-
-                      {/* hiss line: share of sound above 3 kHz — rises on س، غ، ف */}
-                      {seg.hfEnvelope && seg.hfEnvelope.some((v) => v > 0) && (
-                        <path
-                          d={buildWavePath(
-                            seg.hfEnvelope.map((v) => Math.min(1, v * 1.6) * 2 - 1),
-                            SEG_W,
-                            MID_Y,
-                            AMP
-                          )}
-                          fill="none"
-                          stroke={HISS_COLOR}
-                          strokeWidth={1.1}
-                          strokeOpacity={0.75}
-                          strokeDasharray="3 2"
-                        />
-                      )}
-
-                      {/* GREEN PEAK BOX */}
-                      {seg.peaksTier !== 'none' && (
-                        <rect
-                          x={boxX}
-                          y={PEAK_BOX_Y}
-                          width={boxW}
-                          height={PEAK_BOX_H}
-                          rx={2.5}
-                          fill={peaksColors.boxFill}
-                          stroke={peaksColors.boxStroke}
-                          strokeWidth="0.9"
-                        />
-                      )}
-
-                      {/* Oscillating Waveform — matched rise/fall contour portions colored green */}
-                      {coloredWaveRuns.map((run, rIdx) => (
-                        <path
-                          key={`wrun-${rIdx}`}
-                          d={run.d}
-                          fill="none"
-                          stroke={
-                            run.tier === 'exact'
-                              ? '#16C76E'
-                              : run.tier === 'close'
-                              ? '#15803D'
-                              : 'currentColor'
-                          }
-                          strokeWidth={
-                            run.tier !== 'none'
-                              ? compact
-                                ? '2.1'
-                                : '2.4'
-                              : compact
-                              ? '1.5'
-                              : '1.8'
-                          }
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className={
-                            run.tier === 'none'
-                              ? 'text-[#3E3529]/80 mono:text-neutral-900 dark:text-[#E7DFD1]/80'
-                              : ''
-                          }
-                        />
-                      ))}
-
-                      {/* Matched peaks: the zigzag line itself turns blue over each peak that found its twin */}
-                      {buildColoredWaveRuns(
-                        toMountain(seg.envelope),
-                        seg.envelope.map((_, b) =>
-                          [b - 1, b, b + 1].some((k) => matchedPeakSet.has(k)) ? 'exact' : 'none'
-                        ),
-                        SEG_W,
-                        MID_Y,
-                        AMP
-                      )
-                        .filter((run) => run.tier === 'exact')
-                        .map((run, rIdx) => (
-                          <path
-                            key={`pkrun-${rIdx}`}
-                            d={run.d}
-                            fill="none"
-                            stroke={PEAK_MATCH_COLOR}
-                            strokeWidth={compact ? '2.3' : '2.6'}
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        ))}
-
-                      {/* Lama's letters, see-through: hidden ones blue, ringing ones in reds and oranges */}
-                      {(() => {
-                        const bw = SEG_W / Math.max(1, seg.envelope.length);
-                        const found = findAnchors(seg, expected);
-                        const near = (b: number) => found.some((f) => Math.abs(f.bin - b) <= 1);
-                        const hf = seg.hfEnvelope ?? [];
-                        const maxHf = Math.max(0.0001, ...hf);
-                        return (
-                          <g>
-                            {seg.envelope.map((v, b) =>
-                              v >= 0.12 && v < 0.5 && (hf[b] ?? 0) / maxHf < 0.3 && !near(b) ? (
-                                <rect key={`hd-${b}`} x={b * bw} y={0} width={bw} height={SEG_H} fill={ANCHOR_COLORS.hidden} fillOpacity={0.12} />
-                              ) : null
-                            )}
-                            {found.map((a, k) => (
-                              <g key={`an-${k}`}>
-                                <rect x={(a.bin - 0.5) * bw} y={0} width={bw * 2} height={SEG_H} fill={ANCHOR_COLORS[a.kind]} fillOpacity={0.3} />
-                                {a.label && (
-                                  <text x={(a.bin + 0.5) * bw} y={SEG_H - 4} textAnchor="middle" fontSize={9} fontWeight={700} fill={ANCHOR_COLORS[a.kind]}>
-                                    {a.label}
-                                  </text>
-                                )}
-                              </g>
-                            ))}
-                          </g>
-                        );
-                      })()}
-
-                      {/* the named peaks (أ، ب …) over this part's own peaks */}
-                      {seg.peakIndices.map((pIdx) => {
-                        const name = nameOfPeakBin(pIdx);
-                        if (!name) return null;
-                        const px = ((pIdx + 0.5) / Math.max(1, seg.envelope.length)) * SEG_W;
-                        const py = MID_Y - ((seg.envelope[pIdx] ?? 0.5) * 2 - 1) * AMP;
-                        return (
-                          <text key={`nm-${pIdx}`} x={px} y={Math.max(9, py - 3)} textAnchor="middle" fontSize={9} fontWeight={700} fill={PEAK_MATCH_COLOR}>
-                            {name}
-                          </text>
-                        );
-                      })}
-
-                      {/* GREEN HORIZONTAL DURATION LINE (translucent so wave shines through) */}
-                      {seg.durationTier !== 'none' && (
-                        <rect
-                          x={2}
-                          y={MID_Y - (compact ? 1.5 : 2)}
-                          width={SEG_W - 4}
-                          height={compact ? 3 : 4}
-                          rx={1.5}
-                          fill={durColors.lineFill}
-                          fillOpacity={0.42}
-                        />
-                      )}
-                    </svg>
-
-                    <div
-                      dir="rtl"
-                      className="absolute top-1 right-1 px-1 py-0.2 rounded bg-[#FCF9F2]/90 dark:bg-[#1E1B17]/90 border border-[#DFD6C5] dark:border-[#342F27] text-[8.5px] font-bold text-[#3D372E] dark:text-[#E5DDD0] tabular-nums"
-                    >
-                      {formatSegmentClock(seg.durationMs)}
-                    </div>
-                  </div>
-
-                  <TimeRuler startMs={startsMs[idx]} durationMs={seg.durationMs} width={SEG_W} />
-
-                  {/* Lama: under each model only its number and which repetition it was counted as */}
-                  <div
-                    dir="rtl"
-                    className="mt-1 w-full rounded-md bg-[#14532D]/90 mono:bg-black text-white text-center px-1 py-0.5 leading-tight"
-                    style={{ maxWidth: SEG_W }}
-                  >
-                    <div className="text-[10px] font-bold tabular-nums">نموذج {toArabicDigits(seg.modelNo ?? idx + 1)}</div>
-                    <div className="text-[9.5px] tabular-nums opacity-90">
-                      {seg.dhikrNo ? `${phraseShort} ${toArabicDigits(seg.dhikrNo)}` : 'لم يُحسب'}
-                    </div>
-                  </div>
-                </div>
-
-                {/* THIN RED VERTICAL BOUNDARY LINE */}
-                <div
-                  aria-hidden="true"
-                  title="نقطة النهاية وبداية الجزء التالي"
-                  className={`w-[1.5px] rounded-full bg-[#EF4444]/90 shrink-0 self-stretch ${
-                    compact ? 'mb-5' : 'mb-7'
-                  }`}
-                />
-              </div>
-            );
-          })}
-
-          {/* LIVE ACTIVE RECORDING SEGMENT */}
-          {isActiveCapture && (
-            <div className="inline-flex items-stretch shrink-0">
-              <div className="flex flex-col items-center">
-                <div
-                  className="relative bg-[#FFFDF8] mono:bg-white dark:bg-[#171512] border-y border-r border-dashed border-[#14532D]/55 dark:border-[#4ADE80]/55"
-                  style={{ width: LIVE_W, height: SEG_H }}
-                >
-                  <svg
-                    width={LIVE_W}
-                    height={SEG_H}
-                    viewBox={`0 0 ${LIVE_W} ${SEG_H}`}
-                    className="block"
-                    aria-label="الموجة الصوتية المباشرة الآن"
-                  >
-                    {Array.from({ length: GRID_LINES }, (_, g) => {
-                      const gx = ((g + 1) / (GRID_LINES + 1)) * LIVE_W;
-                      return (
-                        <line
-                          key={g}
-                          x1={gx}
-                          y1={3}
-                          x2={gx}
-                          y2={SEG_H - 3}
-                          stroke="currentColor"
-                          strokeWidth="0.9"
-                          className="text-[#EAE4D8] mono:text-neutral-200 dark:text-[#27231E]"
-                        />
-                      );
-                    })}
-                    <line
-                      x1={0}
-                      y1={MID_Y}
-                      x2={LIVE_W}
-                      y2={MID_Y}
-                      stroke="currentColor"
-                      strokeWidth="0.9"
-                      className="text-[#D8CEBC] dark:text-[#332E27]"
-                    />
-                    <path
-                      d={mountainArea(liveSamples.map((v) => Math.abs(v)), LIVE_W, MID_Y, AMP)}
-                      fill="#15803D"
-                      fillOpacity={0.14}
-                    />
-                    <path
-                      d={buildWavePath(toMountain(liveSamples.map((v) => Math.abs(v))), LIVE_W, MID_Y, AMP)}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className={
-                        isSpeakingNow
-                          ? 'text-[#14532D] mono:text-black dark:text-[#4ADE80]'
-                          : 'text-[#8A7F6E] dark:text-[#787063]'
-                      }
-                    />
-                  </svg>
-
-                  <div
-                    dir="rtl"
-                    className="absolute top-1 right-1 px-1 py-0.2 rounded bg-[#14532D] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2] text-[8.5px] font-semibold"
-                  >
-                    {isCalibrationMode
-                      ? `تكرار ${toArabicDigits(segments.length + 1)}`
-                      : 'مباشر'}
-                  </div>
-                </div>
-
-                <TimeRuler startMs={liveStartMs} durationMs={liveDurationMs} width={LIVE_W} />
-                <div
-                  dir="rtl"
-                  className="mt-1 text-[10px] font-bold tabular-nums text-[#14532D] mono:text-black dark:text-[#4ADE80]"
-                >
-                  {formatSegmentClock(liveDurationMs)}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Placeholder remaining slots during 5-rep calibration */}
-          {remainingSlots > 0 &&
-            Array.from({ length: remainingSlots }, (_, idx) => {
-              const slotNum = segments.length + (isActiveCapture ? 2 : 1) + idx;
-              return (
-                <div key={`slot-${slotNum}`} className="inline-flex items-stretch shrink-0">
-                  <div className="flex flex-col items-center opacity-55">
-                    <div
-                      className="relative bg-[#F5EFE2]/60 mono:bg-neutral-50 dark:bg-[#1E1B17]/60 border border-dashed border-[#D8CEBC] mono:border-neutral-300 dark:border-[#322D25] flex flex-col items-center justify-center text-center px-1.5"
-                      style={{ width: SLOT_W, height: SEG_H }}
-                    >
-                      <span className="text-[10px] font-bold text-[#7A6F5D] dark:text-[#9E9484]">
-                        الجزء {toArabicDigits(slotNum)}
-                      </span>
-                    </div>
-                    <div className="mt-1 text-[9.5px] tabular-nums text-[#9A8E7A]">٠٠:٠٠</div>
-                  </div>
-                </div>
-              );
-            })}
-
-          {segments.length === 0 && !isActiveCapture && !isCalibrationMode && (
-            <div
-              dir="rtl"
-              className="w-full py-3 text-center text-[11px] text-[#7A6F5D] dark:text-[#9E9484]"
-            >
-              تظهر هنا موجات صوتك مقسّمة بالخط الأحمر مع تلوين الأجزاء المتطابقة بالأخضر فور البدء.
-            </div>
-          )}
-          </div>
-        </div>
-      </div>
 
       {/* Lama: «التراكمي» — the table at the end. Step by step as the recording grows: 1–2, 1–3, 1–4 … */}
       {(() => {
@@ -1137,28 +463,6 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
         );
       })()}
 
-      {/* Compact Visual Legend */}
-      {showMechanismLegend && (
-        <div
-          dir="rtl"
-          className="pt-1.5 border-t border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[9.5px] text-[#5D5344] dark:text-[#B8AE9E]"
-        >
-          <span className="inline-flex items-center gap-1">
-            <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-[#22E584]/70" />
-            <span>أخضر فاقع: تطابق</span>
-          </span>
-
-          <span className="inline-flex items-center gap-1">
-            <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-[#15803D]/70" />
-            <span>أخضر غامق: متقارب فريد</span>
-          </span>
-
-          <span className="inline-flex items-center gap-1">
-            <span aria-hidden="true" className="w-[1.5px] h-3 rounded-full bg-[#EF4444]/90" />
-            <span>خط أحمر: نهاية/بداية الجزء</span>
-          </span>
-        </div>
-      )}
     </div>
   );
 };
