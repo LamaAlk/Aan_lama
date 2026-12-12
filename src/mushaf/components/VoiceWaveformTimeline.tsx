@@ -158,6 +158,18 @@ export interface CriteriaCounts {
   text: number | null;
 }
 
+/** Lama: in the moment the nearest-to-yes answer counts; every five seconds the true average replaces it. */
+export interface ReviewState {
+  /** parts counted in the moment (any yardstick said yes) */
+  instant: number;
+  /** the reviewed total — the average of the yardsticks, window by window */
+  average: number;
+  /** how many five-second reviews have run */
+  windows: number;
+  /** the yardsticks' counts in the last window (peaks, duration, contour, letters, [text]) */
+  lastValues: number[];
+}
+
 interface VoiceWaveformTimelineProps {
   segments: VoiceSegmentRecord[];
   /** Live bipolar waveform samples of the segment currently being spoken */
@@ -184,6 +196,8 @@ interface VoiceWaveformTimelineProps {
   criteriaCounts?: CriteriaCounts;
   /** Lama: the five tapped training samples — every part is compared with them, never with itself */
   trainingSamples?: VoiceSegmentRecord[];
+  /** the instant count and the five-second true average */
+  review?: ReviewState;
 }
 
 /** Lama: the five-second scale under the parts; time runs on from part to part. */
@@ -292,6 +306,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
   compact = false,
   criteriaCounts,
   trainingSamples = [],
+  review,
 }) => {
   const tally = (n: number | null | undefined) =>
     criteriaCounts ? (
@@ -469,6 +484,25 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
       <div dir="rtl" className="flex flex-col sm:flex-row items-stretch gap-2.5">
         {/* Right-Hand Side Stacked Labels aligned directly with the strip */}
         <div className={`${criteriaCounts ? 'sm:w-[200px]' : 'sm:w-[138px]'} shrink-0 flex flex-row sm:flex-col justify-between sm:justify-center gap-2 py-1 px-2 rounded-lg bg-[#F5EFE2]/75 mono:bg-neutral-50 dark:bg-[#161411] border border-[#E6DEC9]/80 dark:border-[#2B2620] text-[10px] text-[#3D372E] dark:text-[#DFD7C8]`}>
+          {review && (
+            <div className="pb-1 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] space-y-0.5">
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold" title="في اللحظة: يُحسب الجزء إذا قال أي معيار نعم">اللحظي (الأقرب للإيجاب)</span>
+                <strong className="ms-auto tabular-nums text-[12px]">{toArabicDigits(review.instant)}</strong>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold" title="كل خمس ثوانٍ: متوسط المعايير يصحّح عدّ تلك الثواني">المتوسط الحقيقي (كل ٥ث)</span>
+                <strong className="ms-auto tabular-nums text-[12px] text-[#14532D] mono:text-black dark:text-[#4ADE80]">{toArabicDigits(review.average)}</strong>
+              </div>
+              {review.lastValues.length > 0 && (
+                <div className="text-[9px] text-[#7A6F5D] dark:text-[#9E9484] tabular-nums" dir="rtl">
+                  آخر ٥ث: {review.lastValues.map((v) => toArabicDigits(v)).join(' · ')} ← {toArabicDigits(
+                    Number((review.lastValues.reduce((a, b) => a + b, 0) / review.lastValues.length).toFixed(1))
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           {criteriaCounts && (
             <div className="flex items-center gap-1.5 pb-1 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]">
               <span className="font-semibold leading-tight" title="من أول موجة عالية إلى أول صمت = مرة واحدة">الكلام والصمت</span>

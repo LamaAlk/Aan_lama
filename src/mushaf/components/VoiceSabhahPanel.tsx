@@ -7,12 +7,13 @@ import {
   rmsPercentile,
   createVoiceprintFromSegments,
   judgeSegmentCriteria,
+  yesCount,
   MatchTier,
   VoiceprintID,
   VoiceprintMatchResult,
   VoiceSegmentRecord,
 } from '../utils/kaleemAudio';
-import { CriteriaCounts, VoiceWaveformTimeline } from './VoiceWaveformTimeline';
+import { CriteriaCounts, ReviewState, VoiceWaveformTimeline } from './VoiceWaveformTimeline';
 import {
   Check,
   FileAudio,
@@ -36,6 +37,7 @@ const CALIBRATION_REPS = 5;
 const SECOND_BEADS = 50;
 const idleBeads = () => Array.from({ length: SECOND_BEADS }, () => 0.05);
 const EMPTY_CRITERIA: CriteriaCounts = { segments: 0, peaks: 0, duration: 0, contour: 0, signature: 0, text: 0 };
+const EMPTY_REVIEW: ReviewState = { instant: 0, average: 0, windows: 0, lastValues: [] };
 
 function loadVoiceprints(): VoiceprintID[] {
   try {
@@ -144,6 +146,36 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   targetRef.current = target;
 
   const activeVp = voiceprints.find((v) => v.id === selectedVpId) ?? null;
+  // Lama: the models are tied to the dhikr; up to three per dhikr — loud, normal, soft (optional)
+  const [trainLevel, setTrainLevel] = useState<'loud' | 'normal' | 'soft'>('normal');
+  const trainLevelRef = useRef(trainLevel);
+  trainLevelRef.current = trainLevel;
+  const phraseModels = voiceprints.filter((v) => v.label === activePhraseText);
+  const phraseModelsRef = useRef<VoiceprintID[]>(phraseModels);
+  phraseModelsRef.current = phraseModels;
+
+  /** Builds the part against every model of this dhikr and keeps the one nearest to yes. */
+  const buildAgainstModels = useCallback(
+    (frames: number[], hf: number[], durationMs: number, manualBoundary: boolean) => {
+      const models = phraseModelsRef.current.length > 0 ? phraseModelsRef.current : activeVpRef.current ? [activeVpRef.current] : [];
+      let best: { ref: VoiceprintID; seg: VoiceSegmentRecord; yes: number } | null = null;
+      for (const ref of models) {
+        const seg = buildVoiceSegmentRecord({
+          index: Date.now() % 1000,
+          rawFrames: frames,
+          hfFrames: hf,
+          durationMs,
+          referenceVp: ref,
+          thresholdPct: thresholdRef.current,
+          manualBoundary,
+        });
+        const yes = yesCount(judgeSegmentCriteria(ref, seg));
+        if (!best || yes > best.yes) best = { ref, seg, yes };
+      }
+      return best;
+    },
+    []
+  );
   const activeVpRef = useRef<VoiceprintID | null>(activeVp);
   activeVpRef.current = activeVp;
 
@@ -167,8 +199,24 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
   // Lama: each yardstick counted on its own, so a test recording shows which one is truest
   const [criteriaCounts, setCriteriaCounts] = useState<CriteriaCounts>(EMPTY_CRITERIA);
+  // Lama: in the moment the count takes the answer nearest to yes (any yardstick); every five seconds
+  // a review replaces that window with the true average of the yardsticks
+  const windowRef = useRef({ peaks: 0, duration: 0, contour: 0, signature: 0, instant: 0, textAtStart: 0 });
+  const [review, setReview] = useState<ReviewState>(EMPTY_REVIEW);
+  const reviewedTotalRef = useRef(0);
+  const liveBaseRef = useRef(0);
+  const countRef = useRef(0);
+
   const tallyCriteria = useCallback((ref: VoiceprintID, seg: VoiceSegmentRecord) => {
     const v = judgeSegmentCriteria(ref, seg);
+    const w = windowRef.current;
+    w.peaks += v.peaks ? 1 : 0;
+    w.duration += v.duration ? 1 : 0;
+    w.contour += v.contour ? 1 : 0;
+    w.signature += v.signature ? 1 : 0;
+    const nearestYes = v.peaks || v.duration || v.contour || v.signature;
+    if (nearestYes) w.instant += 1;
+    setReview((r) => ({ ...r, instant: r.instant + (nearestYes ? 1 : 0) }));
     setCriteriaCounts((c) => ({
       ...c,
       segments: c.segments + 1,
@@ -177,11 +225,46 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       contour: c.contour + (v.contour ? 1 : 0),
       signature: c.signature + (v.signature ? 1 : 0),
     }));
+    return nearestYes;
   }, []);
+
+  const criteriaRef = useRef<CriteriaCounts>(EMPTY_CRITERIA);
+  criteriaRef.current = criteriaCounts;
+  countRef.current = count;
+
+  const resetReview = useCallback(() => {
+    windowRef.current = { peaks: 0, duration: 0, contour: 0, signature: 0, instant: 0, textAtStart: criteriaRef.current.text ?? 0 };
+    reviewedTotalRef.current = 0;
+    liveBaseRef.current = countRef.current;
+    setReview(EMPTY_REVIEW);
+  }, []);
+
+  // every five seconds while listening: the true average of the yardsticks replaces the window's instant count
+  useEffect(() => {
+    if (mode !== 'listening') return;
+    resetReview();
+    const id = window.setInterval(() => {
+      const w = windowRef.current;
+      const text = criteriaRef.current.text;
+      const values = [w.peaks, w.duration, w.contour, w.signature];
+      if (text !== null && textAliveRef.current) values.push(Math.max(0, text - w.textAtStart));
+      const mean = values.reduce((a, b) => a + b, 0) / values.length;
+      const before = Math.round(reviewedTotalRef.current);
+      reviewedTotalRef.current += mean;
+      const after = Math.round(reviewedTotalRef.current);
+      const correction = after - before - w.instant;
+      if (correction !== 0) setCount((prev) => Math.max(0, prev + correction));
+      setReview((r) => ({ ...r, average: after, windows: r.windows + 1, lastValues: values }));
+      windowRef.current = { peaks: 0, duration: 0, contour: 0, signature: 0, instant: 0, textAtStart: text ?? 0 };
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [mode, resetReview]);
 
   // التعرّف بالكتابة: the browser's speech-to-text hears the microphone and counts the dhikr's words
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const transcriptCountBaseRef = useRef(0);
+  // the text yardstick joins the average only once the speech service actually answers
+  const textAliveRef = useRef(false);
   const stopTranscriptCounter = useCallback(() => {
     const rec = recognitionRef.current;
     recognitionRef.current = null;
@@ -208,6 +291,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       rec.interimResults = false;
       let heardThisRun = 0;
       rec.onresult = (event: any) => {
+        textAliveRef.current = true;
         let full = '';
         for (let i = 0; i < event.results.length; i++) full += `${event.results[i][0]?.transcript ?? ''} `;
         heardThisRun = countPhraseInTranscript(full, phraseRef.current);
@@ -378,7 +462,11 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           silenceRms: rmsPercentile(heard, 0.15),
           speechRms: rmsPercentile(heard, 0.9),
         });
-        setVoiceprints((prev) => [created, ...prev]);
+        created.level = trainLevelRef.current;
+        setVoiceprints((prev) => [
+          created,
+          ...prev.filter((v) => !(v.label === created.label && (v.level ?? 'normal') === created.level)),
+        ]);
         setSelectedVpId(created.id);
         activeVpRef.current = created;
         setLiveSegments(nextList);
@@ -395,18 +483,11 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     }
 
     if (currentMode === 'listening') {
-      const refVp = activeVpRef.current;
-      if (refVp) {
-        const seg = buildVoiceSegmentRecord({
-          index: Date.now() % 1000,
-          rawFrames: capturedFrames,
-          hfFrames: capturedHf,
-          durationMs,
-          referenceVp: refVp,
-          thresholdPct: thresholdRef.current,
-          manualBoundary: true,
-        });
-        tallyCriteria(refVp, seg);
+      const best = buildAgainstModels(capturedFrames, capturedHf, durationMs, true);
+      const refVp = best?.ref ?? activeVpRef.current;
+      if (best) {
+        const seg = best.seg;
+        tallyCriteria(best.ref, seg);
         setLiveSegments((prev) => [...prev.slice(-11), seg]);
         setLastMatch({
           matched: seg.matched,
@@ -425,7 +506,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       incrementCounter(refVp?.id, targetRef.current);
       resetActiveSegmentBuffer();
     }
-  }, [incrementCounter, resetActiveSegmentBuffer, tallyCriteria]);
+  }, [incrementCounter, resetActiveSegmentBuffer, tallyCriteria, buildAgainstModels]);
 
   // Support Spacebar tap just like the regular Sabhah
   useEffect(() => {
@@ -528,17 +609,10 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
       const commitAutoDetectedSegment = (cleanFrames: number[], spokenDurationMs: number, cleanHf: number[]) => {
         if (spokenDurationMs >= 240 && cleanFrames.length >= 5 && activeVpRef.current) {
-          const refVp = activeVpRef.current;
-          const seg = buildVoiceSegmentRecord({
-            index: Date.now() % 1000,
-            rawFrames: cleanFrames,
-            hfFrames: cleanHf,
-            durationMs: spokenDurationMs,
-            referenceVp: refVp,
-            thresholdPct: thresholdRef.current,
-            manualBoundary: false,
-          });
-          tallyCriteria(refVp, seg);
+          const best = buildAgainstModels(cleanFrames, cleanHf, spokenDurationMs, false)!;
+          const refVp = best.ref;
+          const seg = best.seg;
+          const nearestYes = tallyCriteria(refVp, seg);
           setLiveSegments((prev) => [...prev.slice(-11), seg]);
           setLastMatch({
             matched: seg.matched,
@@ -553,7 +627,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             candidatePeaks: seg.peakIndices,
             candidatePeakSpan: seg.peakSpan,
           });
-          if (seg.matched) {
+          if (nearestYes) {
             incrementCounter(refVp.id, targetRef.current);
           }
         }
@@ -651,9 +725,12 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           const silenceBreakMs = 150;
           // After training: the room's silence is learned (and keeps learning between utterances),
           // her speaking level too — the cutter sits between them instead of at a zero silence
-          const vpNow = activeVpRef.current;
-          const speechLevel = vpNow?.speechRms && vpNow.speechRms > 0 ? Math.max(vpNow.speechRms, voicePeak) : 0;
-          if (roomFloor === 0 && vpNow?.silenceRms) roomFloor = vpNow.silenceRms;
+          // with loud / normal / soft models, the softest speaking level sets the bar so soft recitation still cuts in
+          const models = phraseModelsRef.current.length > 0 ? phraseModelsRef.current : activeVpRef.current ? [activeVpRef.current] : [];
+          const speechLevels = models.map((m) => m.speechRms ?? 0).filter((v) => v > 0);
+          const speechLevel = speechLevels.length > 0 ? Math.min(...speechLevels) : 0;
+          const silences = models.map((m) => m.silenceRms ?? 0).filter((v) => v > 0);
+          if (roomFloor === 0 && silences.length > 0) roomFloor = Math.min(...silences);
           const highWaveThreshold =
             speechLevel > roomFloor && roomFloor > 0
               ? roomFloor + (speechLevel - roomFloor) * 0.45
@@ -728,7 +805,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
       rafRef.current = requestAnimationFrame(tick);
     },
-    [incrementCounter, resetActiveSegmentBuffer, tallyCriteria]
+    [incrementCounter, resetActiveSegmentBuffer, tallyCriteria, buildAgainstModels]
   );
 
   /** Starts real Microphone Web Audio DSP capture */
@@ -995,6 +1072,13 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                       calibrationSegmentsRef.current = [];
                       setLiveSegments([]);
                       setLastMatch(null);
+                      // the dhikr's own model (normal first) becomes the active one
+                      const own = voiceprints.filter((v) => v.label === preset.text);
+                      const pick = own.find((v) => (v.level ?? 'normal') === 'normal') ?? own[0];
+                      if (pick) {
+                        setSelectedVpId(pick.id);
+                        setLiveSegments(pick.calibrationSegments ?? []);
+                      }
                     }}
                     className={`w-full py-2 px-2 text-right rounded-md transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                       isSelected
@@ -1053,7 +1137,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                           {vp.label}
                         </div>
                         <div className="text-[9.5px] font-mono text-[#14532D] dark:text-[#4ADE80] tabular-nums">
-                          {vp.code} · {toArabicDigits((vp.durationMs / 1000).toFixed(1))} ث
+                          {vp.code} · {toArabicDigits((vp.durationMs / 1000).toFixed(1))} ث ·{' '}
+                          {vp.level === 'loud' ? 'عالٍ' : vp.level === 'soft' ? 'منخفض' : 'عادي'}
                         </div>
                       </button>
                       <button
@@ -1238,6 +1323,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               showMechanismLegend={true}
               compact={true}
               criteriaCounts={isEnrollingFlow ? undefined : criteriaCounts}
+              review={mode === 'listening' ? review : undefined}
               trainingSamples={isEnrollingFlow ? calibrationSegments : activeVp?.calibrationSegments ?? []}
             />
 
@@ -1286,6 +1372,38 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                 ))}
               </div>
             </div>
+          </div>
+
+          {/* Lama: the dhikr's models — optional loud / normal / soft, each its own five-tap training */}
+          <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10.5px]">
+            <span className="text-[#7A6F5D] dark:text-[#9E9484]">نماذج هذا الذكر (اختياري لدقة أعلى):</span>
+            {(
+              [
+                ['loud', 'صوت عالٍ'],
+                ['normal', 'صوت عادي'],
+                ['soft', 'صوت منخفض'],
+              ] as const
+            ).map(([lvl, name]) => {
+              const has = phraseModels.some((m) => (m.level ?? 'normal') === lvl);
+              const on = trainLevel === lvl;
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  disabled={isEnrollingFlow}
+                  onClick={() => setTrainLevel(lvl)}
+                  title={has ? 'مسجّل — اختره ثم «إعادة ٥ مرات» لتسجيله من جديد' : 'غير مسجّل — اختره ثم سجّل ٥ مرات'}
+                  className={`h-6 px-2 rounded-full border inline-flex items-center gap-1 cursor-pointer ${
+                    on
+                      ? 'border-[#14532D] mono:border-black bg-[#14532D] mono:bg-black text-white'
+                      : 'border-[#D8CEBC] dark:border-[#363028] text-[#5D5344] dark:text-[#B8AE9E]'
+                  }`}
+                >
+                  <span>{name}</span>
+                  <span className={has ? '' : 'opacity-50'}>{has ? '✓' : '—'}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Unified Compact Controls Row */}
@@ -1386,6 +1504,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                 setLastMatch(null);
                 setCriteriaCounts((c) => ({ ...EMPTY_CRITERIA, text: c.text === null ? null : 0 }));
                 transcriptCountBaseRef.current = 0;
+                countRef.current = 0;
+                resetReview();
               }}
               className="h-8 px-2.5 rounded-lg border border-[#D8CEBC] mono:border-neutral-300 dark:border-[#363028] text-[11px] text-[#6E6352] dark:text-[#A39A8B] hover:text-[#1C1917] inline-flex items-center gap-1 cursor-pointer"
             >

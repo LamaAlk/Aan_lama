@@ -136,6 +136,8 @@ export interface VoiceprintID {
   sampleCount?: number;
   /** Calibration segments recorded during the 5-rep test */
   calibrationSegments?: VoiceSegmentRecord[];
+  /** Lama: optional extra models per dhikr — recited loud, normal or soft (more accuracy for whoever wants it) */
+  level?: 'loud' | 'normal' | 'soft';
   /** Lama: learned in training — the room's silence and her speaking level (raw RMS) */
   silenceRms?: number;
   speechRms?: number;
@@ -742,6 +744,11 @@ function firstPeakToSilenceShare(envelope: number[]): number {
     if (v >= max * 0.5 && v >= prev && v >= next) return (n - i) / n;
   }
   return 1;
+}
+
+/** How many yardsticks said yes — used to pick, among a dhikr's models, the one nearest to yes. */
+export function yesCount(v: CriteriaVerdict): number {
+  return (v.peaks ? 1 : 0) + (v.duration ? 1 : 0) + (v.contour ? 1 : 0) + (v.signature ? 1 : 0);
 }
 
 export interface CriteriaVerdict {
