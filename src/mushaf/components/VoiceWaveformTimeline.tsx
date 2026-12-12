@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { toArabicDigits } from '../data/surahs';
 
 /** Lama: the line is her real loudness — 0 at the bottom, her loudest at the top (رسمة الجبال), no decorative zigzag. */
@@ -331,9 +331,25 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
     el.scrollLeft = el.scrollWidth;
   }, [segments.length, isActiveCapture]);
 
-  // Lama: each part is as wide as its time, so the scale underneath reads true across the strip
-  const PX_PER_SEC = compact ? 100 : 120;
-  const widthFor = (ms: number) => Math.max(48, Math.round((Math.max(0, ms) / 1000) * PX_PER_SEC));
+  // Lama: each part is as wide as its time, so the scale underneath reads true across the strip —
+  // and the parts stretch together to the end of the space when they'd otherwise leave it empty
+  const [stripW, setStripW] = useState(0);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setStripW(el.clientWidth));
+    ro.observe(el);
+    setStripW(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+  const BASE_PX_PER_SEC = compact ? 100 : 120;
+  const naturalW = (ms: number) => Math.max(48, Math.round((Math.max(0, ms) / 1000) * BASE_PX_PER_SEC));
+  const naturalTotal =
+    segments.reduce((acc, sg) => acc + naturalW(sg.durationMs), 0) +
+    (isActiveCapture ? naturalW(liveDurationMs) : 0);
+  const fixedW = (isCalibrationMode ? Math.max(0, calibrationTarget - segments.length - (isActiveCapture ? 1 : 0)) * (compact ? 90 : 122) : 0) + (segments.length + 2) * 2;
+  const stretch = naturalTotal > 0 && stripW > 0 ? Math.max(1, (stripW - fixedW) / naturalTotal) : 1;
+  const widthFor = (ms: number) => Math.floor(naturalW(ms) * stretch);
   const startsMs: number[] = [];
   segments.reduce((acc, seg) => {
     startsMs.push(acc);

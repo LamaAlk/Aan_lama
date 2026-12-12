@@ -1275,12 +1275,14 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             )}
           </div>
 
+          {/* Lama: the sound levels sit beside the sabhah button, not under it — one screen */}
+          <div className="w-full flex items-start gap-4">
           {/* 33-Bead Tactile Circular Rosary Ring */}
           <button
             type="button"
             onClick={handleSabhahRingTap}
             aria-label="اضغط للتسبيح أو إعلان نهاية الذكر"
-            className="group relative w-[186px] h-[186px] sm:w-[202px] sm:h-[202px] rounded-full flex items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D] active:scale-[0.98] transition-transform"
+            className="group relative shrink-0 mt-2 w-[186px] h-[186px] sm:w-[202px] sm:h-[202px] rounded-full flex items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D] active:scale-[0.98] transition-transform"
           >
             <svg
               viewBox="0 0 260 260"
@@ -1353,8 +1355,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             </div>
           </button>
 
-          {/* SOUND LEVELS STRIP — DIRECTLY UNDERNEATH THE SABHAH RING */}
-          <div className="w-full space-y-1.5 text-right">
+          {/* SOUND LEVELS STRIP — beside the sabhah ring */}
+          <div className="flex-1 min-w-0 space-y-1.5 text-right">
             <VoiceWaveformTimeline
               segments={displayedSegments}
               liveSamples={liveWaveSamples}
@@ -1424,6 +1426,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                 ))}
               </div>
             </div>
+          </div>
+
           </div>
 
           {/* Lama: the dhikr's models — optional loud / normal / soft, each its own five-tap training */}
