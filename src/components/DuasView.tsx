@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookHeart, Headphones, BookOpen, BookOpenText, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, FolderClosed, FolderOpen, GitBranch, Heart, ImagePlus, Layers, LayoutGrid, Loader2, Maximize2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { BookHeart, Headphones, BookOpen, BookOpenText, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, FolderClosed, FolderOpen, GitBranch, Heart, ImagePlus, LayoutGrid, Loader2, Maximize2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X, ZoomIn, ZoomOut } from 'lucide-react';
 import {
   AppState,
   AyahFlowState,
@@ -1403,15 +1403,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
       ? `${ayahFlowState.nodes.length} عقدة`
       : `${libraryCollections.length} مجموعة`;
 
-  const libraryTabs: Array<{ id: LibrarySection; label: string; icon: React.ReactNode }> = [
-    {
-      id: 'duas',
-      label: 'أدعية',
-      icon: <DuaHandsTabIcon className="w-3.5 h-3.5 shrink-0" />,
-    },
-    { id: 'verses', label: 'آياتي والسور المفضلة', icon: <Heart className="w-3 h-3 shrink-0" /> },
-    { id: 'groups', label: 'مجموعات', icon: <Layers className="w-3 h-3 shrink-0" /> },
-  ];
 
   const saveQuranFavorite=async(v:DraggedVerse)=>{
     const run=await fetchVerseRun(v.surahNumber,v.ayahNumber,v.ayahEnd??v.ayahNumber);
@@ -2510,30 +2501,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
         </div>
         {/* Top: Library Section Tabs */}
         <div className="flex flex-col items-center gap-1 w-full px-0.5">
-          {libraryTabs.map((tab) => {
-            const isActive = librarySection === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setLibrarySection(tab.id);
-                  setShowFlowReciterSettings(false);
-                }}
-                data-tip={tab.label}
-                aria-label={tab.label}
-                className={`w-6 h-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-[#1A1917] dark:bg-[#C5A572] text-[#FAF9F6] dark:text-[#141311]'
-                    : 'text-[#686259] dark:text-[#A69E91] hover:bg-[#EFECE5] dark:hover:bg-[#24211D] hover:text-[#161513] dark:hover:text-[#F3EFE7]'
-                }`}
-              >
-                {tab.icon}
-              </button>
-            );
-          })}
-
-          <div className="w-4 h-px bg-[#E5E1D8] dark:bg-[#2C2A26] my-0.5" />
 
           {/* Search Popover Toggle */}
           <button
