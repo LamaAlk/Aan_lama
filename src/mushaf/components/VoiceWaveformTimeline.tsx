@@ -1,6 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import { toArabicDigits } from '../data/surahs';
 
+/** Lama: the line is her real loudness — 0 at the bottom, her loudest at the top (رسمة الجبال), no decorative zigzag. */
+const toMountain = (levels: number[]) => levels.map((v) => Math.max(-1, Math.min(1, v * 2 - 1)));
+function mountainArea(levels: number[], width: number, midY: number, amp: number): string {
+  const m = toMountain(levels);
+  return `${buildWavePath(m, width, midY, amp)} L ${width} ${midY + amp} L 0 ${midY + amp} Z`;
+}
+
 /** Lama: matched peaks have their own colour; matched bends stay green. */
 const PEAK_MATCH_COLOR = '#2563EB';
 import { countMatchedBends, MatchTier, VoiceSegmentRecord } from '../utils/kaleemAudio';
@@ -328,15 +335,11 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
             const mid = H / 2;
             const amp = H * 0.44;
             const levels = displayBars.map((v) => (isActiveCapture ? Math.max(0.03, Math.min(1, v)) : 0.04));
-            const step = W / Math.max(1, levels.length);
-            const wave = levels.map((v, i) => (i % 2 === 0 ? v : -v));
+            const wave = toMountain(levels);
             return (
               <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block w-full h-full">
                 <line x1={0} y1={mid} x2={W} y2={mid} stroke="#E5DCCB" strokeDasharray="6 6" vectorEffect="non-scaling-stroke" />
-                {/* faint level columns behind the wave */}
-                {levels.map((v, i) => (
-                  <rect key={i} x={i * step + step * 0.2} y={mid - v * amp} width={step * 0.6} height={v * amp * 2} fill="#8A7F6E" fillOpacity={0.16} />
-                ))}
+                <path d={mountainArea(levels, W, mid, amp)} fill="#8A7F6E" fillOpacity={0.12} />
                 {buildColoredWaveRuns(
                   wave,
                   levels.map((v) => (isActiveCapture && v >= 0.55 ? 'exact' : 'none')),
@@ -463,14 +466,12 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
               const boxX = Math.round(spanStart * SEG_W);
               const boxW = Math.max(20, Math.round((spanEnd - spanStart) * SEG_W));
               const coloredWaveRuns = buildColoredWaveRuns(
-                seg.waveform,
+                toMountain(seg.envelope),
                 seg.contourMatchTiers,
                 SEG_W,
                 MID_Y,
                 AMP
               );
-              const envBins = seg.envelope.length;
-              const peakSet = new Set(seg.peakIndices);
               const matchedPeakSet = new Set(seg.matchedPeakIndices ?? []);
               const bendCount = countMatchedBends(seg.envelope, seg.contourMatchTiers);
 
@@ -519,25 +520,8 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                         className="text-[#D8CEBC] dark:text-[#332E27]"
                       />
 
-                      {/* Acoustic Sound-Level Envelope Columns */}
-                      {seg.envelope.map((envVal, eIdx) => {
-                        const barW = Math.max(1.5, SEG_W / Math.max(1, envBins) - 1.2);
-                        const bx = (eIdx / Math.max(1, envBins)) * SEG_W + 0.6;
-                        const halfH = Math.max(1.5, envVal * (AMP - 1));
-                        const isPeakBin = peakSet.has(eIdx);
-                        return (
-                          <rect
-                            key={`env-${eIdx}`}
-                            x={bx}
-                            y={MID_Y - halfH}
-                            width={barW}
-                            height={halfH * 2}
-                            rx={0.8}
-                            fill={isPeakBin ? '#15803D' : '#8A7F6E'}
-                            fillOpacity={isPeakBin ? 0.34 : 0.16}
-                          />
-                        );
-                      })}
+                      {/* light area under her loudness line */}
+                      <path d={mountainArea(seg.envelope, SEG_W, MID_Y, AMP)} fill="#8A7F6E" fillOpacity={0.12} />
 
                       {/* GREEN PEAK BOX */}
                       {seg.peaksTier !== 'none' && (
@@ -587,7 +571,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
 
                       {/* Matched peaks: the zigzag line itself turns blue over each peak that found its twin */}
                       {buildColoredWaveRuns(
-                        seg.waveform,
+                        toMountain(seg.envelope),
                         seg.envelope.map((_, b) =>
                           [b - 1, b, b + 1].some((k) => matchedPeakSet.has(k)) ? 'exact' : 'none'
                         ),
@@ -725,27 +709,13 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                       strokeWidth="0.9"
                       className="text-[#D8CEBC] dark:text-[#332E27]"
                     />
-                    {liveSamples.map((sample, sIdx) => {
-                      const count = Math.max(24, liveSamples.length);
-                      const bx = (sIdx / count) * LIVE_W;
-                      const bw = Math.max(1.5, LIVE_W / count - 0.8);
-                      const mag = Math.min(1, Math.abs(sample));
-                      const halfH = Math.max(1.2, mag * AMP);
-                      return (
-                        <rect
-                          key={`lv-${sIdx}`}
-                          x={bx}
-                          y={MID_Y - halfH}
-                          width={bw}
-                          height={halfH * 2}
-                          rx={0.8}
-                          fill={mag >= 0.58 ? '#22E584' : '#15803D'}
-                          fillOpacity={mag >= 0.58 ? 0.45 : 0.25}
-                        />
-                      );
-                    })}
                     <path
-                      d={buildWavePath(liveSamples, LIVE_W, MID_Y, AMP)}
+                      d={mountainArea(liveSamples.map((v) => Math.abs(v)), LIVE_W, MID_Y, AMP)}
+                      fill="#15803D"
+                      fillOpacity={0.14}
+                    />
+                    <path
+                      d={buildWavePath(toMountain(liveSamples.map((v) => Math.abs(v))), LIVE_W, MID_Y, AMP)}
                       fill="none"
                       stroke="currentColor"
                       strokeWidth="1.8"
