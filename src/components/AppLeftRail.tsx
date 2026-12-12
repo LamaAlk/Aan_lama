@@ -34,6 +34,7 @@ import { DeskCornerButtons } from './DeskCornerButtons';
 import { Flag, MonitorSmartphone } from 'lucide-react';
 import { InstallGuide } from './InstallGuide';
 import { installGuideSeen, installPlatform } from '../utils/installApp';
+import aanLogo from '../assets/brand/aan-logo.png';
 
 const BTN =
   'w-6 h-6 rounded-md bg-[#FFFFFF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#1A1917] dark:text-[#F3EFE7] hover:border-[#C5A572] flex items-center justify-center transition-colors cursor-pointer shrink-0';
@@ -220,6 +221,10 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
       {session.isAdmin && <UiEditBar />}
       <InstallGuide open={showInstallHint} onClose={() => setShowInstallHint(false)} />
       
+      {/* Lama (Dec 2026): her logo heads the page */}
+      <img src={aanLogo} alt="آن" className="relative z-10 w-8 h-8 rounded-lg shrink-0 mb-1.5" draggable={false} />
+      <span aria-hidden="true" className="relative z-10 w-6 h-px bg-white/25 mb-1.5 shrink-0" />
+
       <div className="relative z-10 flex flex-col items-center gap-0.5 w-full shrink-0">
         {/* 1. Account: the picture opens a menu — الحساب · التنبيهات · إعدادات التطبيق · خط المحتوى */}
         <div className="relative">

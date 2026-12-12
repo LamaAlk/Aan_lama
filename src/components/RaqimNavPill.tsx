@@ -1,5 +1,5 @@
 /**
- * Top bar — Lama's design: the page name first (green calligraphy), then the three page marks
+ * Top bar — Lama's design (all words in her own lettering): the page name first, then the three page marks
  * with a green line under the open page, then the page's main sections.
  *   محفوظ (كانت «مكتبة»):  ذكر فلو · قرآن · مسبحة · كليم (التسميع)
  *   مرقوم:  (name and marks only)
@@ -7,15 +7,17 @@
  */
 import React from 'react';
 import { ActiveTab, InputsSubTab, OutputsSubTab } from '../types';
-import nameMarqum from '../assets/brand/nav/name-marqum.svg?raw';
-import nameSahifa from '../assets/brand/nav/name-sahifa.svg?raw';
-import markLibrary from '../assets/brand/nav/mark-library.svg?raw';
-import markMarqum from '../assets/brand/nav/mark-marqum.svg?raw';
-import markSahifa from '../assets/brand/nav/mark-sahifa.svg?raw';
-// (replaced by the text «ذكر فلو») import wAyahFlow from '../assets/brand/nav/w-ayahflow.svg?raw';
-import wQuran from '../assets/brand/nav/w-quran.svg?raw';
-import wMisbaha from '../assets/brand/nav/w-misbaha.svg?raw';
-// import wDhikr from '../assets/brand/nav/w-dhikr.svg?raw';
+// Lama (Dec 2026): her own lettering for every word of the bar
+import nameMahfouz from '../assets/brand/nav/name-mahfouz.png';
+import nameMarqum from '../assets/brand/nav/name-marqum.png';
+import nameMastour from '../assets/brand/nav/name-mastour.png';
+import markMahfouz from '../assets/brand/nav/mark-mahfouz.png';
+import markMarqum from '../assets/brand/nav/mark-marqum.png';
+import markMastour from '../assets/brand/nav/mark-mastour.png';
+import wDhikrFlow from '../assets/brand/nav/w-dhikrflow.png';
+import wQuran from '../assets/brand/nav/w-quran.png';
+import wMisbaha from '../assets/brand/nav/w-misbaha.png';
+import wKalim from '../assets/brand/nav/w-kalim.png';
 
 const ART_W = 7370;
 const ART_H = 491;
@@ -44,44 +46,46 @@ const inside = (outer: Box, inner: Box): React.CSSProperties => {
   };
 };
 
-const Art: React.FC<{ svg: string; className?: string }> = ({ svg, className }) => (
+/** Her lettering, drawn in the current text colour (so the open item and dark mode still tint it). */
+const Art: React.FC<{ src: string }> = ({ src }) => (
   <span
     aria-hidden="true"
-    className={`block w-full h-full [&>svg]:w-full [&>svg]:h-full ${className || ''}`}
-    dangerouslySetInnerHTML={{ __html: svg }}
+    className="block w-full h-full bg-current"
+    style={{
+      WebkitMaskImage: `url(${src})`,
+      maskImage: `url(${src})`,
+      WebkitMaskRepeat: 'no-repeat',
+      maskRepeat: 'no-repeat',
+      WebkitMaskPosition: 'center',
+      maskPosition: 'center',
+      WebkitMaskSize: 'contain',
+      maskSize: 'contain',
+    }}
   />
 );
 
 type Page = 'library' | 'marqum' | 'sahifa';
 
-/** Aan_lama: the library is now «محفوظ» — written in the Ghafoori calligraphy until Lama's own lettering replaces it. */
-const NAMES: Record<Page, { svg?: string; text?: string; box: Box; label: string }> = {
-  library: { text: 'محفوظ', box: [6384, 110, 7042, 389], label: 'محفوظ' },
-  marqum: { svg: nameMarqum, box: [6369, 121, 7098, 391], label: 'مرقوم' },
-  sahifa: { svg: nameSahifa, box: [6327, 148, 7021, 368], label: 'مسطور' },
+const NAMES: Record<Page, { src: string; box: Box; label: string }> = {
+  library: { src: nameMahfouz, box: [6300, 110, 7100, 389], label: 'محفوظ' },
+  marqum: { src: nameMarqum, box: [6300, 110, 7100, 389], label: 'مرقوم' },
+  sahifa: { src: nameMastour, box: [6300, 110, 7100, 389], label: 'مسطور' },
 };
 
-const MARKS: Array<{ id: Page; svg: string; box: Box; line: Box; label: string }> = [
-  { id: 'library', svg: markLibrary, box: [5849, 148, 6025, 342], line: [5805, 463, 6072, 484], label: 'محفوظ' },
-  { id: 'marqum', svg: markMarqum, box: [5482, 123, 5643, 330], line: [5420, 463, 5687, 484], label: 'مرقوم' },
-  { id: 'sahifa', svg: markSahifa, box: [5117, 108, 5261, 339], line: [5075, 463, 5342, 484], label: 'مسطور' },
+const MARKS: Array<{ id: Page; src: string; box: Box; line: Box; label: string }> = [
+  { id: 'library', src: markMahfouz, box: [5849, 148, 6025, 342], line: [5805, 463, 6072, 484], label: 'محفوظ' },
+  { id: 'marqum', src: markMarqum, box: [5482, 123, 5643, 330], line: [5420, 463, 5687, 484], label: 'مرقوم' },
+  { id: 'sahifa', src: markMastour, box: [5117, 108, 5261, 339], line: [5075, 463, 5342, 484], label: 'مسطور' },
 ];
 
 type LibraryPick = 'ayah_flow' | 'quran' | 'voice_quran' | 'misbaha' | 'voice_misbaha' | 'dhikr';
 /** Library sections, right to left. Art items use her lettering; the two beta items are grey text. */
-const LIBRARY_SECTIONS: Array<{
-  id: LibraryPick;
-  svg?: string;
-  text?: string;
-  note?: string;
-  box: Box;
-  label: string;
-}> = [
-  // Lama (Dec 2026): ذكر فلو · قرآن · مسبحة · كليم («كليم» = التسميع، كان «القرآن بصوتك»)
-  { id: 'ayah_flow', text: 'ذكر فلو', box: [4300, 120, 4880, 370], label: 'ذكر فلو' },
-  { id: 'quran', svg: wQuran, box: [3842, 166, 4131, 364], label: 'قرآن' },
-  { id: 'misbaha', svg: wMisbaha, box: [3240, 181, 3580, 342], label: 'مسبحة' },
-  { id: 'voice_quran', text: 'كليم', box: [2620, 120, 3060, 370], label: 'كليم — التسميع' },
+const LIBRARY_SECTIONS: Array<{ id: LibraryPick; src: string; box: Box; label: string }> = [
+  // Lama (Dec 2026): ذكر فلو · القرآن · السبحة · كليم — in her lettering
+  { id: 'ayah_flow', src: wDhikrFlow, box: [4300, 80, 4880, 410], label: 'ذكر فلو' },
+  { id: 'quran', src: wQuran, box: [3780, 120, 4180, 380], label: 'القرآن' },
+  { id: 'misbaha', src: wMisbaha, box: [3160, 120, 3640, 380], label: 'السبحة' },
+  { id: 'voice_quran', src: wKalim, box: [2560, 110, 3060, 390], label: 'كليم — التسميع' },
 ];
 
 
@@ -137,17 +141,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
           className="absolute text-[#4D553F] dark:text-[#A9B88F]"
           style={place(name.box)}
         >
-          {name.svg ? (
-            <Art svg={name.svg} />
-          ) : (
-            <span
-              dir="rtl"
-              className="flex w-full h-full items-center justify-center leading-none whitespace-nowrap"
-              style={{ fontFamily: "'Raqim Ghafoori', 'KFGQPC Uthmanic Script HAFS', serif", fontSize: '3.4cqw' }}
-            >
-              {name.text}
-            </span>
-          )}
+          <Art src={name.src} />
         </span>
 
         {/* 2. Page marks, with the green line under the open page */}
@@ -163,7 +157,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
             style={place(grow(m.box, 60))}
           >
             <span className="absolute" style={inside(grow(m.box, 60), m.box)}>
-              <Art svg={m.svg} />
+              <Art src={m.src} />
             </span>
           </button>
         ))}
@@ -194,20 +188,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
                 style={place(grow(s.box))}
               >
                 <span className="absolute flex flex-col items-center justify-center" style={inside(grow(s.box), s.box)}>
-                  {s.svg ? (
-                    <Art svg={s.svg} />
-                  ) : (
-                    <>
-                      <span className="font-alexandria font-bold leading-none whitespace-nowrap" style={{ fontSize: '1.62cqw' }}>
-                        {s.text}
-                      </span>
-                      {s.note && (
-                        <span className="font-alexandria font-medium leading-none whitespace-nowrap mt-[0.35cqw]" style={{ fontSize: '1.02cqw' }}>
-                          {s.note}
-                        </span>
-                      )}
-                    </>
-                  )}
+                  <Art src={s.src} />
                 </span>
               </button>
             );
