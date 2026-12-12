@@ -101,6 +101,10 @@ export interface VoiceSegmentRecord {
   signatureHits?: number[];
   /** how many signature marks (hiss + valleys) the training samples agreed on */
   signatureTotal?: number;
+  /** Lama: «نموذج N» — the part's number since training began */
+  modelNo?: number;
+  /** Lama: «أستغفر الله k» — which repetition of the dhikr it was counted as (unset = not counted) */
+  dhikrNo?: number;
 }
 
 /** Lama: how many bends (every rise turning to a fall, and every fall turning to a rise) sit on matched contour. */
@@ -991,11 +995,12 @@ export function growVoiceprint(vp: VoiceprintID, seg: VoiceSegmentRecord): Voice
 export type AnchorKind = 'sibilant' | 'fricative' | 'heavy' | 'stop';
 
 export const ANCHOR_COLORS: Record<AnchorKind | 'hidden', string> = {
-  sibilant: '#2563EB', // صفير — blue
-  fricative: '#DC2626', // احتكاك — red
-  heavy: '#16A34A', // لام مفخّمة (الله) — green
-  stop: '#1C1917', // وقفة تكاد تساوي الصمت — black
-  hidden: '#A8A29E', // خفي — grey
+  // Lama: the ringing, distinctive letters in shades of red and orange; the hidden ones blue — all drawn see-through
+  sibilant: '#E11D1D', // صفير — red
+  fricative: '#F25C05', // احتكاك — red-orange
+  heavy: '#F59E0B', // لام مفخّمة (الله) — orange
+  stop: '#FBBF24', // وقفة تكاد تساوي الصمت — light orange
+  hidden: '#2563EB', // خفي — blue
 };
 
 export const ANCHOR_NAMES: Record<AnchorKind, string> = {
@@ -1072,4 +1077,47 @@ export function findAnchors(seg: VoiceSegmentRecord, expected: { kind: AnchorKin
   );
   const stops = pick([...valleyBinsOf(env)].sort((a, b) => env[a] - env[b]), want('stop').length);
   return [...label('sibilant', sib), ...label('fricative', fri), ...label('heavy', heavy), ...label('stop', stops)].sort((a, b) => a.bin - b.bin);
+}
+
+
+/* ───────── Lama: a model is compared with the ones before it — never with itself — as a running (cumulative) average ───────── */
+
+export interface PairSimilarity {
+  peaks: number;
+  duration: number;
+  contour: number;
+  letters: number;
+}
+
+/** How alike two different models are on each yardstick, 0..1. */
+export function pairSimilarity(a: VoiceSegmentRecord, b: VoiceSegmentRecord): PairSimilarity {
+  const near = (xs: number[], ys: number[]) => (xs.length === 0 ? 0 : xs.filter((x) => ys.some((y) => Math.abs(x - y) <= 2)).length / xs.length);
+  const peaks = (near(a.peakIndices, b.peakIndices) + near(b.peakIndices, a.peakIndices)) / 2;
+  const sa = a.durationMs * firstPeakToSilenceShare(a.envelope);
+  const sb = b.durationMs * firstPeakToSilenceShare(b.envelope);
+  const duration = Math.min(sa, sb) / Math.max(1, Math.max(sa, sb));
+  const contour = shiftedEnvelopeCorrelation(a.envelope, b.envelope);
+  const marks = (sg: VoiceSegmentRecord) => [...hissBinsOf(sg.hfEnvelope ?? []), ...valleyBinsOf(sg.envelope).map((v) => v + 100)];
+  const ma = marks(a);
+  const mb = marks(b);
+  const letters = ma.length + mb.length === 0 ? 0 : (near(ma, mb) + near(mb, ma)) / 2;
+  return { peaks, duration, contour, letters };
+}
+
+/** The running average over every pair (earlier model, later model) seen so far. */
+export function cumulativeAverage(parts: VoiceSegmentRecord[]): (PairSimilarity & { pairs: number }) | null {
+  let pairs = 0;
+  const sum: PairSimilarity = { peaks: 0, duration: 0, contour: 0, letters: 0 };
+  for (let j = 1; j < parts.length; j++) {
+    for (let i = 0; i < j; i++) {
+      const p = pairSimilarity(parts[i], parts[j]);
+      sum.peaks += p.peaks;
+      sum.duration += p.duration;
+      sum.contour += p.contour;
+      sum.letters += p.letters;
+      pairs += 1;
+    }
+  }
+  if (pairs === 0) return null;
+  return { peaks: sum.peaks / pairs, duration: sum.duration / pairs, contour: sum.contour / pairs, letters: sum.letters / pairs, pairs };
 }

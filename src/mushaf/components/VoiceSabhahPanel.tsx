@@ -208,6 +208,9 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   const [review, setReview] = useState<ReviewState>(EMPTY_REVIEW);
   const reviewedTotalRef = useRef(0);
   const liveBaseRef = useRef(0);
+  // «نموذج N» and «أستغفر الله k» keep counting on from the training taps
+  const modelNoRef = useRef(0);
+  const dhikrNoRef = useRef(0);
   const countRef = useRef(0);
 
   const tallyCriteria = useCallback((ref: VoiceprintID, seg: VoiceSegmentRecord) => {
@@ -236,6 +239,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   countRef.current = count;
 
   const resetReview = useCallback(() => {
+    modelNoRef.current = calibrationSegmentsRef.current.length || (activeVpRef.current?.calibrationSegments?.slice(0, 5).length ?? 0);
+    dhikrNoRef.current = modelNoRef.current;
     windowRef.current = { peaks: 0, duration: 0, contour: 0, signature: 0, instant: 0, textAtStart: criteriaRef.current.text ?? 0 };
     reviewedTotalRef.current = 0;
     liveBaseRef.current = countRef.current;
@@ -435,6 +440,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         manualBoundary: true,
       });
 
+      newSeg.modelNo = existing.length + 1;
+      newSeg.dhikrNo = existing.length + 1;
       const nextList = [...existing, newSeg];
       setCalibrationSegments(nextList);
       calibrationSegmentsRef.current = nextList;
@@ -491,6 +498,10 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       if (best) {
         const seg = best.seg;
         tallyCriteria(best.ref, seg);
+        modelNoRef.current += 1;
+        dhikrNoRef.current += 1;
+        seg.modelNo = modelNoRef.current;
+        seg.dhikrNo = dhikrNoRef.current;
         setLiveSegments((prev) => [...prev.slice(-11), seg]);
         setLastMatch({
           matched: seg.matched,
@@ -616,6 +627,12 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           const refVp = best.ref;
           const seg = best.seg;
           const nearestYes = tallyCriteria(refVp, seg);
+          modelNoRef.current += 1;
+          seg.modelNo = modelNoRef.current;
+          if (nearestYes) {
+            dhikrNoRef.current += 1;
+            seg.dhikrNo = dhikrNoRef.current;
+          }
           // grows with use: a part most yardsticks agree on, letters included, joins the model
           const verdict = judgeSegmentCriteria(refVp, seg);
           if (verdict.signature && yesCount(verdict) >= 3) {
@@ -1355,6 +1372,10 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               criteriaCounts={isEnrollingFlow ? undefined : criteriaCounts}
               review={mode === 'listening' ? review : undefined}
               phrase={activePhraseText}
+              phraseShort={(() => {
+                const plain = activePhraseText.replace(/[\u064B-\u065F\u0670]/g, '');
+                return plain.split(/\s+/).length > 4 ? activePhraseSource : plain;
+              })()}
               trainingSamples={isEnrollingFlow ? calibrationSegments : activeVp?.calibrationSegments ?? []}
             />
 

@@ -12,7 +12,7 @@ function mountainArea(levels: number[], width: number, midY: number, amp: number
 const PEAK_MATCH_COLOR = '#D97706'; // amber — blue now belongs to س
 /** Lama: the hiss of س، غ، ف and the signature marks */
 const HISS_COLOR = '#9333EA';
-import { agreedBins, ANCHOR_COLORS, ANCHOR_NAMES, AnchorKind, countMatchedBends, expectedAnchors, findAnchors, hissBinsOf, MatchTier, sampleVotes, valleyBinsOf, VoiceSegmentRecord } from '../utils/kaleemAudio';
+import { agreedBins, ANCHOR_COLORS, cumulativeAverage, expectedAnchors, findAnchors, hissBinsOf, MatchTier, valleyBinsOf, VoiceSegmentRecord } from '../utils/kaleemAudio';
 
 function formatSegmentClock(durationMs: number): string {
   const totalTenths = Math.max(0, Math.round(durationMs / 100));
@@ -200,6 +200,8 @@ interface VoiceWaveformTimelineProps {
   review?: ReviewState;
   /** the dhikr's text — its letters tell which coloured points to look for */
   phrase?: string;
+  /** the dhikr's short name for «أستغفر الله k» under each model */
+  phraseShort?: string;
 }
 
 /** Lama: the five-second scale under the parts; time runs on from part to part. */
@@ -311,9 +313,9 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
   trainingSamples = [],
   review,
   phrase = '',
+  phraseShort = 'الذكر',
 }) => {
   const expected = React.useMemo(() => expectedAnchors(phrase), [phrase]);
-  const expectedKinds = (['sibilant', 'fricative', 'heavy', 'stop'] as AnchorKind[]).filter((k) => expected.some((e) => e.kind === k));
   const tally = (n: number | null | undefined) =>
     criteriaCounts ? (
       <strong className="ms-auto tabular-nums text-[11px] text-[#14532D] mono:text-black dark:text-[#4ADE80]">
@@ -490,6 +492,42 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
       <div dir="rtl" className="flex flex-col sm:flex-row items-stretch gap-2.5">
         {/* Right-Hand Side Stacked Labels aligned directly with the strip */}
         <div className={`${criteriaCounts ? 'sm:w-[200px]' : 'sm:w-[138px]'} shrink-0 flex flex-row sm:flex-col justify-between sm:justify-center gap-2 py-1 px-2 rounded-lg bg-[#F5EFE2]/75 mono:bg-neutral-50 dark:bg-[#161411] border border-[#E6DEC9]/80 dark:border-[#2B2620] text-[10px] text-[#3D372E] dark:text-[#DFD7C8]`}>
+          {(() => {
+            const ordered = [...allParts].sort((a, b) => (a.modelNo ?? 0) - (b.modelNo ?? 0));
+            const avg = cumulativeAverage(ordered);
+            if (!avg) return null;
+            const rows: [string, number][] = [
+              ['القمم', avg.peaks],
+              ['المدة', avg.duration],
+              ['رسمة الجبال', avg.contour],
+              ['الحروف المميزة', avg.letters],
+            ];
+            const overall = rows.reduce((a, [, v]) => a + v, 0) / rows.length;
+            return (
+              <div className="pb-1 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]">
+                <div className="px-1.5 py-1 rounded-t bg-[#14532D] mono:bg-black text-white font-bold" title="كل نموذج يقارَن بالنماذج التي قبله — لا بنفسه — ويتغيّر المتوسط مع كل نموذج جديد">
+                  متوسط تراكمي
+                </div>
+                <table className="w-full text-[10px] tabular-nums">
+                  <tbody>
+                    {rows.map(([name, v]) => (
+                      <tr key={name} className="odd:bg-[#EDE7DA] even:bg-[#F5F1E8] mono:odd:bg-neutral-100 mono:even:bg-neutral-50 dark:odd:bg-[#221F1A] dark:even:bg-[#1A1815]">
+                        <td className="px-1.5 py-0.5 font-semibold">{name}</td>
+                        <td className="px-1.5 py-0.5 text-left">{toArabicDigits(Math.round(v * 100))}٪</td>
+                      </tr>
+                    ))}
+                    <tr className="bg-[#DCEFE2] mono:bg-neutral-200 dark:bg-[#183323] font-bold">
+                      <td className="px-1.5 py-0.5">العام</td>
+                      <td className="px-1.5 py-0.5 text-left">{toArabicDigits(Math.round(overall * 100))}٪</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div className="text-[9px] text-[#7A6F5D] dark:text-[#9E9484] mt-0.5">
+                  {toArabicDigits(ordered.length)} نموذج · {toArabicDigits(avg.pairs)} مقارنة
+                </div>
+              </div>
+            );
+          })()}
           {review && (
             <div className="pb-1 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] space-y-0.5">
               <div className="flex items-center gap-1.5">
@@ -628,7 +666,6 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                 AMP
               );
               const matchedPeakSet = new Set(seg.matchedPeakIndices ?? []);
-              const bendCount = countMatchedBends(seg.envelope, seg.contourMatchTiers);
 
             return (
               <div key={seg.id} className="inline-flex items-stretch shrink-0">
@@ -677,12 +714,6 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
 
                       {/* light area under her loudness line */}
                       <path d={mountainArea(seg.envelope, SEG_W, MID_Y, AMP)} fill="#8A7F6E" fillOpacity={0.12} />
-
-                      {/* signature marks (purple bands): hiss of س غ ف and the repeated valleys */}
-                      {(seg.signatureHits ?? []).map((b, k) => {
-                        const bw = SEG_W / Math.max(1, seg.envelope.length);
-                        return <rect key={`sig-${k}`} x={b * bw} y={0} width={bw} height={SEG_H} fill={HISS_COLOR} fillOpacity={0.13} />;
-                      })}
 
                       {/* hiss line: share of sound above 3 kHz — rises on س، غ، ف */}
                       {seg.hfEnvelope && seg.hfEnvelope.some((v) => v > 0) && (
@@ -770,21 +801,33 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                           />
                         ))}
 
-                      {/* Lama's points: each kind of letter in its colour, found in this part */}
-                      {findAnchors(seg, expected).map((a, k) => {
-                        const ax = ((a.bin + 0.5) / Math.max(1, seg.envelope.length)) * SEG_W;
-                        const ay = MID_Y - ((seg.envelope[a.bin] ?? 0.5) * 2 - 1) * AMP;
+                      {/* Lama's letters, see-through: hidden ones blue, ringing ones in reds and oranges */}
+                      {(() => {
+                        const bw = SEG_W / Math.max(1, seg.envelope.length);
+                        const found = findAnchors(seg, expected);
+                        const near = (b: number) => found.some((f) => Math.abs(f.bin - b) <= 1);
+                        const hf = seg.hfEnvelope ?? [];
+                        const maxHf = Math.max(0.0001, ...hf);
                         return (
-                          <g key={`an-${k}`}>
-                            <circle cx={ax} cy={ay} r={compact ? 4 : 5} fill={ANCHOR_COLORS[a.kind]} stroke="#FFFFFF" strokeWidth={1.2} />
-                            {a.kind !== 'stop' && (
-                              <text x={ax} y={SEG_H - 4} textAnchor="middle" fontSize={9} fontWeight={700} fill={ANCHOR_COLORS[a.kind]}>
-                                {a.label}
-                              </text>
+                          <g>
+                            {seg.envelope.map((v, b) =>
+                              v >= 0.12 && v < 0.5 && (hf[b] ?? 0) / maxHf < 0.3 && !near(b) ? (
+                                <rect key={`hd-${b}`} x={b * bw} y={0} width={bw} height={SEG_H} fill={ANCHOR_COLORS.hidden} fillOpacity={0.12} />
+                              ) : null
                             )}
+                            {found.map((a, k) => (
+                              <g key={`an-${k}`}>
+                                <rect x={(a.bin - 0.5) * bw} y={0} width={bw * 2} height={SEG_H} fill={ANCHOR_COLORS[a.kind]} fillOpacity={0.3} />
+                                {a.label && (
+                                  <text x={(a.bin + 0.5) * bw} y={SEG_H - 4} textAnchor="middle" fontSize={9} fontWeight={700} fill={ANCHOR_COLORS[a.kind]}>
+                                    {a.label}
+                                  </text>
+                                )}
+                              </g>
+                            ))}
                           </g>
                         );
-                      })}
+                      })()}
 
                       {/* the named peaks (أ، ب …) over this part's own peaks */}
                       {seg.peakIndices.map((pIdx) => {
@@ -817,73 +860,22 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
                       dir="rtl"
                       className="absolute top-1 right-1 px-1 py-0.2 rounded bg-[#FCF9F2]/90 dark:bg-[#1E1B17]/90 border border-[#DFD6C5] dark:border-[#342F27] text-[8.5px] font-bold text-[#3D372E] dark:text-[#E5DDD0] tabular-nums"
                     >
-                      {idx === 0 && isCalibrationMode
-                        ? 'مرجع ١'
-                        : `#${toArabicDigits(idx + 1)} · ${toArabicDigits(seg.overallScore)}٪`}
+                      {formatSegmentClock(seg.durationMs)}
                     </div>
                   </div>
 
                   <TimeRuler startMs={startsMs[idx]} durationMs={seg.durationMs} width={SEG_W} />
 
-                  {/* Segment Duration Directly Beneath */}
+                  {/* Lama: under each model only its number and which repetition it was counted as */}
                   <div
                     dir="rtl"
-                    className="mt-1 flex items-center justify-center gap-1 text-[10px] font-bold tabular-nums text-[#1C1917] mono:text-black dark:text-[#F2ECE0]"
+                    className="mt-1 w-full rounded-md bg-[#14532D]/90 mono:bg-black text-white text-center px-1 py-0.5 leading-tight"
+                    style={{ maxWidth: SEG_W }}
                   >
-                    <span>{formatSegmentClock(seg.durationMs)}</span>
-                    {idx > 0 || !isCalibrationMode ? (
-                      <span
-                        className={`text-[9px] font-semibold ${
-                          seg.peaksTier === 'exact' && seg.durationTier === 'exact'
-                            ? 'text-[#12B76A] dark:text-[#34D399]'
-                            : seg.matched
-                            ? 'text-[#15803D] dark:text-[#4ADE80]'
-                            : 'text-[#EA580C] dark:text-[#FB923C]'
-                        }`}
-                      >
-                        {seg.peaksTier === 'exact' && seg.durationTier === 'exact'
-                          ? 'تطابق'
-                          : seg.matched
-                          ? 'متقارب'
-                          : 'مختلف'}
-                      </span>
-                    ) : (
-                      <span className="text-[9px] font-medium text-[#7A6F5D] dark:text-[#9E9484]">
-                        الأساس
-                      </span>
-                    )}
-                  </div>
-
-                  {expectedKinds.length > 0 && (() => {
-                    const found = findAnchors(seg, expected);
-                    return (
-                      <div dir="rtl" className="flex flex-wrap items-center justify-center gap-x-1.5 text-[9.5px] font-bold tabular-nums" style={{ maxWidth: SEG_W }}>
-                        {expectedKinds.map((k) => (
-                          <span key={k} style={{ color: ANCHOR_COLORS[k] }} title={ANCHOR_NAMES[k]}>
-                            {k === 'stop' ? 'وقفة' : expected.find((e) => e.kind === k)?.label}{' '}
-                            {toArabicDigits(found.filter((f) => f.kind === k).length)}/{toArabicDigits(expected.filter((e) => e.kind === k).length)}
-                          </span>
-                        ))}
-                      </div>
-                    );
-                  })()}
-
-                  {/* What matched in this part, counted in its own colour */}
-                  <div dir="rtl" className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[9.5px] font-bold tabular-nums" style={{ maxWidth: SEG_W }}>
-                    <span style={{ color: PEAK_MATCH_COLOR }} title="القمم المتطابقة">
-                      قمم {toArabicDigits(matchedPeakSet.size)}/{toArabicDigits(seg.peakIndices.length)}
-                    </span>
-                    <span className="text-[#16C76E]" title="الانحناءات المتطابقة">
-                      انحناءات {toArabicDigits(bendCount)}
-                    </span>
-{trainingSamples.length > 1 && (() => {
-                      const { votes, total } = sampleVotes(seg, trainingSamples);
-                      return (
-                        <span style={{ color: HISS_COLOR }} title="مع كم عينة من عينات التدريب يتطابق (الصفير س غ ف + القيعان) — لا يقارن بنفسه">
-                          يطابق {toArabicDigits(votes)} من {toArabicDigits(total)}
-                        </span>
-                      );
-                    })()}
+                    <div className="text-[10px] font-bold tabular-nums">نموذج {toArabicDigits(seg.modelNo ?? idx + 1)}</div>
+                    <div className="text-[9.5px] tabular-nums opacity-90">
+                      {seg.dhikrNo ? `${phraseShort} ${toArabicDigits(seg.dhikrNo)}` : 'لم يُحسب'}
+                    </div>
                   </div>
                 </div>
 
