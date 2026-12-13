@@ -1,0 +1,12 @@
+/* خطوط مسطور — خاصة بمشهد المكتب (ورق، دفتر…)، منفصلة عن خط الإعدادات وخط الأدعية.
+   تُستورد فقط من صفحة مسطور عند بنائها، فلا تُحمَّل في بقية التطبيق. */
+@font-face { font-family: 'Kufam'; font-style: normal; font-weight: 400; font-display: swap; src: url(./fonts/kufam-400.woff) format('woff'); }
+@font-face { font-family: 'Kufam'; font-style: normal; font-weight: 500; font-display: swap; src: url(./fonts/kufam-500.woff) format('woff'); }
+@font-face { font-family: 'Kufam'; font-style: normal; font-weight: 600; font-display: swap; src: url(./fonts/kufam-600.woff) format('woff'); }
+@font-face { font-family: 'Kufam'; font-style: normal; font-weight: 700; font-display: swap; src: url(./fonts/kufam-700.woff) format('woff'); }
+@font-face { font-family: 'Kufam'; font-style: normal; font-weight: 800; font-display: swap; src: url(./fonts/kufam-800.woff) format('woff'); }
+@font-face { font-family: 'Kufam'; font-style: normal; font-weight: 900; font-display: swap; src: url(./fonts/kufam-900.woff) format('woff'); }
+@font-face { font-family: 'Madinet Al-Bat'; font-style: normal; font-weight: 400; font-display: swap; src: url(./fonts/madinet-albat-400.woff) format('woff'); }
+@font-face { font-family: 'Foda'; font-style: normal; font-weight: 400; font-display: swap; src: url(./fonts/foda-400.woff) format('woff'); }
+@font-face { font-family: 'DG Faseh'; font-style: normal; font-weight: 400; font-display: swap; src: url(./fonts/faseh-400.woff) format('woff'); }
+@font-face { font-family: 'DG Faseh'; font-style: normal; font-weight: 700; font-display: swap; src: url(./fonts/faseh-700.woff) format('woff'); }
