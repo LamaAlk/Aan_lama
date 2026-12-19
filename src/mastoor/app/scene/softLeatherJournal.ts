@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadPaperBackground, paintPaperBase, paperBackgroundFor, paperBackgroundIfReady } from './paperSheet';
 import {
   bindSculptedLeatherJournalPBR,
   createReverseRuledPaperTexture,
@@ -609,7 +610,8 @@ function createJournalSpreadCanvasTexture(
   sheetNum: number,
   totalSheets: number,
   side: 'left' | 'right',
-  anisotropy: number
+  anisotropy: number,
+  onReady?: () => void
 ): THREE.CanvasTexture {
   const w = 1024;
   const h = 1400;
@@ -617,42 +619,22 @@ function createJournalSpreadCanvasTexture(
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
+  const tex = new THREE.CanvasTexture(canvas);
+  const bgUrl = paperBackgroundFor(title);
+  const seed = (sheetNum * 131 + (side === 'right' ? 17 : 73)) >>> 0;
+  // ثنية في الطرف الخارجي لبعض الأوراق (ثابتة لكل ورقة)
+  const fold: 'left' | 'right' | null = (sheetNum * 7 + (side === 'right' ? 3 : 5)) % 4 === 0 ? (side === 'right' ? 'right' : 'left') : null;
 
-  // Layer 1: Warm handmade cotton-rag cream paper base (#F5F0E5)
-  ctx.fillStyle = '#F5F0E5';
-  ctx.fillRect(0, 0, w, h);
-
-  // Subtle radial warm edge patina (mimics real sunlit archival cotton sheet)
-  const edgePatina = ctx.createRadialGradient(w * 0.5, h * 0.48, w * 0.28, w * 0.5, h * 0.5, w * 0.85);
-  edgePatina.addColorStop(0, 'rgba(255, 253, 248, 0.14)');
-  edgePatina.addColorStop(0.75, 'rgba(220, 206, 182, 0.04)');
-  edgePatina.addColorStop(1, 'rgba(176, 156, 128, 0.16)');
-  ctx.fillStyle = edgePatina;
-  ctx.fillRect(0, 0, w, h);
-
-  // Fine organic cotton-rag paper fibers & micro-flecks
-  let seed = (sheetNum * 131 + (side === 'right' ? 17 : 73)) >>> 0;
-  const rnd = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-  for (let i = 0; i < 1400; i++) {
-    ctx.fillStyle = rnd() > 0.5 ? 'rgba(142, 126, 102, 0.055)' : 'rgba(186, 174, 150, 0.04)';
-    ctx.fillRect(rnd() * w, rnd() * h, 1.5 + rnd() * 3.5, 1 + rnd() * 1.6);
-  }
-
-  // Deep photorealistic spine gutter ambient occlusion (key visual cue of real open sewn books!)
-  const gutterW = 135;
-  const gutterGrad =
-    side === 'right'
-      ? ctx.createLinearGradient(0, 0, gutterW, 0)
-      : ctx.createLinearGradient(w, 0, w - gutterW, 0);
-  gutterGrad.addColorStop(0, 'rgba(26, 18, 10, 0.42)');
-  gutterGrad.addColorStop(0.18, 'rgba(34, 24, 14, 0.24)');
-  gutterGrad.addColorStop(0.46, 'rgba(42, 30, 18, 0.08)');
-  gutterGrad.addColorStop(1, 'rgba(42, 30, 18, 0)');
-  ctx.fillStyle = gutterGrad;
-  ctx.fillRect(side === 'right' ? 0 : w - gutterW, 0, gutterW, h);
+  const draw = (bg: HTMLImageElement | null) => {
+  // الطبقة 1: صورة الورق + ظل الكعب، بقصة ليّنة
+  const finishPaper = paintPaperBase(ctx, w, h, {
+    bg,
+    gutter: side === 'right' ? 'left' : 'right',
+    gutterWidth: 135,
+    seed,
+    softEdge: true,
+    fold,
+  });
 
   // Layer 2: Ultra-crisp editorial hairline ruling + delicate gilded header divider
   const marginX = 96;
@@ -707,8 +689,20 @@ function createJournalSpreadCanvasTexture(
     ctx.fillText(`— ${pageNum} —`, w * 0.5, h - 52);
   }
   ctx.restore();
+  finishPaper();
+  tex.needsUpdate = true;
+  };
 
-  const tex = new THREE.CanvasTexture(canvas);
+  const ready = paperBackgroundIfReady(bgUrl);
+  draw(ready);
+  if (!ready) {
+    loadPaperBackground(bgUrl).then((img) => {
+      if (!img) return;
+      draw(img);
+      onReady?.();
+    });
+  }
+
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -1548,19 +1542,22 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     currentSheet,
     totalSheets,
     'right',
-    spec.anisotropy
+    spec.anisotropy,
+    spec.onTextureReady
   );
   let leftTex = createJournalSpreadCanvasTexture(
     spec.bookTitle,
     currentSheet,
     totalSheets,
     'left',
-    spec.anisotropy
+    spec.anisotropy,
+    spec.onTextureReady
   );
 
   const rightSpreadMat = new THREE.MeshStandardMaterial({
     map: rightTex,
     roughness: 0.86,
+    alphaTest: 0.5, // قصة الورقة الليّنة والثنية
     side: THREE.DoubleSide,
     polygonOffset: true,
     polygonOffsetFactor: -1,
@@ -1569,6 +1566,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
   const leftSpreadMat = new THREE.MeshStandardMaterial({
     map: leftTex,
     roughness: 0.86,
+    alphaTest: 0.5, // قصة الورقة الليّنة والثنية
     side: THREE.DoubleSide,
     polygonOffset: true,
     polygonOffsetFactor: -1,
@@ -1638,6 +1636,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
   const turningFrontMat = new THREE.MeshStandardMaterial({
     map: rightTex,
     roughness: 0.86,
+    alphaTest: 0.5,
     side: THREE.FrontSide,
   });
   const turningFront = new THREE.Mesh(turningGeo, turningFrontMat);
@@ -3602,14 +3601,16 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
         currentSheet,
         totalSheets,
         'right',
-        spec.anisotropy
+        spec.anisotropy,
+        spec.onTextureReady
       );
       const nextLeft = createJournalSpreadCanvasTexture(
         spec.bookTitle,
         currentSheet,
         totalSheets,
         'left',
-        spec.anisotropy
+        spec.anisotropy,
+        spec.onTextureReady
       );
       rightSpreadMat.map = nextRight;
       rightSpreadMat.needsUpdate = true;

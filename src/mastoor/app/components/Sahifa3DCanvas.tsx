@@ -1442,7 +1442,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
         if (!h) return;
         for (const mesh of [h.rightSpreadMesh, h.leftSpreadMesh]) {
           const orig = mesh.material as THREE.MeshStandardMaterial;
-          const basic = new THREE.MeshBasicMaterial({ map: orig.map, toneMapped: false });
+          const basic = new THREE.MeshBasicMaterial({ map: orig.map, toneMapped: false, alphaTest: orig.alphaTest });
           mesh.material = basic;
           bookEdit.swaps.push({ mesh, orig, basic });
         }
