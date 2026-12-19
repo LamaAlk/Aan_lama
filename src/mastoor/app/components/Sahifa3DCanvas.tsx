@@ -28,6 +28,7 @@ import {
 import { createStudioHDRIEnvironment } from '../scene/sahifaBaker';
 import { createLightStudio, type LightStudioHandle } from '../scene/lightStudio';
 import { MAX_DESK_BOOKS } from '../data/sahifaData';
+import { trackLoad } from '../scene/loadProgress';
 
 // PlayStation / Cinema 35mm Finishing Pass:
 // Subtle filmic S-curve micro-contrast, warm-highlight / cool-shadow split-tone balance,
@@ -576,6 +577,8 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
+    // صفحة التحميل: بناء المشهد مهمة تنتهي بعد أول إطارين مرسومين
+    const endSceneBuild = trackLoad();
 
     const isSoftwareGl = detectSoftwareGl();
     const isIPadOrMobile = detectIPadOrMobile();
@@ -1478,6 +1481,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
     };
     triggerRender = requestRender;
     requestRenderRef.current = requestRender;
+    requestAnimationFrame(() => requestAnimationFrame(endSceneBuild));
 
     const handleControlsStart = () => {
       cameraGoalRef.current.active = false;
@@ -2222,6 +2226,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
     }
 
     return () => {
+      endSceneBuild();
       fontsCancelled = true;
       destroyed = true;
       if (rafId) cancelAnimationFrame(rafId);

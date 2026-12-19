@@ -1,3 +1,4 @@
+import { SceneLoadingOverlay } from './components/SceneLoadingOverlay';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { FolderOpen, Trash2, Workflow } from 'lucide-react';
@@ -1540,6 +1541,7 @@ export default function App() {
         onJumpToWallBoard={() => focusCamera('board')}
         onJumpToEphemera={handleJumpToWaraqEphemera}
       />
+      <SceneLoadingOverlay background={isNoir ? '#0B0B0C' : '#161310'} />
     </div>
   );
 }

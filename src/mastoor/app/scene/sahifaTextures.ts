@@ -1,3 +1,4 @@
+import { trackLoad, trackPromise } from './loadProgress';
 import * as THREE from 'three';
 import type {
   CoverMaterial,
@@ -57,6 +58,7 @@ function loadImageCached(url: string): Promise<HTMLImageElement> {
     img.src = url;
   });
   imageCache.set(url, p);
+  trackPromise(p);
   return p;
 }
 
@@ -3311,7 +3313,12 @@ export function createWallCardTexture(card: WallBoardCard, anisotropy: number): 
 
   if (card.kind === 'photo' && card.imageDataUrl && typeof Image !== 'undefined') {
     const img = new Image();
-    img.onload = () => renderCard(img);
+    const endLoad = trackLoad();
+    img.onload = () => {
+      renderCard(img);
+      endLoad();
+    };
+    img.onerror = endLoad;
     img.src = card.imageDataUrl;
   }
 
@@ -3407,6 +3414,7 @@ export function createDropBoardPanelTexture(
 
     if (typeof Image !== 'undefined') {
       const img = new Image();
+      const endTemplateLoad = trackLoad();
       img.onload = () => {
         if (img.naturalWidth > 0 && img.naturalHeight > 0) {
           const sx = img.naturalWidth * WHITEBOARD_TEMPLATE_CROP.sxFrac;
@@ -3437,7 +3445,9 @@ export function createDropBoardPanelTexture(
           tex.needsUpdate = true;
           onReady?.();
         }
+        endTemplateLoad();
       };
+      img.onerror = endTemplateLoad;
       img.src = WHITEBOARD_TEMPLATE_URL;
     }
     return tex;

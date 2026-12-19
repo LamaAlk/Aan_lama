@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { trackPromise } from './loadProgress';
 import type { StudioEphemeraItem } from '../types/sahifa';
 import {
   getEphemeraAsset,
@@ -65,6 +66,7 @@ function loadHtmlImage(src: string): Promise<HTMLImageElement | null> {
     img.src = src;
   });
   loadedUserImages.set(src, p);
+  trackPromise(p);
   return p;
 }
 
