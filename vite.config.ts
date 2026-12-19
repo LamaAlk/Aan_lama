@@ -22,6 +22,8 @@ export default defineConfig(() => {
         input: {
           main: path.resolve(__dirname, 'index.html'),
           mushaf: path.resolve(__dirname, 'mushaf.html'),
+          // Lama (Dec 2026): مسطور is her studio project «صحيفة رقيم», its own page too.
+          mastoor: path.resolve(__dirname, 'mastoor.html'),
         },
       },
     },

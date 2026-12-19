@@ -186,7 +186,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
   const hasBookmark = !!state.savedBookmark;
   const isMarqumActive = activeTab === 'outputs' && outputsSubTab === 'stats';
   const isSahifaActive = activeTab === 'outputs' && outputsSubTab === 'calendar';
-  const sahifaView = state.sahifaViewType ?? '2d';
+  const sahifaView = state.sahifaViewType ?? '3d';
 
   const userName = (session.profile?.name || state.userName || '').trim();
   const userCode = (session.profile?.code || state.userCode || '').trim();

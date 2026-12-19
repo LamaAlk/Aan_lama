@@ -8,7 +8,7 @@ import { DayPlanPanel } from './DayPlanPanel';
 import { MarqumFlowFiles } from './MarqumFlowFiles';
 import { FitToBox } from './FitToBox';
 
-const SahifaScene3D = React.lazy(() => import('./SahifaScene3D').then((m) => ({ default: m.SahifaScene3D })));
+import { MastoorFrame } from './MastoorFrame';
 const SahifaScene2D = React.lazy(() => import('./SahifaScene2D').then((m) => ({ default: m.SahifaScene2D })));
 import { computeKhatmahAnalytics } from '../utils/khatmahAnalytics';
 
@@ -56,9 +56,9 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
     <div className="flex flex-col h-full w-full bg-[#F6F4EF] dark:bg-[#141311] overflow-hidden">
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {subTab === 'calendar' ? (
-          // مسطور: 2D shows the picture exported from the studio; 3D shows the scene itself
-          state.sahifaViewType === '3d' ? (
-            <React.Suspense fallback={<div className="flex-1" />}><SahifaScene3D /></React.Suspense>
+          // مسطور: 3D (default) is her studio project «صحيفة رقيم»; 2D shows the picture exported from the studio
+          (state.sahifaViewType ?? '3d') === '3d' ? (
+            <MastoorFrame />
           ) : (
             <React.Suspense fallback={<div className="flex-1" />}><SahifaScene2D /></React.Suspense>
           )
