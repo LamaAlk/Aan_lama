@@ -986,7 +986,11 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
     let currentQualityPreset: RenderQualityPreset = initQuality;
     let closeUpUncappedActive = false;
 
+    // أثناء الحركة فقط: دقة الشاشة الأصلية وبدون GTAO، وتعود الجودة الكاملة عند التوقف
+    let motionLite = false;
+    let motionLiteTimer = 0;
     const applyRenderQuality = (quality: RenderQualityPreset, forceUncapped = closeUpUncappedActive) => {
+      motionLite = false;
       const effectiveUncapped = quality === 'high' && forceUncapped;
       currentQualityPreset = quality;
       closeUpUncappedActive = effectiveUncapped;
@@ -1038,6 +1042,22 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       }
     };
     qualityApiRef.current = (q: RenderQualityPreset) => applyRenderQuality(q, closeUpUncappedActive);
+    const enterMotionLite = () => {
+      if (motionLite || isSoftwareGl || !isGlAlive()) return;
+      motionLite = true;
+      const cw = Math.max(1, container.clientWidth);
+      const ch = Math.max(1, container.clientHeight);
+      const d = Math.min(window.devicePixelRatio || 1, renderer.getPixelRatio());
+      if (Math.abs(renderer.getPixelRatio() - d) > 0.01) {
+        renderer.setPixelRatio(d);
+        renderer.setSize(cw, ch, false);
+        if (composer) {
+          composer.setPixelRatio(d);
+          composer.setSize(cw, ch);
+        }
+      }
+      if (gtaoPass) gtaoPass.enabled = false;
+    };
     applyRenderQuality(initQuality, false);
 
     const afterDraw = (): Promise<void> => {
@@ -1206,6 +1226,21 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
 
       // Subtle floating dust motes drift inside warm sunbeam (active during motion/camera frames)
       studio.updateDust(now * 0.001);
+
+      if (keepAnimating || isCameraDragging) {
+        if (motionLiteTimer) {
+          clearTimeout(motionLiteTimer);
+          motionLiteTimer = 0;
+        }
+        enterMotionLite();
+      } else if (motionLite && !motionLiteTimer) {
+        motionLiteTimer = window.setTimeout(() => {
+          motionLiteTimer = 0;
+          if (!isGlAlive() || !motionLite) return;
+          applyRenderQuality(currentQualityPreset, closeUpUncappedActive);
+          triggerRender();
+        }, 180);
+      }
 
       if (renderNeeded || keepAnimating) {
         renderNeeded = false;
@@ -1964,6 +1999,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       fontsCancelled = true;
       destroyed = true;
       if (rafId) cancelAnimationFrame(rafId);
+      if (motionLiteTimer) clearTimeout(motionLiteTimer);
       resizeObserver.disconnect();
       controls.removeEventListener('start', handleControlsStart);
       controls.removeEventListener('change', handleControlsChange);
