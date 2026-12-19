@@ -197,3 +197,39 @@ export function paintPaperBase(
     ctx.restore();
   };
 }
+
+/** مسار مستطيل بقصة ليّنة (حواف متعرجة بدقة شعرة وزوايا مقطوعة قطعًا صغيرًا) — يُبنى فقط ولا يُرسم */
+export function softPaperPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  pw: number,
+  ph: number,
+  seed: number
+) {
+  const rnd = seeded(seed);
+  const r = Math.min(pw, ph) * 0.012 + 2;
+  const amp = Math.max(0.6, Math.min(pw, ph) * 0.0022);
+  const step = Math.max(6, Math.min(pw, ph) * 0.02);
+  const pts: [number, number][] = [];
+  const edge = (x0: number, y0: number, x1: number, y1: number) => {
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const n = Math.max(2, Math.round(len / step));
+    const nx = -(y1 - y0) / len;
+    const ny = (x1 - x0) / len;
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      const j = (rnd() - 0.5) * 2 * amp;
+      pts.push([x0 + (x1 - x0) * t + nx * j, y0 + (y1 - y0) * t + ny * j]);
+    }
+  };
+  const L = x, T = y, R = x + pw, B = y + ph;
+  edge(L + r, T, R - r, T);
+  edge(R, T + r, R, B - r);
+  edge(R - r, B, L + r, B);
+  edge(L, B - r, L, T + r);
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+}

@@ -1,4 +1,8 @@
 import { trackLoad, trackPromise } from './loadProgress';
+import { PAPER_BACKGROUNDS, loadPaperBackground, paperBackgroundIfReady } from './paperSheet';
+
+const PAPER_BG_CREAM = PAPER_BACKGROUNDS[0];
+const PAPER_BG_ANTIQUE = PAPER_BACKGROUNDS[1];
 import * as THREE from 'three';
 import type {
   CoverMaterial,
@@ -1046,13 +1050,17 @@ function loadBestCottonPaperImg(): Promise<HTMLImageElement> {
 }
 
 export function preloadCottonPaperLayer(onReady: () => void) {
-  if (cachedCottonPaperImg) {
+  const papers = Promise.all([
+    loadPaperBackground(PAPER_BG_CREAM),
+    loadPaperBackground(PAPER_BG_ANTIQUE),
+  ]);
+  if (cachedCottonPaperImg && paperBackgroundIfReady(PAPER_BG_CREAM)) {
     onReady();
     return;
   }
-  loadBestCottonPaperImg()
-    .then((img) => {
-      cachedCottonPaperImg = img;
+  Promise.all([loadBestCottonPaperImg().catch(() => null), papers])
+    .then(([img]) => {
+      if (img) cachedCottonPaperImg = img;
       onReady();
     })
     .catch(() => {});
@@ -2279,6 +2287,19 @@ function drawPaperLayer1Texture(
   w: number,
   h: number
 ) {
+  // قاعدة الورق: الخلفية صورة ورق حقيقية، والتسطير فيكتور في الطبقة الثانية
+  const photo = paperBackgroundIfReady(pattern === 'parchment' ? PAPER_BG_ANTIQUE : PAPER_BG_CREAM);
+  if (photo) {
+    const sc = Math.max(w / photo.naturalWidth, h / photo.naturalHeight);
+    const dw = photo.naturalWidth * sc;
+    const dh = photo.naturalHeight * sc;
+    ctx.save();
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(photo, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    ctx.restore();
+    return;
+  }
+
   ctx.fillStyle = pattern === 'parchment' ? '#F0E6D2' : '#F4EFE4';
   ctx.fillRect(0, 0, w, h);
 

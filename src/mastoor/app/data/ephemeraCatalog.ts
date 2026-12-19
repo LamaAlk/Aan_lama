@@ -14,7 +14,8 @@ export type ProceduralNoteVariant =
   | 'note_wide_punched'
   | 'note_ruled_punched'
   | 'paper_aged_cotton'
-  | 'paper_ivory_bookleaf';
+  | 'paper_ivory_bookleaf'
+  | 'paper_fine_ruled';
 
 export interface EphemeraAssetDef {
   id: string;
@@ -567,8 +568,10 @@ export const EPHEMERA_CATALOG: EphemeraAssetDef[] = [
     label: 'ورقة مسطّرة كريمية',
     subtitle: 'ورقة دفتر ناعمة بأسطر رفيعة للكتابة',
     category: 'paper',
-    src: './mastoor/aistudio/_______16__a4e896b4.png',
-    aspect: 1152 / 2048,
+    // ورقة A4: خلفية صورة ورق + تسطير فيكتور (بدل صورة مسطّرة جاهزة)
+    src: '',
+    proceduralVariant: 'paper_fine_ruled',
+    aspect: 0.707,
     defaultWorldWidth: 0.56,
     cutoutMode: 'none',
     slotMode: 'none',

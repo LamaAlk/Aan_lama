@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { trackPromise } from './loadProgress';
+import { PAPER_BACKGROUNDS, loadPaperBackground, paintPaperBase, paperBackgroundIfReady, softPaperPath } from './paperSheet';
 import type { StudioEphemeraItem } from '../types/sahifa';
 import {
   getEphemeraAsset,
@@ -196,10 +197,40 @@ function roundRectPath(
  * with razor-crisp transparent die-cut silhouettes, authentic punched binder holes,
  * serrated kraft tape, and realistic cotton/manila paper fibers.
  */
+// قاعدة الورق: خلفية كل ورقة/ملاحظة صورة ورق حقيقية (المجلدات تبقى كما هي)
+const PAPER_BG_FOR_VARIANT: Partial<Record<ProceduralNoteVariant, string>> = {
+  note_square_tape: PAPER_BACKGROUNDS[0],
+  note_tall_curl: PAPER_BACKGROUNDS[0],
+  note_wide_punched: PAPER_BACKGROUNDS[2],
+  note_ruled_punched: PAPER_BACKGROUNDS[0],
+  paper_aged_cotton: PAPER_BACKGROUNDS[3],
+  paper_ivory_bookleaf: PAPER_BACKGROUNDS[1],
+  paper_fine_ruled: PAPER_BACKGROUNDS[0],
+};
+
+export function paperBackgroundUrlForVariant(variant: ProceduralNoteVariant): string | null {
+  return PAPER_BG_FOR_VARIANT[variant] ?? null;
+}
+
+/** يرسم صورة الورق داخل المسار الحالي (تغطية كاملة) */
+function fillPathWithPaper(ctx: CanvasRenderingContext2D, bg: HTMLImageElement, w: number, h: number) {
+  ctx.save();
+  ctx.clip();
+  const sc = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
+  const dw = bg.naturalWidth * sc;
+  const dh = bg.naturalHeight * sc;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  ctx.restore();
+}
+
 export function synthesizeProceduralNoteCanvas(
   variant: ProceduralNoteVariant,
-  targetMaxDim = 820
+  targetMaxDim = 820,
+  bgOverride?: HTMLImageElement | null
 ): HTMLCanvasElement {
+  const bgUrl = PAPER_BG_FOR_VARIANT[variant];
+  const bg = bgOverride ?? (bgUrl ? paperBackgroundIfReady(bgUrl) : null);
   const aspectMap: Record<ProceduralNoteVariant, number> = {
     folder_manila_open: 1.48,
     folder_kraft_tab: 0.82,
@@ -209,6 +240,7 @@ export function synthesizeProceduralNoteCanvas(
     note_ruled_punched: 0.94,
     paper_aged_cotton: 0.72,
     paper_ivory_bookleaf: 0.92,
+    paper_fine_ruled: 0.707,
   };
   const asp = aspectMap[variant];
   const w = asp >= 1 ? targetMaxDim : Math.round(targetMaxDim * asp);
@@ -338,18 +370,22 @@ export function synthesizeProceduralNoteCanvas(
     const pw = w - px * 2;
     const ph = h - py - h * 0.06;
 
-    roundRectPath(ctx, px, py, pw, ph, 4);
-    const g = ctx.createLinearGradient(px, py, px + pw, py + ph);
-    g.addColorStop(0, '#EBE3DA');
-    g.addColorStop(0.5, '#E6DDD3');
-    g.addColorStop(1, '#DFD5C9');
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(130, 114, 98, 0.18)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    addPaperGrain(ctx, w, h, 9, 100);
+    if (bg) {
+      softPaperPath(ctx, px, py, pw, ph, 11);
+      fillPathWithPaper(ctx, bg, w, h);
+    } else {
+      roundRectPath(ctx, px, py, pw, ph, 4);
+      const g = ctx.createLinearGradient(px, py, px + pw, py + ph);
+      g.addColorStop(0, '#EBE3DA');
+      g.addColorStop(0.5, '#E6DDD3');
+      g.addColorStop(1, '#DFD5C9');
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(130, 114, 98, 0.18)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      addPaperGrain(ctx, w, h, 9, 100);
+    }
     drawKraftTape(ctx, w * 0.5, py + h * 0.005, pw * 0.78, h * 0.115, 0);
     return canvas;
   }
@@ -375,12 +411,16 @@ export function synthesizeProceduralNoteCanvas(
     }
     ctx.closePath();
 
-    const g = ctx.createLinearGradient(px, py, px + pw, py + ph);
-    g.addColorStop(0, '#EBE3DA');
-    g.addColorStop(0.75, '#E3DAD0');
-    g.addColorStop(1, '#F2ECE4');
-    ctx.fillStyle = g;
-    ctx.fill();
+    if (bg) {
+      fillPathWithPaper(ctx, bg, w, h);
+    } else {
+      const g = ctx.createLinearGradient(px, py, px + pw, py + ph);
+      g.addColorStop(0, '#EBE3DA');
+      g.addColorStop(0.75, '#E3DAD0');
+      g.addColorStop(1, '#F2ECE4');
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
 
     // Subtle curled underside highlight crease at bottom-right
     const curlGrad = ctx.createRadialGradient(
@@ -397,7 +437,7 @@ export function synthesizeProceduralNoteCanvas(
     ctx.fillStyle = curlGrad;
     ctx.fill();
 
-    addPaperGrain(ctx, w, h, 8, 90);
+    if (!bg) addPaperGrain(ctx, w, h, 8, 90);
     drawKraftTape(ctx, w * 0.48, py + h * 0.005, w * 0.145, h * 0.115, -0.34);
     return canvas;
   }
@@ -408,18 +448,22 @@ export function synthesizeProceduralNoteCanvas(
     const pw = w - px * 2;
     const ph = h - py - h * 0.07;
 
-    roundRectPath(ctx, px, py, pw, ph, w * 0.022);
-    const g = ctx.createLinearGradient(px, py, px + pw, py + ph);
-    g.addColorStop(0, '#ECE4DB');
-    g.addColorStop(0.65, '#E5DDD3');
-    g.addColorStop(1, '#DFD5C9');
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(130, 116, 100, 0.22)';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-
-    addPaperGrain(ctx, w, h, 8, 100);
+    if (bg) {
+      softPaperPath(ctx, px, py, pw, ph, 23);
+      fillPathWithPaper(ctx, bg, w, h);
+    } else {
+      roundRectPath(ctx, px, py, pw, ph, w * 0.022);
+      const g = ctx.createLinearGradient(px, py, px + pw, py + ph);
+      g.addColorStop(0, '#ECE4DB');
+      g.addColorStop(0.65, '#E5DDD3');
+      g.addColorStop(1, '#DFD5C9');
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(130, 116, 100, 0.22)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      addPaperGrain(ctx, w, h, 8, 100);
+    }
 
     // 19 real see-through top spiral punch holes!
     ctx.save();
@@ -450,6 +494,30 @@ export function synthesizeProceduralNoteCanvas(
     // Two angled kraft tape strips holding the top edge
     drawKraftTape(ctx, px + pw * 0.17, py - h * 0.015, pw * 0.27, h * 0.13, 0.2);
     drawKraftTape(ctx, px + pw * 0.76, py - h * 0.025, pw * 0.28, h * 0.13, -0.04);
+    return canvas;
+  }
+
+  if (variant === 'paper_aged_cotton' && bg) {
+    paintPaperBase(ctx, w, h, { bg, gutter: null, seed: 31, softEdge: true, fold: 'right' })();
+    return canvas;
+  }
+
+  if (variant === 'paper_fine_ruled') {
+    // ورقة A4 مسطّرة: صورة الورق + تسطير فيكتور، بقصة ليّنة وثنية
+    const finish = paintPaperBase(ctx, w, h, { bg, gutter: null, seed: 57, softEdge: true, fold: 'right' });
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.strokeStyle = 'rgba(150, 140, 122, 0.42)';
+    ctx.lineWidth = Math.max(1, h * 0.0013);
+    const step = h * 0.032;
+    for (let y = h * 0.1; y < h * 0.95; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(w * 0.07, Math.round(y) + 0.5);
+      ctx.lineTo(w * 0.93, Math.round(y) + 0.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+    finish();
     return canvas;
   }
 
@@ -499,12 +567,17 @@ export function synthesizeProceduralNoteCanvas(
 
   if (variant === 'paper_ivory_bookleaf') {
     // Warm cream antique book-leaf with delicate cotton grain & ghostly reverse-side print bleed
-    const bg = ctx.createLinearGradient(0, 0, w, h);
-    bg.addColorStop(0, '#F7F1E2');
-    bg.addColorStop(0.55, '#F4ECDA');
-    bg.addColorStop(1, '#EFE5CF');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
+    const finishIvory = bg
+      ? paintPaperBase(ctx, w, h, { bg, gutter: null, seed: 43, softEdge: true, fold: 'left' })
+      : null;
+    if (!bg) {
+      const base = ctx.createLinearGradient(0, 0, w, h);
+      base.addColorStop(0, '#F7F1E2');
+      base.addColorStop(0.55, '#F4ECDA');
+      base.addColorStop(1, '#EFE5CF');
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, w, h);
+    }
 
     // Soft gutter warmth along left edge
     const gutter = ctx.createLinearGradient(0, 0, w * 0.14, 0);
@@ -525,7 +598,8 @@ export function synthesizeProceduralNoteCanvas(
       ctx.fillRect(marginX, y, lineW * (0.86 + ((y * 13) % 14) * 0.01), Math.max(2, h * 0.008));
     }
 
-    addPaperGrain(ctx, w, h, 11, 200);
+    if (finishIvory) finishIvory();
+    else addPaperGrain(ctx, w, h, 11, 200);
     return canvas;
   }
 
@@ -535,15 +609,20 @@ export function synthesizeProceduralNoteCanvas(
   const pw = w - px * 2;
   const ph = h - py - h * 0.05;
 
-  roundRectPath(ctx, px, py, pw, ph, 3);
-  const g = ctx.createLinearGradient(px, py, px + pw, py + ph);
-  g.addColorStop(0, '#EDE6DD');
-  g.addColorStop(1, '#E4DBD0');
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(130, 116, 100, 0.2)';
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
+  if (bg) {
+    softPaperPath(ctx, px, py, pw, ph, 17);
+    fillPathWithPaper(ctx, bg, w, h);
+  } else {
+    roundRectPath(ctx, px, py, pw, ph, 3);
+    const g = ctx.createLinearGradient(px, py, px + pw, py + ph);
+    g.addColorStop(0, '#EDE6DD');
+    g.addColorStop(1, '#E4DBD0');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(130, 116, 100, 0.2)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
 
   // Horizontal ruling lines aligned with the 9 punch holes
   const rows = 9;
@@ -561,7 +640,7 @@ export function synthesizeProceduralNoteCanvas(
     }
   }
 
-  addPaperGrain(ctx, w, h, 8, 95);
+  if (!bg) addPaperGrain(ctx, w, h, 8, 95);
 
   // 9 real transparent left binder punch holes
   const holeX = px + pw * 0.048;
@@ -817,7 +896,9 @@ export function analyzeEphemeraAsset(assetId: string): Promise<AnalyzedEphemeraA
 
   const promise = (async (): Promise<AnalyzedEphemeraAsset> => {
     if (asset.proceduralVariant) {
-      const baseCanvas = synthesizeProceduralNoteCanvas(asset.proceduralVariant, 820);
+      const bgUrl = paperBackgroundUrlForVariant(asset.proceduralVariant);
+      const paperBg = bgUrl ? await loadPaperBackground(bgUrl) : null;
+      const baseCanvas = synthesizeProceduralNoteCanvas(asset.proceduralVariant, 820, paperBg);
       screenCountRegistry.set(assetId, 0);
       return {
         asset,
