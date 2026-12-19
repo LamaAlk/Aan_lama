@@ -455,7 +455,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   viewMonth,
   selectedDate,
   cameraPreset,
-  cameraProximity = 2,
+  cameraProximity = 2 as CameraProximityLevel,
   cameraRequestNonce,
   folioOpen,
   binderFolded,
@@ -725,7 +725,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       0.88,
       1.35
     );
-    keySpot.position.set(...initLightCfg.keyPos);
+    keySpot.position.fromArray(initLightCfg.keyPos);
     keySpot.target.position.set(-0.25, 0.0, 0.12);
     keySpot.castShadow = !isSoftwareGl;
     const shadowRes =
@@ -1094,8 +1094,8 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       let keepAnimating = false;
 
       if (cameraGoalRef.current.active) {
-        _goalPos.set(...cameraGoalRef.current.pos);
-        _goalTarget.set(...cameraGoalRef.current.target);
+        _goalPos.fromArray(cameraGoalRef.current.pos);
+        _goalTarget.fromArray(cameraGoalRef.current.target);
 
         if (isSoftwareGl) {
           camera.position.copy(_goalPos);

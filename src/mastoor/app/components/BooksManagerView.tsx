@@ -11,6 +11,7 @@ import type {
   PaperPattern,
   PlanAccentColor,
   SahifaBook,
+  BookPageEntry,
 } from '../types/sahifa';
 
 interface BooksManagerViewProps {
@@ -70,7 +71,7 @@ export const BooksManagerView: React.FC<BooksManagerViewProps> = ({
             const cover = COVER_MATERIALS[book.coverMaterial] || COVER_MATERIALS.fawn;
             const paper = PAPER_PATTERNS[book.paperPattern] || PAPER_PATTERNS.ruled;
             const accent = PLAN_ACCENT_COLORS[book.accentColor] || PLAN_ACCENT_COLORS.emerald;
-            const documentedDays = Object.values(book.pages).filter(
+            const documentedDays = (Object.values(book.pages) as BookPageEntry[]).filter(
               (p) => p.note.trim().length > 0 || p.completedTaskIds.length > 0
             ).length;
             const pct = Math.min(100, Math.round((documentedDays / Math.max(1, book.durationDays)) * 100));

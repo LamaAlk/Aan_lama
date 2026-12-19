@@ -1957,7 +1957,7 @@ export function bindSculptedLeatherJournalPBR(
         created.push(innerMap);
         options.innerMaterial.color.setHex(0xffffff);
         options.innerMaterial.map = innerMap;
-        options.innerMaterial.normalMap = normalMap;
+        options.innerMaterial.normalMap = material.normalMap;
         options.innerMaterial.normalScale = new THREE.Vector2(
           cfg.normalScale * 0.4,
           cfg.normalScale * 0.4
