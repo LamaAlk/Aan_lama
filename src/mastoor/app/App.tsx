@@ -678,7 +678,11 @@ export default function App() {
   );
 
   const deskDragOverReturnZone = useMemo(() => {
-    if (!deskBookDrag.active || !deskBookDrag.bookId) return false;
+    if (!deskBookDrag.active) return false;
+    if (deskBookDrag.ephemeraId) {
+      return isPointInsideElement(returnDropZoneRef.current, deskBookDrag.clientX, deskBookDrag.clientY, 16);
+    }
+    if (!deskBookDrag.bookId) return false;
     return (
       isPointInsideElement(usagePanelDropRef.current, deskBookDrag.clientX, deskBookDrag.clientY, 12) ||
       isPointInsideElement(returnDropZoneRef.current, deskBookDrag.clientX, deskBookDrag.clientY, 16) ||
@@ -817,6 +821,19 @@ export default function App() {
     },
     [focusedFlipTarget, sahifa, stationBookId]
   );
+
+  // سلة المشهد للعناصر (أوراق، صور، ملصقات): تُخرج من المشهد وتبقى قابلة للإرجاع بمكانها
+  const handleEphemeraDropBinCheck = useCallback(
+    (ephemeraId: string, clientX: number, clientY: number): boolean => {
+      if (!isPointInsideElement(returnDropZoneRef.current, clientX, clientY, 16)) return false;
+      sahifa.binEphemeraItem(ephemeraId);
+      if (selectedEphemeraId === ephemeraId) setSelectedEphemeraId(null);
+      return true;
+    },
+    [sahifa, selectedEphemeraId]
+  );
+  const [sceneBinOpen, setSceneBinOpen] = useState(false);
+  const sceneBinItems = sahifa.state.ephemeraBin || [];
 
   const handleExportBook = useCallback(
     async (book: SahifaBook) => {
@@ -1082,6 +1099,7 @@ export default function App() {
             onSheetStatusChange={handleSheetStatusChange}
             onDeskBookDragChange={setDeskBookDrag}
             onDeskBookDropReturnCheck={handleDeskBookDropReturnCheck}
+            onEphemeraDropBinCheck={handleEphemeraDropBinCheck}
             onSelectEphemera={handleSelectEphemera}
             onUpdateEphemera={sahifa.updateEphemeraItem}
             onEphemeraScreensDetected={handleEphemeraScreensDetected}
@@ -1234,10 +1252,50 @@ export default function App() {
                   }`}
                 >
                   <Trash2 className="w-4 h-4 shrink-0" />
-                  <span>سلة الكتب · أفلت الدفتر هنا لإخراجه من المشهد</span>
+                  <span>سلة المشهد · أفلت هنا لإخراجه من المشهد</span>
                 </motion.div>
               )}
             </AnimatePresence>
+            {!deskBookDrag.active && sceneBinItems.length > 0 && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setSceneBinOpen((v) => !v)}
+                  className={`px-3 py-2 text-xs font-display font-bold shadow-lg flex items-center gap-2 whitespace-nowrap ${noirShellRadius} ${
+                    isNoir ? 'bg-[#0C0C0E]/96 text-[#ECE7DC]' : 'bg-[#26201C]/95 text-[#F5E6CE]'
+                  }`}
+                >
+                  <Trash2 className="w-4 h-4 shrink-0" />
+                  <span>سلة المشهد ({sceneBinItems.length})</span>
+                </button>
+                {sceneBinOpen && (
+                  <div
+                    className={`absolute top-full mt-2 right-0 w-64 max-h-72 overflow-y-auto p-2 shadow-xl flex flex-col gap-1 ${noirShellRadius} ${
+                      isNoir ? 'bg-[#0C0C0E]/97 text-[#ECE7DC]' : 'bg-[#26201C]/97 text-[#F5E6CE]'
+                    }`}
+                  >
+                    {sceneBinItems.map((it) => (
+                      <div key={it.id} className="flex items-center justify-between gap-2 px-2 py-1.5 text-xs">
+                        <span className="truncate">{it.label}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sahifa.restoreEphemeraItem(it.id);
+                            if (sceneBinItems.length <= 1) setSceneBinOpen(false);
+                          }}
+                          className={`shrink-0 px-2 py-1 font-bold ${noirShellRadius} ${
+                            isNoir ? 'bg-[#E56320] text-[#0B0B0C]' : 'bg-[#C9A356] text-[#1A140B]'
+                          }`}
+                        >
+                          إرجاع
+                        </button>
+                      </div>
+                    ))}
+                    <div className="px-2 pt-1 text-[10px] opacity-70">الدفاتر ترجع من نافذة «إضافة»</div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </header>
       )}

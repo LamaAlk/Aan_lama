@@ -114,9 +114,12 @@ function loadState(): SahifaState {
       stickers: Array.isArray(parsed.stickers) ? parsed.stickers : fallback.stickers,
       customStickerLibrary: Array.isArray(parsed.customStickerLibrary) ? parsed.customStickerLibrary : [],
       ephemeraItems:
-        Array.isArray(parsed.ephemeraItems) && parsed.ephemeraItems.length > 0
+        Array.isArray(parsed.ephemeraItems) &&
+        (parsed.ephemeraItems.length > 0 ||
+          (Array.isArray(parsed.ephemeraBin) && parsed.ephemeraBin.length > 0))
           ? parsed.ephemeraItems
           : fallback.ephemeraItems,
+      ephemeraBin: Array.isArray(parsed.ephemeraBin) ? parsed.ephemeraBin : [],
       dayNotes: parsed.dayNotes && typeof parsed.dayNotes === 'object' ? parsed.dayNotes : fallback.dayNotes,
       dailyBlocks: parsed.dailyBlocks && typeof parsed.dailyBlocks === 'object' ? parsed.dailyBlocks : {},
       wallCards: Array.isArray(parsed.wallCards) ? parsed.wallCards : fallback.wallCards,
@@ -631,6 +634,39 @@ export function useSahifaState() {
         ephemeraItems: prev.ephemeraItems.filter((it) => it.id !== itemId),
       }));
       showToast('أُزيل العنصر من المشهد');
+    },
+    [showToast]
+  );
+
+  // سلة المشهد: إخراج عنصر من المشهد مع حفظ مكانه، وإرجاعه لاحقًا
+  const binEphemeraItem = useCallback(
+    (itemId: string) => {
+      setState((prev) => {
+        const item = prev.ephemeraItems.find((it) => it.id === itemId);
+        if (!item) return prev;
+        return {
+          ...prev,
+          ephemeraItems: prev.ephemeraItems.filter((it) => it.id !== itemId),
+          ephemeraBin: [item, ...(prev.ephemeraBin || []).filter((it) => it.id !== itemId)],
+        };
+      });
+      showToast('رُمي العنصر في سلة المشهد · يرجع منها بمكانه');
+    },
+    [showToast]
+  );
+
+  const restoreEphemeraItem = useCallback(
+    (itemId: string) => {
+      setState((prev) => {
+        const item = (prev.ephemeraBin || []).find((it) => it.id === itemId);
+        if (!item) return prev;
+        return {
+          ...prev,
+          ephemeraBin: (prev.ephemeraBin || []).filter((it) => it.id !== itemId),
+          ephemeraItems: [...prev.ephemeraItems.filter((it) => it.id !== itemId), item],
+        };
+      });
+      showToast('رجع العنصر إلى مكانه في المشهد');
     },
     [showToast]
   );
@@ -1165,6 +1201,8 @@ export function useSahifaState() {
     updateEphemeraItem,
     setEphemeraSlotPhoto,
     deleteEphemeraItem,
+    binEphemeraItem,
+    restoreEphemeraItem,
     updateDayNote,
     toggleDailyBlockComplete,
     addDailyTimeBlock,

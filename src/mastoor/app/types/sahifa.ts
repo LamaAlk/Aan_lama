@@ -327,6 +327,8 @@ export interface SahifaState {
   stickers: PlacedSticker[];
   customStickerLibrary: { id: string; label: string; imageUrl: string }[];
   ephemeraItems: StudioEphemeraItem[];
+  /** سلة المشهد: عناصر أُخرجت من المشهد ويمكن إرجاعها بمكانها */
+  ephemeraBin?: StudioEphemeraItem[];
   dayNotes: Record<string, DayQuickNote>;
   dailyBlocks: Record<string, DailyTimeBlock[]>; // dateIso -> custom blocks (or 'default')
   wallCards: WallBoardCard[];

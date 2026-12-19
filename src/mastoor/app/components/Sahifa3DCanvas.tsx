@@ -142,6 +142,8 @@ export interface SheetStatusEvent {
 export interface DeskBookDragState {
   active: boolean;
   bookId: string | null;
+  /** عنصر (ورقة/صورة/ملصق) يُسحب نحو سلة المشهد */
+  ephemeraId?: string | null;
   clientX: number;
   clientY: number;
 }
@@ -189,6 +191,7 @@ interface Sahifa3DCanvasProps {
   onSheetStatusChange?: (status: SheetStatusEvent) => void;
   onDeskBookDragChange?: (drag: DeskBookDragState) => void;
   onDeskBookDropReturnCheck?: (bookId: string, clientX: number, clientY: number) => boolean;
+  onEphemeraDropBinCheck?: (ephemeraId: string, clientX: number, clientY: number) => boolean;
   onSelectEphemera?: (id: string | null) => void;
   onUpdateEphemera?: (id: string, patch: Partial<StudioEphemeraItem>) => void;
   onEphemeraScreensDetected?: (assetId: string, count: number) => void;
@@ -472,6 +475,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   onSheetStatusChange,
   onDeskBookDragChange,
   onDeskBookDropReturnCheck,
+  onEphemeraDropBinCheck,
   onSelectEphemera,
   onUpdateEphemera,
   onEphemeraScreensDetected,
@@ -500,6 +504,8 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   onSheetStatusRef.current = onSheetStatusChange;
   onDeskBookDragRef.current = onDeskBookDragChange;
   onDeskBookDropReturnRef.current = onDeskBookDropReturnCheck;
+  const onEphemeraDropBinRef = useRef(onEphemeraDropBinCheck);
+  onEphemeraDropBinRef.current = onEphemeraDropBinCheck;
   onSelectEphemeraRef.current = onSelectEphemera;
   onUpdateEphemeraRef.current = onUpdateEphemera;
   onScreensDetectedRef.current = onEphemeraScreensDetected;
@@ -651,16 +657,17 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
     controls.minDistance = 0.45;
     controls.maxDistance = 48;
     controls.minPolarAngle = 0.05;
-    controls.maxPolarAngle = Math.PI * 0.52;
+    controls.maxPolarAngle = Math.PI * 0.72;
     // Strictly limit vertical-axis (Y-axis / azimuth) orbit rotation:
-    // Left/single-finger drag uses custom split-axis control (horizontal = pan, vertical = vertical pitch orbit)
-    controls.minAzimuthAngle = -0.14;
-    controls.maxAzimuthAngle = 0.14;
+    // سحب بإصبع واحد = حركة رأس حول الكاميرا نفسها (التفات أفقي + رفع وخفض النظر)
+    // الالتفات يمينًا ويسارًا حول الكاميرا نفسها يغيّر الزاوية الأفقية بحرية
+    controls.minAzimuthAngle = -Infinity;
+    controls.maxAzimuthAngle = Infinity;
     controls.screenSpacePanning = true;
     controls.mouseButtons = {
       LEFT: null as unknown as THREE.MOUSE,
       MIDDLE: THREE.MOUSE.DOLLY,
-      RIGHT: THREE.MOUSE.ROTATE,
+      RIGHT: null as unknown as THREE.MOUSE,
     };
     controls.touches = {
       ONE: null as unknown as THREE.TOUCH,
@@ -670,7 +677,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
     controls.rotateSpeed = 0.48;
     controls.update();
 
-    // Split-axis camera drag state (horizontal drag = X pan, vertical drag = polar pitch rotation up/down)
+    // حالة سحب الكاميرا (أفقي = التفات، عمودي = رفع وخفض النظر)
     const _camDragOffset = new THREE.Vector3();
     const _camDragSpherical = new THREE.Spherical();
     const activePointers = new Set<number>();
@@ -682,32 +689,26 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
     let camVelX = 0;
     let camVelPhi = 0;
 
-    const applySplitCameraDelta = (panWorldX: number, deltaPhi: number) => {
-      if (panWorldX !== 0) {
-        const nextX = THREE.MathUtils.clamp(controls.target.x + panWorldX, -5.2, 4.6);
-        const actualDx = nextX - controls.target.x;
-        if (actualDx !== 0) {
-          controls.target.x += actualDx;
-          camera.position.x += actualDx;
-        }
-      }
-      if (deltaPhi !== 0) {
-        _camDragOffset.copy(camera.position).sub(controls.target);
-        _camDragSpherical.setFromVector3(_camDragOffset);
-        const nextPhi = THREE.MathUtils.clamp(
-          _camDragSpherical.phi + deltaPhi,
-          0.06,
-          Math.PI * 0.5
-        );
-        if (nextPhi !== _camDragSpherical.phi) {
-          _camDragSpherical.phi = nextPhi;
-          _camDragSpherical.makeSafe();
-          _camDragOffset.setFromSpherical(_camDragSpherical);
-          camera.position.copy(controls.target).add(_camDragOffset);
-          camera.lookAt(controls.target);
-        }
-      }
+    // سحب بإصبع واحد = حركة رأس: أفقي يلتفت يمين/يسار، عمودي يرفع/يخفض النظر — والكاميرا ثابتة في مكانها
+    const applySplitCameraDelta = (deltaYaw: number, deltaPhi: number) => {
+      if (deltaYaw !== 0 || deltaPhi !== 0) rotateAroundSelf(deltaYaw, deltaPhi);
     };
+
+    // الدوران حول الكاميرا نفسها (لا حول عنصر): الكاميرا ثابتة والنقطة التي تنظر إليها هي التي تتحرك
+    function rotateAroundSelf(deltaYaw: number, deltaPhi: number) {
+      _camDragOffset.copy(controls.target).sub(camera.position);
+      _camDragSpherical.setFromVector3(_camDragOffset);
+      // اتجاه النظر: π/2 أفقي، π للأسفل تمامًا، وأقل من π/2 رفع الرأس للأعلى
+      const nextPhi = THREE.MathUtils.clamp(_camDragSpherical.phi - deltaPhi, Math.PI * 0.3, Math.PI - 0.06);
+      const nextTheta = _camDragSpherical.theta + deltaYaw;
+      if (nextPhi === _camDragSpherical.phi && deltaYaw === 0) return;
+      _camDragSpherical.phi = nextPhi;
+      _camDragSpherical.theta = nextTheta;
+      _camDragSpherical.makeSafe();
+      _camDragOffset.setFromSpherical(_camDragSpherical);
+      controls.target.copy(camera.position).add(_camDragOffset);
+      camera.lookAt(controls.target);
+    }
 
     // Multi-Light Bedroom Chiaroscuro Rig (STRICTLY 1 live castShadow light!)
     const hemiLight = new THREE.HemisphereLight(
@@ -1631,6 +1632,13 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
         );
         lastEphemeraDragHit = surfHit;
         studio.setMagneticPreview(surfHit);
+        onDeskBookDragRef.current?.({
+          active: true,
+          bookId: null,
+          ephemeraId: pendingEphemeraId,
+          clientX: e.clientX,
+          clientY: e.clientY,
+        });
         if (surfHit) {
           const nowMs = performance.now();
           if (nowMs - lastEphemeraUpdateMs > 28) {
@@ -1677,7 +1685,12 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       window.removeEventListener('pointercancel', onWindowDragCancel);
 
       if (isDraggingEphemera && pendingEphemeraId) {
-        if (lastEphemeraDragHit) {
+        const binned =
+          typeof clientX === 'number' &&
+          typeof clientY === 'number' &&
+          !!onEphemeraDropBinRef.current?.(pendingEphemeraId, clientX, clientY);
+        onDeskBookDragRef.current?.({ active: false, bookId: null, clientX: 0, clientY: 0 });
+        if (lastEphemeraDragHit && !binned) {
           onUpdateEphemeraRef.current?.(pendingEphemeraId, {
             hostType: lastEphemeraDragHit.hostType,
             hostBookId: lastEphemeraDragHit.hostBookId,
@@ -1784,17 +1797,14 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       camDragLastX = e.clientX;
       camDragLastY = e.clientY;
 
-      const dist = Math.max(0.45, camera.position.distanceTo(controls.target));
-      const panPerPx =
-        (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5)) /
-        Math.max(300, viewportH);
-      const panWorldX = -dx * panPerPx * 1.08;
-      // Vertical drag rotates polar angle up/down smoothly around controls.target (zero Y-axis yaw spin)
-      const deltaPhi = -dy * (Math.PI / Math.max(360, viewportH)) * 1.15;
+      // محور رأس الإنسان: السحب لليمين يلتفت يمينًا، والسحب للأعلى يرفع النظر للأعلى
+      const radPerPx = THREE.MathUtils.degToRad(camera.fov) / Math.max(300, viewportH);
+      const deltaYaw = -dx * radPerPx;
+      const deltaPhi = -dy * radPerPx;
 
-      applySplitCameraDelta(panWorldX, deltaPhi);
+      applySplitCameraDelta(deltaYaw, deltaPhi);
       if (!isSoftwareGl) {
-        camVelX = panWorldX * 0.28;
+        camVelX = deltaYaw * 0.28;
         camVelPhi = deltaPhi * 0.28;
       }
       requestRender();
@@ -1820,6 +1830,21 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       if (target !== 'binder') {
         onDeskBookDragRef.current?.({ active: true, bookId: target, clientX, clientY });
       }
+      requestRender();
+    };
+
+    const startEphemeraDrag = (id: string, clientX: number, clientY: number) => {
+      finishCameraDrag();
+      pendingEphemeraId = id;
+      isDraggingEphemera = true;
+      controls.enabled = false;
+      studio.setEphemeraDragLift(id, true);
+      onSelectEphemeraRef.current?.(id);
+      renderer.domElement.style.cursor = 'grabbing';
+      window.addEventListener('pointermove', onWindowDragMove);
+      window.addEventListener('pointerup', onWindowDragUp);
+      window.addEventListener('pointercancel', onWindowDragCancel);
+      onDeskBookDragRef.current?.({ active: true, bookId: null, ephemeraId: id, clientX, clientY });
       requestRender();
     };
 
@@ -1849,23 +1874,37 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
 
       if (e.button !== 0 && e.pointerType === 'mouse') return;
 
-      if (!isEditModeRef.current) {
+      // قانون عام: الضغط المطوّل على أي عنصر يسمح بتحريكه، والكتب والعناصر تُرمى في سلة المشهد
+      if (!isEditModeRef.current && !isBoard2DRef.current) {
         const lpHit = pickInteractiveHit(e.clientX, e.clientY);
-        if (
-          lpHit &&
-          lpHit.meta.type === 'book' &&
+        let lpAction: (() => void) | null = null;
+        const lpX = e.clientX;
+        const lpY = e.clientY;
+        if (lpHit?.meta.type === 'ephemera' && lpHit.meta.ephemeraId) {
+          const lpId = lpHit.meta.ephemeraId;
+          const found = ephemeraItemsRef.current.find((it) => it.id === lpId);
+          if (!found?.locked) lpAction = () => startEphemeraDrag(lpId, lpX, lpY);
+        } else if (
+          lpHit?.meta.type === 'book' &&
           lpHit.meta.bookId &&
           studio.classifyClickZone(lpHit.meta, lpHit.point) === 'center'
         ) {
           const lpBook = lpHit.meta.bookId;
-          const lpX = e.clientX;
-          const lpY = e.clientY;
+          lpAction = () => startBookDrag(lpBook, lpX, lpY);
+        } else if (
+          lpHit?.meta.type === 'notebook' &&
+          studio.classifyClickZone(lpHit.meta, lpHit.point) === 'center'
+        ) {
+          lpAction = () => startBookDrag('binder', lpX, lpY);
+        }
+        if (lpAction) {
+          const run = lpAction;
           longPressTimer = window.setTimeout(() => {
             longPressTimer = 0;
             if (!isGlAlive() || isCameraDragging || activePointers.size !== 1) return;
             longPressFired = true;
             exitBookEdit();
-            startBookDrag(lpBook, lpX, lpY);
+            run();
           }, LONG_PRESS_MS);
         }
       }
@@ -1975,7 +2014,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
     const onPointerUp = (e: PointerEvent) => {
       activePointers.delete(e.pointerId);
       cancelLongPress();
-      if (longPressFired && !isDraggingBook) {
+      if (longPressFired && !isDraggingBook && !isDraggingEphemera) {
         longPressFired = false;
         return;
       }
