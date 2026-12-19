@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { CameraReadout, CameraStation } from './Sahifa3DCanvas';
 
 // مربع رقمي: يعرض القيمة الحية، ويحرَّر بالكتابة أو بسهمي فوق/تحت (Shift ×10، Alt ×0.1)
@@ -11,7 +11,13 @@ const NumField: React.FC<{
   onCommit: (v: number) => void;
 }> = ({ label, title, value, step, decimals, onCommit }) => {
   const [focused, setFocused] = useState(false);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraftState] = useState('');
+  // القيمة الحالية في مرجع حتى تتراكم ضغطات السهم السريعة بدقة
+  const draftRef = useRef('');
+  const setDraft = (v: string) => {
+    draftRef.current = v;
+    setDraftState(v);
+  };
   const shown = value.toFixed(decimals);
 
   useEffect(() => {
@@ -37,7 +43,7 @@ const NumField: React.FC<{
           e.currentTarget.select();
         }}
         onBlur={() => {
-          commitText(draft);
+          commitText(draftRef.current);
           setFocused(false);
         }}
         onChange={(e) => setDraft(e.target.value)}
@@ -46,14 +52,14 @@ const NumField: React.FC<{
             e.preventDefault();
             e.stopPropagation();
             const mult = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
-            const base = parseFloat(draft);
+            const base = parseFloat(draftRef.current);
             const cur = Number.isFinite(base) ? base : value;
             const next = cur + (e.key === 'ArrowUp' ? 1 : -1) * step * mult;
             const txt = next.toFixed(decimals);
             setDraft(txt);
             onCommit(parseFloat(txt));
           } else if (e.key === 'Enter') {
-            commitText(draft);
+            commitText(draftRef.current);
             e.currentTarget.blur();
           } else {
             e.stopPropagation();
