@@ -1,5 +1,5 @@
 import { trackLoad, trackPromise } from './loadProgress';
-import { PAPER_BACKGROUNDS, loadPaperBackground, paperBackgroundIfReady } from './paperSheet';
+import { PAPER_BACKGROUNDS, agePaper, loadPaperBackground, paperBackgroundIfReady } from './paperSheet';
 
 const PAPER_BG_CREAM = PAPER_BACKGROUNDS[0];
 const PAPER_BG_ANTIQUE = PAPER_BACKGROUNDS[1];
@@ -2377,9 +2377,11 @@ function drawPaperPattern(
   pattern: PaperPattern,
   w: number,
   h: number,
-  topMargin = 110
+  topMargin = 110,
+  agedSeed?: number
 ) {
-  drawPaperLayer1Texture(ctx, pattern, w, h);
+  drawPaperLayer1Texture(ctx, typeof agedSeed === 'number' ? 'parchment' : pattern, w, h);
+  if (typeof agedSeed === 'number') agePaper(ctx, w, h, agedSeed);
   drawPaperLayer2VectorLayout(ctx, pattern, w, h, topMargin);
 }
 
@@ -2791,7 +2793,7 @@ export function drawBinderPageToCanvas(
   const dateMeta = formatSahifaDate(isoToDate(dateIso));
   const accent = PLAN_ACCENT_HEX[book.accentColor] || '#1E5631';
 
-  drawPaperPattern(ctx, book.paperPattern, w, h, 165);
+  drawPaperPattern(ctx, book.paperPattern, w, h, 165, clampedSheet);
 
   // Authentic hand-sewn book gutter fold shadow (no metal ring punch holes!)
   const gutter = ctx.createLinearGradient(0, 0, 68, 0);
@@ -2928,7 +2930,7 @@ export function drawBinderLeftTurnedPageToCanvas(
   const safeTurned = Math.max(1, Math.min(totalSheets, Math.round(turnedCount)));
   const accent = PLAN_ACCENT_HEX[book.accentColor] || '#1E5631';
 
-  drawPaperPattern(ctx, book.paperPattern, w, h, 140);
+  drawPaperPattern(ctx, book.paperPattern, w, h, 140, 1000 + turnedCount);
 
   // Subtle warm archival tint on turned verso page + right inner ring-gutter shadow
   ctx.fillStyle = 'rgba(235, 224, 204, 0.22)';

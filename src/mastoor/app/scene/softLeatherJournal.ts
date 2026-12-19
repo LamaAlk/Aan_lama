@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadPaperBackground, paintPaperBase, paperBackgroundFor, paperBackgroundIfReady } from './paperSheet';
+import { PAPER_BACKGROUNDS, agePaper, loadPaperBackground, paintPaperBase, paperBackgroundIfReady } from './paperSheet';
 import {
   bindSculptedLeatherJournalPBR,
   createReverseRuledPaperTexture,
@@ -620,7 +620,8 @@ function createJournalSpreadCanvasTexture(
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
   const tex = new THREE.CanvasTexture(canvas);
-  const bgUrl = paperBackgroundFor(title);
+  // ورق الكتب: رقّ عتيق بروح مكتبات القلاع
+  const bgUrl = PAPER_BACKGROUNDS[1];
   const seed = (sheetNum * 131 + (side === 'right' ? 17 : 73)) >>> 0;
   // ثنية في الطرف الخارجي لبعض الأوراق (ثابتة لكل ورقة)
   const fold: 'left' | 'right' | null = (sheetNum * 7 + (side === 'right' ? 3 : 5)) % 4 === 0 ? (side === 'right' ? 'right' : 'left') : null;
@@ -635,6 +636,7 @@ function createJournalSpreadCanvasTexture(
     softEdge: true,
     fold,
   });
+  agePaper(ctx, w, h, seed);
 
   // Layer 2: Ultra-crisp editorial hairline ruling + delicate gilded header divider
   const marginX = 96;
