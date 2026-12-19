@@ -623,8 +623,6 @@ function createJournalSpreadCanvasTexture(
   // ورق الكتب: رقّ عتيق بروح مكتبات القلاع
   const bgUrl = PAPER_BACKGROUNDS[1];
   const seed = (sheetNum * 131 + (side === 'right' ? 17 : 73)) >>> 0;
-  // ثنية في الطرف الخارجي لبعض الأوراق (ثابتة لكل ورقة)
-  const fold: 'left' | 'right' | null = (sheetNum * 7 + (side === 'right' ? 3 : 5)) % 4 === 0 ? (side === 'right' ? 'right' : 'left') : null;
 
   const draw = (bg: HTMLImageElement | null) => {
   // الطبقة 1: صورة الورق + ظل الكعب، بقصة ليّنة
@@ -634,7 +632,7 @@ function createJournalSpreadCanvasTexture(
     gutterWidth: 135,
     seed,
     softEdge: true,
-    fold,
+    fold: null,
   });
   agePaper(ctx, w, h, seed);
 

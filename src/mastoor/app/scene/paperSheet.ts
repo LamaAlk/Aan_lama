@@ -225,19 +225,23 @@ export function softPaperPath(
 }
 
 /**
- * تعتيق ورق الكتب القديمة (روح مكتبات القلاع): أطراف محروقة الدفء، بقع شاي، ونمش أرشيفي.
+ * تعتيق ورق الكتب القديمة (روح مكتبات القلاع): تشبّع أقل، أطراف دافئة أغمق، ونمش أرشيفي.
  * يُرسم بالضرب (multiply) فوق صورة الورق وتحت التسطير.
  */
 export function agePaper(ctx: CanvasRenderingContext2D, w: number, h: number, seed: number) {
   const rnd = seeded(seed * 7919 + 13);
   ctx.save();
+  // تشبّع لوني أقل للورق
+  ctx.globalCompositeOperation = 'saturation';
+  ctx.fillStyle = 'rgba(128, 128, 128, 0.5)';
+  ctx.fillRect(0, 0, w, h);
   ctx.globalCompositeOperation = 'multiply';
 
   // عتمة دافئة تزداد نحو الأطراف
   const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.hypot(w, h) * 0.56);
   vg.addColorStop(0, 'rgba(255, 255, 255, 0)');
-  vg.addColorStop(0.7, 'rgba(196, 160, 112, 0.22)');
-  vg.addColorStop(1, 'rgba(120, 78, 36, 0.48)');
+  vg.addColorStop(0.7, 'rgba(190, 170, 140, 0.2)');
+  vg.addColorStop(1, 'rgba(128, 104, 74, 0.42)');
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, w, h);
 
@@ -251,27 +255,10 @@ export function agePaper(ctx: CanvasRenderingContext2D, w: number, h: number, se
   ];
   for (const [x0, y0, x1, y1, rx, ry, rw, rh] of edges) {
     const g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, 'rgba(110, 70, 30, 0.3)');
-    g.addColorStop(1, 'rgba(110, 70, 30, 0)');
+    g.addColorStop(0, 'rgba(118, 96, 68, 0.28)');
+    g.addColorStop(1, 'rgba(118, 96, 68, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(rx, ry, rw, rh);
-  }
-
-  // بقع شاي دائرية بحافة أغمق
-  const stains = 1 + Math.floor(rnd() * 2);
-  for (let i = 0; i < stains; i++) {
-    const cx = (rnd() < 0.5 ? 0.12 + rnd() * 0.22 : 0.66 + rnd() * 0.22) * w;
-    const cy = (0.12 + rnd() * 0.76) * h;
-    const r = Math.min(w, h) * (0.06 + rnd() * 0.08);
-    const g = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
-    g.addColorStop(0, 'rgba(176, 128, 66, 0.06)');
-    g.addColorStop(0.82, 'rgba(160, 110, 50, 0.1)');
-    g.addColorStop(0.95, 'rgba(130, 84, 34, 0.14)');
-    g.addColorStop(1, 'rgba(130, 84, 34, 0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
   }
 
   // نمش أرشيفي
@@ -279,7 +266,7 @@ export function agePaper(ctx: CanvasRenderingContext2D, w: number, h: number, se
     const x = rnd() * w;
     const y = rnd() * h;
     const r = 0.8 + rnd() * Math.min(w, h) * 0.004;
-    ctx.fillStyle = `rgba(138, 92, 44, ${0.08 + rnd() * 0.14})`;
+    ctx.fillStyle = `rgba(128, 104, 74, ${0.08 + rnd() * 0.12})`;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
