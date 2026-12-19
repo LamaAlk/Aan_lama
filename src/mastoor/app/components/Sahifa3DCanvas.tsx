@@ -222,6 +222,8 @@ interface Sahifa3DCanvasProps {
     rect: { left: number; top: number; width: number; height: number } | null
   ) => void;
   onCameraChange?: (cam: CameraReadout) => void;
+  /** نقرتان على عنصر: خيار إيداعه في سلة المشهد */
+  onRequestSceneBin?: (req: { kind: 'book' | 'ephemera'; id: string; clientX: number; clientY: number }) => void;
 }
 
 /** Exact narrow telephoto FOV (10°, ~135mm eq.) for a flat, 2D vector-like wall-board editing perspective */
@@ -505,6 +507,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   onCloseLightStudio,
   onBoard2DRectChange,
   onCameraChange,
+  onRequestSceneBin,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [glEpoch, setGlEpoch] = useState(0);
@@ -527,6 +530,8 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   onSheetStatusRef.current = onSheetStatusChange;
   onDeskBookDragRef.current = onDeskBookDragChange;
   onDeskBookDropReturnRef.current = onDeskBookDropReturnCheck;
+  const onRequestSceneBinRef = useRef(onRequestSceneBin);
+  onRequestSceneBinRef.current = onRequestSceneBin;
   const onCameraChangeRef = useRef(onCameraChange);
   onCameraChangeRef.current = onCameraChange;
   const onEphemeraDropBinRef = useRef(onEphemeraDropBinCheck);
@@ -1946,6 +1951,49 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       requestRender();
     };
 
+    // النقرة: العنصر يأتي إلى مركز رؤية المستخدم (النقطة على الطاولة تحت منتصف الشاشة)
+    const DOUBLE_TAP_MS = 280;
+    let pendingTap: { key: string; t: number; run: () => void; timer: number } | null = null;
+    let bringAnim = 0;
+    const viewCenterOnDesk = (): THREE.Vector3 | null => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const hit = projectPointerToDesk(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return hit ? hit.clone() : null;
+    };
+    const bringBookToViewCenter = (target: string) => {
+      const dest = viewCenterOnDesk();
+      if (!dest || isDraggingBook || isDraggingEphemera) return;
+      const obj = studio.beginDragBook(target);
+      if (!obj) return;
+      const fromX = obj.position.x;
+      const fromZ = obj.position.z;
+      const t0 = performance.now();
+      const dur = 420;
+      if (bringAnim) cancelAnimationFrame(bringAnim);
+      const step = () => {
+        const k = Math.min(1, (performance.now() - t0) / dur);
+        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        studio.updateDragPosition(fromX + (dest.x - fromX) * e, fromZ + (dest.z - fromZ) * e);
+        requestRender();
+        if (k < 1) {
+          bringAnim = requestAnimationFrame(step);
+        } else {
+          bringAnim = 0;
+          const res = studio.endDragBook(false, false);
+          onStationChangeRef.current?.(res.stationBookId);
+          requestRender();
+        }
+      };
+      bringAnim = requestAnimationFrame(step);
+    };
+    const bringEphemeraToViewCenter = (id: string) => {
+      const item = ephemeraItemsRef.current.find((it) => it.id === id);
+      if (!item || item.locked || item.hostType !== 'desk') return;
+      const dest = viewCenterOnDesk();
+      if (!dest) return;
+      onUpdateEphemeraRef.current?.(id, { u: dest.x, v: dest.z });
+    };
+
     const startEphemeraDrag = (id: string, clientX: number, clientY: number) => {
       finishCameraDrag();
       pendingEphemeraId = id;
@@ -2153,6 +2201,42 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       const hit = pickInteractiveHit(e.clientX, e.clientY);
       if (!hit) return;
 
+      // نقرتان على نفس العنصر = خيار سلة المشهد؛ نقرة واحدة تُنفَّذ بعد مهلة قصيرة
+      const tapKey = `${hit.meta.type}:${hit.meta.bookId || hit.meta.ephemeraId || ''}`;
+      const nowMs = performance.now();
+      if (pendingTap && pendingTap.key === tapKey && nowMs - pendingTap.t < DOUBLE_TAP_MS) {
+        clearTimeout(pendingTap.timer);
+        pendingTap = null;
+        const binKind =
+          hit.meta.type === 'book' && hit.meta.bookId
+            ? ({ kind: 'book', id: hit.meta.bookId } as const)
+            : hit.meta.type === 'ephemera' && hit.meta.ephemeraId
+              ? ({ kind: 'ephemera', id: hit.meta.ephemeraId } as const)
+              : null;
+        if (binKind) onRequestSceneBinRef.current?.({ ...binKind, clientX: e.clientX, clientY: e.clientY });
+        return;
+      }
+      if (pendingTap) {
+        clearTimeout(pendingTap.timer);
+        pendingTap.run();
+      }
+      const cx = e.clientX;
+      const cy = e.clientY;
+      const run = () => runTap(hit, cx, cy);
+      pendingTap = {
+        key: tapKey,
+        t: nowMs,
+        run,
+        timer: window.setTimeout(() => {
+          pendingTap = null;
+          run();
+        }, DOUBLE_TAP_MS),
+      };
+    };
+
+    const runTap = (hit: { meta: InteractiveMeta; point: THREE.Vector3 }, clientX: number, clientY: number) => {
+      void clientX;
+      void clientY;
       // Clicking any 3D wooden board frame button drops down that board page from above!
       if (hit.meta.type === 'board_button' && typeof hit.meta.boardPage === 'number') {
         studio.setBoardPage(hit.meta.boardPage);
@@ -2165,6 +2249,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       if (hit.meta.type === 'ephemera' && hit.meta.ephemeraId) {
         studio.triggerEphemeraCornerFlutter(hit.meta.ephemeraId, hit.point);
         onSelectEphemeraRef.current?.(hit.meta.ephemeraId);
+        bringEphemeraToViewCenter(hit.meta.ephemeraId);
         requestRender();
         return;
       }
@@ -2178,6 +2263,14 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       }
 
       // Center click on ANY element -> smooth camera zoom straight onto its live world position!
+      if (zone === 'center' && (hit.meta.type === 'book' || hit.meta.type === 'notebook')) {
+        exitBookEdit();
+        const target = hit.meta.type === 'book' && hit.meta.bookId ? hit.meta.bookId : 'binder';
+        bringBookToViewCenter(target);
+        onInteractRef.current(hit.meta, 'center');
+        return;
+      }
+
       if (zone === 'center') {
         exitBookEdit();
         const focus = studio.getElementCameraFocus(hit.meta);
@@ -2341,6 +2434,8 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       if (rafId) cancelAnimationFrame(rafId);
       if (motionLiteTimer) clearTimeout(motionLiteTimer);
       cancelLongPress();
+      if (pendingTap) clearTimeout(pendingTap.timer);
+      if (bringAnim) cancelAnimationFrame(bringAnim);
       exitBookEditRef.current = null;
       if (bookEdit) {
         for (const sw of bookEdit.swaps) {

@@ -863,6 +863,23 @@ export default function App() {
     [sahifa, selectedEphemeraId]
   );
   const [sceneBinOpen, setSceneBinOpen] = useState(false);
+  // نقرتان على عنصر: زر «إيداع في سلة المشهد» عند موضع النقر
+  const [sceneBinOffer, setSceneBinOffer] = useState<
+    { kind: 'book' | 'ephemera'; id: string; clientX: number; clientY: number } | null
+  >(null);
+  const confirmSceneBinOffer = useCallback(() => {
+    const offer = sceneBinOffer;
+    setSceneBinOffer(null);
+    if (!offer) return;
+    if (offer.kind === 'ephemera') {
+      sahifa.binEphemeraItem(offer.id);
+      if (selectedEphemeraId === offer.id) setSelectedEphemeraId(null);
+      return;
+    }
+    sahifa.returnBookToLibrary(offer.id);
+    if (stationBookId === offer.id) setStationBookId(null);
+    if (focusedFlipTarget === offer.id) setFocusedFlipTarget('binder');
+  }, [sceneBinOffer, sahifa, selectedEphemeraId, stationBookId, focusedFlipTarget]);
   const sceneBinItems = sahifa.state.ephemeraBin || [];
 
   const handleExportBook = useCallback(
@@ -1137,6 +1154,7 @@ export default function App() {
             onCloseLightStudio={() => setLightStudioOpen(false)}
             onBoard2DRectChange={setBoard2DRect}
             onCameraChange={setCameraReadout}
+            onRequestSceneBin={setSceneBinOffer}
           />
         )}
       </div>
@@ -1576,6 +1594,22 @@ export default function App() {
         onJumpToWallBoard={() => focusCamera('board')}
         onJumpToEphemera={handleJumpToWaraqEphemera}
       />
+      {sceneBinOffer && (
+        <div className="fixed inset-0 z-[90]" onPointerDown={() => setSceneBinOffer(null)}>
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={confirmSceneBinOffer}
+            className={`absolute -translate-x-1/2 -translate-y-[130%] px-3 py-2 text-xs font-bold shadow-xl flex items-center gap-2 whitespace-nowrap cursor-pointer ${noirShellRadius} ${
+              isNoir ? 'bg-[#0C0C0E]/96 text-[#ECE7DC]' : 'bg-[#26201C]/95 text-[#F5E6CE]'
+            }`}
+            style={{ left: sceneBinOffer.clientX, top: sceneBinOffer.clientY }}
+          >
+            <Trash2 className="w-4 h-4 shrink-0" />
+            إيداع في سلة المشهد
+          </button>
+        </div>
+      )}
       <SceneLoadingOverlay background={isNoir ? '#0B0B0C' : '#161310'} />
     </div>
   );
