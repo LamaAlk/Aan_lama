@@ -29,6 +29,8 @@ import type {
 } from '../types/sahifa';
 import { DESK_WOOD_PALETTE } from '../data/sahifaData';
 import type { QuickSceneZoneId } from './QuickSceneNavBar';
+import { CameraReadoutBar } from './CameraReadoutBar';
+import type { CameraReadout, CameraStation } from './Sahifa3DCanvas';
 
 interface BottomSceneBarProps {
   activePreset: CameraPresetId;
@@ -43,6 +45,11 @@ interface BottomSceneBarProps {
   dockOpen: boolean;
   onSetDockOpen: (open: boolean) => void;
   onZoom: (dir: 'in' | 'out') => void;
+  cameraReadout?: CameraReadout | null;
+  onSetCamera?: (patch: Partial<CameraReadout>) => void;
+  cameraStations?: CameraStation[];
+  onSaveCameraStation?: () => void;
+  onGoCameraStation?: (st: CameraStation) => void;
   onSelectSceneZone: (zone: QuickSceneZoneId) => void;
   onSelectCameraPreset: (preset: CameraPresetId) => void;
   onSelectProximity: (level: CameraProximityLevel) => void;
@@ -252,6 +259,11 @@ export const BottomSceneBar: React.FC<BottomSceneBarProps> = ({
   dockOpen,
   onSetDockOpen,
   onZoom,
+  cameraReadout = null,
+  onSetCamera,
+  cameraStations = [],
+  onSaveCameraStation,
+  onGoCameraStation,
   onSelectSceneZone,
   onSelectCameraPreset,
   onSelectProximity,
@@ -666,6 +678,20 @@ export const BottomSceneBar: React.FC<BottomSceneBarProps> = ({
                   <ZoomOut className={`w-4 h-4 ${accentIcon}`} />
                 </button>
               </div>
+
+              {onSetCamera && onSaveCameraStation && onGoCameraStation && (
+                <>
+                  <span className={`w-px h-5 mx-0.5 shrink-0 ${dividerClass}`} />
+                  <CameraReadoutBar
+                    cam={cameraReadout}
+                    onSet={onSetCamera}
+                    stations={cameraStations}
+                    onSaveStation={onSaveCameraStation}
+                    onGoStation={onGoCameraStation}
+                    btnClass={`${btnRadius} ${idleBtn}`}
+                  />
+                </>
+              )}
 
               <span className={`w-px h-5 mx-0.5 shrink-0 ${dividerClass}`} />
 

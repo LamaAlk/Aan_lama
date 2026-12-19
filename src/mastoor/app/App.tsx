@@ -1,3 +1,4 @@
+import type { CameraReadout, CameraStation } from './components/Sahifa3DCanvas';
 import { SceneLoadingOverlay } from './components/SceneLoadingOverlay';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -152,6 +153,8 @@ const DEFAULT_BOARD_EDITOR: BoardEditorToolState = {
   strokeOpacity: 0.96,
   horizontalScrollEnabled: false,
 };
+
+const CAMERA_STATIONS_KEY = 'mastoor_camera_stations_v1';
 
 export default function App() {
   const sahifa = useSahifaState();
@@ -376,6 +379,32 @@ export default function App() {
     },
     [cameraPreset, isBoardFrontEdit]
   );
+
+  // بيانات الكاميرا الحية ومحطاتها المحفوظة (تبقى بعد إعادة الفتح)
+  const [cameraReadout, setCameraReadout] = useState<CameraReadout | null>(null);
+  const [cameraStations, setCameraStations] = useState<CameraStation[]>(() => {
+    try {
+      const raw = localStorage.getItem(CAMERA_STATIONS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const handleSaveCameraStation = useCallback(() => {
+    const snap = canvasBridgeRef.current?.captureStation();
+    if (!snap) return;
+    setCameraStations((prev) => {
+      const next = [...prev, { ...snap, id: `cst_${Date.now()}`, name: `محطة ${prev.length + 1}` }];
+      try {
+        localStorage.setItem(CAMERA_STATIONS_KEY, JSON.stringify(next));
+      } catch {
+        // التخزين غير متاح
+      }
+      return next;
+    });
+    sahifa.showToast('حُفظت المحطة');
+  }, [sahifa]);
 
   const handleCameraZoom = useCallback((direction: 'in' | 'out') => {
     canvasBridgeRef.current?.zoomBy(direction === 'in' ? 0.78 : 1.28);
@@ -1107,6 +1136,7 @@ export default function App() {
             onSelectBoardPage={handleSelectBoardPage}
             onCloseLightStudio={() => setLightStudioOpen(false)}
             onBoard2DRectChange={setBoard2DRect}
+            onCameraChange={setCameraReadout}
           />
         )}
       </div>
@@ -1492,6 +1522,11 @@ export default function App() {
           dockOpen={dockOpen}
           onSetDockOpen={setDockOpen}
           onZoom={handleCameraZoom}
+          cameraReadout={cameraReadout}
+          onSetCamera={(patch) => canvasBridgeRef.current?.setCameraReadout(patch)}
+          cameraStations={cameraStations}
+          onSaveCameraStation={handleSaveCameraStation}
+          onGoCameraStation={(st) => canvasBridgeRef.current?.goToStation(st)}
           onSelectSceneZone={handleSelectQuickScene}
           onSelectCameraPreset={focusCamera}
           onSelectProximity={handleSelectProximity}

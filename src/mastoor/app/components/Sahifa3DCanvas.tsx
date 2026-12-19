@@ -149,6 +149,23 @@ export interface DeskBookDragState {
   clientY: number;
 }
 
+/** بيانات الكاميرا الظاهرة جنب التكبير والتصغير (الزوايا بالدرجات) */
+export interface CameraReadout {
+  dist: number;
+  pos: [number, number, number];
+  rot: [number, number, number]; // X = رفع/خفض النظر، Y = الالتفات، Z = الميل
+}
+
+/** محطة كاميرا محفوظة */
+export interface CameraStation {
+  id: string;
+  name: string;
+  pos: [number, number, number];
+  target: [number, number, number];
+  roll: number; // راديان
+  fov: number;
+}
+
 export interface SahifaCanvasBridge {
   projectClientToDesk: (clientX: number, clientY: number) => { x: number; z: number } | null;
   setPendingBookDropPos: (bookId: string, worldX: number, worldZ: number) => void;
@@ -166,6 +183,9 @@ export interface SahifaCanvasBridge {
   getCurrentBinderSheet: () => number;
   getBookCurrentSheet: (bookId: string) => number;
   zoomBy: (factor: number) => void;
+  setCameraReadout: (patch: Partial<CameraReadout>) => void;
+  captureStation: () => Omit<CameraStation, 'id' | 'name'>;
+  goToStation: (st: CameraStation) => void;
 }
 
 interface Sahifa3DCanvasProps {
@@ -201,6 +221,7 @@ interface Sahifa3DCanvasProps {
   onBoard2DRectChange?: (
     rect: { left: number; top: number; width: number; height: number } | null
   ) => void;
+  onCameraChange?: (cam: CameraReadout) => void;
 }
 
 /** Exact narrow telephoto FOV (10°, ~135mm eq.) for a flat, 2D vector-like wall-board editing perspective */
@@ -483,6 +504,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   onSelectBoardPage,
   onCloseLightStudio,
   onBoard2DRectChange,
+  onCameraChange,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [glEpoch, setGlEpoch] = useState(0);
@@ -505,6 +527,8 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   onSheetStatusRef.current = onSheetStatusChange;
   onDeskBookDragRef.current = onDeskBookDragChange;
   onDeskBookDropReturnRef.current = onDeskBookDropReturnCheck;
+  const onCameraChangeRef = useRef(onCameraChange);
+  onCameraChangeRef.current = onCameraChange;
   const onEphemeraDropBinRef = useRef(onEphemeraDropBinCheck);
   onEphemeraDropBinRef.current = onEphemeraDropBinCheck;
   onSelectEphemeraRef.current = onSelectEphemera;
@@ -519,6 +543,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   const controlsRef = useRef<OrbitControls | null>(null);
   const board2DLockApiRef = useRef<((active: boolean) => void) | null>(null);
   const exitBookEditRef = useRef<(() => void) | null>(null);
+  const resetRollRef = useRef<(() => void) | null>(null);
 
   const magneticSnapRef = useRef<boolean>(state.preferences.magneticSnapEnabled !== false);
   magneticSnapRef.current = state.preferences.magneticSnapEnabled !== false;
@@ -712,6 +737,40 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       controls.target.copy(camera.position).add(_camDragOffset);
       camera.lookAt(controls.target);
     }
+
+    // ميل الكاميرا (Z): OrbitControls يلغيه مع كل تحديث، فيُعاد تطبيقه بعد التحديث
+    let cameraRoll = 0;
+    resetRollRef.current = () => {
+      cameraRoll = 0;
+    };
+    const _readDir = new THREE.Vector3();
+    const readCamera = (): CameraReadout => {
+      _readDir.copy(controls.target).sub(camera.position);
+      const dist = _readDir.length();
+      _readDir.normalize();
+      const pitch = Math.asin(THREE.MathUtils.clamp(_readDir.y, -1, 1));
+      const yaw = Math.atan2(-_readDir.x, -_readDir.z);
+      const deg = THREE.MathUtils.radToDeg;
+      return {
+        dist,
+        pos: [camera.position.x, camera.position.y, camera.position.z],
+        rot: [deg(pitch), deg(yaw), deg(cameraRoll)],
+      };
+    };
+    let lastCamEmit = 0;
+    let lastCamKey = '';
+    const emitCamera = (force: boolean) => {
+      const cb = onCameraChangeRef.current;
+      if (!cb) return;
+      const now = performance.now();
+      if (!force && now - lastCamEmit < 80) return;
+      const r = readCamera();
+      const key = [r.dist, ...r.pos, ...r.rot].map((v) => v.toFixed(3)).join(',');
+      if (key === lastCamKey) return;
+      lastCamKey = key;
+      lastCamEmit = now;
+      cb(r);
+    };
 
     // Multi-Light Bedroom Chiaroscuro Rig (STRICTLY 1 live castShadow light!)
     const hemiLight = new THREE.HemisphereLight(
@@ -1200,6 +1259,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       if (controlsMoved && !isSoftwareGl) {
         keepAnimating = true;
       }
+      if (cameraRoll !== 0) camera.rotateZ(cameraRoll);
 
       if (bookEdit) {
         syncFlatMaps();
@@ -1247,6 +1307,8 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
 
       // Subtle floating dust motes drift inside warm sunbeam (active during motion/camera frames)
       studio.updateDust(now * 0.001);
+
+      emitCamera(!keepAnimating && !isCameraDragging);
 
       if (keepAnimating || isCameraDragging) {
         if (motionLiteTimer) {
@@ -1621,6 +1683,53 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
             pos: [nextPos.x, nextPos.y, nextPos.z],
             target: [fromTgt.x, fromTgt.y, fromTgt.z],
           };
+          requestRender();
+        },
+        // تحرير بيانات الكاميرا مباشرة من المربعات
+        setCameraReadout: (patch: Partial<CameraReadout>) => {
+          if (isBoard2DRef.current) return;
+          cameraGoalRef.current.active = false;
+          camVelX = 0;
+          camVelPhi = 0;
+          const cur = readCamera();
+          const dist = Math.max(controls.minDistance, patch.dist ?? cur.dist);
+          const pos = patch.pos ?? cur.pos;
+          const rot = patch.rot ?? cur.rot;
+          const rad = THREE.MathUtils.degToRad;
+          // حدود الميل الرأسي نفسها التي تسمح بها الكاميرا
+          const minPitch = -Math.PI / 2 + controls.minPolarAngle;
+          const maxPitch = controls.maxPolarAngle - Math.PI / 2;
+          const pitch = THREE.MathUtils.clamp(rad(rot[0]), minPitch + 1e-4, maxPitch - 1e-4);
+          const yaw = rad(rot[1]);
+          const dir = new THREE.Vector3(
+            -Math.sin(yaw) * Math.cos(pitch),
+            Math.sin(pitch),
+            -Math.cos(yaw) * Math.cos(pitch)
+          );
+          if (patch.dist !== undefined && patch.pos === undefined) {
+            // تغيير مدى القرب: الهدف ثابت والكاميرا تقترب أو تبتعد
+            camera.position.copy(controls.target).addScaledVector(dir, -dist);
+          } else {
+            camera.position.set(pos[0], pos[1], pos[2]);
+            controls.target.copy(camera.position).addScaledVector(dir, dist);
+          }
+          cameraRoll = rad(rot[2]);
+          camera.lookAt(controls.target);
+          requestRender();
+        },
+        captureStation: () => ({
+          pos: [camera.position.x, camera.position.y, camera.position.z] as [number, number, number],
+          target: [controls.target.x, controls.target.y, controls.target.z] as [number, number, number],
+          roll: cameraRoll,
+          fov: camera.fov,
+        }),
+        goToStation: (st: CameraStation) => {
+          exitBookEdit();
+          camVelX = 0;
+          camVelPhi = 0;
+          cameraRoll = st.roll || 0;
+          targetFovRef.current = st.fov;
+          cameraGoalRef.current = { active: true, pos: [...st.pos], target: [...st.target] };
           requestRender();
         },
       };
@@ -2283,6 +2392,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
 
   useEffect(() => {
     exitBookEditRef.current?.();
+    resetRollRef.current?.();
     if (isFrontBoardEditCamera(cameraPreset, cameraProximity)) {
       board2DLockApiRef.current?.(true);
       return;
