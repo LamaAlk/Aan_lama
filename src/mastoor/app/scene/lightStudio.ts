@@ -219,47 +219,28 @@ type PartialStudioSettings = {
   [K in keyof LightStudioSettings]?: Partial<LightStudioSettings[K]>;
 };
 
+// نمطان احترافيان جاهزان للمكتب، ونمط ٣ ونمط ٤ تحفظينهما بنفسك من الأداة
 export const LIGHT_STUDIO_PRESETS: Record<string, PartialStudioSettings> = {
-  نهار: {
-    env: { exposure: 1.0, bg: '#f4f4f2', fog: false },
-    amb: { on: true, intensity: 0.2 },
-    hemi: { on: true, sky: '#cfe8ff', ground: '#8b7b62', intensity: 0.9 },
-    dir: { on: true, color: '#fff3e0', intensity: 2.6, az: 40, el: 55, cast: true },
+  // ليل دافئ: مصباح المكتب بطل المشهد، والحواف تغرق في الظلام، وقمر بارد خافت يفصل الأشكال
+  'ليل المصباح': {
+    env: { toneMapping: 'AgXToneMapping', exposure: 1.05, bg: '#14110e', fog: false, shadows: true, shadowType: '2' },
+    amb: { on: false },
+    hemi: { on: true, sky: '#2a3550', ground: '#1c140d', intensity: 0.22 },
+    dir: { on: true, color: '#9fb2d6', intensity: 0.35, az: 140, el: 38, cast: false },
+    spot: { on: true, color: '#ffc982', intensity: 70, x: 2.7, y: 1.7, z: 0.4, tx: 0.4, tz: 0.1, angle: 42, penumbra: 0.85, distance: 0, decay: 2, cast: false },
+    pt: { on: true, color: '#ffb066', intensity: 6, x: 2.8, y: 1.0, z: 0.1, distance: 0, decay: 2, cast: false },
   },
-  غروب: {
-    env: { exposure: 1.12, bg: '#a6927c', fog: true, fogColor: '#c98c64', fogDensity: 0.015 },
-    amb: { on: true, color: '#ffd2b8', intensity: 0.14 },
-    hemi: { on: true, sky: '#ffb38a', ground: '#3b2840', intensity: 0.55 },
-    dir: { on: true, color: '#ff8a3d', intensity: 2.4, az: -65, el: 14, cast: true, radius: 4 },
-  },
-  ليل: {
-    env: { exposure: 1.15, bg: '#12100e', fog: true, fogColor: '#12100e', fogDensity: 0.025 },
-    amb: { on: true, color: '#3550a0', intensity: 0.1 },
-    hemi: { on: true, sky: '#243561', ground: '#1a1511', intensity: 0.3 },
-    dir: { on: true, color: '#9fb6ff', intensity: 0.35, az: 120, el: 35, cast: true },
-    pt: { on: true, color: '#ffc46b', intensity: 28, x: 2.6, y: 1.2, z: 0.2, cast: false },
-    spot: { on: true, color: '#ffe6bd', intensity: 140, x: 3.4, y: 3.8, z: 1.8, angle: 28, penumbra: 0.6, cast: false },
-  },
-  استوديو: {
-    env: { exposure: 1.02, bg: '#26272b', fog: false },
-    amb: { on: true, intensity: 0.18 },
-    dir: { on: true, color: '#ffffff', intensity: 1.6, az: 45, el: 40, cast: true, radius: 5 },
-    rect: { on: true, color: '#ffffff', intensity: 6, width: 6, height: 3, x: -5, y: 4, z: 2.5, aim: true },
-    spot: { on: true, color: '#cfe0ff', intensity: 120, x: 0, y: 5, z: -5, angle: 35, penumbra: 0.8, cast: false },
-  },
-  داخلي: {
-    env: { exposure: 1.08, bg: '#18181c', fog: false },
-    amb: { on: true, color: '#ffe9d6', intensity: 0.08 },
-    rect: { on: true, color: '#dff0ff', intensity: 9, width: 4.5, height: 3, x: 0, y: 3, z: -4, aim: true },
-    pt: { on: true, color: '#ffb35c', intensity: 26, x: 2.5, y: 1.8, z: 1.2, cast: false },
-  },
-  'مدينة بيضاء': {
-    env: { toneMapping: 'ACESFilmicToneMapping', exposure: 1.04, bg: '#f3f3f1', fog: true, fogColor: '#f3f3f1', fogDensity: 0.01, shadows: true, shadowType: '1' },
-    amb: { on: true, intensity: 0.38 },
-    hemi: { on: true, sky: '#ffffff', ground: '#d6d6d2', intensity: 1.25 },
-    dir: { on: true, color: '#ffffff', intensity: 1.6, az: 30, el: 58, cast: true, radius: 4, extent: 10 },
+  // نهار النافذة: ضوء شمس جانبي ناعم من اليسار مع لوح نافذة كبير يليّن الظلال، وسماء باردة تملأ الظل
+  'نهار النافذة': {
+    env: { toneMapping: 'AgXToneMapping', exposure: 1.0, bg: '#e9e1d3', fog: false, shadows: true, shadowType: '2' },
+    amb: { on: true, color: '#fff6ea', intensity: 0.12 },
+    hemi: { on: true, sky: '#dbe7f5', ground: '#a08868', intensity: 0.65 },
+    dir: { on: true, color: '#fff1dc', intensity: 2.2, az: -48, el: 46, cast: false, radius: 4 },
+    rect: { on: true, color: '#f3f7ff', intensity: 5, width: 5, height: 3, x: -4.6, y: 3.2, z: 1.6, aim: true },
   },
 };
+
+const USER_PRESET_SLOTS = ['نمط ٣', 'نمط ٤'] as const;
 
 type FieldDef =
   | [string, 'rng', string, number, number, number]
@@ -401,6 +382,9 @@ const LIGHT_STUDIO_CSS = `
 .ls button:disabled{opacity:0.45;cursor:not-allowed}
 .ls :focus-visible{outline:2px solid var(--a);outline-offset:1px}
 .ls-pre button{border-radius:10px;font-size:11.5px}
+.ls-user{display:inline-flex;gap:2px}
+.ls-user button[data-user-pre].empty{opacity:0.45}
+.ls-user button[data-user-save]{font-size:10.5px;padding:4px 6px}
 .ls-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:0 12px 8px;border-bottom:1px solid var(--l)}
 .ls-tabs button{padding:5px 2px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:11.5px}
 .ls-tabs button[aria-selected=true]{background:var(--a);color:#1a140b;border-color:var(--a);font-weight:700}
@@ -611,7 +595,10 @@ export function createLightStudio(opts: {
     </div>
     <div class="ls-pre">${Object.keys(LIGHT_STUDIO_PRESETS)
       .map((n) => `<button type="button" data-pre="${n}">${n}</button>`)
-      .join('')}</div>
+      .join('')}${USER_PRESET_SLOTS.map(
+      (n, i) =>
+        `<span class="ls-user"><button type="button" data-user-pre="${i}" title="تطبيق ${n}">${n}</button><button type="button" data-user-save="${i}" title="حفظ الإعدادات الحالية في ${n}">حفظ</button></span>`
+    ).join('')}</div>
     <div class="ls-tabs" role="tablist">${TABS.map(
       (t, i) =>
         `<button type="button" role="tab" data-tab="${t.id}" aria-selected="${i === 0}">${
@@ -651,6 +638,32 @@ export function createLightStudio(opts: {
   const dlg = $<HTMLDivElement>('.ls-dlg');
   const ta = dlg.querySelector<HTMLTextAreaElement>('textarea')!;
   const msg = $<HTMLSpanElement>('.ls-msg');
+
+  // نمط ٣ ونمط ٤: إعدادات تحفظها المستخدمة بزر «حفظ»
+  const USER_KEY = KEY ? `${KEY}-user-presets` : '';
+  let userPresets: (LightStudioSettings | null)[] = [null, null];
+  if (USER_KEY) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
+      if (Array.isArray(raw)) userPresets = [raw[0] ?? null, raw[1] ?? null];
+    } catch {
+      // ignore
+    }
+  }
+  const saveUserPresets = () => {
+    if (!USER_KEY) return;
+    try {
+      localStorage.setItem(USER_KEY, JSON.stringify(userPresets));
+    } catch {
+      // ignore
+    }
+  };
+  const markUserPresets = () => {
+    $$('[data-user-pre]').forEach((el) => {
+      el.classList.toggle('empty', !userPresets[Number(el.dataset.userPre)]);
+    });
+  };
+  markUserPresets();
 
   const getActiveTargetKey = (tabKey: string): keyof LightStudioSettings => {
     if (tabKey === 'pt') return activePointSlot;
@@ -939,6 +952,22 @@ export function createLightStudio(opts: {
     if (b.dataset.ptSlot) {
       activePointSlot = b.dataset.ptSlot as PointLightSlotKey;
       sync();
+      return;
+    }
+    if (b.dataset.userSave !== undefined) {
+      const i = Number(b.dataset.userSave);
+      userPresets[i] = cloneObj(S);
+      saveUserPresets();
+      markUserPresets();
+      b.textContent = 'حُفظ';
+      setTimeout(() => {
+        b.textContent = 'حفظ';
+      }, 1200);
+      return;
+    }
+    if (b.dataset.userPre !== undefined) {
+      const saved = userPresets[Number(b.dataset.userPre)];
+      if (saved) setAll(cloneObj(saved));
       return;
     }
     if (b.dataset.pre) {
