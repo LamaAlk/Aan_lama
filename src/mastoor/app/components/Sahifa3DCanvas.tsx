@@ -1874,9 +1874,12 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
 
       if (e.button !== 0 && e.pointerType === 'mouse') return;
 
+      // العنصر تحت الإصبع (إن وُجد): الكاميرا لا تتحرك إلا من المساحات الفارغة
+      const downHit = pickInteractiveHit(e.clientX, e.clientY);
+
       // قانون عام: الضغط المطوّل على أي عنصر يسمح بتحريكه، والكتب والعناصر تُرمى في سلة المشهد
       if (!isEditModeRef.current && !isBoard2DRef.current) {
-        const lpHit = pickInteractiveHit(e.clientX, e.clientY);
+        const lpHit = downHit;
         let lpAction: (() => void) | null = null;
         const lpX = e.clientX;
         const lpY = e.clientY;
@@ -1912,7 +1915,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       // 3D book & ephemera rearrangement dragging is unlocked in Edit Quality («دقة التعديل»),
       // while High Quality («دقة عالية») pins the layout to prevent accidental moves during usage.
       if (isEditModeRef.current) {
-        const hit = pickInteractiveHit(e.clientX, e.clientY);
+        const hit = downHit;
         if (hit) {
           if (hit.meta.type === 'ephemera' && hit.meta.ephemeraId) {
             const found = ephemeraItemsRef.current.find((it) => it.id === hit.meta.ephemeraId);
@@ -1928,7 +1931,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       }
 
       // If not dragging a 3D item and not locked in 2D Board mode, arm split-axis camera drag
-      if (!pendingEphemeraId && !pendingDragTarget && !isBoard2DRef.current && controls.enabled) {
+      if (!downHit && !pendingEphemeraId && !pendingDragTarget && !isBoard2DRef.current && controls.enabled) {
         camDragArmed = true;
         camDragPointerId = e.pointerId;
         camDragLastX = e.clientX;
