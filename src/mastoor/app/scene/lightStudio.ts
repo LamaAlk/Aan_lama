@@ -53,6 +53,14 @@ export interface LightStudioSettings {
     fog: boolean;
     fogColor: string;
     fogDensity: number;
+    /** قوة العتمة: 0 = الإضاءة المحيطة كاملة، 1 = أعتم ما يكون */
+    darkness: number;
+    /** قوة الظل: 0 = لا ظل، 1 = ظل كامل */
+    shadowStrength: number;
+    /** طول الظل: 1 = كما هو، أكبر = ظل أطول (مصدر الضوء أخفض) */
+    shadowLength: number;
+    /** دقة تفاصيل الظل (حجم خريطة الظل) */
+    shadowDetail: string;
   };
   amb: { on: boolean; color: string; intensity: number };
   hemi: { on: boolean; helper: boolean; sky: string; ground: string; intensity: number };
@@ -117,6 +125,10 @@ export const LIGHT_STUDIO_DEFAULTS: LightStudioSettings = {
     fog: false,
     fogColor: '#f4f4f2',
     fogDensity: 0.02,
+    darkness: 0,
+    shadowStrength: 1,
+    shadowLength: 1,
+    shadowDetail: '2048',
   },
   amb: { on: false, color: '#ffffff', intensity: 0.25 },
   hemi: { on: true, helper: false, sky: '#e6ecf4', ground: '#9e8c78', intensity: 0.55 },
@@ -231,7 +243,7 @@ export const LIGHT_STUDIO_PRESETS: Record<string, PartialStudioSettings> = {
     pt: { on: true, color: '#ffa24a', intensity: 7, x: -1.9, y: 0.45, z: -0.4, distance: 0, decay: 2, cast: false },
     pt2: { on: true, color: '#ffb35c', intensity: 6, x: 2.2, y: 0.5, z: -0.3, distance: 0, decay: 2, cast: false },
     pt3: { on: true, color: '#ffc778', intensity: 9, x: 0.2, y: 2.4, z: 0.2, distance: 0, decay: 2, cast: false },
-    spot: { on: true, color: '#ffd9a0', intensity: 45, x: 0.6, y: 3.2, z: 1.4, tx: 0, tz: 0.1, angle: 30, penumbra: 0.95, distance: 0, decay: 2, cast: false },
+    spot: { on: true, color: '#ffd9a0', intensity: 45, x: 0.6, y: 3.2, z: 1.4, tx: 0, tz: 0.1, angle: 30, penumbra: 0.95, distance: 0, decay: 2, cast: true },
   },
   // ليل دافئ: مصباح المكتب بطل المشهد، والحواف تغرق في الظلام، وقمر بارد خافت يفصل الأشكال
   'ليل المصباح': {
@@ -239,7 +251,7 @@ export const LIGHT_STUDIO_PRESETS: Record<string, PartialStudioSettings> = {
     amb: { on: false },
     hemi: { on: true, sky: '#2a3550', ground: '#1c140d', intensity: 0.22 },
     dir: { on: true, color: '#9fb2d6', intensity: 0.35, az: 140, el: 38, cast: false },
-    spot: { on: true, color: '#ffc982', intensity: 70, x: 2.7, y: 1.7, z: 0.4, tx: 0.4, tz: 0.1, angle: 42, penumbra: 0.85, distance: 0, decay: 2, cast: false },
+    spot: { on: true, color: '#ffc982', intensity: 70, x: 2.7, y: 1.7, z: 0.4, tx: 0.4, tz: 0.1, angle: 42, penumbra: 0.85, distance: 0, decay: 2, cast: true },
     pt: { on: true, color: '#ffb066', intensity: 6, x: 2.8, y: 1.0, z: 0.1, distance: 0, decay: 2, cast: false },
   },
   // نهار النافذة: ضوء شمس جانبي ناعم من اليسار مع لوح نافذة كبير يليّن الظلال، وسماء باردة تملأ الظل
@@ -247,12 +259,25 @@ export const LIGHT_STUDIO_PRESETS: Record<string, PartialStudioSettings> = {
     env: { toneMapping: 'AgXToneMapping', exposure: 1.0, bg: '#e9e1d3', fog: false, shadows: true, shadowType: '2' },
     amb: { on: true, color: '#fff6ea', intensity: 0.12 },
     hemi: { on: true, sky: '#dbe7f5', ground: '#a08868', intensity: 0.65 },
-    dir: { on: true, color: '#fff1dc', intensity: 2.2, az: -48, el: 46, cast: false, radius: 4 },
+    dir: { on: true, color: '#fff1dc', intensity: 2.2, az: -48, el: 46, cast: true, radius: 4 },
     rect: { on: true, color: '#f3f7ff', intensity: 5, width: 5, height: 3, x: -4.6, y: 3.2, z: 1.6, aim: true },
   },
 };
 
 const USER_PRESET_SLOTS = ['نمط ٣', 'نمط ٤'] as const;
+
+// أيقونات تبويبات الأداة (بدل الكتابة)
+const TAB_ICONS: Record<string, string> = {
+  env: '<path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>',
+  amb: '<circle cx="12" cy="12" r="8" stroke-dasharray="2.5 2.5"/><circle cx="12" cy="12" r="2.5"/>',
+  hemi: '<path d="M4 12a8 8 0 0 1 16 0"/><path d="M2 12h20"/><path d="M6 16h12" opacity=".6"/><path d="M9 19h6" opacity=".4"/>',
+  dir: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  pt: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  spot: '<path d="M8 3h8l-2 6h-4z"/><path d="M10 9l-5 12h14L14 9"/>',
+  rect: '<rect x="4" y="5" width="16" height="10" rx="1.5"/><path d="M8 19l-2 2M16 19l2 2M12 19v2"/>',
+};
+const tabIcon = (id: string) =>
+  `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICONS[id] || ''}</svg>`;
 
 type FieldDef =
   | [string, 'rng', string, number, number, number]
@@ -280,6 +305,10 @@ function buildSchema(
         ['fog', 'chk', 'ضباب'],
         ['fogColor', 'col', 'لون الضباب'],
         ['fogDensity', 'rng', 'كثافة الضباب', 0, 0.1, 0.001],
+        ['darkness', 'rng', 'قوة العتمة', 0, 1, 0.01],
+        ['shadowStrength', 'rng', 'قوة الظل', 0, 1, 0.01],
+        ['shadowLength', 'rng', 'طول الظل', 0.4, 4, 0.05],
+        ['shadowDetail', 'sel', 'دقة تفاصيل الظل', [['1024', 'منخفضة'], ['2048', 'متوسطة'], ['4096', 'عالية'], ['8192', 'فائقة']]],
       ],
     },
     {
@@ -397,7 +426,7 @@ const LIGHT_STUDIO_CSS = `
 .ls-user{display:inline-flex;gap:2px}
 .ls-user button[data-user-pre].empty{opacity:0.45}
 .ls-user button[data-user-save]{font-size:10.5px;padding:4px 6px}
-.ls-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:0 12px 8px;border-bottom:1px solid var(--l)}
+.ls-tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:0 12px 8px;border-bottom:1px solid var(--l)}
 .ls-tabs button{padding:5px 2px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:11.5px}
 .ls-tabs button[aria-selected=true]{background:var(--a);color:#1a140b;border-color:var(--a);font-weight:700}
 .ls-dot{width:6px;height:6px;border-radius:50%;background:var(--l);shrink:0}.ls-dot.on{background:#e7be6c}
@@ -613,9 +642,9 @@ export function createLightStudio(opts: {
     ).join('')}</div>
     <div class="ls-tabs" role="tablist">${TABS.map(
       (t, i) =>
-        `<button type="button" role="tab" data-tab="${t.id}" aria-selected="${i === 0}">${
+        `<button type="button" role="tab" data-tab="${t.id}" aria-selected="${i === 0}" title="${t.name}" aria-label="${t.name}">${
           t.id === 'env' ? '' : `<i class="ls-dot" data-dot="${t.id}"></i>`
-        }${t.name}${t.id === 'pt' ? '<span class="ls-pt-cnt" data-pt-count></span>' : ''}</button>`
+        }${tabIcon(t.id)}${t.id === 'pt' ? '<span class="ls-pt-cnt" data-pt-count></span>' : ''}</button>`
     ).join('')}</div>
     <div class="ls-body">${TABS.map(
       (t, i) =>
@@ -744,20 +773,28 @@ export function createLightStudio(opts: {
     }
     if (needDirty) markDirty();
 
+    // قوة العتمة: تخفّض الإضاءة المحيطة والسماوية وانعكاسات البيئة فتغرق المناطق غير المضاءة
+    const fillK = 1 - 0.92 * THREE.MathUtils.clamp(e.darkness ?? 0, 0, 1);
+    scene.environmentIntensity = fillK;
+
     L.amb.visible = s.amb.on;
     L.amb.color.set(s.amb.color);
-    L.amb.intensity = s.amb.intensity;
+    L.amb.intensity = s.amb.intensity * fillK;
 
     L.hemi.visible = s.hemi.on;
     L.hemi.color.set(s.hemi.sky);
     L.hemi.groundColor.set(s.hemi.ground);
-    L.hemi.intensity = s.hemi.intensity;
+    L.hemi.intensity = s.hemi.intensity * fillK;
+
+    // طول الظل: نُخفض ارتفاع مصدر الضوء بنفس الاتجاه (طول الظل ∝ ظل تمام زاوية الارتفاع)
+    const lenK = THREE.MathUtils.clamp(e.shadowLength ?? 1, 0.4, 4);
+    const lowered = (elDeg: number) => THREE.MathUtils.radToDeg(Math.atan(Math.tan(rad(Math.max(1, elDeg))) / lenK));
 
     const d = s.dir;
     L.dir.visible = d.on;
     L.dir.color.set(d.color);
     L.dir.intensity = d.intensity;
-    L.dir.position.copy(sunPosition(d, center));
+    L.dir.position.copy(sunPosition({ ...d, el: lowered(d.el) }, center));
     L.dir.target.position.copy(center);
     L.dir.castShadow = d.cast;
     const cam = L.dir.shadow.camera;
@@ -772,7 +809,7 @@ export function createLightStudio(opts: {
     L.dir.shadow.bias = d.bias;
     L.dir.shadow.normalBias = d.normalBias;
     L.dir.shadow.radius = d.radius;
-    const ms = Number(d.mapSize);
+    const ms = Number(e.shadowDetail || d.mapSize);
     if (L.dir.shadow.mapSize.x !== ms) {
       L.dir.shadow.mapSize.set(ms, ms);
       resetShadow(L.dir);
@@ -795,7 +832,18 @@ export function createLightStudio(opts: {
     L.spot.visible = k.on;
     L.spot.color.set(k.color);
     L.spot.intensity = k.intensity;
-    L.spot.position.set(k.x, k.y, k.z);
+    {
+      // الكشّاف: نفس الاتجاه الأفقي من الهدف، والارتفاع ينخفض حسب طول الظل
+      const hx = k.x - k.tx;
+      const hz = k.z - k.tz;
+      const horiz = Math.max(1e-3, Math.hypot(hx, hz));
+      const height = k.y - center.y;
+      const el0 = THREE.MathUtils.radToDeg(Math.atan2(height, horiz));
+      const dist3 = Math.hypot(horiz, height);
+      const el1 = rad(lowered(el0));
+      const nh = Math.cos(el1) * dist3;
+      L.spot.position.set(k.tx + (hx / horiz) * nh, center.y + Math.sin(el1) * dist3, k.tz + (hz / horiz) * nh);
+    }
     L.spot.target.position.set(k.tx, center.y, k.tz);
     L.spot.angle = rad(k.angle);
     L.spot.penumbra = k.penumbra;
@@ -812,6 +860,21 @@ export function createLightStudio(opts: {
     L.rect.position.set(r.x, r.y, r.z);
     if (r.aim) L.rect.lookAt(center);
     else L.rect.rotation.set(rad(r.tilt), rad(r.rotY), 0, 'YXZ');
+
+    // قوة الظل ودقة تفاصيله على كل الأضواء التي تُسقط ظلًا
+    const sStrength = THREE.MathUtils.clamp(e.shadowStrength ?? 1, 0, 1);
+    const detail = Number(e.shadowDetail || 0);
+    const maxTex = renderer.capabilities.maxTextureSize;
+    for (const light of [L.dir, L.spot, L.pt, L.pt2, L.pt3, L.pt4] as (THREE.Light & { shadow: THREE.LightShadow })[]) {
+      light.shadow.intensity = sStrength;
+      if (detail > 0) {
+        const size = Math.min(detail, maxTex);
+        if (light.shadow.mapSize.x !== size) {
+          light.shadow.mapSize.set(size, size);
+          resetShadow(light);
+        }
+      }
+    }
 
     group.updateMatrixWorld(true);
     (Object.keys(H) as (keyof typeof H)[]).forEach((tk) => {
@@ -1052,6 +1115,7 @@ export function createLightStudio(opts: {
     dispose() {
       root.remove();
       scene.remove(group);
+      scene.environmentIntensity = 1;
       Object.values(H).forEach((h) => {
         if ('dispose' in h && typeof h.dispose === 'function') h.dispose();
       });

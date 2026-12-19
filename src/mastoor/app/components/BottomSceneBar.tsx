@@ -777,18 +777,35 @@ export const BottomSceneBar: React.FC<BottomSceneBarProps> = ({
 
               <span className={`w-px h-5 mx-0.5 shrink-0 ${dividerClass}`} />
 
-              {/* 5. Unified Scene & Light Settings Button («زر إعدادات المشهد والضوء») */}
+              {/* 5. زر الضوء: يفتح استوديو الإضاءة مباشرة */}
+              <button
+                type="button"
+                aria-pressed={lightStudioOpen}
+                onClick={() => {
+                  setSettingsOpen(false);
+                  onToggleLightStudio();
+                }}
+                title="استوديو الإضاءة"
+                aria-label="استوديو الإضاءة"
+                className={`w-8 h-8 border flex items-center justify-center cursor-pointer transition-colors ${btnRadius} ${
+                  lightStudioOpen ? activeBtn : idleBtn
+                }`}
+              >
+                <Sun className={`w-4 h-4 ${lightStudioOpen ? '' : accentIcon}`} />
+              </button>
+
+              {/* إعدادات المشهد (المصباح، الخشب، الجو…) */}
               <button
                 type="button"
                 aria-expanded={settingsOpen}
                 onClick={() => setSettingsOpen((v) => !v)}
-                title="إعدادات المشهد والضوء"
-                aria-label="إعدادات المشهد والضوء"
+                title="إعدادات المشهد"
+                aria-label="إعدادات المشهد"
                 className={`w-8 h-8 border flex items-center justify-center cursor-pointer transition-colors ${btnRadius} ${
-                  settingsOpen || lightStudioOpen ? activeBtn : idleBtn
+                  settingsOpen ? activeBtn : idleBtn
                 }`}
               >
-                <SlidersHorizontal className={`w-4 h-4 ${settingsOpen || lightStudioOpen ? '' : accentIcon}`} />
+                <SlidersHorizontal className={`w-4 h-4 ${settingsOpen ? '' : accentIcon}`} />
               </button>
 
               {/* Collapse Scene Bar */}
