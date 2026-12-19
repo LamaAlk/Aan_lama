@@ -94,7 +94,7 @@ export interface EphemeraSurfaceHit {
   snappedRotation?: number;
 }
 
-export type ClickZone = 'center' | 'right_edge' | 'left_edge';
+export type ClickZone = 'center' | 'right_edge' | 'left_edge' | 'top_left_corner';
 
 export interface BookEdgeActionResult {
   action: 'opened' | 'closed' | 'flipped' | 'finished';
@@ -143,6 +143,7 @@ export interface SahifaStudioHandles {
   setSelectedEphemeraId: (id: string | null) => void;
   getCurrentBinderSheet: () => number;
   getBookCurrentSheet: (bookId: string) => number;
+  getJournalHandle: (bookId: string) => SoftLeatherJournalHandle | null;
   setBoardPage: (page: number) => void;
   getActiveBoardPage: () => number;
   getEditorialFocusBox: (
@@ -4241,6 +4242,10 @@ export function buildSahifaStudioScene(
       return binderCurrentSheet;
     },
 
+    getJournalHandle(bookId: string) {
+      return journalRigs.get(bookId)?.handle ?? null;
+    },
+
     getBookCurrentSheet(bookId: string) {
       return journalRigs.get(bookId)?.handle.currentSheet ?? 1;
     },
@@ -4362,16 +4367,18 @@ export function buildSahifaStudioScene(
         _localClickPt.copy(worldHitPoint);
         entry.handle.group.worldToLocal(_localClickPt);
         const w = entry.handle.width;
+        const d = entry.handle.depth;
         const isOpen = entry.handle.openAmount > 0.35;
-        if (!isOpen) {
-          // Closed book spans [-w/2 .. +w/2]: outer right fore-edge opens, center zooms!
-          if (_localClickPt.x > w * 0.14) return 'right_edge';
-          if (_localClickPt.x < -w * 0.34) return 'left_edge';
-          return 'center';
-        }
-        // Open book spans roughly [-w .. +w]: outer right page edge flips forward, outer left edge flips back/closes, middle zooms!
-        if (_localClickPt.x > w * 0.36) return 'right_edge';
-        if (_localClickPt.x < -w * 0.36) return 'left_edge';
+        // u: 0 = الحافة اليسرى، 1 = اليمنى — v: 0 = الأعلى (-z)، 1 = الأسفل (+z)
+        const u = isOpen ? (_localClickPt.x + w) / (2 * w) : (_localClickPt.x + w * 0.5) / w;
+        const v = (_localClickPt.z + d * 0.5) / Math.max(1e-6, d);
+        const cornerU = isOpen ? 0.2 : 0.32;
+        const cornerV = 0.34;
+        // الزاوية السفلية اليمنى: فتح الدفتر / تقليب الورقة التالية
+        if (u > 1 - cornerU && v > 1 - cornerV) return 'right_edge';
+        // الزاوية العلوية اليسرى: وضع التحرير
+        if (u < cornerU && v < cornerV) return 'top_left_corner';
+        if (isOpen ? _localClickPt.x < -w * 0.36 : _localClickPt.x < -w * 0.34) return 'left_edge';
         return 'center';
       }
 

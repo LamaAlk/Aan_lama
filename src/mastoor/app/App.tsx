@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { CornerUpLeft, FolderOpen, Workflow } from 'lucide-react';
+import { FolderOpen, Trash2, Workflow } from 'lucide-react';
 import { useSahifaState } from './hooks/useSahifaState';
 import {
   MAX_DESK_BOOKS,
@@ -1213,10 +1213,10 @@ export default function App() {
             </AnimatePresence>
           </div>
 
-          {/* Return-to-Library Drop Target when dragging a 3D desk book while Left Panel is collapsed */}
+          {/* سلة الكتب: تظهر أثناء سحب دفتر من الطاولة */}
           <div className="pointer-events-auto pl-[68px] flex items-center gap-2 shrink-0">
             <AnimatePresence>
-              {deskBookDrag.active && usageSidebarSection === null && (
+              {deskBookDrag.active && (
                 <motion.div
                   ref={returnDropZoneRef}
                   initial={{ opacity: 0, scale: 0.94 }}
@@ -1233,8 +1233,8 @@ export default function App() {
                         : 'bg-[#26201C]/95 text-[#F5E6CE] border-[#C9A356]'
                   }`}
                 >
-                  <CornerUpLeft className="w-4 h-4 shrink-0" />
-                  <span>أفلت الكتاب هنا لإرجاعه للمكتبة</span>
+                  <Trash2 className="w-4 h-4 shrink-0" />
+                  <span>سلة الكتب · أفلت الدفتر هنا لإخراجه من المشهد</span>
                 </motion.div>
               )}
             </AnimatePresence>

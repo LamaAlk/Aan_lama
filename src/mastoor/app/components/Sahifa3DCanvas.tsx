@@ -511,6 +511,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   isBoard2DRef.current = isBoard2DActive;
   const controlsRef = useRef<OrbitControls | null>(null);
   const board2DLockApiRef = useRef<((active: boolean) => void) | null>(null);
+  const exitBookEditRef = useRef<(() => void) | null>(null);
 
   const magneticSnapRef = useRef<boolean>(state.preferences.magneticSnapEnabled !== false);
   magneticSnapRef.current = state.preferences.magneticSnapEnabled !== false;
@@ -1178,7 +1179,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       }
 
       // Smooth inertia damping for split-axis horizontal pan + vertical pitch camera drag
-      if (cameraGoalRef.current.active || isBoard2DRef.current || !controls.enabled) {
+      if (cameraGoalRef.current.active || isBoard2DRef.current || bookEdit?.flat || !controls.enabled) {
         camVelX = 0;
         camVelPhi = 0;
       } else if (!isSoftwareGl && !isCameraDragging && (Math.abs(camVelX) > 1e-5 || Math.abs(camVelPhi) > 1e-5)) {
@@ -1194,6 +1195,22 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       const controlsMoved = controls.update();
       if (controlsMoved && !isSoftwareGl) {
         keepAnimating = true;
+      }
+
+      if (bookEdit) {
+        syncFlatMaps();
+        if (bookEdit.flat && !cameraGoalRef.current.active) {
+          const d = camera.position.distanceTo(controls.target);
+          if (bookEdit.settledDist === 0) {
+            bookEdit.settledDist = d;
+          } else if (d > bookEdit.settledDist * 1.03) {
+            // تصغير واحد: الورق يرجع ثلاثي الأبعاد والبعد يبقى كما هو
+            setBookFlat(false);
+            controls.enableRotate = true;
+            controls.enablePan = true;
+            keepAnimating = true;
+          }
+        }
       }
 
       // Project the exact wall-mounted board surface rect to screen pixels when in 2D Editing Mood
@@ -1341,6 +1358,115 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       requestRender();
     };
 
+    // وضع تحرير الدفتر: منظور علوي بعدسة ضيقة يملأ الشاشة، والصفحتان صور مسطحة 2D.
+    // تصغير واحد (عجلة/قرصة) يرجع الورق ثلاثي الأبعاد ويحافظ على البعد.
+    let bookEdit: {
+      bookId: string;
+      flat: boolean;
+      settledDist: number;
+      prevFov: number;
+      prevFog: THREE.Fog | THREE.FogExp2 | null;
+      swaps: { mesh: THREE.Mesh; orig: THREE.Material; basic: THREE.MeshBasicMaterial }[];
+    } | null = null;
+
+    const setBookFlat = (on: boolean) => {
+      if (!bookEdit) return;
+      if (on && bookEdit.swaps.length === 0) {
+        const h = studio.getJournalHandle(bookEdit.bookId);
+        if (!h) return;
+        for (const mesh of [h.rightSpreadMesh, h.leftSpreadMesh]) {
+          const orig = mesh.material as THREE.MeshStandardMaterial;
+          const basic = new THREE.MeshBasicMaterial({ map: orig.map, toneMapped: false });
+          mesh.material = basic;
+          bookEdit.swaps.push({ mesh, orig, basic });
+        }
+      } else if (!on) {
+        for (const sw of bookEdit.swaps) {
+          sw.mesh.material = sw.orig;
+          sw.basic.dispose();
+        }
+        bookEdit.swaps = [];
+      }
+      bookEdit.flat = on;
+    };
+
+    // الخامة الأصلية تتبدل عند تقليب الورق؛ ننقل صورتها للنسخة المسطحة
+    const syncFlatMaps = () => {
+      if (!bookEdit) return;
+      for (const sw of bookEdit.swaps) {
+        const m = (sw.orig as THREE.MeshStandardMaterial).map;
+        if (sw.basic.map !== m) {
+          sw.basic.map = m;
+          sw.basic.needsUpdate = true;
+        }
+      }
+    };
+
+    const exitBookEdit = () => {
+      if (!bookEdit) return;
+      setBookFlat(false);
+      targetFovRef.current = bookEdit.prevFov;
+      scene.fog = bookEdit.prevFog;
+      bookEdit = null;
+      controls.minPolarAngle = 0.05;
+      controls.enableRotate = true;
+      controls.enablePan = true;
+      requestRender();
+    };
+    exitBookEditRef.current = exitBookEdit;
+
+    const enterBookEdit = (bookId: string) => {
+      const h = studio.getJournalHandle(bookId);
+      if (!h) return;
+      if (bookEdit && bookEdit.bookId !== bookId) exitBookEdit();
+      if (!bookEdit) {
+        bookEdit = {
+          bookId,
+          flat: false,
+          settledDist: 0,
+          prevFov: targetFovRef.current,
+          prevFog: scene.fog as THREE.Fog | THREE.FogExp2 | null,
+          swaps: [],
+        };
+      }
+      studio.setJournalOpen(bookId, true);
+      // الصفحتان مفتوحتان: من -w إلى +w عرضًا ومن -d/2 إلى +d/2 عمقًا
+      h.group.updateWorldMatrix(true, false);
+      const box = new THREE.Box3();
+      const p = new THREE.Vector3();
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          box.expandByPoint(p.set(sx * h.width, 0, sz * h.depth * 0.5).applyMatrix4(h.group.matrixWorld));
+        }
+      }
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const vw = Math.max(320, viewportW);
+      const vh = Math.max(320, viewportH);
+      const halfTan = Math.tan(THREE.MathUtils.degToRad(BOARD_2D_FOV * 0.5));
+      const fill = 0.96;
+      const dist = Math.max(
+        (Math.max(0.1, size.z) / fill) / (2 * halfTan),
+        (Math.max(0.1, size.x) / fill) / (2 * halfTan * (vw / vh))
+      );
+      targetFovRef.current = BOARD_2D_FOV;
+      scene.fog = null;
+      // منظور عمودي تمام على الصفحتين (الحد الأدنى للميل يُرجع عند الخروج)
+      controls.minPolarAngle = 0;
+      controls.enableRotate = false;
+      controls.enablePan = false;
+      camVelX = 0;
+      camVelPhi = 0;
+      bookEdit.settledDist = 0;
+      cameraGoalRef.current = {
+        active: true,
+        pos: [center.x, center.y + dist, center.z + dist * 0.0005],
+        target: [center.x, center.y, center.z],
+      };
+      setBookFlat(true);
+      requestRender();
+    };
+
     const requestRender = () => {
       if (!isGlAlive()) return;
       renderNeeded = true;
@@ -1384,6 +1510,16 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
     let downY = 0;
     let lastHoverCheck = 0;
     let lastHoveredKey = '';
+    // ضغطة مطوّلة على وسط الدفتر: تحريكه وإظهار سلة الكتب
+    let longPressTimer = 0;
+    let longPressFired = false;
+    const LONG_PRESS_MS = 450;
+    const cancelLongPress = () => {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = 0;
+      }
+    };
     let pendingDragTarget: 'binder' | string | null = null;
     let isDraggingBook = false;
     let dragHoveringBinder = false;
@@ -1621,6 +1757,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       if (camDragPointerId !== null && e.pointerId !== camDragPointerId) return;
       if (
         isBoard2DRef.current ||
+        bookEdit?.flat ||
         !controls.enabled ||
         isDraggingBook ||
         isDraggingEphemera ||
@@ -1633,7 +1770,8 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       }
       if (!isCameraDragging) {
         const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
-        if (moved <= 4) return;
+        if (longPressTimer && moved > 6) cancelLongPress();
+        if (moved <= 4 || longPressTimer) return;
         isCameraDragging = true;
         cameraGoalRef.current.active = false;
         camDragLastX = e.clientX;
@@ -1669,9 +1807,26 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       }
     };
 
+    const startBookDrag = (target: string, clientX: number, clientY: number) => {
+      finishCameraDrag();
+      pendingDragTarget = target;
+      isDraggingBook = true;
+      controls.enabled = false;
+      studio.beginDragBook(target);
+      renderer.domElement.style.cursor = 'grabbing';
+      window.addEventListener('pointermove', onWindowDragMove);
+      window.addEventListener('pointerup', onWindowDragUp);
+      window.addEventListener('pointercancel', onWindowDragCancel);
+      if (target !== 'binder') {
+        onDeskBookDragRef.current?.({ active: true, bookId: target, clientX, clientY });
+      }
+      requestRender();
+    };
+
     const onPointerDown = (e: PointerEvent) => {
       activePointers.add(e.pointerId);
       if (activePointers.size > 1) {
+        cancelLongPress();
         // Multi-touch pinch zoom: hand off cleanly to OrbitControls TWO-finger gesture
         camVelX = 0;
         camVelPhi = 0;
@@ -1689,8 +1844,31 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       dragHoveringBinder = false;
       camVelX = 0;
       camVelPhi = 0;
+      cancelLongPress();
+      longPressFired = false;
 
       if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+      if (!isEditModeRef.current) {
+        const lpHit = pickInteractiveHit(e.clientX, e.clientY);
+        if (
+          lpHit &&
+          lpHit.meta.type === 'book' &&
+          lpHit.meta.bookId &&
+          studio.classifyClickZone(lpHit.meta, lpHit.point) === 'center'
+        ) {
+          const lpBook = lpHit.meta.bookId;
+          const lpX = e.clientX;
+          const lpY = e.clientY;
+          longPressTimer = window.setTimeout(() => {
+            longPressTimer = 0;
+            if (!isGlAlive() || isCameraDragging || activePointers.size !== 1) return;
+            longPressFired = true;
+            exitBookEdit();
+            startBookDrag(lpBook, lpX, lpY);
+          }, LONG_PRESS_MS);
+        }
+      }
 
       // 3D book & ephemera rearrangement dragging is unlocked in Edit Quality («دقة التعديل»),
       // while High Quality («دقة عالية») pins the layout to prevent accidental moves during usage.
@@ -1745,22 +1923,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       if (pendingDragTarget && (e.buttons & 1) !== 0) {
         const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
         if (!isDraggingBook && moved > 8) {
-          finishCameraDrag();
-          isDraggingBook = true;
-          controls.enabled = false;
-          studio.beginDragBook(pendingDragTarget);
-          renderer.domElement.style.cursor = 'grabbing';
-          window.addEventListener('pointermove', onWindowDragMove);
-          window.addEventListener('pointerup', onWindowDragUp);
-          window.addEventListener('pointercancel', onWindowDragCancel);
-          if (pendingDragTarget !== 'binder') {
-            onDeskBookDragRef.current?.({
-              active: true,
-              bookId: pendingDragTarget,
-              clientX: e.clientX,
-              clientY: e.clientY,
-            });
-          }
+          startBookDrag(pendingDragTarget, e.clientX, e.clientY);
         }
         if (isDraggingBook) {
           return;
@@ -1788,13 +1951,20 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
         lastHoveredKey = key;
         renderer.domElement.style.cursor = hit ? 'pointer' : 'grab';
         if (hit && (hit.meta.type === 'book' || hit.meta.type === 'notebook')) {
+          const isJournal = hit.meta.type === 'book';
           const hint = isEditModeRef.current
-            ? 'دقة التعديل · اسحب الدفتر لترتيبه على الطاولة أو إرجاعه إلى «إضافة»'
+            ? 'دقة التعديل · اسحب الدفتر لترتيبه على الطاولة أو رميه في سلة الكتب'
             : zone === 'center'
-              ? 'الوسط: تقريب الكاميرا للاستخدام والقراءة'
-              : zone === 'right_edge'
-                ? 'الطرف الأيمن: فتح الدفتر / تقليب الورقة التالية'
-                : 'الطرف الأيسر: الورقة السابقة / إغلاق الدفتر';
+              ? isJournal
+                ? 'الوسط: تقريب الكاميرا · اضغط مطوّلًا لتحريك الدفتر'
+                : 'الوسط: تقريب الكاميرا للاستخدام والقراءة'
+              : zone === 'top_left_corner'
+                ? 'الزاوية العلوية اليسرى: وضع التحرير'
+                : zone === 'right_edge'
+                  ? isJournal
+                    ? 'الزاوية السفلية اليمنى: فتح الدفتر / تقليب الورقة التالية'
+                    : 'الطرف الأيمن: فتح الدفتر / تقليب الورقة التالية'
+                  : 'الطرف الأيسر: الورقة السابقة / إغلاق الدفتر';
           onHoverRef.current({ ...hit.meta, label: hint });
         } else {
           onHoverRef.current(hit ? hit.meta : null);
@@ -1804,6 +1974,11 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
 
     const onPointerUp = (e: PointerEvent) => {
       activePointers.delete(e.pointerId);
+      cancelLongPress();
+      if (longPressFired && !isDraggingBook) {
+        longPressFired = false;
+        return;
+      }
       if (isCameraDragging) {
         finishCameraDrag();
         return;
@@ -1841,8 +2016,15 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
 
       const zone = studio.classifyClickZone(hit.meta, hit.point);
 
+      if (zone === 'top_left_corner' && hit.meta.type === 'book' && hit.meta.bookId) {
+        enterBookEdit(hit.meta.bookId);
+        onInteractRef.current(hit.meta, zone);
+        return;
+      }
+
       // Center click on ANY element -> smooth camera zoom straight onto its live world position!
       if (zone === 'center') {
+        exitBookEdit();
         const focus = studio.getElementCameraFocus(hit.meta);
         if (focus) {
           cameraGoalRef.current = { active: true, pos: focus.pos, target: focus.target };
@@ -1858,6 +2040,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
           studio.finishTargetBookPageTurn(pageFlipRef.current.target);
           pageFlipRef.current.active = false;
         }
+        if (zone !== 'right_edge' && zone !== 'left_edge') return;
         const res = studio.handleBookEdgeAction(hit.meta.bookId, zone);
         if (res) {
           if (res.action === 'flipped') {
@@ -1885,6 +2068,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
           studio.finishTargetBookPageTurn(pageFlipRef.current.target);
           pageFlipRef.current.active = false;
         }
+        if (zone !== 'right_edge' && zone !== 'left_edge') return;
         const res = studio.handleBookEdgeAction('binder', zone);
         if (res) {
           if (res.action === 'flipped') {
@@ -2000,6 +2184,15 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       destroyed = true;
       if (rafId) cancelAnimationFrame(rafId);
       if (motionLiteTimer) clearTimeout(motionLiteTimer);
+      cancelLongPress();
+      exitBookEditRef.current = null;
+      if (bookEdit) {
+        for (const sw of bookEdit.swaps) {
+          sw.mesh.material = sw.orig;
+          sw.basic.dispose();
+        }
+        bookEdit = null;
+      }
       resizeObserver.disconnect();
       controls.removeEventListener('start', handleControlsStart);
       controls.removeEventListener('change', handleControlsChange);
@@ -2042,6 +2235,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   }, [glEpoch]);
 
   useEffect(() => {
+    exitBookEditRef.current?.();
     if (isFrontBoardEditCamera(cameraPreset, cameraProximity)) {
       board2DLockApiRef.current?.(true);
       return;
