@@ -221,6 +221,18 @@ type PartialStudioSettings = {
 
 // نمطان احترافيان جاهزان للمكتب، ونمط ٣ ونمط ٤ تحفظينهما بنفسك من الأداة
 export const LIGHT_STUDIO_PRESETS: Record<string, PartialStudioSettings> = {
+  // شموع المكتبة القديمة: روح سينما القلاع السحرية — تدرّج باهت، ظلال خضراء باردة من نافذة عالية،
+  // وجزر دافئة من شموع منخفضة وأخرى معلّقة فوق المكتب، مع ضباب خفيف يعطي عمقًا للجو
+  'شموع المكتبة القديمة': {
+    env: { toneMapping: 'AgXToneMapping', exposure: 0.95, bg: '#0f120f', fog: true, fogColor: '#1d1f19', fogDensity: 0.035, shadows: true, shadowType: '2' },
+    amb: { on: false },
+    hemi: { on: true, sky: '#3b4a44', ground: '#1a130c', intensity: 0.18 },
+    dir: { on: true, color: '#7fa39a', intensity: 0.6, az: -120, el: 52, cast: false },
+    pt: { on: true, color: '#ffa24a', intensity: 7, x: -1.9, y: 0.45, z: -0.4, distance: 0, decay: 2, cast: false },
+    pt2: { on: true, color: '#ffb35c', intensity: 6, x: 2.2, y: 0.5, z: -0.3, distance: 0, decay: 2, cast: false },
+    pt3: { on: true, color: '#ffc778', intensity: 9, x: 0.2, y: 2.4, z: 0.2, distance: 0, decay: 2, cast: false },
+    spot: { on: true, color: '#ffd9a0', intensity: 45, x: 0.6, y: 3.2, z: 1.4, tx: 0, tz: 0.1, angle: 30, penumbra: 0.95, distance: 0, decay: 2, cast: false },
+  },
   // ليل دافئ: مصباح المكتب بطل المشهد، والحواف تغرق في الظلام، وقمر بارد خافت يفصل الأشكال
   'ليل المصباح': {
     env: { toneMapping: 'AgXToneMapping', exposure: 1.05, bg: '#14110e', fog: false, shadows: true, shadowType: '2' },
