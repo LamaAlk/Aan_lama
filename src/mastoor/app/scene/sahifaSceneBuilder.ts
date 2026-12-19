@@ -933,19 +933,19 @@ export function buildSahifaStudioScene(
   floorMesh.position.set(0, -2.2, 0);
   deskGroup.add(floorMesh);
 
-  // Matte Pure White Painted Plaster Back Wall («جدار أبيض»)
+  // جدار بيج مطفي (لا أبيض منير): لون بيج يضرب خامة الجص، وتوهج ذاتي خفيف بنفس اللون
   let wallTex = bakePlasterWallTexture(currentPreset, anisotropy);
   const whitePaintBumpTex = createWhitePaintBumpTexture(anisotropy);
   const getWallEmissiveIntensity = (preset: StudioLightingPreset) =>
-    preset === 'noir' ? 0.62 : preset === 'evening' ? 0.46 : preset === 'golden' ? 0.22 : 0.14;
+    preset === 'noir' ? 0.3 : preset === 'evening' ? 0.22 : preset === 'golden' ? 0.1 : 0.06;
   const wallMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
+    color: 0xd8c6a8,
     map: wallTex,
     bumpMap: whitePaintBumpTex,
     bumpScale: 0.0,
     roughness: 0.92,
     metalness: 0.0,
-    emissive: new THREE.Color(0xfafaf8),
+    emissive: new THREE.Color(0xc9b493),
     emissiveIntensity: getWallEmissiveIntensity(currentPreset),
   });
   const backWall = new THREE.Mesh(new THREE.PlaneGeometry(34, 18), wallMat);

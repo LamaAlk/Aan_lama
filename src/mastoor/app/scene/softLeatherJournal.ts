@@ -1326,6 +1326,37 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
   });
 
   const extraOwnedTextures: THREE.Texture[] = [];
+  // دفاتر الأحزمة: جلد الغلاف بتضاريس خفيفة، والأحزمة جلد بتضاريس الغلاف البارزة الحالية
+  const reliefStrapMats: THREE.MeshPhysicalMaterial[] = [];
+  const COVER_RELIEF_FACTOR = 0.3;
+  let reliefAppliedFor: THREE.Texture | null = null;
+  let reliefSetScale = -1;
+  const applyStrapRelief = () => {
+    if (reliefStrapMats.length === 0) return;
+    const nm = outerLeatherMat.normalMap;
+    if (!nm) return;
+    if (nm === reliefAppliedFor && Math.abs(outerLeatherMat.normalScale.x - reliefSetScale) < 1e-6) return;
+    const strong = outerLeatherMat.normalScale.clone();
+    for (const m of reliefStrapMats) {
+      const old = m.normalMap;
+      const strapNm = nm.clone();
+      strapNm.wrapS = THREE.RepeatWrapping;
+      strapNm.wrapT = THREE.RepeatWrapping;
+      strapNm.repeat.set(2, 0.08);
+      strapNm.needsUpdate = true;
+      m.normalMap = strapNm;
+      m.normalScale.copy(strong);
+      m.needsUpdate = true;
+      if (old && old !== nm) old.dispose();
+      extraOwnedTextures.push(strapNm);
+    }
+    outerLeatherMat.normalScale.multiplyScalar(COVER_RELIEF_FACTOR);
+    outerLeatherMat.displacementScale *= COVER_RELIEF_FACTOR;
+    outerLeatherMat.bumpScale *= COVER_RELIEF_FACTOR;
+    outerLeatherMat.needsUpdate = true;
+    reliefAppliedFor = nm;
+    reliefSetScale = outerLeatherMat.normalScale.x;
+  };
   const pbrBindingRaw = bindSculptedLeatherJournalPBR(outerLeatherMat, {
     skin: spec.skin,
     monogram: undefined,
@@ -1335,6 +1366,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     innerMaterial: innerSuedeMat,
     onReady: () => {
       outerLeatherMat.color.setHex(0xffffff);
+      applyStrapRelief();
       spec.onTextureReady();
     },
   });
@@ -1928,6 +1960,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       sheenRoughness: 0.6,
       envMapIntensity: 1.2,
     });
+    reliefStrapMats.push(strapMat);
     tiedCordGroup.add(buildFlatLeatherWrapStrap(0.475, 0.036, 0.056, 0.0085, 0.001, strapMat));
     tiedCordGroup.add(buildFlatLeatherWrapStrap(0.518, -0.012, 0.062, 0.009, 0.0105, strapMat));
 
@@ -2631,6 +2664,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       sheenRoughness: 0.82,
       envMapIntensity: 0.26,
     });
+    reliefStrapMats.push(rusticStrapMat);
     const rusticLaceMat = new THREE.MeshPhysicalMaterial({
       color: rusticLaceHex,
       bumpMap: cordBumpTex,
@@ -2973,6 +3007,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       sheenRoughness: 0.85,
       envMapIntensity: 0.24,
     });
+    reliefStrapMats.push(grimoireStrapMat);
 
     // 1. Ultra-Detailed 11-Layer Hand-Torn Antique Deckle-Edge Parchment Signatures!
     //    (11 stacked micro-serrated, wavy, tea-stained antique parchment layers protruding organically without piercing covers!)
