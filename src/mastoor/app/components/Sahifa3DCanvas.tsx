@@ -1786,6 +1786,40 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       };
     }
 
+    // الاقتراب من الرف أثناء سحب كتاب: يصغر الكتاب ليدخل الرف، ويعود حجمه إن ابتعد
+    let shrinkGroup: THREE.Object3D | null = null;
+    let shrinkOrig: THREE.Vector3 | null = null;
+    let shrinkK = 1;
+    const pointerOverShelves = (clientX: number, clientY: number): boolean => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return false;
+      _ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      _ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      _raycaster.setFromCamera(_ndc, camera);
+      return _raycaster.intersectObjects(studio.interactables, true).some((h) => {
+        const t = (h.object.userData?.interactive as InteractiveMeta | undefined)?.type;
+        return t === 'wall_shelves' || t === 'shelf_book';
+      });
+    };
+    const updateDragShrink = (bookId: string, clientX: number, clientY: number) => {
+      const h = studio.getJournalHandle(bookId);
+      if (!h) return;
+      if (shrinkGroup !== h.group) {
+        shrinkGroup = h.group;
+        shrinkOrig = h.group.scale.clone();
+        shrinkK = 1;
+      }
+      const goal = pointerOverShelves(clientX, clientY) ? 0.4 : 1;
+      shrinkK += (goal - shrinkK) * 0.4;
+      h.group.scale.copy(shrinkOrig!).multiplyScalar(shrinkK);
+    };
+    const restoreDragShrink = () => {
+      if (shrinkGroup && shrinkOrig) shrinkGroup.scale.copy(shrinkOrig);
+      shrinkGroup = null;
+      shrinkOrig = null;
+      shrinkK = 1;
+    };
+
     const onWindowDragMove = (e: PointerEvent) => {
       if (isDraggingEphemera && pendingEphemeraId) {
         const surfHit = pickEphemeraSurfaceAtClient(
@@ -1831,6 +1865,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
         requestRender();
       }
       if (pendingDragTarget && pendingDragTarget !== 'binder') {
+        updateDragShrink(pendingDragTarget, e.clientX, e.clientY);
         onDeskBookDragRef.current?.({
           active: true,
           bookId: pendingDragTarget,
@@ -1897,6 +1932,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
         returnedToLibrary = onDeskBookDropReturnRef.current(draggedId, clientX, clientY);
       }
 
+      restoreDragShrink();
       const res = studio.endDragBook(dragHoveringBinder, returnedToLibrary);
       isDraggingBook = false;
       pendingDragTarget = null;

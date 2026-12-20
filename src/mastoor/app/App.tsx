@@ -357,14 +357,52 @@ export default function App() {
     }
   }, []);
 
+  // الضغط الأول على زر مشهد = دخوله، والضغط الثاني على الزر نفسه = إلغاء الدخول والرجوع للوضع السابق
+  const prevViewRef = useRef<{
+    preset: CameraPresetId;
+    prox: CameraProximityLevel;
+    station: CameraStation;
+  } | null>(null);
+  const activatedSceneRef = useRef<string | null>(null);
+  const toggleScene = useCallback(
+    (key: string, enter: () => void) => {
+      if (activatedSceneRef.current === key && prevViewRef.current) {
+        const prev = prevViewRef.current;
+        prevViewRef.current = null;
+        activatedSceneRef.current = null;
+        setCameraPreset(prev.preset);
+        setCameraProximity(prev.prox);
+        window.setTimeout(() => canvasBridgeRef.current?.goToStation(prev.station), 80);
+        return;
+      }
+      const snap = canvasBridgeRef.current?.captureStation();
+      if (snap) {
+        prevViewRef.current = {
+          preset: cameraPreset,
+          prox: cameraProximity,
+          station: { ...snap, id: 'prev_view', name: 'prev_view' },
+        };
+        activatedSceneRef.current = key;
+      }
+      enter();
+    },
+    [cameraPreset, cameraProximity]
+  );
+
   const handleSelectQuickScene = useCallback(
     (zone: QuickSceneZoneId) => {
-      if (zone === 'board') {
-        setCameraProximity(4);
-      }
-      focusCamera(zone);
+      toggleScene(zone, () => {
+        if (zone === 'board') {
+          setCameraProximity(4);
+        }
+        focusCamera(zone);
+      });
     },
-    [focusCamera]
+    [focusCamera, toggleScene]
+  );
+  const handleSelectScenePreset = useCallback(
+    (preset: CameraPresetId) => toggleScene(preset, () => focusCamera(preset)),
+    [focusCamera, toggleScene]
   );
 
   const handleSelectProximity = useCallback(
@@ -1603,7 +1641,7 @@ export default function App() {
           onSaveCameraStation={handleSaveCameraStation}
           onGoCameraStation={(st) => canvasBridgeRef.current?.goToStation(st)}
           onSelectSceneZone={handleSelectQuickScene}
-          onSelectCameraPreset={focusCamera}
+          onSelectCameraPreset={handleSelectScenePreset}
           onSelectProximity={handleSelectProximity}
           onSelectLens={handleSelectLens}
           onSelectRenderQuality={handleSelectRenderQuality}
