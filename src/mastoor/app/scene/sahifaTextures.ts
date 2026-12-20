@@ -3057,12 +3057,12 @@ export const WHITEBOARD_TEMPLATE_CROP = {
 };
 
 const BOARD_PAPER_WHITE = './mastoor/paper/paper_white.jpg';
-const BOARD_PAPER_CREAM = './mastoor/paper/paper_cream.jpg';
+const BOARD_PAPER_SPECKLE = './mastoor/board/speckle.jpg';
 
 function boardSurfaceImageUrl(page: number): string | null {
   if (page === 1) return corkBoardUrl;
   if (page === 3 || page === 4) return BOARD_PAPER_WHITE;
-  if (page === 5) return BOARD_PAPER_CREAM;
+  if (page === 5) return BOARD_PAPER_SPECKLE;
   return null;
 }
 

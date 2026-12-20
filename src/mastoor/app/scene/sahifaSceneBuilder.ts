@@ -49,6 +49,7 @@ import {
   BOARD_USABLE_W,
   boardSurfaceAspectForViewport,
   wallCardDims,
+  wallCardHasOwnFastener,
 } from './boardPaper';
 import {
   buildSoftWrapLeatherJournal,
@@ -1461,7 +1462,8 @@ export function buildSahifaStudioScene(
       cardMesh.castShadow = !isSticker;
       cardGroup.add(cardMesh);
 
-      if (!isSticker) {
+      const ownFastener = wallCardHasOwnFastener(card.kind);
+      if (!ownFastener) {
         const cornerTape = new THREE.Mesh(
           new THREE.PlaneGeometry(0.18, 0.056),
           new THREE.MeshStandardMaterial({
@@ -1486,7 +1488,7 @@ export function buildSahifaStudioScene(
       });
       const pinGroup = new THREE.Group();
       pinGroup.position.set(0, cardH / 2 - 0.045, 0.012);
-      if (isSticker) {
+      if (ownFastener) {
         pinGroup.visible = false;
       }
 

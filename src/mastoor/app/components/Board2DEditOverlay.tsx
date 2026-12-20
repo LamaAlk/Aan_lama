@@ -24,6 +24,7 @@ import {
   wallCardAssetsIfReady,
   wallCardCanvasSize,
   wallCardDims,
+  wallCardHasOwnFastener,
 } from '../scene/boardPaper';
 
 export interface Board2DScreenRect {
@@ -935,7 +936,7 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
 
                   <BoardPaperCanvas card={card} withText={!isEditing} />
 
-                  {!isSticker && (
+                  {!wallCardHasOwnFastener(kind) && (
                     <span
                       aria-hidden="true"
                       className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none"
