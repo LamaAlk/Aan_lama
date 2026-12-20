@@ -1279,7 +1279,16 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       if (controlsMoved && !isSoftwareGl) {
         keepAnimating = true;
       }
-      if (cameraRoll !== 0) camera.rotateZ(cameraRoll);
+      // زاويتا Y (الالتفات الأفقي) وZ (الميل) مقفلتان دائماً على الصفر: النظر للأمام دائماً
+      cameraRoll = 0;
+      if (!isBoard2DRef.current && !bookEdit?.flat) {
+        const dz = controls.target.z - camera.position.z;
+        if (Math.abs(controls.target.x - camera.position.x) > 1e-6 || dz > 0) {
+          controls.target.x = camera.position.x;
+          if (dz > 0) controls.target.z = camera.position.z - dz;
+          camera.lookAt(controls.target);
+        }
+      }
 
       if (bookEdit) {
         syncFlatMaps();
@@ -1735,7 +1744,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
           const minPitch = -Math.PI / 2 + controls.minPolarAngle;
           const maxPitch = controls.maxPolarAngle - Math.PI / 2;
           const pitch = THREE.MathUtils.clamp(rad(rot[0]), minPitch + 1e-4, maxPitch - 1e-4);
-          const yaw = rad(rot[1]);
+          const yaw = 0;
           const dir = new THREE.Vector3(
             -Math.sin(yaw) * Math.cos(pitch),
             Math.sin(pitch),
@@ -1748,7 +1757,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
             camera.position.set(pos[0], pos[1], pos[2]);
             controls.target.copy(camera.position).addScaledVector(dir, dist);
           }
-          cameraRoll = rad(rot[2]);
+          cameraRoll = 0;
           camera.lookAt(controls.target);
           requestRender();
         },
@@ -1762,7 +1771,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
           exitBookEdit();
           camVelX = 0;
           camVelPhi = 0;
-          cameraRoll = st.roll || 0;
+          cameraRoll = 0;
           targetFovRef.current = st.fov;
           cameraGoalRef.current = { active: true, pos: [...st.pos], target: [...st.target] };
           requestRender();
@@ -1947,7 +1956,8 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
 
       // محور رأس الإنسان: السحب لليمين يلتفت يمينًا، والسحب للأعلى يرفع النظر للأعلى
       const radPerPx = THREE.MathUtils.degToRad(camera.fov) / Math.max(300, viewportH);
-      const deltaYaw = -dx * radPerPx;
+      const deltaYaw = 0; // الالتفات الأفقي مقفل على الصفر
+      void dx;
       const deltaPhi = -dy * radPerPx;
 
       applySplitCameraDelta(deltaYaw, deltaPhi);
