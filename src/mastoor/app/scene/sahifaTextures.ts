@@ -3049,13 +3049,11 @@ export const BOARD_PAGE_SPECS: BoardPageSpec[] = [
 ];
 
 const BOARD_PAPER_WHITE = './mastoor/paper/paper_white.jpg';
-const BOARD_PAPER_SPECKLE = './mastoor/board/speckle.jpg';
 
 function boardSurfaceImageUrl(page: number): string | null {
   if (page === 1) return corkBoardUrl;
-  if (page === 3 || page === 4) return BOARD_PAPER_WHITE;
-  if (page === 5) return BOARD_PAPER_SPECKLE;
-  return null;
+  // كل صفحات اللوحة عدا الفلين ورق أبيض، والتسطير فوقه فيكتور رفيع جدًا
+  return BOARD_PAPER_WHITE;
 }
 
 function drawImageCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
@@ -3104,7 +3102,7 @@ function paintBoardSurface(
   unit: number,
   img: HTMLImageElement | null
 ) {
-  const fallback = page === 1 ? '#B98A57' : page === 5 ? '#F1E8D6' : '#F7F7F4';
+  const fallback = page === 1 ? '#B98A57' : '#F7F7F4';
   if (img) {
     if (page === 1) drawImageCover(ctx, img, 0, 0, w, h);
     else drawImageMirrorTiled(ctx, img, w, h);
@@ -3112,16 +3110,8 @@ function paintBoardSurface(
     ctx.fillStyle = fallback;
     ctx.fillRect(0, 0, w, h);
   }
-  if (page === 2) {
-    // سبورة بيضاء مطفية بلمعة خفيفة
-    const bg = ctx.createLinearGradient(0, 0, w, h);
-    bg.addColorStop(0, '#FBFCFB');
-    bg.addColorStop(0.55, '#F5F6F5');
-    bg.addColorStop(1, '#EEF0EE');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-  } else if (page === 3) {
-    ctx.lineWidth = Math.max(1, unit / 32);
+  if (page === 3) {
+    ctx.lineWidth = Math.max(0.35, unit / 110);
     ctx.strokeStyle = 'rgba(96, 120, 146, 0.26)';
     for (let x = unit; x < w; x += unit) {
       ctx.beginPath();
@@ -3135,7 +3125,7 @@ function paintBoardSurface(
       ctx.lineTo(w, y);
       ctx.stroke();
     }
-    ctx.lineWidth = Math.max(1.2, unit / 21);
+    ctx.lineWidth = Math.max(0.5, unit / 70);
     ctx.strokeStyle = 'rgba(72, 98, 126, 0.38)';
     for (let x = unit * 5; x < w; x += unit * 5) {
       ctx.beginPath();
@@ -3151,7 +3141,7 @@ function paintBoardSurface(
     }
   } else if (page === 4) {
     ctx.fillStyle = 'rgba(78, 88, 98, 0.5)';
-    const r = Math.max(0.9, unit / 15);
+    const r = Math.max(0.55, unit / 42);
     for (let y = unit * 0.75; y <= h - unit * 0.5; y += unit) {
       for (let x = unit * 0.75; x <= w - unit * 0.5; x += unit) {
         ctx.beginPath();
