@@ -18,15 +18,8 @@ export interface BookExportBundleInfo {
   bookName: string;
 }
 
-const JOURNAL_SIZE_DIMS: Record<
-  JournalSizeCode,
-  { width: number; depth: number; height: number }
-> = {
-  A5: { width: 0.86, depth: 1.16, height: 0.16 },
-  A6: { width: 0.78, depth: 1.06, height: 0.152 },
-  A7: { width: 0.66, depth: 0.9, height: 0.144 },
-  M5: { width: 0.58, depth: 0.78, height: 0.136 },
-};
+// كل الدفاتر بمقاس A4 (نفس أبعاد المشهد)
+const JOURNAL_A4_DIMS = { width: 1.1, depth: 1.56, height: 0.16 };
 
 // =========================================================================
 // ZERO-DEPENDENCY STANDARD ZIP ARCHIVE BUILDER (Store mode + IEEE CRC-32)
@@ -1252,8 +1245,8 @@ function generateStandaloneViewerHtml(
 export async function exportSingleLeatherBookZip(book: SahifaBook): Promise<BookExportBundleInfo> {
   const skin = resolveBookSkin(book);
   const layout = resolveBookLayout(book);
-  const sizeCode: JournalSizeCode = book.journalSize || 'A6';
-  const dims = JOURNAL_SIZE_DIMS[sizeCode];
+  const sizeCode: JournalSizeCode = 'A4';
+  const dims = JOURNAL_A4_DIMS;
   const monogram = book.name?.trim().charAt(0) || 'ر';
   const totalSheets = book.sheetCount ?? 100;
 
