@@ -241,7 +241,9 @@ const CAMERA_PRESETS: Record<
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
   // Immersive studio flat-angled perspective filling the viewport edge-to-edge with the knotty wood desk, corkboard ledge & props
-  overview: { pos: [0.02, 4.18, 1.92], target: [0.02, 0.06, 0.08] },
+  // عين شخص جالس على المكتب: ٤٥ سم فوق سطح الطاولة (الوحدة ≈ ١٩ سم)، فوق مقدمة الطاولة،
+  // تنظر للأمام بشكل طبيعي بميل خفيف ~١٠° للأسفل — ليست عمودية من فوق
+  overview: { pos: [0.02, 2.37, 1.15], target: [0.02, 1.85, -1.8] },
   // Pure vertical Top-Down / Bird's-Eye View directly overhead (90° flat-lay with tiny 0.004 Z guard against polar gimbal lock)
   topdown: { pos: [0.02, 5.25, 0.104], target: [0.02, 0.0, 0.1] },
   // Pure dead-level Frontal View facing the 9:6 wall board straight ahead
