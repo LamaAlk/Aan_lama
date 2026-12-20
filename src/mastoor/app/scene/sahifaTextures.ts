@@ -3067,6 +3067,32 @@ function drawImageCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x:
 }
 
 /**
+ * خامة الورق مصغّرة ومكررة كالمرآة: في كل صف خمس صور، وكل صورة تنعكس على جارتها
+ * (أفقيًا وعموديًا) فتتلاصق الأطراف المتشابهة بلا حدود ظاهرة.
+ */
+const BOARD_PAPER_TILES_PER_ROW = 5;
+function drawImageMirrorTiled(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: number, h: number) {
+  const cols = BOARD_PAPER_TILES_PER_ROW;
+  const tw = w / cols;
+  const th = tw * (img.naturalHeight / img.naturalWidth);
+  const rows = Math.ceil(h / th);
+  ctx.imageSmoothingQuality = 'high';
+  for (let r = 0; r < rows; r++) {
+    const y0 = Math.round(r * th);
+    const y1 = Math.round((r + 1) * th) + 1;
+    for (let c = 0; c < cols; c++) {
+      const x0 = Math.round(c * tw);
+      const x1 = Math.round((c + 1) * tw) + 1;
+      ctx.save();
+      ctx.translate(c % 2 ? x1 : x0, r % 2 ? y1 : y0);
+      ctx.scale(c % 2 ? -1 : 1, r % 2 ? -1 : 1);
+      ctx.drawImage(img, 0, 0, x1 - x0, y1 - y0);
+      ctx.restore();
+    }
+  }
+}
+
+/**
  * يرسم سطح صفحة اللوحة: الخامة صورة حقيقية، والمربعات والنقط فيكتور فوقها.
  * unit = حجم المربع/المسافة بين النقط بالبكسل.
  */
@@ -3079,8 +3105,10 @@ function paintBoardSurface(
   img: HTMLImageElement | null
 ) {
   const fallback = page === 1 ? '#B98A57' : page === 5 ? '#F1E8D6' : '#F7F7F4';
-  if (img) drawImageCover(ctx, img, 0, 0, w, h);
-  else {
+  if (img) {
+    if (page === 1) drawImageCover(ctx, img, 0, 0, w, h);
+    else drawImageMirrorTiled(ctx, img, w, h);
+  } else {
     ctx.fillStyle = fallback;
     ctx.fillRect(0, 0, w, h);
   }

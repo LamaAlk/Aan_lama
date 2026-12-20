@@ -170,6 +170,8 @@ export interface CameraStation {
 
 export interface SahifaCanvasBridge {
   projectClientToDesk: (clientX: number, clientY: number) => { x: number; z: number } | null;
+  /** هل النقطة فوق الرف؟ (إسقاط الكتاب عليه يعيده إلى الرف كالمغناطيس) */
+  isOverWallShelves: (clientX: number, clientY: number) => boolean;
   setPendingBookDropPos: (bookId: string, worldX: number, worldZ: number) => void;
   pickEphemeraDropAtClient: (
     clientX: number,
@@ -215,6 +217,8 @@ interface Sahifa3DCanvasProps {
   onSheetStatusChange?: (status: SheetStatusEvent) => void;
   onDeskBookDragChange?: (drag: DeskBookDragState) => void;
   onDeskBookDropReturnCheck?: (bookId: string, clientX: number, clientY: number) => boolean;
+  /** سحب كتاب من الرف نحو الطاولة */
+  onShelfBookDragStart?: (bookId: string, clientX: number, clientY: number) => void;
   onEphemeraDropBinCheck?: (ephemeraId: string, clientX: number, clientY: number) => boolean;
   onSelectEphemera?: (id: string | null) => void;
   onUpdateEphemera?: (id: string, patch: Partial<StudioEphemeraItem>) => void;
@@ -502,6 +506,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   onSheetStatusChange,
   onDeskBookDragChange,
   onDeskBookDropReturnCheck,
+  onShelfBookDragStart,
   onEphemeraDropBinCheck,
   onSelectEphemera,
   onUpdateEphemera,
@@ -533,6 +538,8 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   onSheetStatusRef.current = onSheetStatusChange;
   onDeskBookDragRef.current = onDeskBookDragChange;
   onDeskBookDropReturnRef.current = onDeskBookDropReturnCheck;
+  const onShelfBookDragStartRef = useRef(onShelfBookDragStart);
+  onShelfBookDragStartRef.current = onShelfBookDragStart;
   const onRequestSceneBinRef = useRef(onRequestSceneBin);
   onRequestSceneBinRef.current = onRequestSceneBin;
   const onCameraChangeRef = useRef(onCameraChange);
@@ -1600,6 +1607,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       }
     };
     let pendingDragTarget: 'binder' | string | null = null;
+    let pendingShelfBookId: string | null = null;
     let isDraggingBook = false;
     let dragHoveringBinder = false;
     let pendingEphemeraId: string | null = null;
@@ -1652,6 +1660,17 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
         projectClientToDesk: (clientX: number, clientY: number) => {
           const hit = projectPointerToDesk(clientX, clientY);
           return hit ? { x: hit.x, z: hit.z } : null;
+        },
+        isOverWallShelves: (clientX: number, clientY: number) => {
+          const rect = renderer.domElement.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) return false;
+          _ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          _ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+          _raycaster.setFromCamera(_ndc, camera);
+          return _raycaster.intersectObjects(studio.interactables, true).some((h) => {
+            const t = (h.object.userData?.interactive as InteractiveMeta | undefined)?.type;
+            return t === 'wall_shelves' || t === 'shelf_book';
+          });
         },
         setPendingBookDropPos: (bookId: string, worldX: number, worldZ: number) => {
           studio.setPendingBookDropPos(bookId, worldX, worldZ);
@@ -2030,6 +2049,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       downX = e.clientX;
       downY = e.clientY;
       pendingDragTarget = null;
+      pendingShelfBookId = null;
       pendingEphemeraId = null;
       isDraggingBook = false;
       isDraggingEphemera = false;
@@ -2044,6 +2064,9 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
 
       // العنصر تحت الإصبع (إن وُجد): الكاميرا لا تتحرك إلا من المساحات الفارغة
       const downHit = pickInteractiveHit(e.clientX, e.clientY);
+      if (downHit?.meta.type === 'shelf_book' && downHit.meta.bookId && !isBoard2DRef.current) {
+        pendingShelfBookId = downHit.meta.bookId;
+      }
 
       // قانون عام: الضغط المطوّل على أي عنصر يسمح بتحريكه، والكتب والعناصر تُرمى في سلة المشهد
       if (!isEditModeRef.current && !isBoard2DRef.current) {
@@ -2111,6 +2134,15 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      // كتاب على الرف: السحب يبدأ مباشرة ويكمله App حتى الطاولة
+      if (pendingShelfBookId && (e.buttons & 1) !== 0) {
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) {
+          const shelfId = pendingShelfBookId;
+          pendingShelfBookId = null;
+          onShelfBookDragStartRef.current?.(shelfId, downX, downY);
+        }
+        return;
+      }
       // Active or pending 3D Ephemera drag across corkboard, book covers, open pages & desk!
       if (pendingEphemeraId && (e.buttons & 1) !== 0) {
         const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
@@ -2201,6 +2233,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
         return;
       }
       pendingDragTarget = null;
+      pendingShelfBookId = null;
       pendingEphemeraId = null;
 
       const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
@@ -2438,7 +2471,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
         studio.updateCalendar(state, viewYear, viewMonth, selectedDate);
         studio.updateHeroNotebook(activeBook, selectedDate);
         studio.updateBooksStack(latestDeskBooksRef.current, activeBook.id);
-        studio.updateWallShelfBooks(state.books);
+        studio.updateWallShelfBooks(state.books, state.deskBookIds || []);
         studio.updateWallBoard(state.wallCards, state.wallThreads, state.wallStrokes || []);
         requestRender();
       });
@@ -2682,7 +2715,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       .filter((b): b is SahifaBook => Boolean(b))
       .slice(0, MAX_DESK_BOOKS);
     studioRef.current?.updateBooksStack(deskBooks, activeBookIdRef.current);
-    studioRef.current?.updateWallShelfBooks(state.books);
+    studioRef.current?.updateWallShelfBooks(state.books, state.deskBookIds || []);
     requestRenderRef.current();
   }, [state.books, state.deskBookIds]);
 

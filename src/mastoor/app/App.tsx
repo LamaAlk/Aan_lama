@@ -758,7 +758,10 @@ export default function App() {
 
   // Pointer-event drag-and-drop from LeftUsageSidebar onto the 3D wooden desk!
   const startLibraryBookDrag = useCallback(
-    (book: SahifaBook, e: React.PointerEvent) => {
+    (
+      book: SahifaBook,
+      e: Pick<PointerEvent, 'button' | 'clientX' | 'clientY' | 'preventDefault'>
+    ) => {
       if (e.button !== 0) return;
       e.preventDefault();
 
@@ -801,6 +804,8 @@ export default function App() {
           0
         );
         if (insideSidebar) return;
+        // الإفلات فوق الرف نفسه = يبقى الكتاب في مكانه عليه
+        if (canvasBridgeRef.current?.isOverWallShelves(ev.clientX, ev.clientY)) return;
 
         if (sahifa.state.deskBookIds.length >= MAX_DESK_BOOKS) {
           sahifa.showToast('الحد الأقصى ٣ كتب على الطاولة — اسحب كتاباً إلى الشريط الأيسر لإرجاعه أولاً');
@@ -831,13 +836,24 @@ export default function App() {
     [sahifa]
   );
 
+  const handleShelfBookDragStart = useCallback(
+    (bookId: string, clientX: number, clientY: number) => {
+      const book = sahifa.state.books.find((b) => b.id === bookId);
+      if (!book) return;
+      startLibraryBookDrag(book, { button: 0, clientX, clientY, preventDefault: () => {} });
+    },
+    [sahifa.state.books, startLibraryBookDrag]
+  );
+
   // Check if a 3D desk book was dropped back onto LeftUsageSidebar or return drop tray
   const handleDeskBookDropReturnCheck = useCallback(
     (bookId: string, clientX: number, clientY: number): boolean => {
       const hitReturn =
         isPointInsideElement(usagePanelDropRef.current, clientX, clientY, 12) ||
         isPointInsideElement(returnDropZoneRef.current, clientX, clientY, 16) ||
-        isPointInsideElement(usageRailBtnRef.current, clientX, clientY, 16);
+        isPointInsideElement(usageRailBtnRef.current, clientX, clientY, 16) ||
+        // المغناطيس: إسقاط الكتاب فوق الرف يعيده إلى مكانه عليه
+        Boolean(canvasBridgeRef.current?.isOverWallShelves(clientX, clientY));
       if (!hitReturn) return false;
 
       sahifa.returnBookToLibrary(bookId);
@@ -1154,6 +1170,7 @@ export default function App() {
             onSheetStatusChange={handleSheetStatusChange}
             onDeskBookDragChange={setDeskBookDrag}
             onDeskBookDropReturnCheck={handleDeskBookDropReturnCheck}
+            onShelfBookDragStart={handleShelfBookDragStart}
             onEphemeraDropBinCheck={handleEphemeraDropBinCheck}
             onSelectEphemera={handleSelectEphemera}
             onUpdateEphemera={sahifa.updateEphemeraItem}

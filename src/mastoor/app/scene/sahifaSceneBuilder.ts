@@ -78,6 +78,7 @@ export interface InteractiveMeta {
     | 'board'
     | 'board_button'
     | 'wall_shelves'
+    | 'shelf_book'
     | 'book'
     | 'lamp'
     | 'ephemera';
@@ -123,7 +124,8 @@ export interface SahifaStudioHandles {
   updateCalendar: (state: SahifaState, viewYear: number, viewMonth: number, selectedDate: string) => void;
   updateHeroNotebook: (book: SahifaBook, selectedDate: string) => void;
   updateBooksStack: (books: SahifaBook[], activeBookId: string) => void;
-  updateWallShelfBooks: (books: SahifaBook[]) => void;
+  /** deskIds: الكتب التي على الطاولة تغيب عن الرف وتترك مكانها فارغًا حتى تعود */
+  updateWallShelfBooks: (books: SahifaBook[], deskIds?: string[]) => void;
   updateWallBoard: (
     cards: WallBoardCard[],
     threads: WallBoardThread[],
@@ -2120,7 +2122,14 @@ export function buildSahifaStudioScene(
     return { group: bGroup, dims };
   };
 
-  const rebuildWallShelfBooks = (allBooks: SahifaBook[]) => {
+  const rebuildWallShelfBooks = (allBooks: SahifaBook[], deskIds: string[] = []) => {
+    const onDeskSet = new Set(deskIds);
+    const shelfTagList: { bk: THREE.Group; book: SahifaBook }[] = [];
+    const addShelfBook = (holder: THREE.Group, bk: THREE.Group, book: SahifaBook) => {
+      if (onDeskSet.has(book.id)) return;
+      holder.add(bk);
+      shelfTagList.push({ bk, book });
+    };
     while (wallShelfPbrBindings.length > 0) {
       wallShelfPbrBindings.pop()?.dispose();
     }
@@ -2152,7 +2161,7 @@ export function buildSahifaStudioScene(
       const { group: bk, dims } = createCraftedShelfBook(book, i);
       if (curX + dims.w <= 0.14) {
         bk.position.set(curX + dims.w * 0.5, 0, 0.21 + ((i % 3) - 1) * 0.008);
-        lowerShelfBooksHolder.add(bk);
+        addShelfBook(lowerShelfBooksHolder, bk, book);
         curX += dims.w + 0.008;
       }
     });
@@ -2165,7 +2174,7 @@ export function buildSahifaStudioScene(
       bk.rotation.z = -Math.PI * 0.5;
       bk.rotation.y = i === 0 ? 0.04 : i === 1 ? -0.06 : 0.08;
       bk.position.set(0.38 - dims.h * 0.5, flatY + dims.w * 0.5, 0.22);
-      lowerShelfBooksHolder.add(bk);
+      addShelfBook(lowerShelfBooksHolder, bk, book);
       flatY += dims.w + 0.002;
     });
 
@@ -2181,7 +2190,7 @@ export function buildSahifaStudioScene(
         } else {
           bk.position.set(upX + dims.w * 0.5, 0, 0.21 + (((i + 1) % 3) - 1) * 0.008);
         }
-        upperShelfBooksHolder.add(bk);
+        addShelfBook(upperShelfBooksHolder, bk, book);
         upX += dims.w + 0.008;
       }
     });
@@ -2194,13 +2203,21 @@ export function buildSahifaStudioScene(
       bk.rotation.z = -Math.PI * 0.5;
       bk.rotation.y = i === 0 ? -0.04 : 0.05;
       bk.position.set(0.39 - dims.h * 0.5, upFlatY + dims.w * 0.5, 0.22);
-      upperShelfBooksHolder.add(bk);
+      addShelfBook(upperShelfBooksHolder, bk, book);
       upFlatY += dims.w + 0.002;
     });
 
     tagInteractive(wallShelvesGroup, {
       type: 'wall_shelves',
       label: `رفّا الكتب (${crafted.length} دفاتر مصنوعة) · انقر للتقريب`,
+    });
+    // كل كتاب على الرف يُسحب إلى الطاولة
+    shelfTagList.forEach(({ bk, book }) => {
+      tagInteractive(bk, {
+        type: 'shelf_book',
+        label: `${book.name} · اسحبه إلى الطاولة`,
+        bookId: book.id,
+      });
     });
   };
 
@@ -4043,8 +4060,8 @@ export function buildSahifaStudioScene(
       rebuildBooksStack(books, activeBookId);
     },
 
-    updateWallShelfBooks(books: SahifaBook[]) {
-      rebuildWallShelfBooks(books);
+    updateWallShelfBooks(books: SahifaBook[], deskIds: string[] = []) {
+      rebuildWallShelfBooks(books, deskIds);
     },
 
     updateWallBoard(
