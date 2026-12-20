@@ -12,11 +12,16 @@ import type {
   SahifaState,
   WallBoardCard,
 } from '../types/sahifa';
-import { drawBoardStickerOnCanvas } from './boardBrushRenderer';
+import {
+  loadWallCardAssets,
+  paintWallCard,
+  wallCardAssetsIfReady,
+  wallCardCanvasSize,
+  type WallCardAssets,
+} from './boardPaper';
 import {
   COVER_MATERIAL_HEX,
   PLAN_ACCENT_HEX,
-  WALL_CARD_PALETTE,
   addDaysIso,
   dateToIso,
   diffDaysIso,
@@ -3004,359 +3009,45 @@ export function createReverseRuledPaperTexture(anisotropy: number, withPunchHole
 }
 
 export function createWallCardTexture(card: WallBoardCard, anisotropy: number): THREE.CanvasTexture {
-  const pal = WALL_CARD_PALETTE[card.color] || WALL_CARD_PALETTE.cream;
-  const isSticker = card.kind === 'sticker';
+  const [w, h] = wallCardCanvasSize(card.kind);
   const canvas = document.createElement('canvas');
-  canvas.width = isSticker ? 320 : 420;
-  canvas.height = isSticker ? 320 : 300;
+  canvas.width = w;
+  canvas.height = h;
   const ctx = canvas.getContext('2d')!;
-
   const tex = configureColorTexture(new THREE.CanvasTexture(canvas), anisotropy);
-
-  const renderCard = (img?: HTMLImageElement) => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    if (card.kind === 'sticker') {
-      drawBoardStickerOnCanvas(ctx, card.stickerKey, 160, 160, 134);
-      tex.needsUpdate = true;
-      return;
-    }
-
-    if (card.kind === 'photo' && card.imageDataUrl) {
-      // Editorial photo frame with caption strip underneath
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, 420, 300);
-      ctx.strokeStyle = pal.border;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(4, 4, 412, 292);
-      const pad = 16;
-      const frameW = 420 - pad * 2;
-      const frameH = 224;
-      ctx.fillStyle = '#ECE7DF';
-      ctx.fillRect(pad, pad, frameW, frameH);
-      if (img && img.naturalWidth > 0) {
-        const ir = img.naturalWidth / img.naturalHeight;
-        const fr = frameW / frameH;
-        let sx = 0;
-        let sy = 0;
-        let sw = img.naturalWidth;
-        let sh = img.naturalHeight;
-        if (ir > fr) {
-          sw = img.naturalHeight * fr;
-          sx = (img.naturalWidth - sw) * 0.5;
-        } else {
-          sh = img.naturalWidth / fr;
-          sy = (img.naturalHeight - sh) * 0.5;
-        }
-        ctx.drawImage(img, sx, sy, sw, sh, pad, pad, frameW, frameH);
-      }
-      ctx.direction = 'rtl';
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#25211B';
-      ctx.font = '700 22px Alexandria, Tajawal, sans-serif';
-      ctx.fillText(card.title || 'صورة', 400, 274);
-      tex.needsUpdate = true;
-      return;
-    }
-
-    if (card.kind === 'paper') {
-      // Crisp cotton ruled paper sheet with vertical red margin & subtle clip header
-      ctx.fillStyle = '#FCFBF7';
-      ctx.fillRect(0, 0, 420, 300);
-      ctx.strokeStyle = '#D9D2C4';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(3, 3, 414, 294);
-      // Soft horizontal rules
-      ctx.strokeStyle = 'rgba(94, 126, 162, 0.24)';
-      ctx.lineWidth = 1.4;
-      for (let y = 76; y <= 274; y += 33) {
-        ctx.beginPath();
-        ctx.moveTo(16, y);
-        ctx.lineTo(404, y);
-        ctx.stroke();
-      }
-      // Subtle warm rose vertical margin on the right (RTL notebook sheet)
-      ctx.strokeStyle = 'rgba(196, 98, 92, 0.34)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(372, 14);
-      ctx.lineTo(372, 286);
-      ctx.stroke();
-
-      ctx.direction = 'rtl';
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#26231F';
-      ctx.font = '700 25px Alexandria, Tajawal, sans-serif';
-      ctx.fillText(card.title || 'ورقة', 358, 56);
-      ctx.fillStyle = '#3B3630';
-      ctx.font = '500 20px Tajawal, sans-serif';
-      const lines = wrapArabicLines(ctx, card.body, 330, 5);
-      lines.forEach((line, idx) => {
-        ctx.fillText(line, 358, 102 + idx * 33);
-      });
-      tex.needsUpdate = true;
-      return;
-    }
-
-    if (card.kind === 'notebook') {
-      // Bound mini journal card with dark stitched spine band + bookmark ribbon + framed title plaque
-      ctx.fillStyle = '#F2EBE0';
-      ctx.fillRect(0, 0, 420, 300);
-      // Right-hand bound leather spine strip (Arabic book opens RTL)
-      ctx.fillStyle = '#4B3222';
-      ctx.fillRect(366, 0, 54, 300);
-      ctx.strokeStyle = '#C9A356';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([7, 6]);
-      ctx.beginPath();
-      ctx.moveTo(356, 14);
-      ctx.lineTo(356, 286);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      // Subtle vertical elastic closure band on the left
-      ctx.fillStyle = '#2B221B';
-      ctx.fillRect(42, 0, 14, 300);
-      // Crimson bookmark ribbon tab at bottom
-      ctx.fillStyle = '#8F2937';
-      ctx.fillRect(190, 266, 26, 34);
-      // Border
-      ctx.strokeStyle = '#B7A286';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(4, 4, 412, 292);
-      // Framed cream title plaque
-      ctx.fillStyle = '#FCF9F2';
-      ctx.fillRect(82, 46, 248, 184);
-      ctx.strokeStyle = '#C9A356';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(86, 50, 240, 176);
-
-      ctx.direction = 'rtl';
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#3A2618';
-      ctx.font = '700 26px Alexandria, Tajawal, sans-serif';
-      ctx.fillText(card.title || 'دفتر', 310, 96);
-      ctx.fillStyle = '#57483A';
-      ctx.font = '500 20px Tajawal, sans-serif';
-      const lines = wrapArabicLines(ctx, card.body, 212, 3);
-      lines.forEach((line, idx) => {
-        ctx.fillText(line, 310, 138 + idx * 32);
-      });
-      tex.needsUpdate = true;
-      return;
-    }
-
-    if (card.kind === 'folder') {
-      // Warm kraft manila paper folder with top index tab & inner peeking sheet
-      ctx.fillStyle = '#CFA773';
-      ctx.fillRect(0, 34, 420, 266);
-      // Top-right folder index tab
-      ctx.fillStyle = '#D9B684';
-      ctx.beginPath();
-      ctx.moveTo(230, 34);
-      ctx.lineTo(246, 8);
-      ctx.lineTo(404, 8);
-      ctx.lineTo(418, 34);
-      ctx.closePath();
-      ctx.fill();
-      // Inner peeking white document sheet along top
-      ctx.fillStyle = '#FCFBF6';
-      ctx.fillRect(24, 24, 210, 28);
-      ctx.strokeStyle = '#DCD4C5';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(24, 24, 210, 28);
-      // Front kraft pocket cover
-      ctx.fillStyle = '#DFBC8C';
-      ctx.fillRect(0, 44, 420, 256);
-      ctx.strokeStyle = '#A88250';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(3, 45, 414, 252);
-      // Cream archival label patch
-      ctx.fillStyle = '#FAF5EA';
-      ctx.fillRect(46, 88, 328, 166);
-      ctx.strokeStyle = '#C4A576';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(46, 88, 328, 166);
-
-      ctx.direction = 'rtl';
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#4A341C';
-      ctx.font = '700 26px Alexandria, Tajawal, sans-serif';
-      ctx.fillText(card.title || 'ملف أوراق', 356, 134);
-      ctx.fillStyle = '#5F4B35';
-      ctx.font = '500 20px Tajawal, sans-serif';
-      const lines = wrapArabicLines(ctx, card.body, 294, 3);
-      lines.forEach((line, idx) => {
-        ctx.fillText(line, 356, 174 + idx * 32);
-      });
-      tex.needsUpdate = true;
-      return;
-    }
-
-    if (card.kind === 'leather') {
-      // Hand-stitched full-grain espresso leather card with warm gold embossed title
-      const grad = ctx.createLinearGradient(0, 0, 420, 300);
-      grad.addColorStop(0, '#4A2C1D');
-      grad.addColorStop(0.55, '#3B2216');
-      grad.addColorStop(1, '#2D1910');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 420, 300);
-
-      // Subtle warm leather perimeter saddle-stitching
-      ctx.strokeStyle = '#C79B59';
-      ctx.lineWidth = 2.4;
-      ctx.setLineDash([9, 7]);
-      ctx.strokeRect(16, 16, 388, 268);
-      ctx.setLineDash([]);
-
-      // Inner blind-debossed frame
-      ctx.strokeStyle = 'rgba(218, 178, 112, 0.34)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(28, 28, 364, 244);
-
-      ctx.direction = 'rtl';
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#E8C680';
-      ctx.font = '700 28px Alexandria, Tajawal, sans-serif';
-      ctx.fillText(card.title || 'بطاقة جلدية', 370, 96);
-      ctx.fillStyle = '#E6D6BC';
-      ctx.font = '500 21px Tajawal, sans-serif';
-      const lines = wrapArabicLines(ctx, card.body, 322, 4);
-      lines.forEach((line, idx) => {
-        ctx.fillText(line, 370, 140 + idx * 34);
-      });
-      tex.needsUpdate = true;
-      return;
-    }
-
-    if (card.kind === 'tag') {
-      ctx.fillStyle = pal.bg;
-      ctx.fillRect(0, 0, 420, 300);
-      ctx.strokeStyle = pal.border;
-      ctx.lineWidth = 6;
-      ctx.strokeRect(8, 8, 404, 284);
-      ctx.direction = 'rtl';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = pal.ink;
-      ctx.font = '700 44px Alexandria, Tajawal, sans-serif';
-      ctx.fillText(card.title || 'عنوان', 210, 152);
-      if (card.body) {
-        ctx.fillStyle = pal.accent;
-        ctx.font = '500 22px Tajawal, sans-serif';
-        ctx.fillText(card.body.slice(0, 44), 210, 210);
-      }
-      tex.needsUpdate = true;
-      return;
-    }
-
-    // Default: 'note' sticky note card
-    ctx.fillStyle = pal.bg;
-    ctx.fillRect(0, 0, 420, 300);
-
-    ctx.fillStyle = pal.accent;
-    ctx.globalAlpha = 0.85;
-    ctx.fillRect(0, 0, 420, 12);
-    ctx.globalAlpha = 1;
-
-    ctx.strokeStyle = pal.border;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(10, 20, 400, 270);
-
-    ctx.strokeStyle = 'rgba(110, 95, 74, 0.14)';
-    ctx.lineWidth = 1.5;
-    for (let y = 128; y < 270; y += 36) {
-      ctx.beginPath();
-      ctx.moveTo(26, y);
-      ctx.lineTo(394, y);
-      ctx.stroke();
-    }
-
-    ctx.direction = 'rtl';
-    ctx.textAlign = 'right';
-
-    ctx.fillStyle = pal.accent;
-    ctx.font = '700 28px Alexandria, Tajawal, sans-serif';
-    ctx.fillText(card.title, 390, 82);
-
-    ctx.fillStyle = pal.ink;
-    ctx.font = '500 22px Tajawal, sans-serif';
-    const lines = wrapArabicLines(ctx, card.body, 360, 4);
-    lines.forEach((line, idx) => {
-      ctx.fillText(line, 390, 124 + idx * 36);
-    });
+  const paint = (assets: WallCardAssets) => {
+    paintWallCard(ctx, card, w, h, true, assets);
     tex.needsUpdate = true;
   };
-
-  renderCard();
-
-  if (card.kind === 'photo' && card.imageDataUrl && typeof Image !== 'undefined') {
-    const img = new Image();
+  const ready = wallCardAssetsIfReady(card);
+  paint(ready);
+  const needsPhoto = card.kind === 'photo' && !!card.imageDataUrl && !ready.photo;
+  const needsPaper = !ready.paper && card.kind !== 'sticker' && card.kind !== 'leather';
+  if (needsPhoto || needsPaper) {
     const endLoad = trackLoad();
-    img.onload = () => {
-      renderCard(img);
+    loadWallCardAssets(card).then((assets) => {
+      paint(assets);
       endLoad();
-    };
-    img.onerror = endLoad;
-    img.src = card.imageDataUrl;
+    });
   }
-
   return tex;
 }
 
 export interface BoardPageSpec {
   page: number;
-  numeral: string;
   label: string;
   subtitle: string;
-  accent: string;
 }
 
+/** صفحات اللوحة تُعرض بخاماتها (عيّنة من سطحها) لا بأرقام */
 export const BOARD_PAGE_SPECS: BoardPageSpec[] = [
-  { page: 1, numeral: '1', label: 'فلين', subtitle: 'اللوح الأساسي', accent: '#C9A356' },
-  { page: 2, numeral: '2', label: 'بيضاء سادة', subtitle: 'سبورة بيضاء سادة', accent: '#E5E8EC' },
-  { page: 3, numeral: '3', label: 'مربعات', subtitle: 'سبورة مربعات', accent: '#7CA3C8' },
-  { page: 4, numeral: '4', label: 'نقط', subtitle: 'سبورة نقط', accent: '#8FA69A' },
-  { page: 5, numeral: '5', label: 'ورق كاملة', subtitle: 'سبورة ورق كاملة', accent: '#D5C09A' },
+  { page: 1, label: 'فلين', subtitle: 'لوح الفلين' },
+  { page: 2, label: 'بيضاء', subtitle: 'سبورة بيضاء' },
+  { page: 3, label: 'مربعات', subtitle: 'ورق مربعات' },
+  { page: 4, label: 'نقط', subtitle: 'ورق نقط' },
+  { page: 5, label: 'ورق', subtitle: 'ورق كامل' },
 ];
 
-/**
- * Tactile engraved numeric brass/wood keycap texture for each push-button
- * mounted on the top wooden frame of the wall board (numbers only: 1..5).
- */
-export function createBoardButtonCapTexture(
-  spec: BoardPageSpec,
-  isActive: boolean,
-  anisotropy: number
-): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 160;
-  canvas.height = 112;
-  const ctx = canvas.getContext('2d')!;
-
-  // Transparent background — crisp floating numeral ONLY (no box, no fill, no bezel)
-  ctx.clearRect(0, 0, 160, 112);
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = isActive ? '#F5C96B' : '#EFE7D8';
-  ctx.font = `${isActive ? '800' : '600'} 66px "JetBrains Mono", Alexandria, sans-serif`;
-  ctx.fillText(spec.numeral, 80, 52);
-
-  if (isActive) {
-    ctx.fillStyle = '#F5C96B';
-    ctx.fillRect(54, 90, 52, 6);
-  }
-
-  return configureColorTexture(new THREE.CanvasTexture(canvas), anisotropy);
-}
-
-/**
- * High-resolution completely blank pull-down board surface textures (Pages 2..5).
- * Zero text, zero headers, zero sample content — pure clean surfaces:
- *   2 = Plain white whiteboard (سبورة بيضاء سادة)
- *   3 = Square graph grid board (سبورة مربعات)
- *   4 = Precision dot-grid board (سبورة نقط)
- *   5 = Full warm archival paper sheet (سبورة ورق كاملة)
- */
 export const WHITEBOARD_TEMPLATE_URL = './mastoor/aistudio/image_a1daf3b3.png';
 export const WHITEBOARD_TEMPLATE_CROP = {
   sxFrac: 0.074,
@@ -3365,187 +3056,234 @@ export const WHITEBOARD_TEMPLATE_CROP = {
   shFrac: 0.498,
 };
 
-export function createDropBoardPanelTexture(
-  pageNum: number,
+const BOARD_PAPER_WHITE = './mastoor/paper/paper_white.jpg';
+const BOARD_PAPER_CREAM = './mastoor/paper/paper_cream.jpg';
+
+function boardSurfaceImageUrl(page: number): string | null {
+  if (page === 1) return corkBoardUrl;
+  if (page === 3 || page === 4) return BOARD_PAPER_WHITE;
+  if (page === 5) return BOARD_PAPER_CREAM;
+  return null;
+}
+
+function drawImageCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const dw = img.naturalWidth * s;
+  const dh = img.naturalHeight * s;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+
+/**
+ * يرسم سطح صفحة اللوحة: الخامة صورة حقيقية، والمربعات والنقط فيكتور فوقها.
+ * unit = حجم المربع/المسافة بين النقط بالبكسل.
+ */
+function paintBoardSurface(
+  ctx: CanvasRenderingContext2D,
+  page: number,
+  w: number,
+  h: number,
+  unit: number,
+  img: HTMLImageElement | null,
+  template: HTMLImageElement | null
+) {
+  const fallback = page === 1 ? '#B98A57' : page === 5 ? '#F1E8D6' : '#F7F7F4';
+  if (img) drawImageCover(ctx, img, 0, 0, w, h);
+  else {
+    ctx.fillStyle = fallback;
+    ctx.fillRect(0, 0, w, h);
+  }
+  if (page === 2) {
+    // سبورة بيضاء مطفية بلمعة خفيفة
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#FBFCFB');
+    bg.addColorStop(0.55, '#F5F6F5');
+    bg.addColorStop(1, '#EEF0EE');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    if (template && template.naturalWidth > 0) {
+      const sx = template.naturalWidth * WHITEBOARD_TEMPLATE_CROP.sxFrac;
+      const sy = template.naturalHeight * WHITEBOARD_TEMPLATE_CROP.syFrac;
+      const sw = template.naturalWidth * WHITEBOARD_TEMPLATE_CROP.swFrac;
+      const sh = template.naturalHeight * WHITEBOARD_TEMPLATE_CROP.shFrac;
+      const pad = unit * 0.7;
+      const dstW = w - pad * 2;
+      const dstH = h - pad * 2;
+      const s = Math.min(dstW / sw, dstH / sh);
+      ctx.drawImage(template, sx, sy, sw, sh, (w - sw * s) / 2, (h - sh * s) / 2, sw * s, sh * s);
+    }
+  } else if (page === 3) {
+    ctx.lineWidth = Math.max(1, unit / 32);
+    ctx.strokeStyle = 'rgba(96, 120, 146, 0.26)';
+    for (let x = unit; x < w; x += unit) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (let y = unit; y < h; y += unit) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+    ctx.lineWidth = Math.max(1.2, unit / 21);
+    ctx.strokeStyle = 'rgba(72, 98, 126, 0.38)';
+    for (let x = unit * 5; x < w; x += unit * 5) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (let y = unit * 5; y < h; y += unit * 5) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+  } else if (page === 4) {
+    ctx.fillStyle = 'rgba(78, 88, 98, 0.5)';
+    const r = Math.max(0.9, unit / 15);
+    for (let y = unit * 0.75; y <= h - unit * 0.5; y += unit) {
+      for (let x = unit * 0.75; x <= w - unit * 0.5; x += unit) {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+}
+
+function loadBoardSurfaceImages(page: number): Promise<[HTMLImageElement | null, HTMLImageElement | null]> {
+  const url = boardSurfaceImageUrl(page);
+  return Promise.all([
+    url ? loadPaperBackground(url) : Promise.resolve(null),
+    page === 2 ? loadPaperBackground(WHITEBOARD_TEMPLATE_URL) : Promise.resolve(null),
+  ]);
+}
+
+function boardSurfaceImagesIfReady(page: number): [HTMLImageElement | null, HTMLImageElement | null] {
+  const url = boardSurfaceImageUrl(page);
+  return [
+    url ? paperBackgroundIfReady(url) : null,
+    page === 2 ? paperBackgroundIfReady(WHITEBOARD_TEMPLATE_URL) : null,
+  ];
+}
+
+/** عيّنة خامة الصفحة (لأزرار الصفحات) — مستطيل بزوايا ناعمة بلا إطار */
+export function paintBoardSwatch(
+  ctx: CanvasRenderingContext2D,
+  page: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+): Promise<void> | null {
+  const draw = (imgs: [HTMLImageElement | null, HTMLImageElement | null]) => {
+    ctx.save();
+    const r = Math.min(w, h) * 0.12;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+    ctx.clip();
+    ctx.translate(x, y);
+    paintBoardSurface(ctx, page, w, h, Math.max(6, h / 4), imgs[0], null);
+    ctx.restore();
+  };
+  const ready = boardSurfaceImagesIfReady(page);
+  draw(ready);
+  if (boardSurfaceImageUrl(page) && !ready[0]) {
+    return loadBoardSurfaceImages(page).then((imgs) => draw(imgs));
+  }
+  return null;
+}
+
+/** غطاء زر الصفحة على إطار اللوحة: عيّنة الخامة، والمختار كامل الوضوح بخط ذهبي تحته */
+export function createBoardButtonCapTexture(
+  spec: BoardPageSpec,
+  isActive: boolean,
   anisotropy: number,
   onReady?: () => void
 ): THREE.CanvasTexture {
-  // Exact 9:6 aspect ratio canvas matching the 9:6 wall board dimensions (1800 / 1200 = 9 / 6)
-  const w = 1800;
+  const canvas = document.createElement('canvas');
+  canvas.width = 160;
+  canvas.height = 112;
+  const ctx = canvas.getContext('2d')!;
+  const tex = configureColorTexture(new THREE.CanvasTexture(canvas), anisotropy);
+  const render = () => {
+    ctx.clearRect(0, 0, 160, 112);
+    tex.needsUpdate = true;
+  };
+  const paint = () => {
+    ctx.globalAlpha = isActive ? 1 : 0.62;
+    const p = paintBoardSwatch(ctx, spec.page, 26, 12, 108, 72);
+    ctx.globalAlpha = 1;
+    if (isActive) {
+      ctx.fillStyle = '#F5C96B';
+      ctx.fillRect(54, 94, 52, 6);
+    }
+    tex.needsUpdate = true;
+    return p;
+  };
+  render();
+  const pending = paint();
+  if (pending) {
+    const endLoad = trackLoad();
+    pending.then(() => {
+      render();
+      paint();
+      onReady?.();
+      endLoad();
+    });
+  }
+  return tex;
+}
+
+/**
+ * سطح صفحات اللوحة المنسدلة (2..5) بنسبة اللوحة الفعلية (aspect = العرض/الارتفاع).
+ */
+export function createDropBoardPanelTexture(
+  pageNum: number,
+  aspect: number,
+  anisotropy: number,
+  onReady?: () => void
+): THREE.CanvasTexture {
   const h = 1200;
+  const w = Math.round(h * aspect);
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
-
   const tex = configureColorTexture(new THREE.CanvasTexture(canvas), anisotropy);
-
-  if (pageNum === 2) {
-    // Page 2: Clean satin-white board hosting the user's attached visual multi-column whiteboard template
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#FAFBFA');
-    bg.addColorStop(0.5, '#F6F7F6');
-    bg.addColorStop(1, '#F1F2F0');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    if (typeof Image !== 'undefined') {
-      const img = new Image();
-      const endTemplateLoad = trackLoad();
-      img.onload = () => {
-        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-          const sx = img.naturalWidth * WHITEBOARD_TEMPLATE_CROP.sxFrac;
-          const sy = img.naturalHeight * WHITEBOARD_TEMPLATE_CROP.syFrac;
-          const sw = img.naturalWidth * WHITEBOARD_TEMPLATE_CROP.swFrac;
-          const sh = img.naturalHeight * WHITEBOARD_TEMPLATE_CROP.shFrac;
-          const padX = 24;
-          const padY = 18;
-          const dstW = w - padX * 2;
-          const dstH = h - padY * 2;
-          // Fit template cleanly inside the satin white board preserving exact proportions
-          const srcAspect = sw / sh;
-          const dstAspect = dstW / dstH;
-          let drawW = dstW;
-          let drawH = dstH;
-          let drawX = padX;
-          let drawY = padY;
-          if (srcAspect > dstAspect) {
-            drawH = dstW / srcAspect;
-            drawY = padY + (dstH - drawH) * 0.5;
-          } else {
-            drawW = dstH * srcAspect;
-            drawX = padX + (dstW - drawW) * 0.5;
-          }
-          ctx.fillStyle = '#F9FAF8';
-          ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(img, sx, sy, sw, sh, drawX, drawY, drawW, drawH);
-          tex.needsUpdate = true;
-          onReady?.();
-        }
-        endTemplateLoad();
-      };
-      img.onerror = endTemplateLoad;
-      img.src = WHITEBOARD_TEMPLATE_URL;
-    }
-    return tex;
-  } else if (pageNum === 3) {
-    // Page 3: Pure blank square-grid board (سبورة مربعات — فارغة تماماً)
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#FBFCFA');
-    bg.addColorStop(1, '#F3F5F2');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    const step = 32;
-    const majorEvery = 5;
-
-    // Fine minor square grid edge-to-edge
-    ctx.strokeStyle = 'rgba(96, 120, 146, 0.22)';
-    ctx.lineWidth = 1;
-    for (let x = step; x < w; x += step) {
-      ctx.beginPath();
-      ctx.moveTo(x + 0.5, 0);
-      ctx.lineTo(x + 0.5, h);
-      ctx.stroke();
-    }
-    for (let y = step; y < h; y += step) {
-      ctx.beginPath();
-      ctx.moveTo(0, y + 0.5);
-      ctx.lineTo(w, y + 0.5);
-      ctx.stroke();
-    }
-
-    // Subtle major square grid lines every 5 squares
-    ctx.strokeStyle = 'rgba(72, 98, 126, 0.36)';
-    ctx.lineWidth = 1.5;
-    for (let x = step * majorEvery; x < w; x += step * majorEvery) {
-      ctx.beginPath();
-      ctx.moveTo(x + 0.5, 0);
-      ctx.lineTo(x + 0.5, h);
-      ctx.stroke();
-    }
-    for (let y = step * majorEvery; y < h; y += step * majorEvery) {
-      ctx.beginPath();
-      ctx.moveTo(0, y + 0.5);
-      ctx.lineTo(w, y + 0.5);
-      ctx.stroke();
-    }
-  } else if (pageNum === 4) {
-    // Page 4: Pure blank dot-grid board (سبورة نقط — فارغة تماماً)
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#FCFBF8');
-    bg.addColorStop(1, '#F4F2EC');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    const step = 36;
-    ctx.fillStyle = 'rgba(78, 88, 98, 0.44)';
-    for (let y = 26; y <= h - 22; y += step) {
-      for (let x = 28; x <= w - 24; x += step) {
-        ctx.beginPath();
-        ctx.arc(x, y, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  } else {
-    // Page 5: Full blank warm archival cotton paper sheet (سبورة ورق كاملة — فارغة تماماً)
-    const bg = ctx.createLinearGradient(0, 0, w, h);
-    bg.addColorStop(0, '#F5EFE2');
-    bg.addColorStop(0.5, '#EFE7D6');
-    bg.addColorStop(1, '#EAE0CC');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    // Subtle warm radial paper luminance variation
-    const paperGlow = ctx.createRadialGradient(w * 0.5, h * 0.46, 80, w * 0.5, h * 0.46, w * 0.62);
-    paperGlow.addColorStop(0, 'rgba(255, 252, 244, 0.34)');
-    paperGlow.addColorStop(1, 'rgba(182, 162, 130, 0.14)');
-    ctx.fillStyle = paperGlow;
-    ctx.fillRect(0, 0, w, h);
-
-    // Organic fine cotton-paper fiber texture & speckles (deterministic)
-    let seed = 4219;
-    const rand = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
-    for (let i = 0; i < 3600; i++) {
-      const fx = rand() * w;
-      const fy = rand() * h;
-      const dark = rand() > 0.45;
-      ctx.fillStyle = dark ? 'rgba(128, 108, 82, 0.065)' : 'rgba(255, 253, 248, 0.16)';
-      ctx.fillRect(fx, fy, 1 + rand() * 2.2, 1 + rand() * 1.4);
-    }
-    ctx.strokeStyle = 'rgba(138, 118, 90, 0.055)';
-    ctx.lineWidth = 0.8;
-    for (let i = 0; i < 420; i++) {
-      const fx = rand() * w;
-      const fy = rand() * h;
-      const ang = rand() * Math.PI * 2;
-      const len = 6 + rand() * 14;
-      ctx.beginPath();
-      ctx.moveTo(fx, fy);
-      ctx.lineTo(fx + Math.cos(ang) * len, fy + Math.sin(ang) * len);
-      ctx.stroke();
-    }
-  }
-
-  // Subtle top roller-slot cast shadow + bottom weighted-dowel shadow for realistic 3D depth
-  const topShade = ctx.createLinearGradient(0, 0, 0, 28);
-  topShade.addColorStop(0, 'rgba(30, 20, 10, 0.24)');
-  topShade.addColorStop(1, 'rgba(30, 20, 10, 0)');
-  ctx.fillStyle = topShade;
-  ctx.fillRect(0, 0, w, 28);
-
-  const botShade = ctx.createLinearGradient(0, h - 20, 0, h);
-  botShade.addColorStop(0, 'rgba(30, 20, 10, 0)');
-  botShade.addColorStop(1, 'rgba(30, 20, 10, 0.14)');
-  ctx.fillStyle = botShade;
-  ctx.fillRect(0, h - 20, w, 20);
-
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.needsUpdate = true;
+
+  const draw = (imgs: [HTMLImageElement | null, HTMLImageElement | null]) => {
+    paintBoardSurface(ctx, pageNum, w, h, 32, imgs[0], imgs[1]);
+    // ظل فتحة الأسطوانة أعلى اللوح وظل العصا الخشبية أسفله
+    const topShade = ctx.createLinearGradient(0, 0, 0, 28);
+    topShade.addColorStop(0, 'rgba(30, 20, 10, 0.24)');
+    topShade.addColorStop(1, 'rgba(30, 20, 10, 0)');
+    ctx.fillStyle = topShade;
+    ctx.fillRect(0, 0, w, 28);
+    const botShade = ctx.createLinearGradient(0, h - 20, 0, h);
+    botShade.addColorStop(0, 'rgba(30, 20, 10, 0)');
+    botShade.addColorStop(1, 'rgba(30, 20, 10, 0.14)');
+    ctx.fillStyle = botShade;
+    ctx.fillRect(0, h - 20, w, 20);
+    tex.needsUpdate = true;
+  };
+  draw(boardSurfaceImagesIfReady(pageNum));
+  const endLoad = trackLoad();
+  loadBoardSurfaceImages(pageNum).then((imgs) => {
+    draw(imgs);
+    onReady?.();
+    endLoad();
+  });
   return tex;
 }
 

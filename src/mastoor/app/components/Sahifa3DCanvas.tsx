@@ -29,6 +29,8 @@ import { createStudioHDRIEnvironment } from '../scene/sahifaBaker';
 import { createLightStudio, type LightStudioHandle } from '../scene/lightStudio';
 import { MAX_DESK_BOOKS } from '../data/sahifaData';
 import { trackLoad } from '../scene/loadProgress';
+import { BOARD_2D_MARGIN_PX } from '../scene/boardPaper';
+import type { Board2DScreenRect } from './Board2DEditOverlay';
 
 // PlayStation / Cinema 35mm Finishing Pass:
 // Subtle filmic S-curve micro-contrast, warm-highlight / cool-shadow split-tone balance,
@@ -218,9 +220,7 @@ interface Sahifa3DCanvasProps {
   onEphemeraScreensDetected?: (assetId: string, count: number) => void;
   onSelectBoardPage?: (page: number) => void;
   onCloseLightStudio?: () => void;
-  onBoard2DRectChange?: (
-    rect: { left: number; top: number; width: number; height: number } | null
-  ) => void;
+  onBoard2DRectChange?: (rect: Board2DScreenRect | null) => void;
   onCameraChange?: (cam: CameraReadout) => void;
   /** نقرتان على عنصر: خيار إيداعه في سلة المشهد */
   onRequestSceneBin?: (req: { kind: 'book' | 'ephemera'; id: string; clientX: number; clientY: number }) => void;
@@ -1154,6 +1154,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       });
     };
 
+    let board2DScan = false;
     const tick = () => {
       rafId = 0;
       if (!isGlAlive()) return;
@@ -1336,7 +1337,8 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
         renderNeeded = false;
         if (!isGlAlive()) return;
         try {
-          if (composer && activeUseComposer) {
+          // وضع 2D كأنه مسح ضوئي: رسم مباشر بدون تدرّج سينمائي ولا توهّج حتى تظهر الخامات كما هي
+          if (composer && activeUseComposer && !board2DScan) {
             composer.render();
           } else {
             renderer.render(scene, camera);
@@ -1384,7 +1386,16 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
         lastBoard2DRect.top = top;
         lastBoard2DRect.width = w;
         lastBoard2DRect.height = h;
-        onBoard2DRectChangeRef.current({ left, top, width: w, height: h });
+        onBoard2DRectChangeRef.current({
+          left,
+          top,
+          width: w,
+          height: h,
+          surfaceW: corners.width,
+          surfaceH: corners.height,
+          boardW: corners.boardW,
+          boardH: corners.boardH,
+        });
       }
     };
 
@@ -1392,21 +1403,13 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       const corners = studio.getBoard2DSurfaceCorners();
       const aspect = Math.max(0.4, vw / Math.max(1, vh));
       const halfTan = Math.tan(THREE.MathUtils.degToRad(BOARD_2D_FOV * 0.5));
-      // Reserve clean space on LEFT for the LeftUsageSidebar (15px margin + 54px full-height rail + drawer), top for bare numbers, bottom for BottomSceneBar
-      const leftReservePx = vw >= 768 ? 356 : 74;
-      const rightMarginPx = vw >= 768 ? 24 : 16;
-      const usableWFrac = Math.min(
-        0.9,
-        Math.max(0.5, (vw - leftReservePx - rightMarginPx) / Math.max(320, vw))
-      );
-      const usableHFrac = Math.min(0.82, Math.max(0.6, (vh - 122) / Math.max(320, vh)));
+      // سطح اللوحة يملأ الشاشة وحولها هامش ٢٠ بكسل يظهر فيه الإطار
+      const usableWFrac = Math.max(0.5, (vw - BOARD_2D_MARGIN_PX * 2) / Math.max(320, vw));
+      const usableHFrac = Math.max(0.5, (vh - BOARD_2D_MARGIN_PX * 2) / Math.max(320, vh));
       const distForY = corners.height / usableHFrac / (2 * halfTan);
       const distForX = corners.width / usableWFrac / (2 * halfTan * aspect);
       const camDist = Math.max(distForY, distForX);
-      // Shift camera X slightly left so the 9:6 board centers cleanly in the open area to the right of LeftUsageSidebar
-      const visWorldW = 2 * camDist * halfTan * aspect;
-      const shiftWorldX = ((leftReservePx - rightMarginPx) * 0.5 / Math.max(320, vw)) * visWorldW;
-      const cx = corners.center.x - shiftWorldX;
+      const cx = corners.center.x;
       return {
         pos: [cx, corners.center.y, corners.frontZ + camDist] as [number, number, number],
         target: [cx, corners.center.y, corners.frontZ] as [number, number, number],
@@ -1414,6 +1417,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
     };
 
     board2DLockApiRef.current = (active: boolean) => {
+      board2DScan = active;
       controls.enableRotate = !active;
       controls.enableZoom = !active;
       controls.enablePan = !active;

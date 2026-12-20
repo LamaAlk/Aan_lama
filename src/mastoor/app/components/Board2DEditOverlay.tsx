@@ -13,18 +13,29 @@ import {
   BOARD_PAGE_SPECS,
   WHITEBOARD_TEMPLATE_CROP,
   WHITEBOARD_TEMPLATE_URL,
+  paintBoardSwatch,
 } from '../scene/sahifaTextures';
+import { BOARD_STICKER_PRESETS, drawBoardStrokeOnCanvas } from '../scene/boardBrushRenderer';
 import {
-  BOARD_STICKER_PRESETS,
-  drawBoardStickerOnCanvas,
-  drawBoardStrokeOnCanvas,
-} from '../scene/boardBrushRenderer';
+  BOARD_USABLE_H,
+  BOARD_USABLE_W,
+  loadWallCardAssets,
+  paintWallCard,
+  wallCardAssetsIfReady,
+  wallCardCanvasSize,
+  wallCardDims,
+} from '../scene/boardPaper';
 
 export interface Board2DScreenRect {
   left: number;
   top: number;
   width: number;
   height: number;
+  /** أبعاد سطح اللوحة ولوح الفلين (وحدات المشهد) لمطابقة مواضع الأوراق وأحجامها مع المشهد */
+  surfaceW?: number;
+  surfaceH?: number;
+  boardW?: number;
+  boardH?: number;
 }
 
 interface Board2DEditOverlayProps {
@@ -50,84 +61,99 @@ interface Board2DEditOverlayProps {
 
 const CARD_COLORS: WallCardColor[] = ['cream', 'sand', 'sage', 'blush', 'lavender', 'sky'];
 
-// Exact normalized mapping matching sahifaSceneBuilder.ts (usableW = boardW*0.74, usableH = boardH*0.64)
-const NORM_X_SCALE = 0.74 / 1.96;
-const NORM_Y_SCALE = 0.64 / 1.96;
+// Default board metrics when the scene has not reported them yet
+const DEFAULT_SURFACE_W = 3.39;
+const DEFAULT_SURFACE_H = 2.26;
+const DEFAULT_BOARD_W = 3.45;
+const DEFAULT_BOARD_H = 2.3;
 
 /** Multiplier for horizontal canvas width ONLY when user explicitly activates horizontal scroll */
 const HORIZONTAL_SCROLL_WIDTH_MULT = 2.35;
 
-function cardNormToPct(x: number, y: number): { leftPct: number; topPct: number } {
+/** مقياس تحويل إحداثيات الورقة (-1..1) إلى نسبة من سطح اللوحة — مطابق لـ sahifaSceneBuilder */
+interface BoardNormScale {
+  x: number;
+  y: number;
+}
+
+function cardNormToPct(
+  x: number,
+  y: number,
+  sc: BoardNormScale
+): { leftPct: number; topPct: number } {
   return {
-    leftPct: (0.5 + x * NORM_X_SCALE) * 100,
-    topPct: (0.5 - y * NORM_Y_SCALE) * 100,
+    leftPct: (0.5 + x * sc.x) * 100,
+    topPct: (0.5 - y * sc.y) * 100,
   };
 }
 
-function getCardTextClasses(card: WallBoardCard): {
-  alignCls: string;
-  titleSizeCls: string;
-  bodySizeCls: string;
-  styleCls: string;
-} {
-  const alignCls =
-    card.textAlign === 'center'
-      ? 'text-center'
-      : card.textAlign === 'left'
-        ? 'text-left'
-        : 'text-right';
+/** ورقة اللوحة مرسومة بنفس خامتها في المشهد (صورة ورق + تسطير + نص) */
+const BoardPaperCanvas: React.FC<{ card: WallBoardCard; withText: boolean }> = ({ card, withText }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const c = canvasRef.current;
+    if (!c) return;
+    const [w, h] = wallCardCanvasSize(card.kind);
+    if (c.width !== w) c.width = w;
+    if (c.height !== h) c.height = h;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    let alive = true;
+    paintWallCard(ctx, card, w, h, withText, wallCardAssetsIfReady(card));
+    loadWallCardAssets(card).then((assets) => {
+      if (alive) paintWallCard(ctx, card, w, h, withText, assets);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [card, withText]);
+  return (
+    <canvas
+      ref={canvasRef}
+      className="block w-full h-full pointer-events-none select-none"
+      style={{ filter: 'drop-shadow(0 3px 5px rgba(28, 20, 12, 0.32))' }}
+    />
+  );
+};
 
-  const titleSizeCls =
-    card.textSize === 'lg'
-      ? 'text-sm'
-      : card.textSize === 'sm'
-        ? 'text-[11px]'
-        : 'text-xs';
+const PIN_CSS: Record<WallBoardCard['pinColor'], string> = {
+  brass: '#C9A356',
+  crimson: '#A63C33',
+  emerald: '#1F5E39',
+  obsidian: '#262522',
+};
 
-  const bodySizeCls =
-    card.textSize === 'lg'
-      ? 'text-xs'
-      : card.textSize === 'sm'
-        ? 'text-[10px]'
-        : 'text-[11px]';
-
-  const styleCls =
-    card.textStyle === 'editorial'
-      ? 'font-serif italic'
-      : card.textStyle === 'bold'
-        ? 'font-display font-extrabold tracking-tight'
-        : 'font-display';
-
-  return { alignCls, titleSizeCls, bodySizeCls, styleCls };
+function cardFontFamily(card: WallBoardCard): string {
+  return card.textStyle === 'editorial'
+    ? 'Amiri, "Noto Naskh Arabic", serif'
+    : 'Alexandria, Tajawal, sans-serif';
 }
 
-let cachedCroppedTemplateUrl: string | null = null;
+function cardInk(card: WallBoardCard): string {
+  if (card.kind === 'leather') return '#E8C680';
+  if (card.kind === 'folder') return '#3E2A14';
+  if (card.kind === 'note' || card.kind === 'tag')
+    return (WALL_CARD_PALETTE[card.color] || WALL_CARD_PALETTE.cream).ink;
+  return '#25211B';
+}
 
-/** Compact live-rendered sticker canvas preview for placed 2D stickers */
-const StickerGraphic: React.FC<{ stickerKey?: string; size: number }> = ({ stickerKey, size }) => {
+/** عيّنة خامة الصفحة لزر التنقل */
+const BoardSwatch: React.FC<{ page: number }> = ({ page }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
   useEffect(() => {
     const c = canvasRef.current;
     if (!c) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    c.width = Math.round(size * dpr);
-    c.height = Math.round(size * dpr);
+    c.width = Math.round(40 * dpr);
+    c.height = Math.round(27 * dpr);
     const ctx = c.getContext('2d');
     if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, size, size);
-    drawBoardStickerOnCanvas(ctx, stickerKey, size * 0.5, size * 0.5, size * 0.44);
-  }, [stickerKey, size]);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      style={{ width: `${size}px`, height: `${size}px` }}
-      className="block pointer-events-none select-none"
-    />
-  );
+    paintBoardSwatch(ctx, page, 0, 0, c.width, c.height);
+  }, [page]);
+  return <canvas ref={canvasRef} className="block w-10 h-[27px] pointer-events-none" />;
 };
+
+let cachedCroppedTemplateUrl: string | null = null;
 
 export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
   boardRect,
@@ -320,6 +346,20 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
     ? Math.round(baseW * HORIZONTAL_SCROLL_WIDTH_MULT)
     : baseW;
   const stageH = Math.max(240, Math.round(boardRect?.height || 600));
+
+  const surfaceW = boardRect?.surfaceW ?? DEFAULT_SURFACE_W;
+  const surfaceH = boardRect?.surfaceH ?? DEFAULT_SURFACE_H;
+  const boardWU = boardRect?.boardW ?? DEFAULT_BOARD_W;
+  const boardHU = boardRect?.boardH ?? DEFAULT_BOARD_H;
+  const normScale = useMemo<BoardNormScale>(
+    () => ({
+      x: ((BOARD_USABLE_W / 2) * boardWU) / surfaceW,
+      y: ((BOARD_USABLE_H / 2) * boardHU) / surfaceH,
+    }),
+    [boardWU, boardHU, surfaceW, surfaceH]
+  );
+  const normScaleRef = useRef(normScale);
+  normScaleRef.current = normScale;
 
   // Crisp HiDPI Canvas live stroke renderer for all 6 pen brush types
   useEffect(() => {
@@ -581,8 +621,9 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
       if (!drag.moved && Math.hypot(dxPx, dyPx) < 3) return;
       drag.moved = true;
 
-      const dxNorm = dxPx / (rect.width * NORM_X_SCALE);
-      const dyNorm = -dyPx / (rect.height * NORM_Y_SCALE);
+      const sc = normScaleRef.current;
+      const dxNorm = dxPx / (rect.width * sc.x);
+      const dyNorm = -dyPx / (rect.height * sc.y);
       const nextX = Math.max(-1.12, Math.min(1.12, drag.origX + dxNorm));
       const nextY = Math.max(-1.02, Math.min(1.02, drag.origY + dyNorm));
       onUpdateCard(card.id, { x: nextX, y: nextY });
@@ -626,10 +667,10 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
 
   return (
     <div className="fixed inset-0 z-30 pointer-events-none select-none" dir="rtl">
-      {/* TOP-CENTER: NUMBERS ONLY (1..5) WITH ZERO BACKGROUND («الأزرار فوق بدون خلفية فقط أرقام») */}
+      {/* أعلى الوسط: صفحات اللوحة بخاماتها */}
       <nav
         aria-label="صفحات اللوح"
-        className="pointer-events-auto fixed top-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-5"
+        className="pointer-events-auto fixed top-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3"
       >
         {BOARD_PAGE_SPECS.map((spec) => {
           const active = spec.page === activeBoardPage;
@@ -639,27 +680,20 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
               type="button"
               onClick={() => onSelectBoardPage(spec.page)}
               aria-current={active ? 'page' : undefined}
+              aria-label={spec.subtitle}
               title={spec.subtitle}
-              className={`relative bg-transparent border-0 p-1 font-mono text-base sm:text-lg tabular-nums leading-none cursor-pointer transition-colors ${
-                active
-                  ? isNoirTheme
-                    ? 'text-[#E56320] font-extrabold'
-                    : 'text-[#C9A356] font-extrabold'
-                  : 'text-[#F5EFE4]/75 hover:text-[#FFFBF4] font-medium'
+              className={`relative bg-transparent border-0 p-0.5 cursor-pointer transition-[opacity,transform] ${
+                active ? 'opacity-100 scale-110' : 'opacity-60 hover:opacity-90'
               }`}
-              style={{
-                textShadow: '0 1px 4px rgba(0, 0, 0, 0.72)',
-              }}
+              style={{ filter: 'drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55))' }}
             >
-              {spec.numeral}
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className={`block mx-auto mt-1 h-[2px] w-4 rounded-full ${
-                    isNoirTheme ? 'bg-[#E56320]' : 'bg-[#C9A356]'
-                  }`}
-                />
-              )}
+              <BoardSwatch page={spec.page} />
+              <span
+                aria-hidden="true"
+                className={`block mx-auto mt-1 h-[2px] w-4 rounded-full ${
+                  active ? (isNoirTheme ? 'bg-[#E56320]' : 'bg-[#C9A356]') : 'bg-transparent'
+                }`}
+              />
             </button>
           );
         })}
@@ -732,8 +766,8 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
                 const from = pageCardMap.get(thr.fromCardId);
                 const to = pageCardMap.get(thr.toCardId);
                 if (!from || !to) return null;
-                const p1 = cardNormToPct(from.x, from.y);
-                const p2 = cardNormToPct(to.x, to.y);
+                const p1 = cardNormToPct(from.x, from.y, normScale);
+                const p2 = cardNormToPct(to.x, to.y, normScale);
                 const x1 = (p1.leftPct / 100) * stageW;
                 const y1 = (p1.topPct / 100) * stageH;
                 const x2 = (p2.leftPct / 100) * stageW;
@@ -763,7 +797,7 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
                 pointerNorm &&
                 pageCardMap.has(connectSourceId) && (() => {
                   const src = pageCardMap.get(connectSourceId)!;
-                  const p1 = cardNormToPct(src.x, src.y);
+                  const p1 = cardNormToPct(src.x, src.y, normScale);
                   const x1 = (p1.leftPct / 100) * stageW;
                   const y1 = (p1.topPct / 100) * stageH;
                   const x2 = (pointerNorm[0] * 0.5 + 0.5) * stageW;
@@ -784,52 +818,18 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
 
             {/* Layer 2: Interactive Draggable & Inline-Editable Board Additions */}
             {pageCards.map((card) => {
-              const pal = WALL_CARD_PALETTE[card.color] || WALL_CARD_PALETTE.cream;
-              const pos = cardNormToPct(card.x, card.y);
+              const pos = cardNormToPct(card.x, card.y, normScale);
               const isSelected = selectedCardId === card.id;
               const isEditing = editingCardId === card.id;
               const isConnectSrc = connectSourceId === card.id;
               const kind: WallCardKind = card.kind || 'note';
-              const { alignCls, titleSizeCls, bodySizeCls, styleCls } = getCardTextClasses(card);
-
               const isSticker = kind === 'sticker';
-              const isTag = kind === 'tag';
-              const stickerSizePx = Math.max(66, Math.round(baseW * 0.13));
-              const cardWidthPx = isSticker
-                ? stickerSizePx
-                : Math.max(
-                    isTag ? 120 : 148,
-                    Math.round(baseW * (isTag ? 0.2 : 0.255))
-                  );
+              // نفس حجم الورقة في المشهد بالضبط
+              const [dimW, dimH] = wallCardDims(kind);
+              const cardWidthPx = Math.round((dimW / surfaceW) * baseW);
+              const cardHeightPx = Math.round((dimH / surfaceH) * stageH);
+              const pinTopPct = (0.045 / dimH) * 100;
 
-              let containerBg = pal.bg;
-              let containerBorder = `1.5px solid ${pal.border}`;
-              let containerRadius = '8px';
-              if (kind === 'photo') {
-                containerBg = '#FFFFFF';
-              } else if (kind === 'paper') {
-                containerBg = '#FCFBF7';
-                containerBorder = '1.5px solid #D9D2C4';
-                containerRadius = '3px';
-              } else if (kind === 'notebook') {
-                containerBg = '#F2EBE0';
-                containerBorder = '1.5px solid #B7A286';
-                containerRadius = '6px';
-              } else if (kind === 'folder') {
-                containerBg = '#DFBC8C';
-                containerBorder = '1.5px solid #A88250';
-                containerRadius = '6px';
-              } else if (kind === 'leather') {
-                containerBg = '#3B2216';
-                containerBorder = '1.5px solid #6E4731';
-                containerRadius = '6px';
-              } else if (isSticker) {
-                containerBg = 'transparent';
-                containerBorder = 'none';
-                containerRadius = '999px';
-              }
-
-              return (
                 <div
                   key={card.id}
                   dir="rtl"
@@ -843,17 +843,9 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
                     onSelectCardId(card.id);
                     setEditingCardId(card.id);
                   }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 transition-shadow ${
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 ${
                     isDrawingTool ? 'pointer-events-none' : 'pointer-events-auto'
-                  } ${
-                    isSticker
-                      ? isSelected || isConnectSrc
-                        ? 'ring-2 ring-[#E56320] z-20'
-                        : 'z-15'
-                      : isSelected || isConnectSrc
-                        ? 'ring-2 ring-[#26221D] shadow-[0_14px_28px_-8px_rgba(0,0,0,0.36)] z-20'
-                        : 'shadow-[0_6px_16px_-6px_rgba(0,0,0,0.24)] z-10'
-                  } ${
+                  } ${isSelected || isConnectSrc ? 'z-20' : 'z-10'} ${
                     tool === 'connect'
                       ? 'cursor-pointer'
                       : isEditing
@@ -864,10 +856,11 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
                     left: `${pos.leftPct}%`,
                     top: `${pos.topPct}%`,
                     width: `${cardWidthPx}px`,
-                    backgroundColor: containerBg,
-                    border: containerBorder,
-                    borderRadius: containerRadius,
-                    transform: `translate(-50%, -50%) rotate(${(card.rotation || 0).toFixed(3)}rad)`,
+                    height: `${cardHeightPx}px`,
+                    transform: `translate(-50%, -50%) rotate(${(card.rotation || 0).toFixed(3)}rad)${
+                      isSelected || isConnectSrc ? ' scale(1.03)' : ''
+                    }`,
+                    transition: 'transform 120ms ease-out',
                   }}
                 >
                   {/* Floating Card Action Bar when selected */}
@@ -939,285 +932,48 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
                     </div>
                   )}
 
-                  {/* CARD VISUAL BODY BY KIND */}
-                  {isSticker ? (
-                    <div className="flex items-center justify-center">
-                      <StickerGraphic stickerKey={card.stickerKey} size={stickerSizePx} />
-                    </div>
-                  ) : kind === 'photo' ? (
-                    <div className="p-1.5">
-                      {card.imageDataUrl ? (
-                        <img
-                          src={card.imageDataUrl}
-                          alt={card.title}
-                          draggable={false}
-                          className="w-full h-24 object-cover rounded-[4px] bg-[#ECE7DF]"
-                        />
-                      ) : (
-                        <div className="w-full h-24 rounded-[4px] bg-[#ECE7DF] flex items-center justify-center text-[#787063] text-xs font-display">
-                          صورة
-                        </div>
-                      )}
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          value={card.title}
-                          autoFocus
-                          onChange={(e) => onUpdateCard(card.id, { title: e.target.value })}
-                          onBlur={() => setEditingCardId(null)}
-                          className={`mt-1.5 w-full bg-transparent ${titleSizeCls} ${styleCls} ${alignCls} font-bold text-[#25211B] focus:outline-none border-b border-black/25`}
-                        />
-                      ) : (
-                        <div
-                          className={`mt-1.5 ${titleSizeCls} ${styleCls} ${alignCls} font-bold text-[#25211B] truncate`}
-                        >
-                          {card.title}
-                        </div>
-                      )}
-                    </div>
-                  ) : kind === 'paper' ? (
-                    <div
-                      className={`relative px-3 py-2.5 pr-4 ${alignCls}`}
+                  <BoardPaperCanvas card={card} withText={!isEditing} />
+
+                  {!isSticker && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none"
                       style={{
-                        backgroundImage:
-                          'repeating-linear-gradient(to bottom, transparent 0px, transparent 19px, rgba(94,126,162,0.22) 19px, rgba(94,126,162,0.22) 20px)',
+                        top: `${pinTopPct}%`,
+                        width: `${Math.max(9, Math.round(cardWidthPx * 0.075))}px`,
+                        height: `${Math.max(9, Math.round(cardWidthPx * 0.075))}px`,
+                        background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,0.75), ${PIN_CSS[card.pinColor] || PIN_CSS.brass} 45%, rgba(0,0,0,0.55) 100%)`,
+                        boxShadow: '1px 3px 4px rgba(0,0,0,0.38)',
                       }}
+                    />
+                  )}
+
+                  {isEditing && !isSticker && (
+                    <div
+                      className="absolute inset-0 flex flex-col gap-1 px-[9%] pt-[12%] pb-[6%]"
+                      style={{ fontFamily: cardFontFamily(card), textAlign: card.textAlign || 'right' }}
+                      onPointerDown={(e) => e.stopPropagation()}
                     >
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-1.5 bottom-1.5 right-2.5 w-px bg-[#C4625C]/45"
+                      <input
+                        type="text"
+                        value={card.title}
+                        autoFocus
+                        onChange={(e) => onUpdateCard(card.id, { title: e.target.value })}
+                        onBlur={kind === 'photo' || kind === 'tag' ? () => setEditingCardId(null) : undefined}
+                        className={`w-full bg-transparent font-bold focus:outline-none ${
+                          kind === 'photo' ? 'mt-auto' : ''
+                        }`}
+                        style={{ color: cardInk(card), fontSize: `${Math.max(11, cardWidthPx * 0.07)}px` }}
                       />
-                      {isEditing ? (
-                        <div className="flex flex-col gap-1">
-                          <input
-                            type="text"
-                            value={card.title}
-                            autoFocus
-                            onChange={(e) => onUpdateCard(card.id, { title: e.target.value })}
-                            className={`w-full bg-transparent ${titleSizeCls} ${styleCls} ${alignCls} font-bold text-[#25211B] focus:outline-none`}
-                          />
-                          <textarea
-                            rows={3}
-                            value={card.body}
-                            onChange={(e) => onUpdateCard(card.id, { body: e.target.value })}
-                            onBlur={() => setEditingCardId(null)}
-                            className={`w-full bg-transparent ${bodySizeCls} ${styleCls} ${alignCls} text-[#3B3630] leading-[20px] resize-none focus:outline-none`}
-                          />
-                        </div>
-                      ) : (
-                        <div>
-                          <div
-                            className={`${titleSizeCls} ${styleCls} font-bold text-[#25211B] truncate`}
-                          >
-                            {card.title}
-                          </div>
-                          <p
-                            className={`mt-1 ${bodySizeCls} ${styleCls} text-[#3B3630] leading-[20px] line-clamp-4 whitespace-pre-wrap`}
-                          >
-                            {card.body}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  ) : kind === 'notebook' ? (
-                    <div className={`relative flex min-h-[96px] overflow-hidden rounded-[5px] ${alignCls}`}>
-                      <div className="w-4 shrink-0 bg-[#4B3222] border-l border-dashed border-[#C9A356]" />
-                      <div className="flex-1 p-2.5 pl-4 bg-[#F7F1E6]">
-                        {isEditing ? (
-                          <div className="flex flex-col gap-1">
-                            <input
-                              type="text"
-                              value={card.title}
-                              autoFocus
-                              onChange={(e) => onUpdateCard(card.id, { title: e.target.value })}
-                              className={`w-full bg-transparent ${titleSizeCls} ${styleCls} ${alignCls} font-bold text-[#3A2618] focus:outline-none border-b border-[#C9A356]/50`}
-                            />
-                            <textarea
-                              rows={2}
-                              value={card.body}
-                              onChange={(e) => onUpdateCard(card.id, { body: e.target.value })}
-                              onBlur={() => setEditingCardId(null)}
-                              className={`w-full bg-transparent ${bodySizeCls} ${styleCls} ${alignCls} text-[#57483A] resize-none focus:outline-none`}
-                            />
-                          </div>
-                        ) : (
-                          <div className="border border-[#C9A356]/60 bg-[#FCF9F2] p-1.5 rounded-[3px]">
-                            <div
-                              className={`${titleSizeCls} ${styleCls} font-bold text-[#3A2618] truncate`}
-                            >
-                              {card.title}
-                            </div>
-                            <p
-                              className={`mt-0.5 ${bodySizeCls} ${styleCls} text-[#57483A] line-clamp-3`}
-                            >
-                              {card.body}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-0 bottom-0 left-2 w-1.5 bg-[#2B221B]"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-2.5 h-3 bg-[#8F2937]"
-                      />
-                    </div>
-                  ) : kind === 'folder' ? (
-                    <div className={`relative pt-2 ${alignCls}`}>
-                      <span
-                        aria-hidden="true"
-                        className="absolute -top-3 right-2 w-16 h-3 rounded-t-md bg-[#D9B684] border-t border-x border-[#A88250]"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="absolute -top-1.5 left-3 right-20 h-2 bg-[#FCFBF6] border-t border-x border-[#D5CCBC]"
-                      />
-                      <div className="mx-2 mb-2 p-2 rounded-[4px] bg-[#FAF5EA] border border-[#C4A576]">
-                        {isEditing ? (
-                          <div className="flex flex-col gap-1">
-                            <input
-                              type="text"
-                              value={card.title}
-                              autoFocus
-                              onChange={(e) => onUpdateCard(card.id, { title: e.target.value })}
-                              className={`w-full bg-transparent ${titleSizeCls} ${styleCls} ${alignCls} font-bold text-[#4A341C] focus:outline-none border-b border-[#C4A576]`}
-                            />
-                            <textarea
-                              rows={2}
-                              value={card.body}
-                              onChange={(e) => onUpdateCard(card.id, { body: e.target.value })}
-                              onBlur={() => setEditingCardId(null)}
-                              className={`w-full bg-transparent ${bodySizeCls} ${styleCls} ${alignCls} text-[#5F4B35] resize-none focus:outline-none`}
-                            />
-                          </div>
-                        ) : (
-                          <>
-                            <div
-                              className={`${titleSizeCls} ${styleCls} font-bold text-[#4A341C] truncate`}
-                            >
-                              {card.title}
-                            </div>
-                            <p
-                              className={`mt-0.5 ${bodySizeCls} ${styleCls} text-[#5F4B35] line-clamp-3`}
-                            >
-                              {card.body}
-                            </p>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  ) : kind === 'leather' ? (
-                    <div className={`p-1.5 ${alignCls}`}>
-                      <div className="p-2 rounded-[4px] border border-dashed border-[#C79B59]/85 bg-[#331D13]/40">
-                        {isEditing ? (
-                          <div className="flex flex-col gap-1">
-                            <input
-                              type="text"
-                              value={card.title}
-                              autoFocus
-                              onChange={(e) => onUpdateCard(card.id, { title: e.target.value })}
-                              className={`w-full bg-transparent ${titleSizeCls} ${styleCls} ${alignCls} font-bold text-[#E8C680] focus:outline-none border-b border-[#C79B59]/45`}
-                            />
-                            <textarea
-                              rows={2}
-                              value={card.body}
-                              onChange={(e) => onUpdateCard(card.id, { body: e.target.value })}
-                              onBlur={() => setEditingCardId(null)}
-                              className={`w-full bg-transparent ${bodySizeCls} ${styleCls} ${alignCls} text-[#E6D6BC] resize-none focus:outline-none`}
-                            />
-                          </div>
-                        ) : (
-                          <>
-                            <div
-                              className={`${titleSizeCls} ${styleCls} font-bold text-[#E8C680] truncate`}
-                            >
-                              {card.title}
-                            </div>
-                            <p
-                              className={`mt-1 ${bodySizeCls} ${styleCls} text-[#E6D6BC] line-clamp-3`}
-                            >
-                              {card.body}
-                            </p>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  ) : kind === 'tag' ? (
-                    <div className={`px-3 py-2 ${card.textAlign ? alignCls : 'text-center'}`}>
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          value={card.title}
-                          autoFocus
-                          onChange={(e) => onUpdateCard(card.id, { title: e.target.value })}
+                      {kind !== 'photo' && kind !== 'tag' && (
+                        <textarea
+                          value={card.body}
+                          onChange={(e) => onUpdateCard(card.id, { body: e.target.value })}
                           onBlur={() => setEditingCardId(null)}
-                          className={`w-full bg-transparent ${card.textAlign ? alignCls : 'text-center'} ${
-                            card.textSize === 'lg'
-                              ? 'text-base'
-                              : card.textSize === 'sm'
-                                ? 'text-xs'
-                                : 'text-sm'
-                          } ${styleCls} font-bold focus:outline-none`}
-                          style={{ color: pal.ink }}
+                          className="w-full flex-1 bg-transparent resize-none focus:outline-none leading-snug"
+                          style={{ color: cardInk(card), fontSize: `${Math.max(10, cardWidthPx * 0.054)}px` }}
                         />
-                      ) : (
-                        <div
-                          className={`${
-                            card.textSize === 'lg'
-                              ? 'text-base'
-                              : card.textSize === 'sm'
-                                ? 'text-xs'
-                                : 'text-sm'
-                          } ${styleCls} font-bold truncate`}
-                          style={{ color: pal.ink }}
-                        >
-                          {card.title}
-                        </div>
                       )}
-                    </div>
-                  ) : (
-                    /* Sticky Note ('note') */
-                    <div className={`overflow-hidden rounded-[6px] ${alignCls}`}>
-                      <div className="h-1.5 w-full" style={{ backgroundColor: pal.accent }} />
-                      <div className="px-2.5 py-2">
-                        {isEditing ? (
-                          <div className="flex flex-col gap-1">
-                            <input
-                              type="text"
-                              value={card.title}
-                              autoFocus
-                              onChange={(e) => onUpdateCard(card.id, { title: e.target.value })}
-                              className={`w-full bg-transparent ${titleSizeCls} ${styleCls} ${alignCls} font-bold focus:outline-none border-b border-black/15`}
-                              style={{ color: pal.accent }}
-                            />
-                            <textarea
-                              rows={3}
-                              value={card.body}
-                              onChange={(e) => onUpdateCard(card.id, { body: e.target.value })}
-                              onBlur={() => setEditingCardId(null)}
-                              className={`w-full bg-transparent ${bodySizeCls} ${styleCls} ${alignCls} resize-none focus:outline-none leading-relaxed`}
-                              style={{ color: pal.ink }}
-                            />
-                          </div>
-                        ) : (
-                          <>
-                            <div
-                              className={`${titleSizeCls} ${styleCls} font-bold truncate`}
-                              style={{ color: pal.accent }}
-                            >
-                              {card.title}
-                            </div>
-                            <p
-                              className={`mt-1 ${bodySizeCls} ${styleCls} leading-relaxed line-clamp-4 whitespace-pre-wrap`}
-                              style={{ color: pal.ink }}
-                            >
-                              {card.body}
-                            </p>
-                          </>
-                        )}
-                      </div>
                     </div>
                   )}
                 </div>

@@ -45,6 +45,12 @@ import {
   type SoftLeatherJournalSkin,
 } from './sahifaTextures';
 import {
+  BOARD_USABLE_H,
+  BOARD_USABLE_W,
+  boardSurfaceAspectForViewport,
+  wallCardDims,
+} from './boardPaper';
+import {
   buildSoftWrapLeatherJournal,
   createCurvedBookBlockGeometry,
   evalSewnBookProfile,
@@ -130,6 +136,8 @@ export interface SahifaStudioHandles {
     width: number;
     height: number;
     frontZ: number;
+    boardW: number;
+    boardH: number;
   };
   updateEphemera: (items: StudioEphemeraItem[]) => void;
   pickEphemeraSurface: (
@@ -962,9 +970,10 @@ export function buildSahifaStudioScene(
   wallBoardGroup.position.set(-0.04, 1.62, -1.52);
   root.add(wallBoardGroup);
 
-  // Exact 9:6 width-to-height aspect ratio (3.45 / 2.30 = 9 / 6 = 1.5)
-  const boardW = 3.45;
+  // نسبة اللوحة = نسبة الشاشة: في وضع 2D يملأ سطحها الشاشة ويبقى هامش ٢٠ بكسل يظهر فيه الإطار
   const boardH = 2.30;
+  const boardSurfaceAspect = boardSurfaceAspectForViewport();
+  const boardW = boardSurfaceAspect * (boardH - 0.04) + 0.06;
 
   const walnutLedgeMat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
@@ -1084,7 +1093,7 @@ export function buildSahifaStudioScene(
   walnutLedge.receiveShadow = true;
   wallBoardGroup.add(walnutLedge);
 
-  // Built-in 5 Minimal Backgroundless Numeral Buttons on the Top Wooden Frame (numbers ONLY: 1..5)
+  // أزرار الصفحات الخمس على الإطار العلوي: كل زر عيّنة من خامة صفحته
   const boardButtonsGroup = new THREE.Group();
   wallBoardGroup.add(boardButtonsGroup);
 
@@ -1117,8 +1126,8 @@ export function buildSahifaStudioScene(
     const bx = btnStartX - idx * btnSpacing; // RTL order: 1 on the right -> 5 on the left
     btnGroup.position.set(bx, btnRowY, btnFaceZ);
 
-    const activeTex = createBoardButtonCapTexture(spec, true, anisotropy);
-    const idleTex = createBoardButtonCapTexture(spec, false, anisotropy);
+    const activeTex = createBoardButtonCapTexture(spec, true, anisotropy, onTextureReady);
+    const idleTex = createBoardButtonCapTexture(spec, false, anisotropy, onTextureReady);
     const isInitActive = spec.page === initialBoardPage;
 
     const capFrontMat = new THREE.MeshBasicMaterial({
@@ -1152,13 +1161,13 @@ export function buildSahifaStudioScene(
       tagInteractive(rig.group, {
         type: 'board_button',
         boardPage: rig.page,
-        label: `لوحة ${spec.numeral}`,
+        label: spec.subtitle,
       });
     }
   };
   retagBoardButtons();
 
-  // Overhead Pull-Down Chart Panel Rig («كانها لوحة تنزل من فوق») — exact 9:6 inner canvas (3.39 / 2.26 = 9/6)
+  // Overhead Pull-Down Chart Panel Rig («كانها لوحة تنزل من فوق») — same aspect as the screen
   const dropPanelW = boardW - 0.06;
   const dropPanelMaxH = boardH - 0.04;
   const dropPanelTopY = boardH / 2 - 0.014;
@@ -1166,7 +1175,7 @@ export function buildSahifaStudioScene(
 
   const dropPanelTextures = new Map<number, THREE.CanvasTexture>();
   for (let p = 2; p <= BOARD_PAGE_SPECS.length; p++) {
-    dropPanelTextures.set(p, createDropBoardPanelTexture(p, anisotropy, onTextureReady));
+    dropPanelTextures.set(p, createDropBoardPanelTexture(p, boardSurfaceAspect, anisotropy, onTextureReady));
   }
 
   const dropBoardRigGroup = new THREE.Group();
@@ -1238,10 +1247,10 @@ export function buildSahifaStudioScene(
   const dropBoardCardsGroup = new THREE.Group();
   dropBoardContentGroup.add(dropBoardCardsGroup);
 
-  // Freehand ink stroke canvas layers (exact 9:6 resolution: 1800x1200) so all 6 pen brushes persist directly on the 3D wall board
+  // Freehand ink stroke canvas layers (board aspect at 1200px height) so all 6 pen brushes persist directly on the 3D wall board
   const createBoardStrokeLayer = (w: number, h: number, zOffset: number, parent: THREE.Group) => {
     const canvas = document.createElement('canvas');
-    canvas.width = 1800;
+    canvas.width = Math.round(1200 * boardSurfaceAspect);
     canvas.height = 1200;
     const ctx = canvas.getContext('2d')!;
     const tex = new THREE.CanvasTexture(canvas);
@@ -1308,6 +1317,11 @@ export function buildSahifaStudioScene(
       if (tex) {
         if (dropPanelMat.map !== tex) {
           dropPanelMat.map = tex;
+          if (scanLookSaved.has(dropPanelMesh)) {
+            const flat = dropPanelMesh.material as THREE.MeshBasicMaterial;
+            flat.map = tex;
+            flat.needsUpdate = true;
+          }
           // Distinct surface finish per blank board material (smooth whiteboard enamel vs matte paper sheet)
           if (displayedDropPage === 2) {
             dropPanelMat.roughness = 0.34;
@@ -1391,16 +1405,12 @@ export function buildSahifaStudioScene(
     }
 
     const pinWorldPos = new Map<string, THREE.Vector3>();
-    const defaultCardW = 0.82;
-    const defaultCardH = 0.56;
-    const usableW = boardW * 0.74;
-    const usableH = boardH * 0.64;
+    const usableW = boardW * BOARD_USABLE_W;
+    const usableH = boardH * BOARD_USABLE_H;
 
     cards.forEach((card, idx) => {
       const isSticker = card.kind === 'sticker';
-      const isTag = card.kind === 'tag';
-      const cardW = isSticker ? 0.38 : isTag ? 0.64 : defaultCardW;
-      const cardH = isSticker ? 0.38 : isTag ? 0.32 : defaultCardH;
+      const [cardW, cardH] = wallCardDims(card.kind);
       const cx = THREE.MathUtils.clamp(card.x, -1, 1) * (usableW / 2);
       const cy = THREE.MathUtils.clamp(card.y, -1, 1) * (usableH / 2);
       const cz = baseZ + idx * 0.005;
@@ -1444,7 +1454,7 @@ export function buildSahifaStudioScene(
           map: cardTex,
           roughness: card.kind === 'leather' ? 0.68 : isSticker ? 0.48 : 0.86,
           transparent: isSticker,
-          alphaTest: isSticker ? 0.08 : 0,
+          alphaTest: isSticker ? 0.08 : 0.5,
           side: THREE.DoubleSide,
         })
       );
@@ -1545,6 +1555,45 @@ export function buildSahifaStudioScene(
     retagBoardButtons();
   };
 
+  // وضع 2D كأنه مسح ضوئي: سطح اللوحة وإطارها بخامات مسطحة غير مضاءة تُظهر الصورة كما هي
+  const scanLookMeshes = [
+    corkSurface,
+    dropPanelMesh,
+    topWoodHousing,
+    topCrownTrim,
+    leftTrim,
+    rightTrim,
+    walnutLedge,
+  ];
+  const scanLookSaved = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+  const toScanMaterial = (m: THREE.Material): THREE.MeshBasicMaterial => {
+    const src = m as THREE.MeshStandardMaterial;
+    return new THREE.MeshBasicMaterial({
+      map: src.map ?? null,
+      color: src.map ? 0xffffff : src.color?.clone() ?? 0xffffff,
+      side: src.side,
+      toneMapped: false,
+    });
+  };
+  const setScanLook = (on: boolean) => {
+    if (on) {
+      for (const mesh of scanLookMeshes) {
+        if (scanLookSaved.has(mesh)) continue;
+        scanLookSaved.set(mesh, mesh.material);
+        mesh.material = Array.isArray(mesh.material)
+          ? mesh.material.map(toScanMaterial)
+          : toScanMaterial(mesh.material);
+      }
+    } else {
+      for (const [mesh, original] of scanLookSaved) {
+        const flat = mesh.material;
+        (Array.isArray(flat) ? flat : [flat]).forEach((m) => m.dispose());
+        mesh.material = original;
+      }
+      scanLookSaved.clear();
+    }
+  };
+
   const applyBoard2DVisibility = () => {
     const show3DItems = !board2DEditActive;
     boardItemsGroup.visible = show3DItems;
@@ -1552,6 +1601,7 @@ export function buildSahifaStudioScene(
     baseStrokeLayer.mesh.visible = show3DItems;
     dropStrokeLayer.mesh.visible = show3DItems;
     blueprintGroup.visible = show3DItems;
+    setScanLook(board2DEditActive);
   };
 
   const rebuildWallBoard = (
@@ -4027,6 +4077,8 @@ export function buildSahifaStudioScene(
         width: dropPanelW,
         height: dropPanelMaxH,
         frontZ: center.z,
+        boardW,
+        boardH,
       };
     },
 
