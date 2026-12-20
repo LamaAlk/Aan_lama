@@ -116,6 +116,7 @@ export interface SahifaStudioHandles {
   interactables: THREE.Object3D[];
   folioPivot: THREE.Group;
   lampBulbMat: THREE.MeshStandardMaterial;
+  lampShadeMat: THREE.MeshStandardMaterial;
   lampLight: THREE.PointLight;
   stationPos: THREE.Vector3;
   stationDropRing: THREE.Mesh;
@@ -3479,67 +3480,107 @@ export function buildSahifaStudioScene(
     side: THREE.DoubleSide,
   });
 
-  // Stepped Weighted Spun-Brass Base + Rotary Dimmer Knob
-  const lampBaseLower = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.37, 0.042, 64), spunBrassMat);
-  lampBaseLower.position.set(0.24, 0.021, -0.1);
-  lampBaseLower.castShadow = true;
-  lampBaseLower.receiveShadow = true;
-  lampGroup.add(lampBaseLower);
+  // مصباح مكتب مصرفي: قاعدة نيكل مصقول، عمود مخدّد، ظلة زجاج أبيض مصنفر، وسلسلة سحب
+  const nickelMat = new THREE.MeshStandardMaterial({
+    color: 0xc4c7c9,
+    metalness: 1,
+    roughness: 0.34,
+    envMapIntensity: 1.3,
+    side: THREE.DoubleSide,
+  });
+  const BX = 0.24;
+  const BZ = -0.1;
+  const lampBody = new THREE.Group();
+  lampBody.position.set(BX, 0, BZ);
+  lampGroup.add(lampBody);
 
-  const lampBaseUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.31, 0.032, 64), spunBrassMat);
-  lampBaseUpper.position.set(0.24, 0.056, -0.1);
-  lampBaseUpper.castShadow = true;
-  lampGroup.add(lampBaseUpper);
+  // القاعدة (مخروط مستدير بحافة حلقية)
+  const basePts = [
+    [0.01, 0.0], [0.38, 0.0], [0.4, 0.015], [0.4, 0.05], [0.36, 0.075], [0.3, 0.09],
+    [0.2, 0.125], [0.12, 0.17], [0.075, 0.22], [0.01, 0.22],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const lampBase = new THREE.Mesh(new THREE.LatheGeometry(basePts, 72), nickelMat);
+  lampBase.castShadow = true;
+  lampBase.receiveShadow = true;
+  lampBody.add(lampBase);
 
-  const dimmerPin = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.042, 16), spunBrassMat);
-  dimmerPin.position.set(0.04, 0.06, 0.02);
-  lampGroup.add(dimmerPin);
-
-  // Graceful Arched Brass Goose-Neck Stem + Machined Brass Collar
-  const stemCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.24, 0.065, -0.1),
-    new THREE.Vector3(0.34, 0.56, -0.08),
-    new THREE.Vector3(0.18, 1.06, -0.02),
-    new THREE.Vector3(-0.22, 1.18, 0.04),
-    new THREE.Vector3(-0.34, 1.04, 0.04),
-  ]);
-  const lampStem = new THREE.Mesh(
-    new THREE.TubeGeometry(stemCurve, 64, 0.024, 12, false),
-    spunBrassMat
-  );
-  lampStem.castShadow = true;
-  lampGroup.add(lampStem);
-
-  const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.072, 0.065, 32), spunBrassMat);
-  finial.position.set(-0.34, 1.02, 0.04);
-  lampGroup.add(finial);
-
-  // 128-Segment Ultra-Smooth Hemispherical Gold Dome Shade
-  const domePts: THREE.Vector2[] = [];
-  const domeRadius = 0.57;
-  for (let i = 0; i <= 56; i++) {
-    const t = i / 56;
-    const angle = t * (Math.PI * 0.52);
-    const r = Math.sin(angle) * domeRadius;
-    const y = Math.cos(angle) * (domeRadius * 0.72);
-    domePts.push(new THREE.Vector2(Math.max(0.01, r), y));
+  // العمود المخدّد
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.5, 20), nickelMat);
+  column.position.y = 0.46;
+  column.castShadow = true;
+  lampBody.add(column);
+  for (const y of [0.2, 0.72]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.016, 10, 32), nickelMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = y;
+    lampBody.add(ring);
   }
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.098, 32, 20), nickelMat);
+  knob.scale.set(1, 0.85, 1);
+  knob.position.y = 0.8;
+  knob.castShadow = true;
+  lampBody.add(knob);
+
+  // ظلة نصف أسطوانية من الزجاج الأبيض المصنفر (محورها أفقي، وفتحتها للأسفل والأمام)
+  const SHADE_R = 0.25;
+  const SHADE_L = 0.86;
+  const shadeGlassMat = new THREE.MeshStandardMaterial({
+    color: 0xf7f1e4,
+    emissive: new THREE.Color(0xffe2ad),
+    emissiveIntensity: currentLampOn ? 0.55 : 0.05,
+    roughness: 0.32,
+    metalness: 0,
+    side: THREE.DoubleSide,
+  });
   const domeGroup = new THREE.Group();
-  domeGroup.position.set(-0.34, 0.62, 0.04);
-  domeGroup.rotation.z = 0.08;
-  lampGroup.add(domeGroup);
+  domeGroup.position.set(0, 1.12, 0.05);
+  domeGroup.rotation.x = 0.3;
+  lampBody.add(domeGroup);
 
-  const domeMesh = new THREE.Mesh(new THREE.LatheGeometry(domePts, 72), spunBrassMat);
-  domeMesh.castShadow = true;
-  domeGroup.add(domeMesh);
-
-  const domeLip = new THREE.Mesh(
-    new THREE.TorusGeometry(domeRadius * 0.995, 0.013, 12, 96),
-    spunBrassMat
+  const shadeBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(SHADE_R, SHADE_R, SHADE_L, 48, 1, true, 0, Math.PI),
+    shadeGlassMat
   );
-  domeLip.rotation.x = Math.PI / 2;
-  domeLip.position.y = -0.01;
-  domeGroup.add(domeLip);
+  shadeBody.rotation.z = Math.PI / 2;
+  shadeBody.castShadow = true;
+  domeGroup.add(shadeBody);
+  for (const sx of [-1, 1]) {
+    const cap = new THREE.Mesh(new THREE.CircleGeometry(SHADE_R, 40, 0, Math.PI), shadeGlassMat);
+    cap.rotation.y = sx * Math.PI / 2;
+    cap.position.x = sx * (SHADE_L / 2);
+    domeGroup.add(cap);
+    // مسمار تثبيت نيكل عند كل طرف
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 20), nickelMat);
+    pin.rotation.z = Math.PI / 2;
+    pin.position.set(sx * (SHADE_L / 2 + 0.03), SHADE_R * 0.45, 0);
+    domeGroup.add(pin);
+  }
+
+  // ذراعان على شكل حرف U من الكرة إلى طرفي الظلة
+  const armMat = nickelMat;
+  for (const sx of [-1, 1]) {
+    const armCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.82, 0),
+      new THREE.Vector3(sx * 0.03, 0.96, -0.03),
+      new THREE.Vector3(sx * 0.2, 1.06, -0.04),
+      new THREE.Vector3(sx * (SHADE_L / 2 + 0.05), 1.16, -0.02),
+    ]);
+    const arm = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 40, 0.017, 10, false), armMat);
+    arm.castShadow = true;
+    lampBody.add(arm);
+  }
+
+  // سلسلة السحب بخرزة في آخرها
+  const chainTop = new THREE.Vector3(-0.28, 1.03, 0.24);
+  const chain = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0045, 0.0045, 0.44, 8),
+    nickelMat
+  );
+  chain.position.set(chainTop.x, chainTop.y - 0.22, chainTop.z);
+  lampBody.add(chain);
+  const chainBead = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 12), nickelMat);
+  chainBead.position.set(chainTop.x, chainTop.y - 0.45, chainTop.z);
+  lampBody.add(chainBead);
 
   const lampBulbMat = new THREE.MeshStandardMaterial({
     color: 0xfff9ea,
@@ -3547,8 +3588,8 @@ export function buildSahifaStudioScene(
     emissiveIntensity: currentLampOn ? 3.2 : 0.7,
     roughness: 0.2,
   });
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.115, 32, 20), lampBulbMat);
-  bulb.position.y = 0.14;
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 24, 16), lampBulbMat);
+  bulb.position.set(-0.1, -0.06, 0.02);
   domeGroup.add(bulb);
 
   const lampLight = new THREE.PointLight(
@@ -3557,12 +3598,12 @@ export function buildSahifaStudioScene(
     8.2,
     1.5
   );
-  lampLight.position.set(-0.38, 0.74, 0.06);
+  lampLight.position.set(BX - 0.1, 1.05, BZ + 0.2);
   lampGroup.add(lampLight);
 
   tagInteractive(lampGroup, {
     type: 'lamp',
-    label: 'مصباح النحاس الدافئ · انقر لتعديل شدة الإضاءة',
+    label: 'المصباح المصرفي · انقر لتشغيله أو إطفائه',
   });
   interactables.push(lampGroup);
 
@@ -4033,6 +4074,7 @@ export function buildSahifaStudioScene(
     interactables,
     folioPivot,
     lampBulbMat,
+    lampShadeMat: shadeGlassMat,
     lampLight,
     stationPos: STATION_POS,
     stationDropRing,

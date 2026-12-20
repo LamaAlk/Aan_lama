@@ -1042,6 +1042,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
               : 2.2
         : 0.0;
       studio.lampBulbMat.emissiveIntensity = lampOn ? (isNoir ? 2.4 : 2.6) : 0.08;
+      studio.lampShadeMat.emissiveIntensity = lampOn ? 0.55 : 0.05;
 
       const presetChanged = preset !== activeEnvPreset;
       const lampChanged = lampOn !== activeLampOn;
