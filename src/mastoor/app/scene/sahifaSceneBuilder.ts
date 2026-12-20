@@ -1010,6 +1010,24 @@ export function buildSahifaStudioScene(
   });
   pbrBindings.push(bindCorkPhotoPBR(corkMat, anisotropy, onTextureReady));
 
+  // الصف السفلي بلا إطار: خلفية اللوحة تنسدل نحو الأسفل وتذوب بالتدرج في الجدار
+  {
+    const fadeCanvas = document.createElement('canvas');
+    fadeCanvas.width = 4;
+    fadeCanvas.height = 256;
+    const fctx = fadeCanvas.getContext('2d')!;
+    const fg = fctx.createLinearGradient(0, 0, 0, 256);
+    fg.addColorStop(0, '#ffffff');
+    fg.addColorStop(0.62, '#ffffff');
+    fg.addColorStop(1, '#000000');
+    fctx.fillStyle = fg;
+    fctx.fillRect(0, 0, 4, 256);
+    const fadeTex = new THREE.CanvasTexture(fadeCanvas);
+    sharedTextures.add(fadeTex);
+    corkMat.alphaMap = fadeTex;
+    corkMat.transparent = true;
+  }
+
   const corkGeo = new THREE.BoxGeometry(boardW, boardH, 0.045);
   copyUV0ToUV1(corkGeo);
   const corkSurface = new THREE.Mesh(corkGeo, corkMat);
@@ -1073,8 +1091,6 @@ export function buildSahifaStudioScene(
   const brassSplineCoords: [number, number, number][] = [
     [-boardW / 2 - ft * 0.5, boardH / 2 + 0.01, -0.78],
     [boardW / 2 + ft * 0.5, boardH / 2 + 0.01, 0.78],
-    [-boardW / 2 - ft * 0.5, -boardH / 2 + 0.01, 0.78],
-    [boardW / 2 + ft * 0.5, -boardH / 2 + 0.01, -0.78],
   ];
   for (const [bx, by, rot] of brassSplineCoords) {
     const spline = new THREE.Mesh(
