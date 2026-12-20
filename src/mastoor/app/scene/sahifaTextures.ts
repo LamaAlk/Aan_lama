@@ -3048,12 +3048,11 @@ export const BOARD_PAGE_SPECS: BoardPageSpec[] = [
   { page: 5, label: 'ورق', subtitle: 'ورق كامل' },
 ];
 
-const BOARD_PAPER_WHITE = './mastoor/paper/paper_white.jpg';
 
 function boardSurfaceImageUrl(page: number): string | null {
   if (page === 1) return corkBoardUrl;
-  // كل صفحات اللوحة عدا الفلين ورق أبيض، والتسطير فوقه فيكتور رفيع جدًا
-  return BOARD_PAPER_WHITE;
+  // كل صفحات اللوحة عدا الفلين خلفيتها بيضاء صافية، والتسطير فوقها فيكتور رفيع جدًا
+  return null;
 }
 
 function drawImageCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
@@ -3062,32 +3061,6 @@ function drawImageCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x:
   const dh = img.naturalHeight * s;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-}
-
-/**
- * خامة الورق مصغّرة ومكررة كالمرآة: في كل صف خمس صور، وكل صورة تنعكس على جارتها
- * (أفقيًا وعموديًا) فتتلاصق الأطراف المتشابهة بلا حدود ظاهرة.
- */
-const BOARD_PAPER_TILES_PER_ROW = 5;
-function drawImageMirrorTiled(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: number, h: number) {
-  const cols = BOARD_PAPER_TILES_PER_ROW;
-  const tw = w / cols;
-  const th = tw * (img.naturalHeight / img.naturalWidth);
-  const rows = Math.ceil(h / th);
-  ctx.imageSmoothingQuality = 'high';
-  for (let r = 0; r < rows; r++) {
-    const y0 = Math.round(r * th);
-    const y1 = Math.round((r + 1) * th) + 1;
-    for (let c = 0; c < cols; c++) {
-      const x0 = Math.round(c * tw);
-      const x1 = Math.round((c + 1) * tw) + 1;
-      ctx.save();
-      ctx.translate(c % 2 ? x1 : x0, r % 2 ? y1 : y0);
-      ctx.scale(c % 2 ? -1 : 1, r % 2 ? -1 : 1);
-      ctx.drawImage(img, 0, 0, x1 - x0, y1 - y0);
-      ctx.restore();
-    }
-  }
 }
 
 /**
@@ -3102,11 +3075,9 @@ function paintBoardSurface(
   unit: number,
   img: HTMLImageElement | null
 ) {
-  const fallback = page === 1 ? '#B98A57' : '#F7F7F4';
-  if (img) {
-    if (page === 1) drawImageCover(ctx, img, 0, 0, w, h);
-    else drawImageMirrorTiled(ctx, img, w, h);
-  } else {
+  const fallback = page === 1 ? '#B98A57' : '#FFFFFF';
+  if (img) drawImageCover(ctx, img, 0, 0, w, h);
+  else {
     ctx.fillStyle = fallback;
     ctx.fillRect(0, 0, w, h);
   }
