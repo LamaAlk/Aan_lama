@@ -352,7 +352,6 @@ export const LeftUsageSidebar: React.FC<LeftUsageSidebarProps> = ({
   ephemeraTargetHost,
   magneticSnapEnabled,
   catalogPreviews,
-  detectedScreenCounts,
   exportingId,
   deskBookDragActive,
   deskDragOverReturnZone,
@@ -552,50 +551,36 @@ export const LeftUsageSidebar: React.FC<LeftUsageSidebarProps> = ({
     setNoteBody('');
   };
 
+  const tileDownRef = useRef({ x: 0, y: 0 });
   const renderEphemeraGrid = (category: 'paper' | 'notes' | 'stickers' | 'photos') => {
     const list = EPHEMERA_CATALOG.filter((a) => a.category === category);
     return (
       <div className="grid grid-cols-2 gap-1.5">
         {list.map((asset) => {
           const thumb = catalogPreviews[asset.id];
-          const screens = detectedScreenCounts[asset.id] ?? asset.expectedScreens;
           return (
             <div
               key={asset.id}
               onPointerDown={(e) => {
-                if ((e.target as HTMLElement).closest('button')) return;
+                tileDownRef.current = { x: e.clientX, y: e.clientY };
                 onStartEphemeraDrag(asset, e);
               }}
-              className={`border p-1.5 flex flex-col gap-1 cursor-grab active:cursor-grabbing transition-colors ${btnRadius} ${
-                isNoir
-                  ? 'border-[#2B2D33] bg-[#15161A] hover:border-[#E56320]/65'
-                  : 'border-[#3E352D] bg-[#26201B] hover:border-[#C9A356]/65'
-              }`}
+              onClick={(e) => {
+                // نقرة (لا سحب) = إضافة مباشرة بلا كلمة ولا اسم ولا خلفية
+                if (Math.hypot(e.clientX - tileDownRef.current.x, e.clientY - tileDownRef.current.y) < 5) {
+                  onQuickAddEphemera(asset);
+                }
+              }}
+              className="relative w-full aspect-[4/3] flex items-center justify-center cursor-grab active:cursor-grabbing transition-transform hover:scale-105"
             >
-              <div className="relative w-full aspect-[4/3] rounded-md bg-[#110F0D] border border-white/10 overflow-hidden flex items-center justify-center p-1">
-                {thumb ? (
-                  <img
-                    src={thumb}
-                    alt={asset.label}
-                    draggable={false}
-                    className="max-w-full max-h-full object-contain pointer-events-none select-none"
-                  />
-                ) : null}
-                {screens > 0 && (
-                  <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/80 text-[8.5px] font-bold text-[#F5D68E]">
-                    {screens === 1 ? '١ شاشة' : `${screens} شاشات`}
-                  </span>
-                )}
-              </div>
-              <div className="text-[10.5px] font-display font-bold truncate">{asset.label}</div>
-              <button
-                type="button"
-                onClick={() => onQuickAddEphemera(asset)}
-                className={`h-6 w-full text-[10px] font-display flex items-center justify-center gap-1 cursor-pointer transition-colors ${segRadius} ${activeBtn}`}
-              >
-                <Plus className="w-3 h-3" />
-                <span>إضافة</span>
-              </button>
+              {thumb ? (
+                <img
+                  src={thumb}
+                  alt=""
+                  draggable={false}
+                  className="max-w-full max-h-full object-contain pointer-events-none select-none"
+                />
+              ) : null}
             </div>
           );
         })}
@@ -1893,7 +1878,6 @@ export const LeftUsageSidebar: React.FC<LeftUsageSidebarProps> = ({
                             <button
                               key={st.key}
                               type="button"
-                              title={st.label}
                               onClick={() =>
                                 onAddBoardCard('sticker', {
                                   stickerKey: st.key,
@@ -1901,7 +1885,7 @@ export const LeftUsageSidebar: React.FC<LeftUsageSidebarProps> = ({
                                   body: '',
                                 })
                               }
-                              className={`p-1 border flex items-center justify-center cursor-pointer transition-transform hover:scale-105 ${segRadius} ${idleBtn}`}
+                              className="p-1 flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
                             >
                               <StickerThumb stickerKey={st.key} size={32} />
                             </button>
