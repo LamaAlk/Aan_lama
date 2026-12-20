@@ -830,6 +830,7 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
               const cardHeightPx = Math.round((dimH / surfaceH) * stageH);
               const pinTopPct = (0.045 / dimH) * 100;
 
+              return (
                 <div
                   key={card.id}
                   dir="rtl"
