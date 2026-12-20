@@ -598,7 +598,13 @@ export default function App() {
           onSlotRef={setPageRailSlot}
           onOpenNotifications={() => setShowNotifications(true)}
           onOpenHalls={() => setShowHalls(true)}
-          isImmersive={isImmersive}
+          isImmersive={
+            isImmersive ||
+            // مسطور ثلاثي الأبعاد: المشهد فل سكرين بلا الشريط الجانبي
+            (activeTab === 'outputs' &&
+              outputsSubTab === 'calendar' &&
+              (displayedState.sahifaViewType ?? '3d') === '3d')
+          }
         />
       </div>
 

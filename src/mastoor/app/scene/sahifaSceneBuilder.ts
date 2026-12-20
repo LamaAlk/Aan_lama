@@ -1021,7 +1021,7 @@ export function buildSahifaStudioScene(
   // Solid Beveled Wood Frame (Left/Right/Bottom rails + Top Wooden Roller-Housing Cornice!)
   const ft = 0.092;
   const fd = 0.156;
-  const topHousingH = 0.21;
+  const topHousingH = 0.105; // نصف السماكة السابقة (٠٫٢١)
   const topHousingD = 0.196;
 
   const topWoodHousing = new THREE.Mesh(
@@ -1139,7 +1139,7 @@ export function buildSahifaStudioScene(
       depthWrite: false,
     });
 
-    const capMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.135), capFrontMat);
+    const capMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.0633), capFrontMat);
     const baseZ = 0.004;
     capMesh.position.z = isInitActive ? baseZ + 0.002 : baseZ;
     btnGroup.add(capMesh);

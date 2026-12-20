@@ -3144,7 +3144,7 @@ export function paintBoardSwatch(
 ): Promise<void> | null {
   const draw = (img: HTMLImageElement | null) => {
     ctx.save();
-    const r = Math.min(w, h) * 0.12;
+    const r = Math.min(w, h) * 0.5; // مستطيل بيضاوي (كبسولة)
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -3173,21 +3173,21 @@ export function createBoardButtonCapTexture(
   onReady?: () => void
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 160;
-  canvas.height = 112;
+  canvas.width = 192;
+  canvas.height = 64;
   const ctx = canvas.getContext('2d')!;
   const tex = configureColorTexture(new THREE.CanvasTexture(canvas), anisotropy);
   const render = () => {
-    ctx.clearRect(0, 0, 160, 112);
+    ctx.clearRect(0, 0, 192, 64);
     tex.needsUpdate = true;
   };
   const paint = () => {
     ctx.globalAlpha = isActive ? 1 : 0.62;
-    const p = paintBoardSwatch(ctx, spec.page, 26, 12, 108, 72);
+    const p = paintBoardSwatch(ctx, spec.page, 8, 6, 176, 42);
     ctx.globalAlpha = 1;
     if (isActive) {
       ctx.fillStyle = '#F5C96B';
-      ctx.fillRect(54, 94, 52, 6);
+      ctx.fillRect(76, 54, 40, 5);
     }
     tex.needsUpdate = true;
     return p;
