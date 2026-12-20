@@ -1317,8 +1317,8 @@ export function buildSahifaStudioScene(
       if (tex) {
         if (dropPanelMat.map !== tex) {
           dropPanelMat.map = tex;
-          if (scanLookSaved.has(dropPanelMesh)) {
-            const flat = dropPanelMesh.material as THREE.MeshBasicMaterial;
+          if (scanLookSaved.has(dropPanelMesh as unknown as THREE.Mesh)) {
+            const flat = (dropPanelMesh as unknown as THREE.Mesh).material as THREE.MeshBasicMaterial;
             flat.map = tex;
             flat.needsUpdate = true;
           }
@@ -1564,7 +1564,7 @@ export function buildSahifaStudioScene(
     leftTrim,
     rightTrim,
     walnutLedge,
-  ];
+  ] as unknown as THREE.Mesh[];
   const scanLookSaved = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
   const toScanMaterial = (m: THREE.Material): THREE.MeshBasicMaterial => {
     const src = m as THREE.MeshStandardMaterial;
