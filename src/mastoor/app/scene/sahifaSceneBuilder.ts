@@ -1039,7 +1039,10 @@ export function buildSahifaStudioScene(
   // Solid Beveled Wood Frame (Left/Right/Bottom rails + Top Wooden Roller-Housing Cornice!)
   const ft = 0.092;
   const fd = 0.156;
-  const topHousingH = 0.105; // نصف السماكة السابقة (٠٫٢١)
+  // الإطار العلوي بعرض ٢٠ بكسل على الشاشة في وضع 2D (سطح اللوحة يملأ الارتفاع ناقص هامش ٢٠ من كل جهة)
+  const viewportHpx = typeof window !== 'undefined' ? Math.max(320, window.innerHeight) : 800;
+  const topHousingH = (boardH * 20) / Math.max(200, viewportHpx - 40);
+  const boardBtnH = topHousingH * 0.62;
   const topHousingD = 0.196;
 
   const topWoodHousing = new THREE.Mesh(
@@ -1053,7 +1056,7 @@ export function buildSahifaStudioScene(
 
   // Carved Crown Molding Accent Strip along the top edge of the wooden roller box
   const topCrownTrim = new THREE.Mesh(
-    new RoundedBoxGeometry(boardW + ft * 2 + 0.1, 0.032, topHousingD + 0.024, 2, 0.008),
+    new RoundedBoxGeometry(boardW + ft * 2 + 0.1, Math.min(0.032, topHousingH * 0.3), topHousingD + 0.024, 2, 0.004),
     walnutLedgeMat
   );
   topCrownTrim.position.set(0, boardH / 2 + topHousingH + 0.006, topHousingD / 2 + 0.008);
@@ -1156,7 +1159,7 @@ export function buildSahifaStudioScene(
       depthWrite: false,
     });
 
-    const capMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.0633), capFrontMat);
+    const capMesh = new THREE.Mesh(new THREE.PlaneGeometry(boardBtnH * 3, boardBtnH), capFrontMat);
     const baseZ = 0.004;
     capMesh.position.z = isInitActive ? baseZ + 0.002 : baseZ;
     btnGroup.add(capMesh);
