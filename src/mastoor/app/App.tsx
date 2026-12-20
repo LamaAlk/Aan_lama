@@ -1534,6 +1534,38 @@ export default function App() {
         </div>
       )}
 
+      {/* شريط تمرير ضبابي نحيف يحرّك الكاميرا يمينًا ويسارًا */}
+      {cameraPreset !== 'folio2d' && !isBoardFrontEdit && cameraReadout && (
+        <div
+          dir="ltr"
+          className="fixed inset-x-0 bottom-[92px] z-30 flex justify-center pointer-events-none"
+        >
+          <style>{`
+            .cam-slide{-webkit-appearance:none;appearance:none;width:100%;height:14px;background:transparent;cursor:pointer;margin:0}
+            .cam-slide::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+            .cam-slide::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.16)}
+            .cam-slide::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:10px;margin-top:-3px;border-radius:6px;background:rgba(255,255,255,.55);backdrop-filter:blur(6px)}
+            .cam-slide::-moz-range-thumb{width:26px;height:10px;border:0;border-radius:6px;background:rgba(255,255,255,.55)}
+          `}</style>
+          <div className="pointer-events-auto w-[min(520px,60vw)] px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md">
+            <input
+              type="range"
+              className="cam-slide"
+              min={-4}
+              max={4}
+              step={0.01}
+              value={Math.max(-4, Math.min(4, cameraReadout.pos[0]))}
+              aria-label="تحريك الكاميرا يمينًا ويسارًا"
+              onChange={(e) => {
+                const x = parseFloat(e.target.value);
+                const cur = cameraReadout.pos;
+                canvasBridgeRef.current?.setCameraReadout({ pos: [x, cur[1], cur[2]] });
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* BOTTOM BAR: SCENE CONTROLS ONLY («الأدوات التي تحت تخص المشهد») */}
       {cameraPreset !== 'folio2d' && (
         <BottomSceneBar
