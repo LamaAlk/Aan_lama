@@ -695,11 +695,12 @@ function disposeObjectSubtree(obj: THREE.Object3D, skipTextures?: Set<THREE.Text
   });
 }
 
+// أماكن الدفاتر (مقاس A4): عمودان × صفّان على يسار الطاولة بلا تداخل
 const BOOK_SLOTS: { x: number; z: number; rotY: number; yLift: number }[] = [
-  { x: -0.76, z: -0.56, rotY: 0.06, yLift: 0.012 }, // Back-left outer
-  { x: 0.16, z: -0.56, rotY: -0.1, yLift: 0.012 }, // Back-left inner
-  { x: -0.78, z: 0.64, rotY: -0.05, yLift: 0.012 }, // Front-left outer
-  { x: 0.16, z: 0.64, rotY: 0.08, yLift: 0.012 }, // Front-left inner (Cowhide Fur!)
+  { x: -0.83, z: -0.86, rotY: 0.04, yLift: 0.012 }, // خلفي خارجي
+  { x: 0.37, z: -0.86, rotY: -0.05, yLift: 0.012 }, // خلفي داخلي
+  { x: -0.83, z: 0.78, rotY: -0.03, yLift: 0.012 }, // أمامي خارجي
+  { x: 0.37, z: 0.78, rotY: 0.05, yLift: 0.012 }, // أمامي داخلي
   { x: 0.24, z: 0.56, rotY: -0.11, yLift: 0.168 }, // Artfully stacked chic pair on front-left (Zebra Fur!)
   { x: 5.72, z: 0.94, rotY: -0.14, yLift: 0.012 }, // Sunlit front-right beside calendar & brass lamp (Dalmatian Fur!)
   { x: -0.74, z: -0.52, rotY: -0.08, yLift: 0.168 },
@@ -3131,15 +3132,8 @@ export function buildSahifaStudioScene(
   const _localClickPt = new THREE.Vector3();
   const _worldFocusPt = new THREE.Vector3();
 
-  const JOURNAL_SIZE_DIMS: Record<
-    NonNullable<SahifaBook['journalSize']>,
-    { width: number; depth: number; height: number }
-  > = {
-    A5: { width: 0.86, depth: 1.16, height: 0.16 },
-    A6: { width: 0.78, depth: 1.06, height: 0.152 },
-    A7: { width: 0.66, depth: 0.9, height: 0.144 },
-    M5: { width: 0.58, depth: 0.78, height: 0.136 },
-  };
+  // كل الدفاتر بمقاس A4 (٢١ × ٢٩٫٧ سم) بمقياس المشهد (الوحدة ≈ ١٩ سم: الطاولة ١٦٠ × ٦٤ سم، القلم ١٧٫٥ سم)
+  const JOURNAL_A4_DIMS = { width: 1.1, depth: 1.56, height: 0.16 };
 
   const syncStationTargets = () => {
     const activeEntry = stationBookId ? journalRigs.get(stationBookId) : undefined;
@@ -3255,7 +3249,7 @@ export function buildSahifaStudioScene(
       const slot = BOOK_SLOTS[idx] || BOOK_SLOTS[0];
       const skin = coverToSkin(book, idx);
       const layout = resolveLayout(book, idx);
-      const dims = JOURNAL_SIZE_DIMS[book.journalSize || 'A6'];
+      const dims = JOURNAL_A4_DIMS;
       const monogram = book.name?.trim().charAt(0) || 'ر';
       const totalSheets = book.sheetCount ?? 100;
 

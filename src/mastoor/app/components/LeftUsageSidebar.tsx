@@ -118,7 +118,6 @@ const LAYOUT_OPTIONS: { id: JournalLayoutType; label: string }[] = [
   { id: 'tab_buckle', label: 'لسان إغلاق جانبي' },
 ];
 
-const SIZE_OPTIONS: JournalSizeCode[] = ['A5', 'A6', 'A7', 'M5'];
 
 const SKIN_OPTIONS: {
   id: JournalLeatherSkin;
@@ -401,14 +400,14 @@ export const LeftUsageSidebar: React.FC<LeftUsageSidebarProps> = ({
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(BOOK_PRESET_TEMPLATES[0].id);
   const [newBookName, setNewBookName] = useState('');
   const [newBookLayout, setNewBookLayout] = useState<JournalLayoutType>('band_wrap');
-  const [newBookSize, setNewBookSize] = useState<JournalSizeCode>('A6');
+  // كل الدفاتر بمقاس A4
+  const newBookSize: JournalSizeCode = 'A4';
   const [newBookSkin, setNewBookSkin] = useState<JournalLeatherSkin>('traveler_distressed_pen');
 
   const handleSelectBookTemplate = (tpl: BookPresetTemplate) => {
     setSelectedTemplateId(tpl.id);
     setNewBookName(tpl.name);
     setNewBookLayout(tpl.layout);
-    setNewBookSize(tpl.size);
     setNewBookSkin(tpl.skin);
   };
 
@@ -416,7 +415,7 @@ export const LeftUsageSidebar: React.FC<LeftUsageSidebarProps> = ({
     onCreateBook({
       name: tpl.name,
       layout: tpl.layout,
-      size: tpl.size,
+      size: 'A4',
       skin: tpl.skin,
       coverMat: tpl.coverMat,
       accent: tpl.accent,
@@ -1173,7 +1172,7 @@ export const LeftUsageSidebar: React.FC<LeftUsageSidebarProps> = ({
                                       {book.name}
                                     </div>
                                     <div className={`text-[9px] truncate ${mutedText}`}>
-                                      {book.journalSize || 'A6'}
+                                      A4
                                     </div>
                                   </div>
                                 </div>
@@ -1229,7 +1228,7 @@ export const LeftUsageSidebar: React.FC<LeftUsageSidebarProps> = ({
                                       {book.name}
                                     </div>
                                     <div className={`text-[9px] truncate ${mutedText}`}>
-                                      {book.journalSize || 'A6'}
+                                      A4
                                     </div>
                                   </div>
                                 </div>
@@ -1297,7 +1296,7 @@ export const LeftUsageSidebar: React.FC<LeftUsageSidebarProps> = ({
                                         </div>
                                         <div className="flex items-center gap-1">
                                           <span className={`text-[8.5px] font-mono opacity-80 ${mutedText}`}>
-                                            {tpl.size}
+                                            A4
                                           </span>
                                           <span className={`text-[8.5px] font-display ${accentText}`}>
                                             · {tpl.badge}
@@ -1352,23 +1351,6 @@ export const LeftUsageSidebar: React.FC<LeftUsageSidebarProps> = ({
                                   {lay.label}
                                 </button>
                               ))}
-                            </div>
-                            <div className="flex flex-col gap-1">
-                              <span className={`text-[10px] ${mutedText}`}>المقاس</span>
-                              <div className="grid grid-cols-4 gap-1">
-                                {SIZE_OPTIONS.map((sz) => (
-                                  <button
-                                    key={sz}
-                                    type="button"
-                                    onClick={() => setNewBookSize(sz)}
-                                    className={`h-7 border text-[10.5px] font-mono font-bold cursor-pointer ${segRadius} ${
-                                      newBookSize === sz ? activeBtn : idleBtn
-                                    }`}
-                                  >
-                                    {sz}
-                                  </button>
-                                ))}
-                              </div>
                             </div>
                             <div className="flex flex-col gap-1">
                               <span className={`text-[10px] ${mutedText}`}>خامة الجلد / الفرو</span>

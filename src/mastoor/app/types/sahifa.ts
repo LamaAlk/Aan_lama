@@ -4,7 +4,7 @@ export type CoverMaterial = 'fawn' | 'leather' | 'obsidian' | 'damask' | 'rose' 
 export type PaperPattern = 'ruled' | 'dotted' | 'grid' | 'parchment' | 'blank';
 export type PlanAccentColor = 'emerald' | 'amber' | 'terracotta' | 'slate' | 'plum' | 'teal';
 export type JournalLayoutType = 'band_wrap' | 'trifold_wrap' | 'tab_buckle';
-export type JournalSizeCode = 'A5' | 'A6' | 'A7' | 'M5';
+export type JournalSizeCode = 'A4' | 'A5' | 'A6' | 'A7' | 'M5';
 export type JournalLeatherSkin =
   | 'croc_oxblood'
   | 'espresso_supple'

@@ -613,12 +613,15 @@ function createJournalSpreadCanvasTexture(
   anisotropy: number,
   onReady?: () => void
 ): THREE.CanvasTexture {
+  // مساحة رسم منطقية بعرض 1024 بنسبة صفحة A4 داخل الدفتر، تُرسم على لوحة أدق (١٫٤١×) لوضوح الكتابة
   const w = 1024;
-  const h = 1400;
+  const h = 1526;
+  const PAGE_DPR = 1.414;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = Math.round(w * PAGE_DPR);
+  canvas.height = Math.round(h * PAGE_DPR);
   const ctx = canvas.getContext('2d')!;
+  ctx.setTransform(PAGE_DPR, 0, 0, PAGE_DPR, 0, 0);
   const tex = new THREE.CanvasTexture(canvas);
   // ورق الكتب: رقّ عتيق بروح مكتبات القلاع
   const bgUrl = PAPER_BACKGROUNDS[1];
