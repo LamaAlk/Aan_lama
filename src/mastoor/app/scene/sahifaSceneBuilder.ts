@@ -1094,7 +1094,8 @@ export function buildSahifaStudioScene(
   walnutLedge.position.set(0, -boardH / 2 - 0.056, 0.165);
   walnutLedge.castShadow = true;
   walnutLedge.receiveShadow = true;
-  wallBoardGroup.add(walnutLedge);
+  // الرف السفلي محذوف: المجسم يبقى مرجعًا داخليًا فقط ولا يُضاف إلى المشهد
+  walnutLedge.visible = false;
 
   // أزرار الصفحات الخمس على الإطار العلوي: كل زر عيّنة من خامة صفحته
   const boardButtonsGroup = new THREE.Group();
@@ -1217,7 +1218,7 @@ export function buildSahifaStudioScene(
   // Weighted Wooden Bottom Dowel Rod + Brass End-Caps + Center Pull Ring (rides the bottom of the chart!)
   const bottomDowelGroup = new THREE.Group();
   const dowelRod = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.022, 0.022, dropPanelW + 0.04, 16),
+    new THREE.CylinderGeometry(0.0105, 0.0105, dropPanelW + 0.02, 20),
     walnutLedgeMat
   );
   dowelRod.rotation.z = Math.PI / 2;
@@ -1226,19 +1227,19 @@ export function buildSahifaStudioScene(
 
   for (const sx of [-1, 1]) {
     const cap = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.025, 0.025, 0.055, 16),
+      new THREE.CylinderGeometry(0.0125, 0.0125, 0.026, 20),
       brassHardwareMat
     );
     cap.rotation.z = Math.PI / 2;
-    cap.position.x = sx * (dropPanelW * 0.5 + 0.035);
+    cap.position.x = sx * (dropPanelW * 0.5 + 0.018);
     bottomDowelGroup.add(cap);
   }
 
   const pullRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.032, 0.006, 8, 28),
+    new THREE.TorusGeometry(0.02, 0.0035, 8, 28),
     brassHardwareMat
   );
-  pullRing.position.set(0, -0.042, 0.008);
+  pullRing.position.set(0, -0.026, 0.006);
   bottomDowelGroup.add(pullRing);
   dropBoardRigGroup.add(bottomDowelGroup);
 
