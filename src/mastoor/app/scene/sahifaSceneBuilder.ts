@@ -1939,7 +1939,7 @@ export function buildSahifaStudioScene(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#F6E9CE';
-    ctx.font = '700 82px Alexandria, Tajawal, sans-serif';
+    ctx.font = '400 82px "Digi Cholak", Tajawal, sans-serif';
     ctx.fillText((title || 'دفتر').slice(0, 18), 0, 0);
     ctx.restore();
 

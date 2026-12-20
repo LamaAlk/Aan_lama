@@ -1051,7 +1051,7 @@ export async function composeEphemeraCanvas(
     const fontSize = Math.round(
       Math.max(18, Math.min(w * (isLabel ? 0.088 : 0.068), 54))
     );
-    ctx.font = `600 ${fontSize}px "IBM Plex Sans Arabic", "Tajawal", sans-serif`;
+    ctx.font = `400 ${fontSize}px "Digi Cholak", Tajawal, sans-serif`;
     ctx.fillStyle = '#2E231A';
     const lines = text.split('\n').slice(0, isLabel ? 2 : 7);
     const lineHeight = fontSize * 1.48;

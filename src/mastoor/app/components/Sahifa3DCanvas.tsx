@@ -2524,7 +2524,9 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
 
     let fontsCancelled = false;
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => {
+      // خط الورق (ديجي شولاك) لا يُحمَّل إلا عند طلبه صراحة، ثم يُعاد رسم الورق به
+      const paperFontLoad = document.fonts.load('400 24px "Digi Cholak"').catch(() => []);
+      paperFontLoad.then(() => document.fonts.ready).then(() => {
         if (fontsCancelled || !isGlAlive()) return;
         studio.updateCalendar(state, viewYear, viewMonth, selectedDate);
         studio.updateHeroNotebook(activeBook, selectedDate);

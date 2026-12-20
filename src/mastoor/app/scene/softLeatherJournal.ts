@@ -667,12 +667,12 @@ function createJournalSpreadCanvasTexture(
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(54, 44, 34, 0.84)';
-  ctx.font = '700 34px Alexandria, Tajawal, sans-serif';
+  ctx.font = '400 34px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText(title, w - marginX, 92);
 
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(116, 100, 80, 0.82)';
-  ctx.font = '500 25px Tajawal, sans-serif';
+  ctx.font = '400 25px "Digi Cholak", Tajawal, sans-serif';
   const counterLabel =
     side === 'right'
       ? sheetNum >= totalSheets
@@ -686,7 +686,7 @@ function createJournalSpreadCanvasTexture(
   // Refined bottom folio numeral with subtle ornament
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(122, 106, 86, 0.78)';
-  ctx.font = '600 24px Alexandria, sans-serif';
+  ctx.font = '400 24px "Digi Cholak", Tajawal, sans-serif';
   const pageNum = side === 'right' ? sheetNum * 2 - 1 : Math.max(0, (sheetNum - 1) * 2);
   if (pageNum > 0) {
     ctx.fillText(`— ${pageNum} —`, w * 0.5, h - 52);

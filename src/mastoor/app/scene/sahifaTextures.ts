@@ -1985,7 +1985,7 @@ export function createClippedJournalCardTextures(anisotropy: number): {
   pCtx.direction = 'rtl';
   pCtx.textAlign = 'center';
   pCtx.fillStyle = '#574F46';
-  pCtx.font = '500 18px Amiri, Tajawal, serif';
+  pCtx.font = '400 18px "Digi Cholak", Tajawal, sans-serif';
   pCtx.fillText('ذكرى صباح هادئ', 128, 282);
 
   // 2. Cream vintage botanical / archival playing-style card peeking behind the Polaroid
@@ -2010,7 +2010,7 @@ export function createClippedJournalCardTextures(anisotropy: number): {
   cCtx.fillStyle = '#2B241E';
   cCtx.direction = 'rtl';
   cCtx.textAlign = 'center';
-  cCtx.font = '700 24px Alexandria, serif';
+  cCtx.font = '400 24px "Digi Cholak", Tajawal, sans-serif';
   cCtx.fillText('رقيم', 128, 175);
 
   // 3. Speckled kraft paper texture (with async upgrade from user's image_99a4b8e6.png)
@@ -2202,7 +2202,7 @@ export function createBookmarkTagTexture(label: string, anisotropy: number): THR
   ctx.direction = 'rtl';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#FDF4EE';
-  ctx.font = '700 34px Alexandria, Tajawal, sans-serif';
+  ctx.font = '400 34px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText(label, 80, 118);
 
   return configureColorTexture(new THREE.CanvasTexture(canvas), anisotropy);
@@ -2439,7 +2439,7 @@ export function createBookCoverTexture(
   ctx.textAlign = 'center';
   ctx.fillStyle = cfg.text;
   ctx.globalAlpha = 0.92;
-  ctx.font = '700 31px Alexandria, Tajawal, sans-serif';
+  ctx.font = '400 31px "Digi Cholak", Tajawal, sans-serif';
   const titleLines = wrapArabicLines(ctx, title, 286, 2);
   titleLines.forEach((line, idx) => {
     ctx.fillText(line, 294, 348 + idx * 44);
@@ -2448,7 +2448,7 @@ export function createBookCoverTexture(
   if (subtitle) {
     ctx.fillStyle = cfg.foil;
     ctx.globalAlpha = 0.8;
-    ctx.font = '500 17px Tajawal, sans-serif';
+    ctx.font = '400 17px "Digi Cholak", Tajawal, sans-serif';
     const subLines = wrapArabicLines(ctx, subtitle, 268, 2);
     subLines.forEach((line, idx) => {
       ctx.fillText(line, 294, 424 + idx * 26);
@@ -2573,10 +2573,10 @@ export function createBlueprintSheetTexture(anisotropy: number): THREE.CanvasTex
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
   ctx.fillStyle = '#E6F2FF';
-  ctx.font = '700 22px Alexandria, Tajawal, sans-serif';
+  ctx.font = '400 22px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText('مخطط مسار الصحيفة', w - 38, 66);
   ctx.fillStyle = 'rgba(210, 232, 255, 0.78)';
-  ctx.font = '500 15px Tajawal, sans-serif';
+  ctx.font = '400 15px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText('توزيع الأهداف · المسارات الزمنية · الأولويات', w - 38, 94);
 
   return configureColorTexture(new THREE.CanvasTexture(canvas), anisotropy);
@@ -2615,20 +2615,20 @@ export function drawCalendarToCanvas(
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
   ctx.fillStyle = '#1E5631';
-  ctx.font = '700 40px Alexandria, Tajawal, sans-serif';
+  ctx.font = '400 40px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText(monthTitle, w - 54, 86);
 
   ctx.fillStyle = '#7A6F5E';
-  ctx.font = '500 20px Tajawal, sans-serif';
+  ctx.font = '400 20px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText(hijriMeta.hijri, w - 54, 118);
 
   ctx.textAlign = 'left';
   ctx.fillStyle = '#8A7B64';
-  ctx.font = '600 18px Alexandria, sans-serif';
+  ctx.font = '400 18px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText('صحيفة رقيم', 56, 86);
   const activeCount = state.books.filter((b) => b.activeOnCalendar).length;
   ctx.fillStyle = '#6B6256';
-  ctx.font = '500 16px Tajawal, sans-serif';
+  ctx.font = '400 16px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText(`${activeCount} خطط نشطة`, 56, 114);
 
   ctx.strokeStyle = 'rgba(30, 86, 49, 0.24)';
@@ -2646,7 +2646,7 @@ export function drawCalendarToCanvas(
   const colW = (gridRight - gridLeft) / 7;
 
   ctx.textAlign = 'center';
-  ctx.font = '700 18px Alexandria, Tajawal, sans-serif';
+  ctx.font = '400 18px "Digi Cholak", Tajawal, sans-serif';
   for (let c = 0; c < 7; c++) {
     const xCenter = gridRight - (c + 0.5) * colW;
     ctx.fillStyle = c === 5 ? '#1E5631' : '#5D5549';
@@ -2696,7 +2696,7 @@ export function drawCalendarToCanvas(
         ctx.fillStyle = inMonth ? '#2B2620' : '#AAA091';
       }
       ctx.textAlign = 'center';
-      ctx.font = isToday ? '700 15px Alexandria, sans-serif' : '600 15px Alexandria, sans-serif';
+      ctx.font = isToday ? '400 15px "Digi Cholak", Tajawal, sans-serif' : '400 15px "Digi Cholak", Tajawal, sans-serif';
       ctx.fillText(String(dayNum), x + colW - 22, y + 25);
 
       let slot = 0;
@@ -2711,7 +2711,7 @@ export function drawCalendarToCanvas(
             if (diff === 0 || c === 0) {
               ctx.fillStyle = '#FFFFFF';
               ctx.textAlign = 'right';
-              ctx.font = '600 10px Tajawal, sans-serif';
+              ctx.font = '400 10px "Digi Cholak", Tajawal, sans-serif';
               const shortName = book.name.length > 13 ? `${book.name.slice(0, 12)}…` : book.name;
               ctx.fillText(shortName, x + colW - 10, barY + 9.5);
             }
@@ -2736,17 +2736,17 @@ export function drawCalendarToCanvas(
     ctx.direction = 'rtl';
     ctx.textAlign = 'right';
     ctx.fillStyle = '#1E5631';
-    ctx.font = '700 17px Alexandria, Tajawal, sans-serif';
+    ctx.font = '400 17px "Digi Cholak", Tajawal, sans-serif';
     ctx.fillText('اليوم', w - 54, top + 30);
     ctx.fillStyle = '#2B2620';
-    ctx.font = '700 34px Alexandria, Tajawal, sans-serif';
+    ctx.font = '400 34px "Digi Cholak", Tajawal, sans-serif';
     ctx.fillText(
       todayDate.toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'long' }),
       w - 54,
       top + 74
     );
     ctx.fillStyle = '#7A6F5E';
-    ctx.font = '500 20px Tajawal, sans-serif';
+    ctx.font = '400 20px "Digi Cholak", Tajawal, sans-serif';
     ctx.fillText(meta.hijri, w - 54, top + 104);
     const todays = activeBooks.filter((b) => {
       const d = diffDaysIso(b.startDate, todayIso);
@@ -2754,7 +2754,7 @@ export function drawCalendarToCanvas(
     });
     ctx.textAlign = 'left';
     ctx.fillStyle = '#5D5549';
-    ctx.font = '600 18px Tajawal, sans-serif';
+    ctx.font = '400 18px "Digi Cholak", Tajawal, sans-serif';
     let ly = top + 40;
     for (const b of todays.slice(0, 3)) {
       if (ly > bottom) break;
@@ -2831,12 +2831,12 @@ export function drawBinderPageToCanvas(
   ctx.fillRect(rightPad - 6, 48, 7, 50);
 
   ctx.fillStyle = '#1E1B18';
-  ctx.font = '700 29px Alexandria, Tajawal, sans-serif';
+  ctx.font = '400 29px "Digi Cholak", Tajawal, sans-serif';
   const titleLines = wrapArabicLines(ctx, book.name, maxTextW - 18, 1);
   ctx.fillText(titleLines[0] || book.name, rightPad - 22, 78);
 
   ctx.fillStyle = '#756C5E';
-  ctx.font = '600 17px Tajawal, sans-serif';
+  ctx.font = '400 17px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText(`ورقة ${clampedSheet} من ${totalSheets} · ${dateMeta.hijri}`, rightPad - 22, 106);
 
   ctx.strokeStyle = 'rgba(130, 112, 84, 0.26)';
@@ -2847,7 +2847,7 @@ export function drawBinderPageToCanvas(
   ctx.stroke();
 
   ctx.fillStyle = accent;
-  ctx.font = '700 20px Alexandria, sans-serif';
+  ctx.font = '400 20px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText('مهام وأوراد اليوم', rightPad, 170);
 
   const completedIds = entry?.completedTaskIds || [];
@@ -2874,7 +2874,7 @@ export function drawBinderPageToCanvas(
     }
 
     ctx.fillStyle = done ? '#8A8070' : '#24201B';
-    ctx.font = '500 19px Tajawal, sans-serif';
+    ctx.font = '400 19px "Digi Cholak", Tajawal, sans-serif';
     const taskLines = wrapArabicLines(ctx, task.title, maxTextW - 36, 1);
     ctx.fillText(taskLines[0] || task.title, rightPad - 36, y - 2);
   });
@@ -2887,13 +2887,13 @@ export function drawBinderPageToCanvas(
   ctx.stroke();
 
   ctx.fillStyle = accent;
-  ctx.font = '700 19px Alexandria, sans-serif';
+  ctx.font = '400 19px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText('تدوين اليوم', rightPad, noteTop + 36);
 
   const noteText =
     entry?.note?.trim() || 'انقر على طرف الورقة لتقليبها وتراكم الأوراق المقلوبة بواقعية على الجهة اليسرى.';
   ctx.fillStyle = entry?.note?.trim() ? '#26221C' : '#857B6C';
-  ctx.font = '500 20px Amiri, Tajawal, serif';
+  ctx.font = '400 20px "Digi Cholak", Tajawal, sans-serif';
   const lines = wrapArabicLines(ctx, noteText, maxTextW, 6);
   lines.forEach((line, idx) => {
     ctx.fillText(line, rightPad, noteTop + 78 + idx * 40);
@@ -2901,7 +2901,7 @@ export function drawBinderPageToCanvas(
 
   // Bottom sheet count indicator (remaining vs total)
   ctx.fillStyle = '#8A7F6E';
-  ctx.font = '600 15px Tajawal, sans-serif';
+  ctx.font = '400 15px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText(
     book.hashtags.slice(0, 2).join('  ') || `المتبقي ${totalSheets - clampedSheet} ورقة`,
     rightPad,
@@ -2909,7 +2909,7 @@ export function drawBinderPageToCanvas(
   );
   ctx.textAlign = 'left';
   ctx.fillStyle = '#6E6354';
-  ctx.font = '700 16px Alexandria, Tajawal, sans-serif';
+  ctx.font = '400 16px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText(`${clampedSheet} / ${totalSheets}`, 76, h - 38);
   ctx.restore(); // end Layer 3 multiply ink
   ctx.restore(); // end logical vector transform
@@ -2966,11 +2966,11 @@ export function drawBinderLeftTurnedPageToCanvas(
 
   const rightEdge = w - 82;
   ctx.fillStyle = accent;
-  ctx.font = '700 22px Alexandria, Tajawal, sans-serif';
+  ctx.font = '400 22px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText(`صفحة ${safeTurned} (مقلوبة)`, rightEdge, 82);
 
   ctx.fillStyle = '#7A6F60';
-  ctx.font = '500 16px Tajawal, sans-serif';
+  ctx.font = '400 16px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText(`الأوراق المقلوبة حتى الآن: ${safeTurned} من ${totalSheets}`, rightEdge, 112);
 
   ctx.strokeStyle = 'rgba(130, 112, 84, 0.24)';
@@ -2982,18 +2982,18 @@ export function drawBinderLeftTurnedPageToCanvas(
 
   // Subtle archival margin note lines
   ctx.fillStyle = '#8F8474';
-  ctx.font = '500 17px Amiri, Tajawal, serif';
+  ctx.font = '400 17px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText('ملخص الورقة السابقة وملاحظات الهامش', rightEdge, 174);
 
   // Clean bottom-left corner folio number matching real books
   ctx.textAlign = 'left';
   ctx.fillStyle = '#5E5346';
-  ctx.font = '700 18px Alexandria, Tajawal, sans-serif';
+  ctx.font = '400 18px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText(`${safeTurned}`, 48, h - 38);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#8A7E6E';
-  ctx.font = '500 14px Tajawal, sans-serif';
+  ctx.font = '400 14px "Digi Cholak", Tajawal, sans-serif';
   ctx.fillText(book.name, rightEdge, h - 38);
   ctx.restore();
 
