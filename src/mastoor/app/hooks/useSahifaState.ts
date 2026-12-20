@@ -12,6 +12,7 @@ import type {
   StudioEphemeraItem,
   WallBoardCard,
   WallBoardStroke,
+  WallBoardThread,
   WaraqFlowGroup,
   WaraqFlowProject,
   WaraqFlowTask,
@@ -104,6 +105,30 @@ function loadState(): SahifaState {
       mergedPrefs.lightingPreset = 'noir';
       mergedPrefs.theme = 'dark';
       mergedPrefs.lampOn = true;
+    }
+
+    // تنظيف اللوحة مرة واحدة: حذف أوراق النصوص التجريبية وخيوطها، وتفريغ السبورات الثلاث (٢، ٣، ٤)
+    const BOARD_CLEAN_MIGRATION_KEY = 'mastoor_board_clean_v1';
+    if (!localStorage.getItem(BOARD_CLEAN_MIGRATION_KEY)) {
+      localStorage.setItem(BOARD_CLEAN_MIGRATION_KEY, '1');
+      const starterIds = new Set(['card_niyyah', 'card_focus', 'card_quote', 'card_reminder']);
+      const cleanedPages = new Set([2, 3, 4]);
+      if (Array.isArray(parsed.wallCards)) {
+        parsed.wallCards = parsed.wallCards.filter(
+          (c: WallBoardCard) => !starterIds.has(c.id) && !cleanedPages.has(c.boardPage ?? 1)
+        );
+        const kept = new Set(parsed.wallCards.map((c: WallBoardCard) => c.id));
+        if (Array.isArray(parsed.wallThreads)) {
+          parsed.wallThreads = parsed.wallThreads.filter(
+            (t: WallBoardThread) => kept.has(t.fromCardId) && kept.has(t.toCardId)
+          );
+        }
+      }
+      if (Array.isArray(parsed.wallStrokes)) {
+        parsed.wallStrokes = parsed.wallStrokes.filter(
+          (st: WallBoardStroke) => !cleanedPages.has(st.boardPage ?? 1)
+        );
+      }
     }
 
     return {

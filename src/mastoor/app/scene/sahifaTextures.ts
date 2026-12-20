@@ -3048,14 +3048,6 @@ export const BOARD_PAGE_SPECS: BoardPageSpec[] = [
   { page: 5, label: 'ورق', subtitle: 'ورق كامل' },
 ];
 
-export const WHITEBOARD_TEMPLATE_URL = './mastoor/aistudio/image_a1daf3b3.png';
-export const WHITEBOARD_TEMPLATE_CROP = {
-  sxFrac: 0.074,
-  syFrac: 0.254,
-  swFrac: 0.922,
-  shFrac: 0.498,
-};
-
 const BOARD_PAPER_WHITE = './mastoor/paper/paper_white.jpg';
 const BOARD_PAPER_SPECKLE = './mastoor/board/speckle.jpg';
 
@@ -3084,8 +3076,7 @@ function paintBoardSurface(
   w: number,
   h: number,
   unit: number,
-  img: HTMLImageElement | null,
-  template: HTMLImageElement | null
+  img: HTMLImageElement | null
 ) {
   const fallback = page === 1 ? '#B98A57' : page === 5 ? '#F1E8D6' : '#F7F7F4';
   if (img) drawImageCover(ctx, img, 0, 0, w, h);
@@ -3101,17 +3092,6 @@ function paintBoardSurface(
     bg.addColorStop(1, '#EEF0EE');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
-    if (template && template.naturalWidth > 0) {
-      const sx = template.naturalWidth * WHITEBOARD_TEMPLATE_CROP.sxFrac;
-      const sy = template.naturalHeight * WHITEBOARD_TEMPLATE_CROP.syFrac;
-      const sw = template.naturalWidth * WHITEBOARD_TEMPLATE_CROP.swFrac;
-      const sh = template.naturalHeight * WHITEBOARD_TEMPLATE_CROP.shFrac;
-      const pad = unit * 0.7;
-      const dstW = w - pad * 2;
-      const dstH = h - pad * 2;
-      const s = Math.min(dstW / sw, dstH / sh);
-      ctx.drawImage(template, sx, sy, sw, sh, (w - sw * s) / 2, (h - sh * s) / 2, sw * s, sh * s);
-    }
   } else if (page === 3) {
     ctx.lineWidth = Math.max(1, unit / 32);
     ctx.strokeStyle = 'rgba(96, 120, 146, 0.26)';
@@ -3154,20 +3134,14 @@ function paintBoardSurface(
   }
 }
 
-function loadBoardSurfaceImages(page: number): Promise<[HTMLImageElement | null, HTMLImageElement | null]> {
+function loadBoardSurfaceImage(page: number): Promise<HTMLImageElement | null> {
   const url = boardSurfaceImageUrl(page);
-  return Promise.all([
-    url ? loadPaperBackground(url) : Promise.resolve(null),
-    page === 2 ? loadPaperBackground(WHITEBOARD_TEMPLATE_URL) : Promise.resolve(null),
-  ]);
+  return url ? loadPaperBackground(url) : Promise.resolve(null);
 }
 
-function boardSurfaceImagesIfReady(page: number): [HTMLImageElement | null, HTMLImageElement | null] {
+function boardSurfaceImageIfReady(page: number): HTMLImageElement | null {
   const url = boardSurfaceImageUrl(page);
-  return [
-    url ? paperBackgroundIfReady(url) : null,
-    page === 2 ? paperBackgroundIfReady(WHITEBOARD_TEMPLATE_URL) : null,
-  ];
+  return url ? paperBackgroundIfReady(url) : null;
 }
 
 /** عيّنة خامة الصفحة (لأزرار الصفحات) — مستطيل بزوايا ناعمة بلا إطار */
@@ -3179,7 +3153,7 @@ export function paintBoardSwatch(
   w: number,
   h: number
 ): Promise<void> | null {
-  const draw = (imgs: [HTMLImageElement | null, HTMLImageElement | null]) => {
+  const draw = (img: HTMLImageElement | null) => {
     ctx.save();
     const r = Math.min(w, h) * 0.12;
     ctx.beginPath();
@@ -3191,13 +3165,13 @@ export function paintBoardSwatch(
     ctx.closePath();
     ctx.clip();
     ctx.translate(x, y);
-    paintBoardSurface(ctx, page, w, h, Math.max(6, h / 4), imgs[0], null);
+    paintBoardSurface(ctx, page, w, h, Math.max(6, h / 4), img);
     ctx.restore();
   };
-  const ready = boardSurfaceImagesIfReady(page);
+  const ready = boardSurfaceImageIfReady(page);
   draw(ready);
-  if (boardSurfaceImageUrl(page) && !ready[0]) {
-    return loadBoardSurfaceImages(page).then((imgs) => draw(imgs));
+  if (boardSurfaceImageUrl(page) && !ready) {
+    return loadBoardSurfaceImage(page).then((img) => draw(img));
   }
   return null;
 }
@@ -3262,8 +3236,8 @@ export function createDropBoardPanelTexture(
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
 
-  const draw = (imgs: [HTMLImageElement | null, HTMLImageElement | null]) => {
-    paintBoardSurface(ctx, pageNum, w, h, 32, imgs[0], imgs[1]);
+  const draw = (img: HTMLImageElement | null) => {
+    paintBoardSurface(ctx, pageNum, w, h, 32, img);
     // ظل فتحة الأسطوانة أعلى اللوح وظل العصا الخشبية أسفله
     const topShade = ctx.createLinearGradient(0, 0, 0, 28);
     topShade.addColorStop(0, 'rgba(30, 20, 10, 0.24)');
@@ -3277,10 +3251,10 @@ export function createDropBoardPanelTexture(
     ctx.fillRect(0, h - 20, w, 20);
     tex.needsUpdate = true;
   };
-  draw(boardSurfaceImagesIfReady(pageNum));
+  draw(boardSurfaceImageIfReady(pageNum));
   const endLoad = trackLoad();
-  loadBoardSurfaceImages(pageNum).then((imgs) => {
-    draw(imgs);
+  loadBoardSurfaceImage(pageNum).then((img) => {
+    draw(img);
     onReady?.();
     endLoad();
   });

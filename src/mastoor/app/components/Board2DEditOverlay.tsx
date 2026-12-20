@@ -11,8 +11,6 @@ import type { BoardEditorToolState } from './LeftUsageSidebar';
 import { WALL_CARD_PALETTE } from '../data/sahifaData';
 import {
   BOARD_PAGE_SPECS,
-  WHITEBOARD_TEMPLATE_CROP,
-  WHITEBOARD_TEMPLATE_URL,
   paintBoardSwatch,
 } from '../scene/sahifaTextures';
 import { BOARD_STICKER_PRESETS, drawBoardStrokeOnCanvas } from '../scene/boardBrushRenderer';
@@ -154,7 +152,6 @@ const BoardSwatch: React.FC<{ page: number }> = ({ page }) => {
   return <canvas ref={canvasRef} className="block w-10 h-[27px] pointer-events-none" />;
 };
 
-let cachedCroppedTemplateUrl: string | null = null;
 
 export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
   boardRect,
@@ -181,9 +178,6 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
 
   const [scrollFrac, setScrollFrac] = useState<number>(0);
   const [isPanningBoard, setIsPanningBoard] = useState<boolean>(false);
-  const [croppedTemplateUrl, setCroppedTemplateUrl] = useState<string | null>(
-    cachedCroppedTemplateUrl
-  );
 
   const [editingCardId, setEditingCardId] = useState<string | null>(null);
   const [connectSourceId, setConnectSourceId] = useState<string | null>(null);
@@ -207,32 +201,6 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
   } | null>(null);
   const drawingActiveRef = useRef<boolean>(false);
   const erasingActiveRef = useRef<boolean>(false);
-
-  // Prepare clean cropped whiteboard template (removes screenshot letterbox & sidebar once)
-  useEffect(() => {
-    if (cachedCroppedTemplateUrl || typeof Image === 'undefined') return;
-    const img = new Image();
-    img.onload = () => {
-      if (img.naturalWidth <= 0 || img.naturalHeight <= 0) return;
-      const sx = Math.round(img.naturalWidth * WHITEBOARD_TEMPLATE_CROP.sxFrac);
-      const sy = Math.round(img.naturalHeight * WHITEBOARD_TEMPLATE_CROP.syFrac);
-      const sw = Math.round(img.naturalWidth * WHITEBOARD_TEMPLATE_CROP.swFrac);
-      const sh = Math.round(img.naturalHeight * WHITEBOARD_TEMPLATE_CROP.shFrac);
-      const canvas = document.createElement('canvas');
-      canvas.width = sw;
-      canvas.height = sh;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-      try {
-        cachedCroppedTemplateUrl = canvas.toDataURL('image/png');
-        setCroppedTemplateUrl(cachedCroppedTemplateUrl);
-      } catch {
-        setCroppedTemplateUrl(WHITEBOARD_TEMPLATE_URL);
-      }
-    };
-    img.src = WHITEBOARD_TEMPLATE_URL;
-  }, []);
 
   const pageCards = useMemo(
     () => cards.filter((c) => (c.boardPage ?? 1) === activeBoardPage),
@@ -663,7 +631,6 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
               : 'cursor-grab'
             : 'cursor-default';
 
-  const isWhiteboardTemplatePage = activeBoardPage === 2;
   const isDrawingTool = tool === 'draw' || tool === 'eraser';
 
   return (
@@ -731,33 +698,9 @@ export const Board2DEditOverlay: React.FC<Board2DEditOverlayProps> = ({
               width: `${stageW}px`,
               height: `${stageH}px`,
               touchAction: horizontalScrollEnabled ? 'pan-x' : 'none',
-              backgroundColor:
-                isWhiteboardTemplatePage && horizontalScrollEnabled ? '#F9FAF8' : 'transparent',
+              backgroundColor: 'transparent',
             }}
           >
-            {/* PAGE 2 (WHITE BOARD): EMBEDDED CROPPED VISUAL TEMPLATE MODEL */}
-            {isWhiteboardTemplatePage && (
-              <div className="absolute inset-0 pointer-events-none flex items-center justify-center bg-[#F9FAF8] p-2">
-                {croppedTemplateUrl ? (
-                  <img
-                    src={croppedTemplateUrl}
-                    alt="نموذج اللوحة البيضاء"
-                    draggable={false}
-                    className={`w-full h-full select-none ${
-                      horizontalScrollEnabled ? 'object-fill' : 'object-contain'
-                    }`}
-                  />
-                ) : (
-                  <img
-                    src={WHITEBOARD_TEMPLATE_URL}
-                    alt="نموذج اللوحة البيضاء"
-                    draggable={false}
-                    className="w-full h-full object-contain select-none"
-                  />
-                )}
-              </div>
-            )}
-
             {/* Layer 1: Crisp Vector Connector Lines with Dot Endpoints */}
             <svg
               viewBox={`0 0 ${stageW} ${stageH}`}
