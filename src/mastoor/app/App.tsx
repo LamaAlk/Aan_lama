@@ -959,7 +959,7 @@ export default function App() {
   );
 
   const handle3DInteract = useCallback(
-    (meta: InteractiveMeta, zone: ClickZone) => {
+    (meta: InteractiveMeta, zone: ClickZone, zoom?: boolean) => {
       if (meta.type === 'lamp') {
         const nextLamp = !sahifa.state.preferences.lampOn;
         sahifa.updatePreferences({ lampOn: nextLamp });
@@ -978,7 +978,11 @@ export default function App() {
 
       if (meta.type === 'notebook') {
         setFocusedFlipTarget('binder');
-        setEditorialFocusTarget('binder');
+        // التقريب فقط بنقرتين على الوسط؛ فتح الدفتر من الطرف لا يحرّك الكاميرا
+        if (zoom) {
+          setEditorialFocusTarget('binder');
+          setCameraRequestNonce((n) => n + 1);
+        }
         return;
       }
 
@@ -996,7 +1000,11 @@ export default function App() {
       if (meta.type === 'book' && meta.bookId) {
         setActiveBookId(meta.bookId);
         setFocusedFlipTarget(meta.bookId);
-        setEditorialFocusTarget(meta.bookId);
+        // التقريب فقط بنقرتين على الوسط؛ فتح الكتاب من الطرف لا يحرّك الكاميرا
+        if (zoom) {
+          setEditorialFocusTarget(meta.bookId);
+          setCameraRequestNonce((n) => n + 1);
+        }
       }
     },
     [focusCamera, folioOpen, sahifa]

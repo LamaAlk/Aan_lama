@@ -227,6 +227,122 @@ export const LIGHT_STUDIO_DEFAULTS: LightStudioSettings = {
   },
 };
 
+/**
+ * إعدادات الإضاءة التي حفظتها لمى (٢٠٢٦-١٢-٢٠) كما هي بالضبط من محرر الإضاءة.
+ * تُستخدم عند فتح المحرر إن لم يكن في المتصفح إعدادات محفوظة؛ زر «إعادة الضبط» يبقى على الافتراضي.
+ */
+export const LIGHT_STUDIO_SAVED: LightStudioSettings = {
+  env: {
+    toneMapping: 'CineonToneMapping',
+    exposure: 0.38,
+    bg: '#fff0d6',
+    shadows: true,
+    shadowType: '2',
+    fog: false,
+    fogColor: '#f4f4f2',
+    fogDensity: 0.016,
+    darkness: 0.09,
+    shadowStrength: 0,
+    shadowLength: 0.75,
+    shadowDetail: '2048',
+  },
+  amb: { on: false, color: '#ffffff', intensity: 0.2 },
+  hemi: { on: false, helper: false, sky: '#cfe8ff', ground: '#8b7b62', intensity: 0.9 },
+  dir: {
+    on: false,
+    helper: true,
+    color: '#fff3e0',
+    intensity: 2.95,
+    az: 40,
+    el: 55,
+    dist: 12,
+    cast: true,
+    mapSize: '2048',
+    bias: -0.0003,
+    normalBias: 0.028,
+    radius: 2.5,
+    extent: 8,
+  },
+  pt: {
+    on: true,
+    helper: true,
+    color: '#ffc17a',
+    intensity: 14.5,
+    x: -1.2,
+    y: 3.2,
+    z: -1.1,
+    distance: 0,
+    decay: 2.8,
+    cast: false,
+  },
+  pt2: {
+    on: true,
+    helper: true,
+    color: '#ffd9a0',
+    intensity: 16,
+    x: -3.3,
+    y: 1.5,
+    z: 1.4,
+    distance: 0,
+    decay: 1.71,
+    cast: false,
+  },
+  pt3: {
+    on: false,
+    helper: true,
+    color: '#b8d4ff',
+    intensity: 14,
+    x: 0,
+    y: 2.6,
+    z: -0.6,
+    distance: 0,
+    decay: 2,
+    cast: false,
+  },
+  pt4: {
+    on: false,
+    helper: true,
+    color: '#ff9b6a',
+    intensity: 14,
+    x: 0.2,
+    y: 1.2,
+    z: 2.4,
+    distance: 0,
+    decay: 2,
+    cast: false,
+  },
+  spot: {
+    on: true,
+    helper: true,
+    color: '#fff0d8',
+    intensity: 500,
+    x: -7.4,
+    y: 4.2,
+    z: -0.6,
+    tx: 0.2,
+    tz: 1.8,
+    angle: 18.5,
+    penumbra: 0.5,
+    distance: 0,
+    decay: 2,
+    cast: false,
+  },
+  rect: {
+    on: false,
+    helper: true,
+    color: '#ffead0',
+    intensity: 4,
+    width: 4.5,
+    height: 2.6,
+    x: 4.8,
+    y: 2.8,
+    z: 1.4,
+    aim: true,
+    rotY: 0,
+    tilt: 0,
+  },
+};
+
 type PartialStudioSettings = {
   [K in keyof LightStudioSettings]?: Partial<LightStudioSettings[K]>;
 };
@@ -512,7 +628,7 @@ export function createLightStudio(opts: {
   if (KEY) {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || 'null') as PartialStudioSettings | null;
-      if (saved) mergeStudio(S, saved);
+      mergeStudio(S, saved ?? LIGHT_STUDIO_SAVED);
     } catch {
       // ignore
     }

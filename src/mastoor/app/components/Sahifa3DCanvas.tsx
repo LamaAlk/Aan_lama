@@ -208,7 +208,8 @@ interface Sahifa3DCanvasProps {
   selectedEphemeraId?: string | null;
   lightStudioOpen?: boolean;
   canvasBridgeRef?: React.MutableRefObject<SahifaCanvasBridge | null>;
-  onInteract: (meta: InteractiveMeta, zone: ClickZone) => void;
+  /** zoom = true فقط عند النقر المزدوج على وسط الكتاب: وحده يقرّب الكاميرا */
+  onInteract: (meta: InteractiveMeta, zone: ClickZone, zoom?: boolean) => void;
   onHoverChange: (meta: InteractiveMeta | null) => void;
   onStationBookChange?: (bookId: string | null) => void;
   onSheetStatusChange?: (status: SheetStatusEvent) => void;
@@ -2213,6 +2214,16 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       if (pendingTap && pendingTap.key === tapKey && nowMs - pendingTap.t < DOUBLE_TAP_MS) {
         clearTimeout(pendingTap.timer);
         pendingTap = null;
+        // نقرتان على وسط الكتاب = تقريب الكاميرا عليه (الفتح من الطرف لا يقرّب)
+        if (
+          (hit.meta.type === 'book' || hit.meta.type === 'notebook') &&
+          studio.classifyClickZone(hit.meta, hit.point) === 'center'
+        ) {
+          exitBookEdit();
+          onInteractRef.current(hit.meta, 'center', true);
+          requestRender();
+          return;
+        }
         const binKind =
           hit.meta.type === 'book' && hit.meta.bookId
             ? ({ kind: 'book', id: hit.meta.bookId } as const)
