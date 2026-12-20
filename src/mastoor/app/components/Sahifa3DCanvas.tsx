@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { applySmartShadow } from '../scene/smartShadow';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
@@ -1167,9 +1168,15 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
     };
 
     let board2DScan = false;
+    let lastSmartShadowAt = 0;
     const tick = () => {
       rafId = 0;
       if (!isGlAlive()) return;
+      // الظل الذكي لخامات المجسمات (يشمل ما يُضاف لاحقاً من دفاتر وعناصر)
+      if (performance.now() - lastSmartShadowAt > 1500) {
+        lastSmartShadowAt = performance.now();
+        applySmartShadow(scene);
+      }
 
       const now = performance.now();
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
