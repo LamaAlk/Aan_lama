@@ -99,8 +99,6 @@ export const CameraReadoutBar: React.FC<{
       <NumField label="Z" title="موضع الكاميرا Z" value={cam.pos[2]} step={0.05} decimals={2} onCommit={(v) => setPos(2, v)} />
       <span className="w-1" />
       <NumField label="زاوية X" title="رفع وخفض النظر (درجة)" value={cam.rot[0]} step={1} decimals={1} onCommit={(v) => setRot(0, v)} />
-      <NumField label="زاوية Y" title="الالتفات يمين ويسار (درجة)" value={cam.rot[1]} step={1} decimals={1} onCommit={(v) => setRot(1, v)} />
-      <NumField label="زاوية Z" title="ميل الكاميرا (درجة)" value={cam.rot[2]} step={1} decimals={1} onCommit={(v) => setRot(2, v)} />
       <span className="w-1" />
       <button
         type="button"
