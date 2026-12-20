@@ -443,7 +443,7 @@ export function paintWallCard(
     ctx.restore();
     if (withText)
       drawText(ctx, card, {
-        x0: 26 * k, x1: w - 26 * k, titleY: 74 * k, bodyY: 118 * k, lineGap: 32 * k, maxLines: 5,
+        x0: 26 * k, x1: w - 26 * k, titleY: 86 * k, bodyY: 119 * k, lineGap: 32 * k, maxLines: 5,
         titleColor: '#2E2418', bodyColor: '#463B2E', titlePx: 27 * k, bodyPx: 21 * k,
       }, 'دفتر');
     return;
@@ -486,7 +486,7 @@ export function paintWallCard(
   ctx.restore();
   if (withText)
     drawText(ctx, card, {
-      x0: 20 * k, x1: w - 74 * k, titleY: 58 * k, bodyY: 94 * k, lineGap: 30 * k, maxLines: 6,
+      x0: 20 * k, x1: w - 74 * k, titleY: 64 * k, bodyY: 95 * k, lineGap: 30 * k, maxLines: 6,
       titleColor: '#26231F', bodyColor: '#3B3630', titlePx: 25 * k, bodyPx: 20 * k,
     }, 'ورقة');
 }
