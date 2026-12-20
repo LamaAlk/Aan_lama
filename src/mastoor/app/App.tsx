@@ -173,7 +173,7 @@ export default function App() {
   const [activeBookId, setActiveBookId] = useState<string>(
     () => sahifa.state.deskBookIds[0] || sahifa.state.books[0]?.id || 'book_khatma'
   );
-  const [folioOpen, setFolioOpen] = useState(false);
+  const [folioOpen, setFolioOpen] = useState(true);
   const [binderFolded, setBinderFolded] = useState(false);
   const [stationBookId, setStationBookId] = useState<string | null>(null);
   const [focusedFlipTarget, setFocusedFlipTarget] = useState<'binder' | string>('binder');
@@ -975,30 +975,20 @@ export default function App() {
   );
 
   const handle3DInteract = useCallback(
-    (meta: InteractiveMeta, zone: ClickZone, zoom?: boolean) => {
+    (meta: InteractiveMeta, _zone: ClickZone, _zoom?: boolean) => {
       if (meta.type === 'lamp') {
         const nextLamp = !sahifa.state.preferences.lampOn;
         sahifa.updatePreferences({ lampOn: nextLamp });
         return;
       }
 
+      // دفتر التقويم مفتوح دائماً؛ ولا شيء هنا يعيد الكاميرا لنقطة محددة
       if (meta.type === 'calendar') {
-        setEditorialFocusTarget('calendar');
-        if (zone !== 'center') {
-          setFolioOpen((v) => !v);
-        } else if (folioOpen) {
-          focusCamera('folio2d');
-        }
         return;
       }
 
       if (meta.type === 'notebook') {
         setFocusedFlipTarget('binder');
-        // التقريب فقط بنقرتين على الوسط؛ فتح الدفتر من الطرف لا يحرّك الكاميرا
-        if (zoom) {
-          setEditorialFocusTarget('binder');
-          setCameraRequestNonce((n) => n + 1);
-        }
         return;
       }
 
@@ -1009,21 +999,15 @@ export default function App() {
       }
 
       if (meta.type === 'wall_shelves') {
-        setEditorialFocusTarget('shelves');
         return;
       }
 
       if (meta.type === 'book' && meta.bookId) {
         setActiveBookId(meta.bookId);
         setFocusedFlipTarget(meta.bookId);
-        // التقريب فقط بنقرتين على الوسط؛ فتح الكتاب من الطرف لا يحرّك الكاميرا
-        if (zoom) {
-          setEditorialFocusTarget(meta.bookId);
-          setCameraRequestNonce((n) => n + 1);
-        }
       }
     },
-    [focusCamera, folioOpen, sahifa]
+    [focusCamera, sahifa]
   );
 
   const handleSelectBoardPage = useCallback(
@@ -1174,6 +1158,7 @@ export default function App() {
             onEphemeraDropBinCheck={handleEphemeraDropBinCheck}
             onSelectEphemera={handleSelectEphemera}
             onUpdateEphemera={sahifa.updateEphemeraItem}
+            onBringEphemeraToFront={sahifa.bringEphemeraToFront}
             onEphemeraScreensDetected={handleEphemeraScreensDetected}
             onSelectBoardPage={handleSelectBoardPage}
             onCloseLightStudio={() => setLightStudioOpen(false)}
@@ -1249,8 +1234,7 @@ export default function App() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => focusCamera('overview')}
-                className={`px-4 py-2 border shadow-sm font-display text-sm sm:text-base font-bold tracking-tight cursor-pointer whitespace-nowrap transition-colors ${noirShellRadius} ${surfaceClass} ${
+                className={`px-4 py-2 border shadow-sm font-display text-sm sm:text-base font-bold tracking-tight cursor-default whitespace-nowrap transition-colors ${noirShellRadius} ${surfaceClass} ${
                   isNoir
                     ? 'text-[#ECE7DC] hover:border-[#E56320]/65'
                     : 'text-[#F5E6CE]'
@@ -1441,7 +1425,7 @@ export default function App() {
           onExportBinder={handleExportBinder}
           onFlipPage={triggerTargetPageFlip}
           onToggleBinderFold={() => setBinderFolded((v) => !v)}
-          onToggleFolioOpen={() => setFolioOpen((v) => !v)}
+          onToggleFolioOpen={() => setFolioOpen(true)}
           onOpenFolio2D={() => focusCamera('folio2d')}
           onOpenWaraqFlow={() => {
             setUsageSidebarSection(null);

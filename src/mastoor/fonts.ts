@@ -16,5 +16,6 @@ export const MASTOOR_FONTS: MastoorFont[] = [
   { id: 'madinet_albat', label: 'مدينة البط', cssValue: "'Madinet Al-Bat', sans-serif", weights: [400] },
   { id: 'foda', label: 'فودة', cssValue: "'Foda', sans-serif", weights: [400] },
   { id: 'faseh', label: 'فصيح', cssValue: "'DG Faseh', sans-serif", weights: [400, 700] },
+  { id: 'digi_cholak', label: 'ديجي شولاك', cssValue: "'Digi Cholak', sans-serif", weights: [400] },
   { id: 'khat_yadawi', label: 'خط يدي', cssValue: "'Khat Yadawi', sans-serif", weights: [400] },
 ];

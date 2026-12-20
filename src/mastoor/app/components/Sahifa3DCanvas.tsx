@@ -222,6 +222,7 @@ interface Sahifa3DCanvasProps {
   onEphemeraDropBinCheck?: (ephemeraId: string, clientX: number, clientY: number) => boolean;
   onSelectEphemera?: (id: string | null) => void;
   onUpdateEphemera?: (id: string, patch: Partial<StudioEphemeraItem>) => void;
+  onBringEphemeraToFront?: (id: string) => void;
   onEphemeraScreensDetected?: (assetId: string, count: number) => void;
   onSelectBoardPage?: (page: number) => void;
   onCloseLightStudio?: () => void;
@@ -510,6 +511,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   onEphemeraDropBinCheck,
   onSelectEphemera,
   onUpdateEphemera,
+  onBringEphemeraToFront,
   onEphemeraScreensDetected,
   onSelectBoardPage,
   onCloseLightStudio,
@@ -528,6 +530,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   const onDeskBookDropReturnRef = useRef(onDeskBookDropReturnCheck);
   const onSelectEphemeraRef = useRef(onSelectEphemera);
   const onUpdateEphemeraRef = useRef(onUpdateEphemera);
+  const onBringEphemeraToFrontRef = useRef(onBringEphemeraToFront);
   const onScreensDetectedRef = useRef(onEphemeraScreensDetected);
   const onSelectBoardPageRef = useRef(onSelectBoardPage);
   const onCloseLightStudioRef = useRef(onCloseLightStudio);
@@ -548,6 +551,7 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
   onEphemeraDropBinRef.current = onEphemeraDropBinCheck;
   onSelectEphemeraRef.current = onSelectEphemera;
   onUpdateEphemeraRef.current = onUpdateEphemera;
+  onBringEphemeraToFrontRef.current = onBringEphemeraToFront;
   onScreensDetectedRef.current = onEphemeraScreensDetected;
   onSelectBoardPageRef.current = onSelectBoardPage;
   onCloseLightStudioRef.current = onCloseLightStudio;
@@ -2247,15 +2251,15 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
       if (pendingTap && pendingTap.key === tapKey && nowMs - pendingTap.t < DOUBLE_TAP_MS) {
         clearTimeout(pendingTap.timer);
         pendingTap = null;
-        // نقرتان على وسط الكتاب = تقريب الكاميرا عليه (الفتح من الطرف لا يقرّب)
-        if (
-          (hit.meta.type === 'book' || hit.meta.type === 'notebook') &&
-          studio.classifyClickZone(hit.meta, hit.point) === 'center'
-        ) {
-          exitBookEdit();
-          onInteractRef.current(hit.meta, 'center', true);
-          requestRender();
-          return;
+        // نقرتان على عنصر تحت عنصر آخر = يصبح أمامه (دون أي حركة للكاميرا)
+        if (hit.meta.type === 'ephemera' && hit.meta.ephemeraId) {
+          const list = ephemeraItemsRef.current;
+          const last = list.length ? list[list.length - 1].id : null;
+          if (last !== hit.meta.ephemeraId) {
+            onBringEphemeraToFrontRef.current?.(hit.meta.ephemeraId);
+            requestRender();
+            return;
+          }
         }
         const binKind =
           hit.meta.type === 'book' && hit.meta.bookId
@@ -2620,7 +2624,9 @@ export const Sahifa3DCanvas: React.FC<Sahifa3DCanvasProps> = ({
     const resolved = resolveCameraWithProximity(cameraPreset, cameraProximity, lensFov || 38, vw / vh);
     cameraGoalRef.current = { active: true, pos: resolved.pos, target: resolved.target };
     requestRenderRef.current();
-  }, [cameraPreset, cameraProximity, cameraRequestNonce, editorialFocusTarget, lensFov]);
+  // لا تُعاد الكاميرا لنقطة ثابتة عند تغيّر هدف التركيز أو العدسة؛ فقط عند طلب صريح من أزرار المحطات
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cameraPreset, cameraProximity, cameraRequestNonce]);
 
   useEffect(() => {
     folioTargetAngleRef.current = folioOpen ? -Math.PI * 0.54 : 0;

@@ -2642,7 +2642,7 @@ export function drawCalendarToCanvas(
   const gridLeft = 48;
   const gridRight = w - 48;
   const gridTop = 182;
-  const gridBottom = h - 48;
+  const gridBottom = h - 188;
   const colW = (gridRight - gridLeft) / 7;
 
   ctx.textAlign = 'center';
@@ -2719,6 +2719,51 @@ export function drawCalendarToCanvas(
           slot++;
         }
       }
+    }
+  }
+  // تحت التقويم: اليوم
+  {
+    const top = gridBottom + 14;
+    const bottom = h - 40;
+    const todayDate = new Date();
+    const meta = formatSahifaDate(todayDate);
+    ctx.strokeStyle = 'rgba(30, 86, 49, 0.24)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(48, top);
+    ctx.lineTo(w - 48, top);
+    ctx.stroke();
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#1E5631';
+    ctx.font = '700 17px Alexandria, Tajawal, sans-serif';
+    ctx.fillText('اليوم', w - 54, top + 30);
+    ctx.fillStyle = '#2B2620';
+    ctx.font = '700 34px Alexandria, Tajawal, sans-serif';
+    ctx.fillText(
+      todayDate.toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'long' }),
+      w - 54,
+      top + 74
+    );
+    ctx.fillStyle = '#7A6F5E';
+    ctx.font = '500 20px Tajawal, sans-serif';
+    ctx.fillText(meta.hijri, w - 54, top + 104);
+    const todays = activeBooks.filter((b) => {
+      const d = diffDaysIso(b.startDate, todayIso);
+      return d >= 0 && d < b.durationDays;
+    });
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#5D5549';
+    ctx.font = '600 18px Tajawal, sans-serif';
+    let ly = top + 40;
+    for (const b of todays.slice(0, 3)) {
+      if (ly > bottom) break;
+      ctx.fillStyle = PLAN_ACCENT_HEX[b.accentColor] || '#1E5631';
+      ctx.fillRect(56, ly - 12, 8, 8);
+      ctx.fillStyle = '#5D5549';
+      const nm = b.name.length > 26 ? `${b.name.slice(0, 25)}…` : b.name;
+      ctx.fillText(nm, 72, ly);
+      ly += 30;
     }
   }
   ctx.restore();

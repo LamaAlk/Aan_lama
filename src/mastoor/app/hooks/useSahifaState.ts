@@ -628,6 +628,18 @@ export function useSahifaState() {
     []
   );
 
+  // نقر مزدوج على عنصر تحت آخر: يُنقل لآخر الترتيب فيظهر أمام ما فوقه
+  const bringEphemeraToFront = useCallback((itemId: string) => {
+    setState((prev) => {
+      const idx = prev.ephemeraItems.findIndex((it) => it.id === itemId);
+      if (idx < 0 || idx === prev.ephemeraItems.length - 1) return prev;
+      const next = prev.ephemeraItems.slice();
+      const [moved] = next.splice(idx, 1);
+      next.push(moved);
+      return { ...prev, ephemeraItems: next };
+    });
+  }, []);
+
   const setEphemeraSlotPhoto = useCallback(
     (itemId: string, screenIdx: number, photoDataUrl: string | null) => {
       setState((prev) => ({
@@ -1224,6 +1236,7 @@ export function useSahifaState() {
     addCustomStickerToLibrary,
     addEphemeraItem,
     updateEphemeraItem,
+    bringEphemeraToFront,
     setEphemeraSlotPhoto,
     deleteEphemeraItem,
     binEphemeraItem,
