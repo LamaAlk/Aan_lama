@@ -575,14 +575,11 @@ export function bindAtlasLeatherPocketPBR(
 // - aoMap (channel 0): soft ambient occlusion inside leather micro-crevices & wrinkles
 // Exact physical 2 mm leather terrain elevation-to-depression in scene units
 // (A5/A6 books span 0.78–0.86 units ≈ 122–148 mm => 1 mm ≈ 0.0064 units => 2 mm = 0.0128 units: +1 mm peaks / -1 mm valleys)
-export const LEATHER_TERRAIN_2MM_SCALE = 0.0128;
-export const LEATHER_TERRAIN_2MM_BIAS = -0.0064;
 
 // Builds physical leather PBR quad:
 // - poresMap (normalMap): 16-bit HalfFloat tangent-space micro-relief & leather creases (zero 8-bit banding!)
 // - wearMap (roughnessMap): edge-burnished hand-wear polish (smoother on raised crowns/edges, matte in deep valleys)
 // - aoMap (channel 0): crisp ambient occlusion nested inside leather creases & valleys
-// - displacementMap: linear edge-feathered heightfield calibrated for true 2mm 3D vertex relief with watertight rims
 function buildLeatherPoreWearAOMaps(
   sourceCanvas: HTMLCanvasElement,
   normalStrength: number,
@@ -593,9 +590,8 @@ function buildLeatherPoreWearAOMaps(
   poresMap: THREE.DataTexture;
   wearMap: THREE.DataTexture;
   aoMap: THREE.DataTexture;
-  displacementMap: THREE.DataTexture;
 } {
-  // Bake normal/roughness/AO/displacement up to 2048px for razor-sharp macro leather topography
+  // Bake normal/roughness/AO up to 2048px for razor-sharp macro leather topography
   const w = Math.min(sourceCanvas.width, maxRes);
   const h = Math.min(sourceCanvas.height, maxRes);
   let sampleCanvas = sourceCanvas;
@@ -627,7 +623,7 @@ function buildLeatherPoreWearAOMaps(
     rawLuma[i] = clamp01((rawLuma[i] - minL) / span);
   }
 
-  // Gentle 3x3 Gaussian anti-aliasing pre-filter for silky normals & displacement without harsh single-pixel spikes
+  // Gentle 3x3 Gaussian anti-aliasing pre-filter for silky normals without harsh single-pixel spikes
   const luma = new Float32Array(w * h);
   for (let y = 0; y < h; y++) {
     const ym = y > 0 ? y - 1 : 0;
@@ -652,7 +648,6 @@ function buildLeatherPoreWearAOMaps(
   const normalData = new Uint16Array(w * h * 4);
   const wearData = new Uint8Array(w * h * 4);
   const aoData = new Uint8Array(w * h * 4);
-  const dispData = new Uint8Array(w * h * 4);
   const toHalf = THREE.DataUtils.toHalfFloat;
 
   for (let y = 0; y < h; y++) {
@@ -716,16 +711,6 @@ function buildLeatherPoreWearAOMaps(
       aoData[o + 1] = aoByte;
       aoData[o + 2] = aoByte;
       aoData[o + 3] = 255;
-
-      // Watertight edge-feathered 2mm displacement height (smoothly tapers to neutral 0.5 along outer 1.8% rim seam!)
-      const borderFeather = clamp01(borderDist / 0.018);
-      const smoothFeather = borderFeather * borderFeather * (3 - 2 * borderFeather);
-      const dispVal = 0.5 + (c - 0.5) * smoothFeather;
-      const dByte = Math.round(clamp01(dispVal) * 255);
-      dispData[o] = dByte;
-      dispData[o + 1] = dByte;
-      dispData[o + 2] = dByte;
-      dispData[o + 3] = 255;
     }
   }
 
@@ -759,23 +744,7 @@ function buildLeatherPoreWearAOMaps(
   aoMap.anisotropy = Math.max(1, anisotropy);
   aoMap.needsUpdate = true;
 
-  const displacementMap = new THREE.DataTexture(
-    dispData,
-    w,
-    h,
-    THREE.RGBAFormat,
-    THREE.UnsignedByteType
-  );
-  displacementMap.colorSpace = THREE.NoColorSpace;
-  displacementMap.wrapS = THREE.ClampToEdgeWrapping;
-  displacementMap.wrapT = THREE.ClampToEdgeWrapping;
-  displacementMap.generateMipmaps = true;
-  displacementMap.minFilter = THREE.LinearMipmapLinearFilter;
-  displacementMap.magFilter = THREE.LinearFilter;
-  displacementMap.anisotropy = Math.max(1, anisotropy);
-  displacementMap.needsUpdate = true;
-
-  return { poresMap, wearMap, aoMap, displacementMap };
+  return { poresMap, wearMap, aoMap };
 }
 
 // Seamless Continuous Supple Full-Grain Oiled Leather Texture for the Center Soft Leather Binder
@@ -885,7 +854,7 @@ export function bindBakedLeatherBinderAtlas(
       ctx.setLineDash([]);
       ctx.restore();
 
-      // 5. High-resolution 1536x1024 supple leather terrain heightfield + 16-bit HalfFloat normals + exact 2mm 3D displacement!
+      // 5. High-resolution 1536x1024 supple leather terrain heightfield + 16-bit HalfFloat normals
       const mapCanvas = document.createElement('canvas');
       mapCanvas.width = 1536;
       mapCanvas.height = 1024;
@@ -903,7 +872,7 @@ export function bindBakedLeatherBinderAtlas(
       mCtx.globalAlpha = 1;
 
       const mapTex = configureColorTexture(new THREE.CanvasTexture(canvas), anisotropy);
-      const { poresMap, wearMap, aoMap, displacementMap } = buildLeatherPoreWearAOMaps(
+      const { poresMap, wearMap, aoMap } = buildLeatherPoreWearAOMaps(
         mapCanvas,
         1.15,
         anisotropy,
@@ -911,7 +880,7 @@ export function bindBakedLeatherBinderAtlas(
         1536
       );
 
-      created.push(mapTex, poresMap, wearMap, aoMap, displacementMap);
+      created.push(mapTex, poresMap, wearMap, aoMap);
       material.map = mapTex;
       material.normalMap = poresMap;
       material.normalScale = new THREE.Vector2(0.95, 0.95);
@@ -919,9 +888,6 @@ export function bindBakedLeatherBinderAtlas(
       material.roughness = 0.62;
       material.aoMap = aoMap;
       material.aoMapIntensity = 0.92;
-      material.displacementMap = displacementMap;
-      material.displacementScale = LEATHER_TERRAIN_2MM_SCALE;
-      material.displacementBias = LEATHER_TERRAIN_2MM_BIAS;
       material.sheen = 0.4;
       material.sheenRoughness = 0.7;
       material.envMapIntensity = 1.25;
@@ -1143,7 +1109,6 @@ export function bindSculptedLeatherJournalPBR(
     monogram?: string;
     anisotropy: number;
     resolution?: number;
-    enableDisplacement?: boolean;
     innerMaterial?: THREE.MeshPhysicalMaterial;
     onReady: () => void;
   }
@@ -1469,7 +1434,6 @@ export function bindSculptedLeatherJournalPBR(
       if (disposed) return;
 
       const size = options.resolution ?? 2048;
-      const enableDisp = options.enableDisplacement !== false;
       const s = size / 1024;
       const albedoCanvas = document.createElement('canvas');
       albedoCanvas.width = size;
@@ -1547,7 +1511,7 @@ export function bindSculptedLeatherJournalPBR(
         drawCoverFit(hCtx, img, splitX - 40 * s, 0, size - splitX + 80 * s, size);
         hCtx.restore();
       } else {
-        // 1. Tile the photographic leather hide heightfield FIRST so albedo, 16-bit normals & 2mm displacement share 100% locked grain!
+        // 1. Tile the photographic leather hide heightfield FIRST so albedo & 16-bit normals share 100% locked grain!
         const tileW = Math.round(size / cfg.tileX);
         const tileH = Math.round(size / cfg.tileY);
         for (let ty = 0; ty < size + tileH; ty += tileH) {
@@ -1853,16 +1817,16 @@ export function bindSculptedLeatherJournalPBR(
         // 5. Pure natural leather surface (ZERO gold squares/cartouches or inner frame lines on covers/flaps!)
         const mapTex = configureColorTexture(new THREE.CanvasTexture(albedoCanvas), options.anisotropy);
 
-        // Full physical leather quad: 2048px 16-bit HalfFloat poresMap + wearMap + aoMap + true 2mm displacementMap!
+        // Full physical leather quad: 2048px 16-bit HalfFloat poresMap + wearMap + aoMap!
         const mapCap = Math.min(size, 2048);
-        const { poresMap, wearMap, aoMap, displacementMap } = buildLeatherPoreWearAOMaps(
+        const { poresMap, wearMap, aoMap } = buildLeatherPoreWearAOMaps(
           heightCanvas,
           cfg.normalStrength * 1.45,
           options.anisotropy,
           [0.365, 0.5, 0.635],
           mapCap
         );
-        created.push(mapTex, poresMap, wearMap, aoMap, displacementMap);
+        created.push(mapTex, poresMap, wearMap, aoMap);
         material.map = mapTex;
         material.normalMap = poresMap;
         // Crisp 2mm tactile normal depth calibrated so grazing light catches every wrinkle crown & crevice
@@ -1874,11 +1838,6 @@ export function bindSculptedLeatherJournalPBR(
         material.metalness = 0.02;
         material.aoMap = aoMap;
         material.aoMapIntensity = 0.92;
-        if (enableDisp) {
-          material.displacementMap = displacementMap;
-          material.displacementScale = LEATHER_TERRAIN_2MM_SCALE;
-          material.displacementBias = LEATHER_TERRAIN_2MM_BIAS;
-        }
         material.clearcoat = cfg.clearcoat;
         material.clearcoatRoughness = cfg.clearcoatRoughness;
         material.sheen = cfg.sheen;
@@ -1911,14 +1870,14 @@ export function bindSculptedLeatherJournalPBR(
 
       const mapTex = configureColorTexture(new THREE.CanvasTexture(albedoCanvas), options.anisotropy);
       if (cfg.mode === 'split_croc_cowhide') {
-        const { poresMap, wearMap, aoMap, displacementMap } = buildLeatherPoreWearAOMaps(
+        const { poresMap, wearMap, aoMap } = buildLeatherPoreWearAOMaps(
           heightCanvas,
           cfg.normalStrength * 1.4,
           options.anisotropy,
           [0.365, 0.5, 0.635],
           Math.min(size, 2048)
         );
-        created.push(mapTex, poresMap, wearMap, aoMap, displacementMap);
+        created.push(mapTex, poresMap, wearMap, aoMap);
         material.map = mapTex;
         material.normalMap = poresMap;
         const nScale = Math.min(1.35, cfg.normalScale * 2.25);
@@ -1927,11 +1886,6 @@ export function bindSculptedLeatherJournalPBR(
         material.roughness = 0.68;
         material.aoMap = aoMap;
         material.aoMapIntensity = 0.85;
-        if (enableDisp) {
-          material.displacementMap = displacementMap;
-          material.displacementScale = LEATHER_TERRAIN_2MM_SCALE;
-          material.displacementBias = LEATHER_TERRAIN_2MM_BIAS;
-        }
         material.needsUpdate = true;
       } else {
         // High-res 1536px 16-bit HalfFloat fur normal & roughness maps

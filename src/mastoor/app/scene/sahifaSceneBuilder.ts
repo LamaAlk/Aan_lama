@@ -373,8 +373,8 @@ function createSuppleBinderShellGeometry(params: {
   const sMax = rightWingW + flapArcLen + flapTabW;
   const halfD = depth * 0.5;
   const halfT = shellThick * 0.5;
-  const nu = 260;
-  const nv = 108;
+  const nu = 120;
+  const nv = 36;
   const cols = nu + 1;
   const rows = nv + 1;
   const gridVerts = cols * rows;
@@ -857,7 +857,7 @@ export function buildSahifaStudioScene(
     bakedDeskMaps = nextMaps;
   };
 
-  const deskTopGeo = new RoundedBoxGeometry(deskW, deskH, deskD, 6, 0.018);
+  const deskTopGeo = new RoundedBoxGeometry(deskW, deskH, deskD, 3, 0.018);
   applyPlanarTopUV1(deskTopGeo, deskW, deskD);
   const deskTop = new THREE.Mesh(deskTopGeo, deskTopMat);
   deskTop.position.set(0, -deskH / 2, deskCenterZ);
@@ -1013,7 +1013,7 @@ export function buildSahifaStudioScene(
   const topHousingD = 0.196;
 
   const topWoodHousing = new THREE.Mesh(
-    new RoundedBoxGeometry(boardW + ft * 2 + 0.05, topHousingH, topHousingD, 6, 0.018),
+    new RoundedBoxGeometry(boardW + ft * 2 + 0.05, topHousingH, topHousingD, 3, 0.018),
     walnutLedgeMat
   );
   topWoodHousing.position.set(0, boardH / 2 + topHousingH / 2 - 0.008, topHousingD / 2);
@@ -1023,7 +1023,7 @@ export function buildSahifaStudioScene(
 
   // Carved Crown Molding Accent Strip along the top edge of the wooden roller box
   const topCrownTrim = new THREE.Mesh(
-    new RoundedBoxGeometry(boardW + ft * 2 + 0.1, 0.032, topHousingD + 0.024, 5, 0.008),
+    new RoundedBoxGeometry(boardW + ft * 2 + 0.1, 0.032, topHousingD + 0.024, 2, 0.008),
     walnutLedgeMat
   );
   topCrownTrim.position.set(0, boardH / 2 + topHousingH + 0.006, topHousingD / 2 + 0.008);
@@ -1040,7 +1040,7 @@ export function buildSahifaStudioScene(
 
   // Solid Wood Side Rails with routed inner shadow lip
   const leftTrim = new THREE.Mesh(
-    new RoundedBoxGeometry(ft, boardH + 0.02, fd, 6, 0.014),
+    new RoundedBoxGeometry(ft, boardH + 0.02, fd, 3, 0.014),
     walnutLedgeMat
   );
   leftTrim.position.set(-boardW / 2 - ft / 2, 0, fd / 2);
@@ -1049,7 +1049,7 @@ export function buildSahifaStudioScene(
   wallBoardGroup.add(leftTrim);
 
   const rightTrim = new THREE.Mesh(
-    new RoundedBoxGeometry(ft, boardH + 0.02, fd, 6, 0.014),
+    new RoundedBoxGeometry(ft, boardH + 0.02, fd, 3, 0.014),
     walnutLedgeMat
   );
   rightTrim.position.set(boardW / 2 + ft / 2, 0, fd / 2);
@@ -1066,7 +1066,7 @@ export function buildSahifaStudioScene(
   ];
   for (const [bx, by, rot] of brassSplineCoords) {
     const spline = new THREE.Mesh(
-      new RoundedBoxGeometry(0.088, 0.018, 0.018, 5, 0.004),
+      new RoundedBoxGeometry(0.088, 0.018, 0.018, 2, 0.004),
       brassHardwareMat
     );
     spline.position.set(bx, by, fd + 0.002);
@@ -1076,7 +1076,7 @@ export function buildSahifaStudioScene(
 
   // Unified Bottom Wooden Sill & Beveled American Walnut Shelf Ledge
   const walnutLedge = new THREE.Mesh(
-    new RoundedBoxGeometry(boardW + ft * 2 + 0.04, 0.112, 0.34, 6, 0.016),
+    new RoundedBoxGeometry(boardW + ft * 2 + 0.04, 0.112, 0.34, 3, 0.016),
     walnutLedgeMat
   );
   walnutLedge.position.set(0, -boardH / 2 - 0.056, 0.165);
@@ -1205,7 +1205,7 @@ export function buildSahifaStudioScene(
   // Weighted Wooden Bottom Dowel Rod + Brass End-Caps + Center Pull Ring (rides the bottom of the chart!)
   const bottomDowelGroup = new THREE.Group();
   const dowelRod = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.022, 0.022, dropPanelW + 0.04, 48),
+    new THREE.CylinderGeometry(0.022, 0.022, dropPanelW + 0.04, 16),
     walnutLedgeMat
   );
   dowelRod.rotation.z = Math.PI / 2;
@@ -1214,7 +1214,7 @@ export function buildSahifaStudioScene(
 
   for (const sx of [-1, 1]) {
     const cap = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.025, 0.025, 0.055, 48),
+      new THREE.CylinderGeometry(0.025, 0.025, 0.055, 16),
       brassHardwareMat
     );
     cap.rotation.z = Math.PI / 2;
@@ -1223,7 +1223,7 @@ export function buildSahifaStudioScene(
   }
 
   const pullRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.032, 0.006, 20, 48),
+    new THREE.TorusGeometry(0.032, 0.006, 8, 28),
     brassHardwareMat
   );
   pullRing.position.set(0, -0.042, 0.008);
@@ -1481,18 +1481,18 @@ export function buildSahifaStudioScene(
       }
 
       const needle = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.006, 0.006, 0.032, 24),
+        new THREE.CylinderGeometry(0.006, 0.006, 0.032, 12),
         new THREE.MeshStandardMaterial({ color: 0xd0d0d0, metalness: 0.92, roughness: 0.18 })
       );
       needle.rotation.x = Math.PI / 2;
       pinGroup.add(needle);
 
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.02, 0.028, 36), pinMat);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.02, 0.028, 16), pinMat);
       collar.rotation.x = Math.PI / 2;
       collar.position.z = 0.022;
       pinGroup.add(collar);
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.032, 36, 28), pinMat);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.032, 20, 14), pinMat);
       head.position.z = 0.04;
       head.scale.set(1, 1, 0.65);
       pinGroup.add(head);
@@ -1517,7 +1517,7 @@ export function buildSahifaStudioScene(
 
       const curve = new THREE.CatmullRomCurve3([p1, mid, p2]);
       const threadMesh = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 64, 0.0075, 16, false),
+        new THREE.TubeGeometry(curve, 40, 0.0075, 8, false),
         new THREE.MeshStandardMaterial({
           color: new THREE.Color(thr.color || '#9F3A32'),
           roughness: 0.7,
@@ -1708,7 +1708,7 @@ export function buildSahifaStudioScene(
 
     // Main sunlit solid-wood floating plank
     const plank = new THREE.Mesh(
-      new RoundedBoxGeometry(shelfW, shelfH, shelfD, 6, 0.008),
+      new RoundedBoxGeometry(shelfW, shelfH, shelfD, 2, 0.008),
       shelfTopWoodMat
     );
     plank.position.set(0, -shelfH * 0.5, shelfD * 0.5);
@@ -1718,7 +1718,7 @@ export function buildSahifaStudioScene(
 
     // Rich oiled walnut beveled front-face lip (signature warm top / deep front contrast)
     const frontLip = new THREE.Mesh(
-      new RoundedBoxGeometry(shelfW + 0.004, shelfH * 0.9, 0.015, 5, 0.004),
+      new RoundedBoxGeometry(shelfW + 0.004, shelfH * 0.9, 0.015, 2, 0.004),
       shelfFrontEdgeMat
     );
     frontLip.position.set(0, -shelfH * 0.5 - 0.002, shelfD - 0.004);
@@ -1749,11 +1749,11 @@ export function buildSahifaStudioScene(
 
   const createBrassBookend = () => {
     const be = new THREE.Group();
-    const base = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.008, 0.15, 5, 0.002), brassHardwareMat);
+    const base = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.008, 0.15, 2, 0.002), brassHardwareMat);
     base.position.set(0.055, 0.004, 0);
     base.castShadow = true;
     be.add(base);
-    const upright = new THREE.Mesh(new RoundedBoxGeometry(0.01, 0.21, 0.15, 5, 0.003), brassHardwareMat);
+    const upright = new THREE.Mesh(new RoundedBoxGeometry(0.01, 0.21, 0.15, 2, 0.003), brassHardwareMat);
     upright.position.set(0.005, 0.105, 0);
     upright.castShadow = true;
     be.add(upright);
@@ -1907,7 +1907,6 @@ export function buildSahifaStudioScene(
       skin,
       anisotropy,
       resolution: 1024,
-      enableDisplacement: false,
       onReady: () => {
         coverMat.color.setHex(0xffffff);
         onTextureReady();
@@ -1927,7 +1926,7 @@ export function buildSahifaStudioScene(
     const pageH = dims.h - overhang * 2;
     const pageD = dims.d - overhang * 1.4 - spineProtrude * 0.45;
     const pagesMesh = new THREE.Mesh(
-      new RoundedBoxGeometry(pageW, pageH, pageD, 6, 0.003),
+      new RoundedBoxGeometry(pageW, pageH, pageD, 2, 0.003),
       [
         shelfBookPagesMat,
         shelfBookPagesMat,
@@ -1954,7 +1953,7 @@ export function buildSahifaStudioScene(
       0.0068,
       0.0068,
       Math.max(0.02, pageW * 0.94),
-      36
+      16
     );
     headbandGeo.rotateZ(Math.PI / 2);
     for (const hy of [overhang - 0.001, dims.h - overhang + 0.001]) {
@@ -1968,7 +1967,7 @@ export function buildSahifaStudioScene(
     const boardCenterZ = (-dims.d * 0.5 + spineCenterZ + 0.004) * 0.5;
     for (const sx of [-1, 1]) {
       const board = new THREE.Mesh(
-        new RoundedBoxGeometry(boardT, dims.h, boardD, 6, 0.0038),
+        new RoundedBoxGeometry(boardT, dims.h, boardD, 2, 0.0038),
         coverMat
       );
       board.position.set(sx * (dims.w * 0.5 - boardT * 0.5), dims.h * 0.5, boardCenterZ);
@@ -1977,12 +1976,12 @@ export function buildSahifaStudioScene(
       bGroup.add(board);
     }
 
-    // 4. True semicircular curved elliptical leather spine (56 radial segments for silky silhouettes)
+    // 4. True semicircular curved elliptical leather spine
     const spineGeo = new THREE.CylinderGeometry(
       spineR,
       spineR,
       dims.h,
-      56,
+      24,
       1,
       false,
       -Math.PI * 0.5,
@@ -2030,7 +2029,7 @@ export function buildSahifaStudioScene(
       );
       const cordCurve = new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.5);
       const cordMesh = new THREE.Mesh(
-        new THREE.TubeGeometry(cordCurve, 120, cordR, 20, true),
+        new THREE.TubeGeometry(cordCurve, 72, cordR, 8, true),
         bandMat
       );
       cordMesh.castShadow = true;
@@ -2045,7 +2044,7 @@ export function buildSahifaStudioScene(
       spineR + 0.0014,
       spineR + 0.0014,
       dims.h * 0.33,
-      48,
+      24,
       1,
       true,
       -Math.PI * 0.31,
@@ -2296,7 +2295,7 @@ export function buildSahifaStudioScene(
     roughness: 0.28,
   });
   for (const sz of [-0.46, 0.46]) {
-    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.01, 40), gunmetalMat);
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.01, 16), gunmetalMat);
     stud.position.set(smallFlapW * 0.66, binderThick * 0.5 + 0.005, sz);
     strapFlapPivot.add(stud);
   }
@@ -2307,7 +2306,7 @@ export function buildSahifaStudioScene(
 
   // Sleek slim stitched calfskin interior pockets (low profile so turned left pages ALWAYS rest cleanly on top!)
   const upperPocket = new THREE.Mesh(
-    new RoundedBoxGeometry(0.54, 0.0046, 0.54, 6, 0.0022),
+    new RoundedBoxGeometry(0.54, 0.0046, 0.54, 3, 0.0022),
     leatherUpperPocketMat
   );
   upperPocket.position.set(-0.49, binderThick * 0.5 + 0.0023, -0.35);
@@ -2316,14 +2315,14 @@ export function buildSahifaStudioScene(
   binderLeftPivot.add(upperPocket);
 
   const cardPeek = new THREE.Mesh(
-    new RoundedBoxGeometry(0.18, 0.0022, 0.24, 5, 0.001),
+    new RoundedBoxGeometry(0.18, 0.0022, 0.24, 2, 0.001),
     new THREE.MeshStandardMaterial({ color: 0xf4efe5, roughness: 0.86 })
   );
   cardPeek.position.set(-0.29, binderThick * 0.5 + 0.0056, -0.35);
   binderLeftPivot.add(cardPeek);
 
   const lowerPocket = new THREE.Mesh(
-    new RoundedBoxGeometry(0.6, 0.0052, 0.68, 6, 0.0025),
+    new RoundedBoxGeometry(0.6, 0.0052, 0.68, 3, 0.0025),
     leatherLowerPocketMat
   );
   lowerPocket.position.set(-0.48, binderThick * 0.5 + 0.0026, 0.31);
@@ -2419,7 +2418,7 @@ export function buildSahifaStudioScene(
     new THREE.Vector3(0, binderThick + 0.006, binderD * 0.48),
   ]);
   const outerSpineCord = new THREE.Mesh(
-    new THREE.TubeGeometry(outerSpineCordCurve, 64, 0.0052, 24, false),
+    new THREE.TubeGeometry(outerSpineCordCurve, 40, 0.0052, 8, false),
     spineCenterCordMat
   );
   outerSpineCord.castShadow = true;
@@ -2427,7 +2426,7 @@ export function buildSahifaStudioScene(
   spineBaseGroup.add(outerSpineCord);
 
   // Subtle hand-woven silk headbands peeking cleanly at top & bottom ends of the sewn signature block
-  const headbandGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.024, 40, 1, false, 0, Math.PI);
+  const headbandGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.024, 16, 1, false, 0, Math.PI);
   headbandGeo.rotateZ(Math.PI / 2);
   for (const signZ of [-1, 1]) {
     const band = new THREE.Mesh(headbandGeo, headbandSilkMat);
@@ -2457,7 +2456,7 @@ export function buildSahifaStudioScene(
       new THREE.Vector3(0, -0.0022, zB),
     ]);
     const stitchMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(segCurve, 48, 0.0032, 20, false),
+      new THREE.TubeGeometry(segCurve, 48, 0.0032, 8, false),
       waxedThreadMat
     );
     stitchMesh.castShadow = true;
@@ -2467,7 +2466,7 @@ export function buildSahifaStudioScene(
 
   // Subtle recessed needle-eye stations along the center crease where the linen thread dives into the signature
   const stitchStationZs = [-0.47, -0.25, -0.03, 0.03, 0.25, 0.47];
-  const needleHoleGeo = new THREE.CylinderGeometry(0.0034, 0.0034, 0.002, 24);
+  const needleHoleGeo = new THREE.CylinderGeometry(0.0034, 0.0034, 0.002, 12);
   const needleHoleInst = new THREE.InstancedMesh(needleHoleGeo, needleHoleMat, stitchStationZs.length);
   needleHoleInst.frustumCulled = false;
   const _instDummy = new THREE.Object3D();
@@ -2483,7 +2482,7 @@ export function buildSahifaStudioScene(
   sewnThreadGroup.add(needleHoleInst);
 
   // Hand-tied waxed-linen center square knot + two delicate resting thread tails right at z = 0
-  const centerKnot = new THREE.Mesh(new THREE.TorusGeometry(0.0052, 0.0029, 24, 48), waxedThreadMat);
+  const centerKnot = new THREE.Mesh(new THREE.TorusGeometry(0.0052, 0.0029, 8, 28), waxedThreadMat);
   centerKnot.rotation.x = Math.PI * 0.46;
   centerKnot.rotation.y = 0.22;
   centerKnot.position.set(0, 0.0052, 0);
@@ -2504,7 +2503,7 @@ export function buildSahifaStudioScene(
   ]);
   for (const tailCurve of [tailACurve, tailBCurve]) {
     const tailMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(tailCurve, 40, 0.0021, 20, false),
+      new THREE.TubeGeometry(tailCurve, 40, 0.0021, 8, false),
       waxedThreadMat
     );
     tailMesh.castShadow = true;
@@ -2513,7 +2512,7 @@ export function buildSahifaStudioScene(
 
   // ~100-Sheet Sculpted Curved Hand-Sewn Cotton Paper Pad (zero metal rings, natural book-fold arch!)
   const binderSpineLinerMat = new THREE.MeshStandardMaterial({ color: 0xe9e1d2, roughness: 0.92 });
-  const padBlockCtrl = createCurvedBookBlockGeometry(padW, padD, 1, 88, 24);
+  const padBlockCtrl = createCurvedBookBlockGeometry(padW, padD, 1, 64, 8);
   const padBlock = new THREE.Mesh(padBlockCtrl.geo, [
     pageEdgesMat,
     binderSpineLinerMat,
@@ -2663,7 +2662,7 @@ export function buildSahifaStudioScene(
   leftTurnedGroup.visible = false;
   binderRigCenter.add(leftTurnedGroup);
 
-  const leftPadBlockCtrl = createCurvedBookBlockGeometry(padW, padD, -1, 64, 16);
+  const leftPadBlockCtrl = createCurvedBookBlockGeometry(padW, padD, -1, 64, 8);
   const leftPadBlockMesh = new THREE.Mesh(leftPadBlockCtrl.geo, [
     pageEdgesMat,
     binderSpineLinerMat,
@@ -2900,11 +2899,11 @@ export function buildSahifaStudioScene(
   binderRigCenter.add(turningPageMesh);
 
   // Stitched Right Leather Pen Loop + Metallic Brushed Pen
-  const penLoop = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.028, 0.14, 6, 0.006), leatherLowerPocketMat);
+  const penLoop = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.028, 0.14, 3, 0.006), leatherLowerPocketMat);
   penLoop.position.set(binderWingW - 0.01, binderThick + 0.016, -0.44);
   binderRigCenter.add(penLoop);
 
-  const sidePen = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.36, 48), chromeMat);
+  const sidePen = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.36, 16), chromeMat);
   sidePen.rotation.x = Math.PI / 2;
   sidePen.position.set(binderWingW - 0.02, binderThick + 0.028, -0.42);
   binderRigCenter.add(sidePen);
@@ -2979,7 +2978,7 @@ export function buildSahifaStudioScene(
   pbrBindings.push(bindRibbedFolioPhotoPBR(ribbedFolioMat, anisotropy, onTextureReady));
 
   const folioBack = new THREE.Mesh(
-    new RoundedBoxGeometry(folioW, folioThick, folioD, 6, 0.009),
+    new RoundedBoxGeometry(folioW, folioThick, folioD, 3, 0.009),
     ribbedFolioMat
   );
   folioBack.position.set(folioW / 2, folioThick / 2, 0);
@@ -3038,7 +3037,7 @@ export function buildSahifaStudioScene(
   });
 
   const folioSpine = new THREE.Mesh(
-    new RoundedBoxGeometry(0.055, folioThick * 2 + calStackH + 0.01, folioD + 0.004, 6, 0.01),
+    new RoundedBoxGeometry(0.055, folioThick * 2 + calStackH + 0.01, folioD + 0.004, 3, 0.01),
     ribbedFolioMat
   );
   folioSpine.position.set(0.01, (folioThick * 2 + calStackH) / 2, 0);
@@ -3050,7 +3049,7 @@ export function buildSahifaStudioScene(
   folioGroup.add(folioPivot);
 
   const folioFrontCover = new THREE.Mesh(
-    new RoundedBoxGeometry(folioW, folioThick, folioD, 6, 0.009),
+    new RoundedBoxGeometry(folioW, folioThick, folioD, 3, 0.009),
     ribbedFolioMat
   );
   folioFrontCover.position.set(0, folioThick / 2, folioD / 2);
@@ -3094,7 +3093,7 @@ export function buildSahifaStudioScene(
   });
   pbrBindings.push(bindCottonPaperPhotoPBR(linenMat, anisotropy, onTextureReady));
 
-  const linenStrip = new THREE.Mesh(new RoundedBoxGeometry(2.18, 0.012, 0.88, 6, 0.004), linenMat);
+  const linenStrip = new THREE.Mesh(new RoundedBoxGeometry(2.18, 0.012, 0.88, 3, 0.004), linenMat);
   linenStrip.position.set(0.2, 0.006, 0.04);
   linenStrip.receiveShadow = true;
   booksAreaGroup.add(linenStrip);
@@ -3392,18 +3391,18 @@ export function buildSahifaStudioScene(
   });
 
   // Stepped Weighted Spun-Brass Base + Rotary Dimmer Knob
-  const lampBaseLower = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.37, 0.042, 96), spunBrassMat);
+  const lampBaseLower = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.37, 0.042, 64), spunBrassMat);
   lampBaseLower.position.set(0.24, 0.021, -0.1);
   lampBaseLower.castShadow = true;
   lampBaseLower.receiveShadow = true;
   lampGroup.add(lampBaseLower);
 
-  const lampBaseUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.31, 0.032, 96), spunBrassMat);
+  const lampBaseUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.31, 0.032, 64), spunBrassMat);
   lampBaseUpper.position.set(0.24, 0.056, -0.1);
   lampBaseUpper.castShadow = true;
   lampGroup.add(lampBaseUpper);
 
-  const dimmerPin = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.042, 48), spunBrassMat);
+  const dimmerPin = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.042, 16), spunBrassMat);
   dimmerPin.position.set(0.04, 0.06, 0.02);
   lampGroup.add(dimmerPin);
 
@@ -3416,13 +3415,13 @@ export function buildSahifaStudioScene(
     new THREE.Vector3(-0.34, 1.04, 0.04),
   ]);
   const lampStem = new THREE.Mesh(
-    new THREE.TubeGeometry(stemCurve, 96, 0.024, 32, false),
+    new THREE.TubeGeometry(stemCurve, 64, 0.024, 12, false),
     spunBrassMat
   );
   lampStem.castShadow = true;
   lampGroup.add(lampStem);
 
-  const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.072, 0.065, 64), spunBrassMat);
+  const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.072, 0.065, 32), spunBrassMat);
   finial.position.set(-0.34, 1.02, 0.04);
   lampGroup.add(finial);
 
@@ -3441,12 +3440,12 @@ export function buildSahifaStudioScene(
   domeGroup.rotation.z = 0.08;
   lampGroup.add(domeGroup);
 
-  const domeMesh = new THREE.Mesh(new THREE.LatheGeometry(domePts, 128), spunBrassMat);
+  const domeMesh = new THREE.Mesh(new THREE.LatheGeometry(domePts, 72), spunBrassMat);
   domeMesh.castShadow = true;
   domeGroup.add(domeMesh);
 
   const domeLip = new THREE.Mesh(
-    new THREE.TorusGeometry(domeRadius * 0.995, 0.013, 28, 128),
+    new THREE.TorusGeometry(domeRadius * 0.995, 0.013, 12, 96),
     spunBrassMat
   );
   domeLip.rotation.x = Math.PI / 2;
@@ -3459,7 +3458,7 @@ export function buildSahifaStudioScene(
     emissiveIntensity: currentLampOn ? 3.2 : 0.7,
     roughness: 0.2,
   });
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.115, 48, 36), lampBulbMat);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.115, 32, 20), lampBulbMat);
   bulb.position.y = 0.14;
   domeGroup.add(bulb);
 
@@ -3518,7 +3517,7 @@ export function buildSahifaStudioScene(
   pencilGraphite.position.x = -0.39;
   pencilGroup.add(pencilGraphite);
 
-  const pencilCap = new THREE.Mesh(new THREE.CylinderGeometry(0.0168, 0.0168, 0.085, 48), spunBrassMat);
+  const pencilCap = new THREE.Mesh(new THREE.CylinderGeometry(0.0168, 0.0168, 0.085, 16), spunBrassMat);
   pencilCap.rotation.z = Math.PI / 2;
   pencilCap.position.x = 0.348;
   pencilCap.castShadow = true;
@@ -3536,13 +3535,13 @@ export function buildSahifaStudioScene(
     clearcoat: 0.12,
     clearcoatRoughness: 0.52,
   });
-  const cupOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.172, 0.44, 80), cupMat);
+  const cupOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.172, 0.44, 64), cupMat);
   cupOuter.position.y = 0.22;
   cupOuter.castShadow = true;
   cupOuter.receiveShadow = true;
   cupGroup.add(cupOuter);
 
-  const cupRim = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.009, 24, 80), spunBrassMat);
+  const cupRim = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.009, 8, 48), spunBrassMat);
   cupRim.rotation.x = Math.PI / 2;
   cupRim.position.y = 0.44;
   cupGroup.add(cupRim);
@@ -3561,13 +3560,13 @@ export function buildSahifaStudioScene(
     { x: 0.01, z: 0.05, rx: 0.18, rz: -0.08, h: 0.61, mat: spunBrassMat },
   ];
   for (const t of cupToolSpecs) {
-    const tool = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, t.h, 24), t.mat);
+    const tool = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, t.h, 12), t.mat);
     tool.position.set(t.x, t.h * 0.5 + 0.04, t.z);
     tool.rotation.set(t.rx, 0, t.rz);
     tool.castShadow = true;
     cupGroup.add(tool);
   }
-  const brassRuler = new THREE.Mesh(new RoundedBoxGeometry(0.068, 0.62, 0.012, 6, 0.003), spunBrassMat);
+  const brassRuler = new THREE.Mesh(new RoundedBoxGeometry(0.068, 0.62, 0.012, 3, 0.003), spunBrassMat);
   brassRuler.position.set(-0.04, 0.35, -0.04);
   brassRuler.rotation.set(-0.12, 0.35, 0.14);
   brassRuler.castShadow = true;

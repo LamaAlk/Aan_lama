@@ -1153,7 +1153,7 @@ function createFourPointStarCharm(goldMat: THREE.Material, scale = 1): THREE.Gro
   miniStar.position.set(0.048 * scale, 0.032 * scale, 0.002 * scale);
   g.add(miniStar);
 
-  const bail = new THREE.Mesh(new THREE.TorusGeometry(0.011 * scale, 0.0026 * scale, 18, 36), goldMat);
+  const bail = new THREE.Mesh(new THREE.TorusGeometry(0.011 * scale, 0.0026 * scale, 8, 24), goldMat);
   bail.position.set(0, 0.068 * scale, 0);
   g.add(bail);
 
@@ -1212,7 +1212,7 @@ function createMiniPadlockCharm(goldMat: THREE.Material): THREE.Group {
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.032, 0.014), goldMat);
   body.position.y = -0.026;
   g.add(body);
-  const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.0095, 0.0025, 16, 36, Math.PI), goldMat);
+  const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.0095, 0.0025, 8, 24, Math.PI), goldMat);
   shackle.position.y = -0.008;
   g.add(shackle);
   return g;
@@ -1229,7 +1229,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
   const layout: JournalLayoutType = spec.layout || 'band_wrap';
   const totalSheets = spec.totalSheets ?? 100;
   const group = new THREE.Group();
-  // ~2.6mm full-grain vegetable-tanned leather hide thickness so true 2mm (±1mm) 3D displacement never pierces inner suede
+  // ~2.6mm full-grain vegetable-tanned leather hide thickness
   const shellThick = 0.0168;
 
   // Offset inner container so when closed (open=0), visual center aligns with group origin (x = 0)
@@ -1237,8 +1237,8 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
   group.add(rigRoot);
 
   const surf = createArticulatedSoftWrapEvaluator(bW, bD, bH, shellThick);
-  // Ultra-high-density 280x120 tessellation (33,600 outer vertices) so real 2mm leather displacement carves crisp 3D topography!
-  const { geo: shellGeo, updateMorph } = createMorphableWrapShellGeometry(surf, 280, 120);
+  // 112x36: ~30 columns across the 180° spine arc, rows enough for the rounded corners; leather relief comes from the normal map
+  const { geo: shellGeo, updateMorph } = createMorphableWrapShellGeometry(surf, 112, 36);
 
   const fallbackColor: Record<SoftLeatherJournalSkin, number> = {
     croc_oxblood: 0x5e1b24,
@@ -1354,7 +1354,6 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       extraOwnedTextures.push(strapNm);
     }
     outerLeatherMat.normalScale.multiplyScalar(COVER_RELIEF_FACTOR);
-    outerLeatherMat.displacementScale *= COVER_RELIEF_FACTOR;
     outerLeatherMat.bumpScale *= COVER_RELIEF_FACTOR;
     outerLeatherMat.needsUpdate = true;
     reliefAppliedFor = nm;
@@ -1365,7 +1364,6 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     monogram: undefined,
     anisotropy: spec.anisotropy,
     resolution: 2048,
-    enableDisplacement: true,
     innerMaterial: innerSuedeMat,
     onReady: () => {
       outerLeatherMat.color.setHex(0xffffff);
@@ -1488,7 +1486,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
   });
 
   // Right curved Smyth-sewn book block (morphs from neat closed slab to curved gull-wing saddle arch with spine throw-up hollow!)
-  const rightBlock = createCurvedBookBlockGeometry(pageW, pageD, 1, 96, 28);
+  const rightBlock = createCurvedBookBlockGeometry(pageW, pageD, 1, 64, 8);
   const rightStackMesh = new THREE.Mesh(rightBlock.geo, [
     pageEdgeMat,
     spineLinerMat,
@@ -1514,7 +1512,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     sheenColor: new THREE.Color(0xf5e2bc),
     sheenRoughness: 0.55,
   });
-  const headbandGeo = new THREE.CylinderGeometry(0.011, 0.011, maxBlockH * 0.96, 56);
+  const headbandGeo = new THREE.CylinderGeometry(0.011, 0.011, maxBlockH * 0.96, 16);
   const topHeadband = new THREE.Mesh(headbandGeo, headbandMat);
   const botHeadband = new THREE.Mesh(headbandGeo, headbandMat);
   topHeadband.position.set(spineHingeX - 0.008, shellThick + maxBlockH * 0.5 + 0.004, -pageD * 0.5 + 0.004);
@@ -1533,7 +1531,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
   rigRoot.add(leftPageGroup);
 
   // Left curved Smyth-sewn book block (rises smoothly as you open & flip through all 100 sheets!)
-  const leftBlock = createCurvedBookBlockGeometry(pageW, pageD, -1, 96, 28);
+  const leftBlock = createCurvedBookBlockGeometry(pageW, pageD, -1, 64, 8);
   const leftStackMesh = new THREE.Mesh(leftBlock.geo, [
     pageEdgeMat,
     spineLinerMat,
@@ -1778,7 +1776,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     }
 
     const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.5);
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 240, cordRadius, 24, true), cordMat);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 144, cordRadius, 8, true), cordMat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     return mesh;
@@ -1970,7 +1968,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     // 2. Sculpted folded dark-leather side knot tucked on the right fore-edge
     const sideKnot = new THREE.Group();
     placeOnClosedFront(sideKnot, 0.965, 0.435, 0.018);
-    const knotLoopGeo = new THREE.TorusGeometry(0.028, 0.011, 20, 44);
+    const knotLoopGeo = new THREE.TorusGeometry(0.028, 0.011, 12, 28);
     knotLoopGeo.scale(1.15, 0.72, 1.35);
     const knotLoop = new THREE.Mesh(knotLoopGeo, strapMat);
     knotLoop.rotation.set(0.28, 0.35, -0.18);
@@ -2032,7 +2030,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       }
       const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.5);
       const mesh = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 220, mauveCordRadius, 20, true),
+        new THREE.TubeGeometry(curve, 132, mauveCordRadius, 8, true),
         cordMat
       );
       mesh.castShadow = true;
@@ -2044,7 +2042,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     // 4. Subtle left-spine stitched dark-leather side tabs (matching the photo silhouette)
     for (const vTab of [0.24, 0.76]) {
       const tab = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.011, 0.075, 12, 24),
+        new THREE.CapsuleGeometry(0.011, 0.075, 6, 12),
         strapMat
       );
       surf.evalPoint(0.505, vTab, 0, tmpP);
@@ -2061,7 +2059,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     placeOnClosedFront(leftCluster, 0.76, 0.498, 0.025);
 
     const goldRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.029, 0.0056, 24, 56),
+      new THREE.TorusGeometry(0.029, 0.0056, 8, 32),
       goldHardwareMat
     );
     goldRing.rotation.x = Math.PI / 2;
@@ -2072,7 +2070,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     const pearGroup = new THREE.Group();
     pearGroup.position.set(-0.008, 0.001, 0.056);
     const pearBail = new THREE.Mesh(
-      new THREE.TorusGeometry(0.008, 0.0022, 14, 32),
+      new THREE.TorusGeometry(0.008, 0.0022, 8, 32),
       goldHardwareMat
     );
     pearBail.position.set(0, 0.003, -0.024);
@@ -2122,7 +2120,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       new THREE.Vector3(-0.003, 0.004, -0.028),
     ]);
     const swivelLink = new THREE.Mesh(
-      new THREE.TubeGeometry(linkCurve, 32, 0.0042, 16, false),
+      new THREE.TubeGeometry(linkCurve, 32, 0.0042, 8, false),
       goldHardwareMat
     );
     swivelLink.castShadow = true;
@@ -2184,7 +2182,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     }
     const carabinerCurve = new THREE.CatmullRomCurve3(carPts, true);
     const carabinerMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(carabinerCurve, 80, 0.0046, 20, true),
+      new THREE.TubeGeometry(carabinerCurve, 48, 0.0046, 8, true),
       goldHardwareMat
     );
     carabinerMesh.castShadow = true;
@@ -2192,7 +2190,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
 
     // Screw-lock barrel collar on right bar of carabiner
     const lockBarrel = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0068, 0.0068, 0.018, 28),
+      new THREE.CylinderGeometry(0.0068, 0.0068, 0.018, 12),
       goldHardwareMat
     );
     lockBarrel.rotation.x = Math.PI / 2;
@@ -2212,7 +2210,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
         new THREE.Vector3(0, 0.003, 0),
       ]);
       const bowLoop = new THREE.Mesh(
-        new THREE.TubeGeometry(loopCurve, 40, 0.0042, 16, false),
+        new THREE.TubeGeometry(loopCurve, 40, 0.0042, 8, false),
         goldHardwareMat
       );
       bowLoop.castShadow = true;
@@ -2224,7 +2222,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
         new THREE.Vector3(sx * 0.028, 0.002, 0.052),
       ]);
       const bowTail = new THREE.Mesh(
-        new THREE.TubeGeometry(tailCurve, 28, 0.0036, 14, false),
+        new THREE.TubeGeometry(tailCurve, 28, 0.0036, 8, false),
         goldHardwareMat
       );
       bowTail.castShadow = true;
@@ -2248,7 +2246,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       const len = Math.hypot(bar.x1 - bar.x0, bar.z1 - bar.z0);
       const ang = Math.atan2(bar.x1 - bar.x0, bar.z1 - bar.z0);
       const seg = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.0048, Math.max(0.004, len - 0.006), 10, 20),
+        new THREE.CapsuleGeometry(0.0048, Math.max(0.004, len - 0.006), 6, 12),
         goldHardwareMat
       );
       seg.rotation.x = Math.PI / 2;
@@ -2280,7 +2278,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       const pair = new THREE.Group();
       for (const dv of [-0.016, 0.016]) {
         const grommet = new THREE.Mesh(
-          new THREE.TorusGeometry(0.0125, 0.0038, 20, 44),
+          new THREE.TorusGeometry(0.0125, 0.0038, 8, 28),
           goldHardwareMat
         );
         grommet.rotation.x = Math.PI / 2;
@@ -2289,7 +2287,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
         pair.add(grommet);
 
         const holeCore = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.0082, 0.0082, 0.004, 24),
+          new THREE.CylinderGeometry(0.0082, 0.0082, 0.004, 12),
           new THREE.MeshStandardMaterial({ color: 0x1a0409, roughness: 0.9 })
         );
         holeCore.position.set(0, 0.0022, dv);
@@ -2303,7 +2301,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
         new THREE.Vector3(-0.002, 0.0055, 0.016),
       ]);
       const laceMesh = new THREE.Mesh(
-        new THREE.TubeGeometry(laceCurve, 36, 0.0038, 16, false),
+        new THREE.TubeGeometry(laceCurve, 36, 0.0038, 8, false),
         cordMat
       );
       laceMesh.castShadow = true;
@@ -2320,26 +2318,26 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     const coinGroup = new THREE.Group();
     placeOnClosedFront(coinGroup, 0.728, 0.502, 0.014);
     const coinBail = new THREE.Mesh(
-      new THREE.TorusGeometry(0.0085, 0.0022, 16, 36),
+      new THREE.TorusGeometry(0.0085, 0.0022, 8, 24),
       goldHardwareMat
     );
     coinBail.position.set(0, 0.003, 0.006);
     coinGroup.add(coinBail);
     const coinDisc = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.036, 0.037, 0.0075, 56),
+      new THREE.CylinderGeometry(0.036, 0.037, 0.0075, 16),
       goldHardwareMat
     );
     coinDisc.position.set(0, 0.002, 0.048);
     coinDisc.castShadow = true;
     coinGroup.add(coinDisc);
     // Gently pillowed hammered gold medallion dome so overhead light catches curved metallic facets cleanly
-    const coinDomeGeo = new THREE.SphereGeometry(0.0345, 48, 20, 0, Math.PI * 2, 0, Math.PI * 0.42);
+    const coinDomeGeo = new THREE.SphereGeometry(0.0345, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.42);
     coinDomeGeo.scale(1, 0.18, 1);
     const coinDome = new THREE.Mesh(coinDomeGeo, goldHardwareMat);
     coinDome.position.set(0, 0.0038, 0.048);
     coinGroup.add(coinDome);
     const coinRim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.035, 0.0026, 16, 56),
+      new THREE.TorusGeometry(0.035, 0.0026, 8, 32),
       goldHardwareMat
     );
     coinRim.rotation.x = Math.PI / 2;
@@ -2360,7 +2358,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     const baroqueGroup = new THREE.Group();
     placeOnClosedFront(baroqueGroup, 0.79, 0.502, 0.014);
     const baroqueBail = new THREE.Mesh(
-      new THREE.TorusGeometry(0.009, 0.0022, 16, 36),
+      new THREE.TorusGeometry(0.009, 0.0022, 8, 24),
       goldHardwareMat
     );
     baroqueBail.position.set(0, 0.003, 0.01);
@@ -2387,7 +2385,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     bFrame.castShadow = true;
     baroqueGroup.add(bFrame);
 
-    const bPearlGeo = new THREE.SphereGeometry(0.026, 44, 36);
+    const bPearlGeo = new THREE.SphereGeometry(0.026, 20, 14);
     const bpPos = bPearlGeo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < bpPos.count; i++) {
       const px = bpPos.getX(i);
@@ -2409,7 +2407,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     const goldHeartGroup = new THREE.Group();
     placeOnClosedFront(goldHeartGroup, 0.854, 0.502, 0.014);
     const ghBail = new THREE.Mesh(
-      new THREE.TorusGeometry(0.0085, 0.0022, 16, 36),
+      new THREE.TorusGeometry(0.0085, 0.0022, 8, 24),
       goldHardwareMat
     );
     ghBail.position.set(0, 0.003, 0.006);
@@ -2455,14 +2453,14 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     const roundPearlGroup = new THREE.Group();
     placeOnClosedFront(roundPearlGroup, 0.916, 0.502, 0.014);
     const rpBail = new THREE.Mesh(
-      new THREE.TorusGeometry(0.0095, 0.0024, 16, 36),
+      new THREE.TorusGeometry(0.0095, 0.0024, 8, 24),
       goldHardwareMat
     );
     rpBail.position.set(0, 0.003, 0.01);
     roundPearlGroup.add(rpBail);
 
     const rpCup = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.033, 0.031, 0.009, 52),
+      new THREE.CylinderGeometry(0.033, 0.031, 0.009, 16),
       goldHardwareMat
     );
     rpCup.position.set(0, 0.002, 0.054);
@@ -2470,7 +2468,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     roundPearlGroup.add(rpCup);
 
     const rpHalo = new THREE.Mesh(
-      new THREE.TorusGeometry(0.03, 0.0052, 22, 56),
+      new THREE.TorusGeometry(0.03, 0.0052, 8, 32),
       goldHardwareMat
     );
     rpHalo.rotation.x = Math.PI / 2;
@@ -2478,7 +2476,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     rpHalo.castShadow = true;
     roundPearlGroup.add(rpHalo);
 
-    const rpSphere = new THREE.Mesh(new THREE.SphereGeometry(0.0245, 48, 36), pearlMat);
+    const rpSphere = new THREE.Mesh(new THREE.SphereGeometry(0.0245, 20, 14), pearlMat);
     rpSphere.scale.set(1, 0.72, 1);
     rpSphere.position.set(0, 0.0115, 0.054);
     rpSphere.castShadow = true;
@@ -2557,7 +2555,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     });
     const penLen = bD * 0.66;
     const penBarrel = new THREE.Mesh(
-      new THREE.CylinderGeometry(penRadius * 0.96, penRadius * 0.92, penLen, 56),
+      new THREE.CylinderGeometry(penRadius * 0.96, penRadius * 0.92, penLen, 24),
       ebonyBarrelMat
     );
     penBarrel.rotation.x = Math.PI / 2;
@@ -2565,7 +2563,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
 
     // Brass center trim band + upper collar + knurled brass top clicker finial (pointing toward top -Z)
     const midTrim = new THREE.Mesh(
-      new THREE.CylinderGeometry(penRadius * 1.02, penRadius * 1.02, 0.016, 56),
+      new THREE.CylinderGeometry(penRadius * 1.02, penRadius * 1.02, 0.016, 24),
       goldHardwareMat
     );
     midTrim.rotation.x = Math.PI / 2;
@@ -2573,7 +2571,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     penGroup.add(midTrim);
 
     const topCollar = new THREE.Mesh(
-      new THREE.CylinderGeometry(penRadius * 0.98, penRadius * 1.02, 0.032, 56),
+      new THREE.CylinderGeometry(penRadius * 0.98, penRadius * 1.02, 0.032, 24),
       goldHardwareMat
     );
     topCollar.rotation.x = Math.PI / 2;
@@ -2581,7 +2579,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     penGroup.add(topCollar);
 
     const topClicker = new THREE.Mesh(
-      new THREE.CylinderGeometry(penRadius * 0.72, penRadius * 0.78, 0.038, 48),
+      new THREE.CylinderGeometry(penRadius * 0.72, penRadius * 0.78, 0.038, 24),
       goldHardwareMat
     );
     topClicker.rotation.x = Math.PI / 2;
@@ -2596,7 +2594,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       new THREE.Vector3(0, penRadius * 1.06, -penLen * 0.12),
     ]);
     const clipMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(clipCurve, 44, 0.0046, 20, false),
+      new THREE.TubeGeometry(clipCurve, 44, 0.0046, 8, false),
       goldHardwareMat
     );
     penGroup.add(clipMesh);
@@ -2678,9 +2676,9 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       envMapIntensity: 0.22,
     });
 
-    // 1. Ultra-high-density conforming curved overlapping raw-cut leather front wrap flap (carries full 2mm displacement!)
-    const flapNu = 88;
-    const flapNv = 104;
+    // 1. Conforming curved overlapping raw-cut leather front wrap flap (rows follow its curved cut edge)
+    const flapNu = 24;
+    const flapNv = 40;
     const flapT = shellThick * 0.9;
     const fCols = flapNu + 1;
     const fRows = flapNv + 1;
@@ -2815,7 +2813,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
         );
       }
       const curve = new THREE.CatmullRomCurve3(pts);
-      const thong = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, radius, 20, false), rusticLaceMat);
+      const thong = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, radius, 8, false), rusticLaceMat);
       tiedCordGroup.add(thong);
     };
 
@@ -2877,7 +2875,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       const gpRadius = 0.0215;
       // Upper gleaming gold cap (-Z)
       const gpCap = new THREE.Mesh(
-        new THREE.CylinderGeometry(gpRadius * 0.9, gpRadius * 1.04, 0.145, 56),
+        new THREE.CylinderGeometry(gpRadius * 0.9, gpRadius * 1.04, 0.145, 24),
         goldHardwareMat
       );
       gpCap.rotation.x = Math.PI / 2;
@@ -2885,7 +2883,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       goldPenTilt.add(gpCap);
 
       const gpTopDome = new THREE.Mesh(
-        new THREE.SphereGeometry(gpRadius * 0.9, 44, 28),
+        new THREE.SphereGeometry(gpRadius * 0.9, 20, 14),
         goldHardwareMat
       );
       gpTopDome.position.z = -0.188;
@@ -2899,7 +2897,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
         new THREE.Vector3(0, gpRadius * 1.04, -0.048),
       ]);
       const gpClip = new THREE.Mesh(
-        new THREE.TubeGeometry(gpClipCurve, 40, 0.0044, 18, false),
+        new THREE.TubeGeometry(gpClipCurve, 40, 0.0044, 8, false),
         goldHardwareMat
       );
       goldPenTilt.add(gpClip);
@@ -2912,7 +2910,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
         envMapIntensity: 0.36,
       });
       const gpBarrel = new THREE.Mesh(
-        new THREE.CylinderGeometry(gpRadius * 0.98, gpRadius * 0.84, 0.165, 56),
+        new THREE.CylinderGeometry(gpRadius * 0.98, gpRadius * 0.84, 0.165, 24),
         leatherBarrelMat
       );
       gpBarrel.rotation.x = Math.PI / 2;
@@ -2971,7 +2969,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
 
       const knotGroup = new THREE.Group();
       placeOnClosedFront(knotGroup, 0.785, 0.495, flapT + 0.024);
-      const toggleLoopGeo = new THREE.TorusGeometry(0.022, 0.0095, 24, 48);
+      const toggleLoopGeo = new THREE.TorusGeometry(0.022, 0.0095, 8, 28);
       toggleLoopGeo.scale(1.18, 0.68, 1.0);
       const toggleLoop = new THREE.Mesh(toggleLoopGeo, rusticStrapMat);
       toggleLoop.rotation.set(0.25, 0.42, 0.12);
@@ -3103,7 +3101,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
 
     // Chunky folded leather stopper knot sitting snugly against the strap edge (matching Image 3!)
     const knotFoldA = new THREE.Mesh(
-      new THREE.TorusGeometry(0.026, 0.012, 20, 44),
+      new THREE.TorusGeometry(0.026, 0.012, 12, 28),
       grimoireStrapMat
     );
     knotFoldA.scale.set(1.25, 0.72, 0.92);
@@ -3111,7 +3109,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     stopperGroup.add(knotFoldA);
 
     const knotFoldB = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.013, 0.028, 12, 24),
+      new THREE.CapsuleGeometry(0.013, 0.028, 6, 12),
       grimoireStrapMat
     );
     knotFoldB.rotation.set(Math.PI / 2, 0.3, 0.45);
@@ -3153,7 +3151,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
     knotGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tmpN);
 
     const flatTieWrap = new THREE.Mesh(
-      new THREE.TorusGeometry(cordRadius * 1.45, cordRadius * 0.62, 24, 48),
+      new THREE.TorusGeometry(cordRadius * 1.45, cordRadius * 0.62, 8, 28),
       cordMat
     );
     flatTieWrap.rotation.x = Math.PI * 0.5;
@@ -3169,7 +3167,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       new THREE.Vector3(-0.068, -0.003, 0.125),
     ]);
     const tailAMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(tailACurve, 64, cordRadius * 0.88, 20, false),
+      new THREE.TubeGeometry(tailACurve, 40, cordRadius * 0.88, 8, false),
       cordMat
     );
     tailAMesh.castShadow = true;
@@ -3182,7 +3180,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       new THREE.Vector3(-0.032, -0.003, -0.132),
     ]);
     const tailBMesh = new THREE.Mesh(
-      new THREE.TubeGeometry(tailBCurve, 64, cordRadius * 0.88, 20, false),
+      new THREE.TubeGeometry(tailBCurve, 40, cordRadius * 0.88, 8, false),
       cordMat
     );
     tailBMesh.castShadow = true;
@@ -3230,7 +3228,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       flapThick * 0.52,
       flapThick * 0.52,
       flapDepth - 0.016,
-      48
+      24
     );
     foldRollGeo.rotateX(Math.PI / 2);
     const bottomBendRoll = new THREE.Mesh(foldRollGeo, outerLeatherMat);
@@ -3338,7 +3336,7 @@ export function buildSoftWrapLeatherJournal(spec: SoftLeatherJournalSpec): SoftL
       new THREE.Vector3(0.036, 0.026, -0.072),
     ]);
     const handleWire = new THREE.Mesh(
-      new THREE.TubeGeometry(handleCurve, 64, 0.0042, 20, false),
+      new THREE.TubeGeometry(handleCurve, 40, 0.0042, 8, false),
       goldHardwareMat
     );
     clipAnchor.add(handleWire);

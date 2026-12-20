@@ -1126,18 +1126,18 @@ function build3DPushpin(colorKey: 'brass' | 'crimson' | 'emerald'): THREE.Group 
     clearcoat: 0.4,
   });
   const needle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0045, 0.0045, 0.024, 24),
+    new THREE.CylinderGeometry(0.0045, 0.0045, 0.024, 12),
     new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.92, roughness: 0.18 })
   );
   needle.rotation.x = Math.PI / 2;
   g.add(needle);
 
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.015, 0.022, 36), mat);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.015, 0.022, 16), mat);
   collar.rotation.x = Math.PI / 2;
   collar.position.z = 0.016;
   g.add(collar);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.025, 36, 28), mat);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.025, 20, 14), mat);
   head.position.z = 0.03;
   head.scale.set(1, 1, 0.65);
   head.castShadow = true;
