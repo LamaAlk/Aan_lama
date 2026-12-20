@@ -679,20 +679,6 @@ export const BottomSceneBar: React.FC<BottomSceneBarProps> = ({
                 </button>
               </div>
 
-              {onSetCamera && onSaveCameraStation && onGoCameraStation && (
-                <>
-                  <span className={`w-px h-5 mx-0.5 shrink-0 ${dividerClass}`} />
-                  <CameraReadoutBar
-                    cam={cameraReadout}
-                    onSet={onSetCamera}
-                    stations={cameraStations}
-                    onSaveStation={onSaveCameraStation}
-                    onGoStation={onGoCameraStation}
-                    btnClass={`${btnRadius} ${idleBtn}`}
-                  />
-                </>
-              )}
-
               <span className={`w-px h-5 mx-0.5 shrink-0 ${dividerClass}`} />
 
               {/* 2. Scene Navigation Stations («محطات الانتقال») */}

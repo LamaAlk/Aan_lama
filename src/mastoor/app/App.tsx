@@ -1,4 +1,5 @@
 import type { CameraReadout, CameraStation } from './components/Sahifa3DCanvas';
+import { CameraReadoutBar } from './components/CameraReadoutBar';
 import { SceneLoadingOverlay } from './components/SceneLoadingOverlay';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -1563,6 +1564,21 @@ export default function App() {
               }}
             />
           </div>
+        </div>
+      )}
+
+      {/* إعدادات الكاميرا في الشريط الأيمن */}
+      {cameraPreset !== 'folio2d' && !isBoardFrontEdit && cameraReadout && (
+        <div className="fixed right-[15px] top-1/2 -translate-y-1/2 z-30 pointer-events-auto p-2 rounded-2xl bg-white/10 backdrop-blur-md text-[#F5E6CE] max-h-[calc(100vh-200px)] overflow-y-auto">
+          <CameraReadoutBar
+            vertical
+            cam={cameraReadout}
+            onSet={(patch) => canvasBridgeRef.current?.setCameraReadout(patch)}
+            stations={cameraStations}
+            onSaveStation={handleSaveCameraStation}
+            onGoStation={(st) => canvasBridgeRef.current?.goToStation(st)}
+            btnClass="rounded-[3px] bg-black/25 hover:bg-black/40 text-[#F5E6CE]"
+          />
         </div>
       )}
 

@@ -78,7 +78,8 @@ export const CameraReadoutBar: React.FC<{
   onSaveStation: () => void;
   onGoStation: (st: CameraStation) => void;
   btnClass: string;
-}> = ({ cam, onSet, stations, onSaveStation, onGoStation, btnClass }) => {
+  vertical?: boolean;
+}> = ({ cam, onSet, stations, onSaveStation, onGoStation, btnClass, vertical }) => {
   if (!cam) return null;
   const setPos = (i: number, v: number) => {
     const pos = [...cam.pos] as [number, number, number];
@@ -91,7 +92,7 @@ export const CameraReadoutBar: React.FC<{
     onSet({ rot });
   };
   return (
-    <div className="flex items-end gap-1.5" role="group" aria-label="بيانات الكاميرا">
+    <div className={vertical ? 'flex flex-col items-stretch gap-1.5' : 'flex items-end gap-1.5'} role="group" aria-label="بيانات الكاميرا">
       <NumField label="القرب" title="مدى القرب من نقطة النظر" value={cam.dist} step={0.05} decimals={2} onCommit={(v) => onSet({ dist: v })} />
       <span className="w-1" />
       <NumField label="X" title="موضع الكاميرا X" value={cam.pos[0]} step={0.05} decimals={2} onCommit={(v) => setPos(0, v)} />
@@ -99,6 +100,14 @@ export const CameraReadoutBar: React.FC<{
       <NumField label="Z" title="موضع الكاميرا Z" value={cam.pos[2]} step={0.05} decimals={2} onCommit={(v) => setPos(2, v)} />
       <span className="w-1" />
       <NumField label="زاوية X" title="رفع وخفض النظر (درجة)" value={cam.rot[0]} step={1} decimals={1} onCommit={(v) => setRot(0, v)} />
+      <button
+        type="button"
+        onClick={() => onSet({ rot: [cam.rot[0], 0, 0] })}
+        title="تصفير زاويتي Y وZ"
+        className={`h-8 px-2 text-[11px] whitespace-nowrap cursor-pointer ${btnClass}`}
+      >
+        تصفير Y وZ
+      </button>
       <span className="w-1" />
       <button
         type="button"
@@ -109,7 +118,7 @@ export const CameraReadoutBar: React.FC<{
         حفظ المحطة
       </button>
       <div
-        className="flex items-center gap-1 max-w-[180px] overflow-x-auto h-8 px-1 bg-black/20 rounded-[3px]"
+        className={vertical ? 'flex flex-wrap items-center gap-1 px-1 py-1 bg-black/20 rounded-[3px]' : 'flex items-center gap-1 max-w-[180px] overflow-x-auto h-8 px-1 bg-black/20 rounded-[3px]'}
         aria-label="المحطات المحفوظة"
       >
         {stations.length === 0 ? (
