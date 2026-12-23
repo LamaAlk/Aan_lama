@@ -653,7 +653,21 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
       <div className="md:hidden w-full border-b border-[#E5DEC9] mono:border-neutral-200 dark:border-[#2E2922] relative z-10">
         {!isWide && <div ref={onControlsSlot} className="flex justify-center pt-1.5" />}
         {!isCollapsed ? (
-          <div className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[#6E6352] mono:text-neutral-500 dark:text-[#9E9484] tabular-nums">
+          <>
+          <div className="grid grid-cols-3 gap-1.5 px-2 pt-1.5 text-center tabular-nums">
+            {[
+              ['المتبقي من السورة', remainingSurahPages === 0 ? 'الصفحة الأخيرة' : `${toArabicDigits(remainingSurahPages)} صفحة`, `${formatNumberArabic(remainingSurahWords)} كلمة`],
+              ['معدل الصفحة', avgRateDisplay, `المكوث ${formatClockArabic(currentPageDwellSeconds)}`],
+              ['معدل الكلمات', toArabicDigits(wordsPerMinute), 'كلمة / دقيقة'],
+            ].map(([title, value, note]) => (
+              <div key={title} className="rounded-xl bg-neutral-100 dark:bg-[#23201B] py-1 px-1 leading-tight min-w-0">
+                <div className="text-[9px] text-neutral-500 truncate">{title}</div>
+                <div className="text-[13px] font-bold text-[#1C1917] dark:text-[#F2ECE0] truncate">{value}</div>
+                <div className="text-[8.5px] text-neutral-500 truncate">{note}</div>
+              </div>
+            ))}
+          </div>
+          <div className="px-3.5 py-1 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[#6E6352] mono:text-neutral-500 dark:text-[#9E9484] tabular-nums">
             <div className="flex items-center gap-1.5 min-w-0">
               <button
                 type="button"
@@ -663,18 +677,8 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
                 <Target className="w-3 h-3" />
                 <span className="max-w-[90px] truncate">{activeGoal ? activeGoal.title : 'الأهداف'}</span>
               </button>
-              <span className="font-semibold text-[#1C1917] mono:text-black dark:text-[#F2ECE0] truncate">
-                {surah.name}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>متبقي {toArabicDigits(remainingSurahPages)} ص</span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="font-semibold text-[#14532D] mono:text-black dark:text-[#4ADE80]">
-                {toArabicDigits(wordsPerMinute)} ك/د
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{formatClockArabic(currentPageDwellSeconds)}</span>
               <button
                 type="button"
                 onClick={() => setIsCollapsed(true)}
@@ -686,6 +690,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
               </button>
             </div>
           </div>
+          </>
         ) : (
           <div className="flex justify-center py-0.5">
             <button

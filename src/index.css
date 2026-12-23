@@ -400,6 +400,8 @@ aside[aria-label="الشريط الجانبي"] button:not([class*="!bg-"]):hove
   }
   .raqim-topbar.frost-dark, .raqim-topbar.frost-dark :is(span, p, button, h1, svg, a, div) { color: #000 !important; }
   .raqim-topbar.frost-dark > img { display: none; }
+  .raqim-topbar.frost-dark { justify-content: space-evenly; padding: 0 2px; }
+  .raqim-topbar.frost-dark > * { margin-inline-start: 0 !important; zoom: .72; }
   .raqim-topbar.frost-dark > img + span { margin-inline-start: 0; }
   .raqim-topbar.frost-dark .frost-dark { background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

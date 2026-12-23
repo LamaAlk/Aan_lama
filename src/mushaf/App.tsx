@@ -1358,9 +1358,9 @@ export default function App() {
           />
 
           {/* Main Borderless Open-Book Quran Column + Pinned 40px Page Nav Bar Directly Beneath Pages */}
-          <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden relative z-10">
+          <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden max-md:overflow-y-auto relative z-10">
             {/* Open-Book Spread Area with Tight Outer Margins so Font Grows Larger */}
-            <div className="flex-1 min-w-0 min-h-0 flex flex-col px-1.5 sm:px-2.5 md:px-3 pt-1 pb-0.5 overflow-hidden">
+            <div className="flex-1 max-md:flex-none min-w-0 min-h-0 flex flex-col px-1.5 sm:px-2.5 md:px-3 pt-1 pb-0.5 overflow-hidden">
               <div
                 className={`book-spread-shell relative flex-1 min-w-0 min-h-0 h-full mushaf-paper quran-sheet ${
                   isDouble ? 'grid grid-cols-2' : 'flex flex-col'
@@ -1372,8 +1372,8 @@ export default function App() {
                         flex: 'none',
                         height: 'auto',
                         aspectRatio: isDouble ? '1.3' : '0.7',
-                        width: `min(100%, calc((100dvh - 230px) * ${isDouble ? 1.3 : 0.7}))`,
-                        margin: 'auto',
+                        width: `min(100%, calc((100dvh - 300px) * ${isDouble ? 1.3 : 0.7}))`,
+                        margin: '0 auto',
                       }
                     : undefined
                 }
@@ -1521,7 +1521,7 @@ export default function App() {
 
             {/* Pinned 40px Bar Directly Below Quran Page(s): [Wheel + Finger-Trace + Normal Mode] | [Page Nav Bar] | [40%-smaller Font/Bookmark/Theme Controls on Left] */}
             <div className="shrink-0 px-1.5 sm:px-2.5 md:px-3 relative z-20">
-              <div className="h-[40px] w-full flex items-center gap-2 sm:gap-2.5 px-2 bg-[#FAF7F0]/95 mono:bg-white/95 dark:bg-[#171512]/95 border-t border-[#E6DEC9]/80 mono:border-neutral-200 dark:border-[#2B2620]">
+              <div className="h-[40px] max-md:h-auto max-md:flex-wrap max-md:justify-center w-full flex items-center gap-2 sm:gap-2.5 px-2 bg-[#FAF7F0]/95 mono:bg-white/95 dark:bg-[#171512]/95 border-t border-[#E6DEC9]/80 mono:border-neutral-200 dark:border-[#2B2620]">
                 <ReadingWheel
                   activeWordIdx={pageWordProgress.activeWordIdx}
                   totalWords={pageWordProgress.totalWords}
@@ -1542,6 +1542,7 @@ export default function App() {
                   className="h-5 w-px bg-[#DFD6C5] mono:bg-neutral-200 dark:bg-[#2F2A22] shrink-0"
                 />
 
+                <div className="contents max-md:order-first max-md:flex max-md:w-full max-md:h-[36px]">
                 <PageNavBar
                   pageNumber={rightPageNumber}
                   secondPageNumber={leftPageNumber}
@@ -1549,6 +1550,7 @@ export default function App() {
                   theme={theme}
                   onJumpToPage={jumpToPage}
                 />
+                </div>
 
                 <span
                   aria-hidden="true"
