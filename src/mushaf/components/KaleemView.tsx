@@ -37,21 +37,7 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
   return (
     <div className="flex-1 min-h-0 w-full overflow-hidden flex flex-col bg-[#EFE9DC] mono:bg-[#F3F3F3] dark:bg-[#11100D]">
       {/* Compact Kaleem Sub-Navigation Bar: التلاوة | المسبحة الصوتية */}
-      <div className="shrink-0 h-11 px-4 border-b border-[#DFD6C5] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FAF7F0] mono:bg-white dark:bg-[#171512] flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <h1 className="font-surah text-lg font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2] whitespace-nowrap">
-            كليم
-          </h1>
-          <span aria-hidden="true" className="text-[#C8BCA6] dark:text-[#3A342B] hidden sm:inline">
-            ·
-          </span>
-          <span className="text-[11px] text-[#7A6F5D] dark:text-[#9E9484] truncate hidden sm:inline">
-            {mode === 'recitation'
-              ? 'التلاوة الصوتية المباشرة · الإظهار التدريجي · القارئ المساعد والتقارير'
-              : 'المسبحة الصوتية · البصمة الصوتية للذكر (ID) واحتساب التكرار'}
-          </span>
-        </div>
-
+      <div className="shrink-0 h-11 px-4 border-b border-[#DFD6C5] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FAF7F0] mono:bg-white dark:bg-[#171512] flex items-center justify-end gap-3">
         <div
           role="tablist"
           aria-label="أقسام كليم"

@@ -17,6 +17,7 @@ import {
   HelperReciterId,
   normalizeArabicWord,
 } from '../utils/kaleemAudio';
+import { KaleemCalibration, loadVoiceThreshold } from './KaleemCalibration';
 import {
   AlertCircle,
   BookOpen,
@@ -229,6 +230,14 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   const stopFlaggedForIdxRef = useRef<number>(-1);
   const processedWordsCountRef = useRef<number>(0);
   const elapsedRef = useRef<number>(0);
+  // the five numbers of the bottom bar (the red and orange ones are read off the words themselves)
+  const [stutterCount, setStutterCount] = useState(0);
+  const [correctTries, setCorrectTries] = useState(0);
+  const [wrongTries, setWrongTries] = useState(0);
+  const lastSpokenRef = useRef('');
+  const [showCalibration, setShowCalibration] = useState(() => loadVoiceThreshold() === Infinity);
+  const thresholdRef = useRef(loadVoiceThreshold());
+  const lastVoiceAtRef = useRef(0);
   const autoHelperRef = useRef(autoHelperOnStop);
   autoHelperRef.current = autoHelperOnStop;
 
@@ -316,6 +325,10 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     stopFlaggedForIdxRef.current = -1;
     processedWordsCountRef.current = 0;
     lastAdvanceAtRef.current = Date.now();
+    setStutterCount(0);
+    setCorrectTries(0);
+    setWrongTries(0);
+    lastSpokenRef.current = '';
   }, []);
 
   // Load Quran passage whenever sourceMode / page / surah / range changes
@@ -480,6 +493,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
           let sumSq = 0;
           for (let i = 0; i < timeData.length; i++) sumSq += timeData[i] * timeData[i];
           const rms = Math.sqrt(sumSq / timeData.length);
+          if (rms > thresholdRef.current) lastVoiceAtRef.current = Date.now();
           const { bars } = extractAnalyserLevelBars(analyser, freqData, 28);
           setSoundBars(bars);
           setSoundLevelPct(Math.min(100, Math.round(rms * 420)));
@@ -564,13 +578,13 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
 
   // Advance cursor by matching a spoken Arabic word
   const processSpokenWord = useCallback(
-    (spokenRaw: string) => {
+    (spokenRaw: string, tentative = false): boolean => {
       const normalized = normalizeArabicWord(spokenRaw);
-      if (!normalized || normalized.length === 0) return;
+      if (!normalized || normalized.length === 0) return true;
 
       const list = tokensRef.current;
       const idx = currentIdxRef.current;
-      if (idx >= list.length) return;
+      if (idx >= list.length) return true;
 
       const now = Date.now();
       const waitMs = now - lastAdvanceAtRef.current;
@@ -588,37 +602,19 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
       }
 
       if (bestOffset >= 0 && bestSim >= 0.6) {
-        const hadStumble =
-          mismatchStrikesRef.current >= 1 || (waitMs >= 1800 && waitMs < 3200);
-        const hadStop = stopFlaggedForIdxRef.current === idx || waitMs >= 3200;
-
-        setWordStatuses((prev) => {
-          const next = { ...prev };
-          for (let k = 0; k <= bestOffset; k++) {
-            const targetIdx = idx + k;
-            if (targetIdx === idx) {
-              if (hadStop || prev[targetIdx] === 'stop') {
-                next[targetIdx] = 'stop';
-              } else if (hadStumble || prev[targetIdx] === 'stumble') {
-                next[targetIdx] = 'stumble';
-              } else {
-                next[targetIdx] = 'correct';
-              }
-            } else {
-              next[targetIdx] = prev[targetIdx] ?? 'correct';
-            }
-          }
-          return next;
-        });
-
-        if (hadStumble && !hadStop) {
-          recordWordIssue(
-            'stumble',
-            idx,
-            mismatchStrikesRef.current >= 1
-              ? 'تعثر في نطق الكلمة قبل تصحيحها'
-              : 'تردد قبل النطق بالكلمة'
-          );
+        // the words she jumped over were not answered: red
+        for (let k = 0; k < bestOffset; k++) recordWordIssue('stop', idx + k, `لم تُقرأ «${list[idx + k].text}»`);
+        const at = idx + bestOffset;
+        // answered after trying (or after stopping at it): orange
+        const tried = bestOffset === 0 && (mismatchStrikesRef.current >= 1 || stopFlaggedForIdxRef.current === idx);
+        setCorrectTries((n) => n + 1);
+        lastSpokenRef.current = normalized;
+        if (tried) {
+          setWordStatuses((prev) => ({ ...prev, [at]: 'stumble' }));
+          setIssues((prev) => prev.filter((i) => i.wordIndex !== at));
+          recordWordIssue('stumble', at, `أُجيبت بعد محاولات «${list[at].text}»`);
+        } else {
+          setWordStatuses((prev) => ({ ...prev, [at]: 'correct' }));
         }
 
         const nextIdx = idx + bestOffset + 1;
@@ -629,12 +625,18 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         mismatchStrikesRef.current = 0;
         stopFlaggedForIdxRef.current = -1;
       } else {
-        // Unmatched spoken word: count toward stumble (orange)
-        mismatchStrikesRef.current += 1;
-        if (mismatchStrikesRef.current === 2) {
-          recordWordIssue('stumble', idx, `نطق مختلف أو تعثر عند «${list[idx].text}»`);
+        if (tentative) return false;
+        // saying the last word again, or only the start of the next one, is a stutter; anything else is a wrong try
+        const expected = normalizeArabicWord(list[idx].text);
+        const stutter = normalized === lastSpokenRef.current || (normalized.length < expected.length && expected.startsWith(normalized));
+        if (stutter) setStutterCount((n) => n + 1);
+        else {
+          setWrongTries((n) => n + 1);
+          mismatchStrikesRef.current += 1;
         }
+        lastSpokenRef.current = normalized;
       }
+      return true;
     },
     [recordWordIssue]
   );
@@ -687,10 +689,11 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
       setLiveTranscript(cleanFull);
 
       const spokenWords = cleanFull.split(/\s+/).filter(Boolean);
-      if (spokenWords.length > processedWordsCountRef.current) {
-        const newlySpoken = spokenWords.slice(processedWordsCountRef.current);
-        processedWordsCountRef.current = spokenWords.length;
-        newlySpoken.forEach((word) => processSpokenWord(word));
+      const settled = !!event.results[event.results.length - 1]?.isFinal;
+      while (processedWordsCountRef.current < spokenWords.length) {
+        const at = processedWordsCountRef.current;
+        if (!processSpokenWord(spokenWords[at], !settled && at === spokenWords.length - 1)) break;
+        processedWordsCountRef.current = at + 1;
       }
     };
 
@@ -746,7 +749,9 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
       const elapsedSilent = Date.now() - lastAdvanceAtRef.current;
       setSilenceMs(elapsedSilent);
 
-      if (elapsedSilent >= 3200 && stopFlaggedForIdxRef.current !== idx) {
+      // after التهيئة her voice is known: while she is still saying something, give her longer
+      const speaking = Date.now() - lastVoiceAtRef.current < 900;
+      if (elapsedSilent >= 3200 && (!speaking || elapsedSilent >= 8000) && stopFlaggedForIdxRef.current !== idx) {
         stopFlaggedForIdxRef.current = idx;
         recordWordIssue(
           'stop',
@@ -767,245 +772,6 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     };
   }, [isListening, recordWordIssue, playHelperAyah, stopListening]);
 
-  // Live elapsed timer when running the online audio sample test
-  useEffect(() => {
-    if (!isDemoAudioRunning) return;
-    const id = window.setInterval(() => {
-      setElapsedSeconds((s) => s + 1);
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [isDemoAudioRunning]);
-
-  // Runs a real online Quran recitation sample through Kaleem's progressive word reveal & stop/stumble engine
-  const startDemoAudio = useCallback(async () => {
-    if (isDemoAudioRunning) {
-      stopDemoAudio();
-      return;
-    }
-    stopListening();
-    stopHelperAudio();
-    resetSession();
-
-    const token = demoTokenRef.current + 1;
-    demoTokenRef.current = token;
-    setIsDemoAudioRunning(true);
-    setLiveTranscript('جاري تشغيل نموذج تلاوة صوتية حقيقية من الإنترنت...');
-
-    // Build per-ayah token slices from current tokensRef
-    const allTokens = tokensRef.current;
-    const byAyah: {
-      globalAyahNumber: number;
-      surahNumber: number;
-      ayahNumber: number;
-      ayahTokens: RecitationToken[];
-    }[] = [];
-    for (const tok of allTokens) {
-      const last = byAyah[byAyah.length - 1];
-      if (!last || last.globalAyahNumber !== tok.globalAyahNumber) {
-        byAyah.push({
-          globalAyahNumber: tok.globalAyahNumber,
-          surahNumber: tok.surahNumber,
-          ayahNumber: tok.ayahNumber,
-          ayahTokens: [tok],
-        });
-      } else {
-        last.ayahTokens.push(tok);
-      }
-    }
-
-    // Create & resume shared AudioContext inside user gesture to capture REAL sound levels from CORS-enabled audio
-    let sharedCtx: AudioContext | null = null;
-    try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      sharedCtx = new AudioCtx();
-      if (sharedCtx.state === 'suspended') {
-        await sharedCtx.resume().catch(() => {});
-      }
-      meterCtxRef.current = sharedCtx;
-    } catch {
-      sharedCtx = null;
-    }
-
-    // Pick 2 illustrative words (one orange stumble, one red stop) so user sees full diagnostics
-    const demoStumbleIdx = allTokens.length >= 12 ? Math.floor(allTokens.length * 0.55) : -1;
-    const demoStopIdx = allTokens.length >= 14 ? Math.floor(allTokens.length * 0.78) : -1;
-
-    let spokenSoFar = '';
-    const revealWordAt = (tok: RecitationToken) => {
-      const idx = tok.idx;
-      if (idx === demoStumbleIdx) {
-        recordWordIssue('stumble', idx, `تعثر تجريبي مرصود عند «${tok.text}»`);
-      } else if (idx === demoStopIdx) {
-        recordWordIssue('stop', idx, `توقف تجريبي مرصود عند «${tok.text}»`);
-      } else {
-        setWordStatuses((prev) => (prev[idx] ? prev : { ...prev, [idx]: 'correct' }));
-      }
-      const nextIdx = Math.max(currentIdxRef.current, idx + 1);
-      currentIdxRef.current = nextIdx;
-      setCurrentIdx(nextIdx);
-      spokenSoFar = `${spokenSoFar} ${tok.text}`.trim();
-      setLiveTranscript(spokenSoFar);
-    };
-
-    for (const group of byAyah) {
-      if (demoTokenRef.current !== token) return;
-      const url = getCorsAyahAudioUrl(reciterId, group.surahNumber, group.ayahNumber);
-
-      await new Promise<void>((resolve) => {
-        if (demoTokenRef.current !== token) {
-          resolve();
-          return;
-        }
-        const audio = new Audio(url);
-        audio.crossOrigin = 'anonymous';
-        demoAudioRef.current = audio;
-
-        let localAnalyser: AnalyserNode | null = null;
-        let freqData: Uint8Array<ArrayBuffer> | null = null;
-        let timeData: Float32Array<ArrayBuffer> | null = null;
-
-        if (sharedCtx && sharedCtx.state !== 'closed') {
-          try {
-            const src = sharedCtx.createMediaElementSource(audio);
-            localAnalyser = sharedCtx.createAnalyser();
-            localAnalyser.fftSize = 512;
-            localAnalyser.smoothingTimeConstant = 0.25;
-            src.connect(localAnalyser);
-            localAnalyser.connect(sharedCtx.destination);
-            freqData = new Uint8Array(localAnalyser.frequencyBinCount);
-            timeData = new Float32Array(localAnalyser.fftSize);
-          } catch {
-            localAnalyser = null;
-          }
-        }
-
-        let lastRevealedLocal = -1;
-        let finished = false;
-        let fallbackStarted = false;
-        let fallbackInterval: number | null = null;
-        let lastMeterUi = 0;
-        let stepSeed = 0;
-
-        const done = () => {
-          if (finished) return;
-          finished = true;
-          if (demoRafRef.current !== null) {
-            cancelAnimationFrame(demoRafRef.current);
-            demoRafRef.current = null;
-          }
-          if (fallbackInterval !== null) {
-            window.clearInterval(fallbackInterval);
-            fallbackInterval = null;
-          }
-          // Ensure every word in this ayah is revealed cleanly upon end
-          if (demoTokenRef.current === token) {
-            for (let k = lastRevealedLocal + 1; k < group.ayahTokens.length; k++) {
-              revealWordAt(group.ayahTokens[k]);
-            }
-          }
-          resolve();
-        };
-
-        const startTimedFallback = () => {
-          if (finished || fallbackStarted || demoTokenRef.current !== token) return;
-          fallbackStarted = true;
-          let pulse = 0;
-          fallbackInterval = window.setInterval(() => {
-            if (demoTokenRef.current !== token) {
-              done();
-              return;
-            }
-            pulse += 1;
-            const amp = 0.35 + 0.45 * Math.abs(Math.sin(pulse * 0.9));
-            setSoundBars(buildSyntheticLevelBars(amp, pulse, 28));
-            setSoundLevelPct(Math.round(amp * 100));
-            if (pulse % 4 === 1) {
-              lastRevealedLocal += 1;
-              if (lastRevealedLocal >= group.ayahTokens.length) {
-                done();
-              } else {
-                revealWordAt(group.ayahTokens[lastRevealedLocal]);
-              }
-            }
-          }, 130);
-        };
-
-        const tick = (now: number) => {
-          if (finished || demoTokenRef.current !== token) {
-            done();
-            return;
-          }
-          stepSeed += 1;
-          const dur = audio.duration;
-          if (Number.isFinite(dur) && dur > 0) {
-            const pct = Math.max(0, Math.min(0.999, audio.currentTime / dur));
-            const targetLocal = Math.min(
-              group.ayahTokens.length - 1,
-              Math.floor(pct * group.ayahTokens.length)
-            );
-            while (lastRevealedLocal < targetLocal) {
-              lastRevealedLocal += 1;
-              revealWordAt(group.ayahTokens[lastRevealedLocal]);
-            }
-          }
-
-          if (now - lastMeterUi > 38) {
-            lastMeterUi = now;
-            let gotReal = false;
-            if (localAnalyser && freqData && timeData) {
-              localAnalyser.getFloatTimeDomainData(timeData);
-              let sumSq = 0;
-              for (let i = 0; i < timeData.length; i++) sumSq += timeData[i] * timeData[i];
-              const rms = Math.sqrt(sumSq / timeData.length);
-              const { bars, peak } = extractAnalyserLevelBars(localAnalyser, freqData, 28);
-              if (peak > 0.03 || rms > 0.002) {
-                gotReal = true;
-                setSoundBars(bars);
-                setSoundLevelPct(Math.min(100, Math.round(Math.max(peak, rms * 3.8) * 100)));
-              }
-            }
-            if (!gotReal) {
-              const simAmp = 0.25 + 0.5 * Math.abs(Math.sin(stepSeed * 0.14));
-              setSoundBars(buildSyntheticLevelBars(simAmp, stepSeed, 28));
-              setSoundLevelPct(Math.round(simAmp * 100));
-            }
-          }
-
-          demoRafRef.current = requestAnimationFrame(tick);
-        };
-
-        audio.onplaying = () => {
-          if (demoTokenRef.current !== token) {
-            done();
-            return;
-          }
-          if (sharedCtx && sharedCtx.state === 'suspended') {
-            sharedCtx.resume().catch(() => {});
-          }
-          demoRafRef.current = requestAnimationFrame(tick);
-        };
-        audio.onended = done;
-        audio.onerror = startTimedFallback;
-
-        audio.play().catch(startTimedFallback);
-      });
-    }
-
-    if (demoTokenRef.current === token) {
-      stopDemoAudio();
-    }
-  }, [
-    isDemoAudioRunning,
-    reciterId,
-    recordWordIssue,
-    resetSession,
-    stopDemoAudio,
-    stopHelperAudio,
-    stopListening,
-  ]);
-
   // Manual step forward (for clicking veiled next word or Space key practice)
   const handleStepWordManual = (targetIdx?: number) => {
     const idx = targetIdx ?? currentIdx;
@@ -1023,14 +789,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   };
 
   // Compute live metrics
-  const stopCount = useMemo(
-    () => issues.filter((i) => i.type === 'stop').length,
-    [issues]
-  );
-  const stumbleCount = useMemo(
-    () => issues.filter((i) => i.type === 'stumble').length,
-    [issues]
-  );
+  const stopCount = useMemo(() => Object.values(wordStatuses).filter((x) => x === 'stop').length, [wordStatuses]);
+  const stumbleCount = useMemo(() => Object.values(wordStatuses).filter((x) => x === 'stumble').length, [wordStatuses]);
   const wordsPerMinute = useMemo(() => {
     if (currentIdx === 0) return 0;
     const secs = Math.max(5, elapsedSeconds);
@@ -1171,432 +931,77 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     return Array.from(map.values());
   }, [ayahs, tokens]);
 
+  const pick = 'h-8 min-w-0 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] text-[12px] text-[#1C1917] dark:text-[#F2ECE0] px-1.5 cursor-pointer';
+  const stopAll = () => {
+    stopListening();
+    stopHelperAudio();
+    stopDemoAudio();
+  };
+  const tallies: Array<[string, number, string]> = [
+    ['التأتأة', stutterCount, 'text-[#1C1917] dark:text-[#F2ECE0]'],
+    ['محاولات صحيحة', correctTries, 'text-[#2F6F6A]'],
+    ['محاولات خاطئة', wrongTries, 'text-[#767B78]'],
+    ['لم يُجب عليها', stopCount, 'text-[#DC2626]'],
+    ['بعد محاولات', stumbleCount, 'text-[#EA580C]'],
+  ];
+  const notice = micError || audioError;
+
   return (
-    <div className="flex-1 min-h-0 w-full flex flex-col lg:flex-row overflow-hidden">
-      {/* Right Control & Live Diagnostics Sidebar */}
-      <aside className="w-full lg:w-[310px] shrink-0 border-b lg:border-b-0 lg:border-l border-[#DFD6C5] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FAF7F0] mono:bg-white dark:bg-[#171512] p-4 flex flex-col gap-3.5 overflow-y-auto">
-        {/* Passage Source Selector */}
-        <div className="space-y-2 pb-3 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]">
-          <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[#EFE7D5] mono:bg-neutral-100 dark:bg-[#23201B]">
-            <button
-              type="button"
-              onClick={() => setSourceMode('surah')}
-              className={`h-7 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
-                sourceMode === 'surah'
-                  ? 'bg-[#FCF9F2] mono:bg-white dark:bg-[#14532D] text-[#14532D] mono:text-black dark:text-[#FCF9F2] shadow-xs'
-                  : 'text-[#6E6352] dark:text-[#A39A8B]'
-              }`}
-            >
-              اختيار السورة للتسميع
-            </button>
-            <button
-              type="button"
-              onClick={() => setSourceMode('page')}
-              className={`h-7 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
-                sourceMode === 'page'
-                  ? 'bg-[#FCF9F2] mono:bg-white dark:bg-[#14532D] text-[#14532D] mono:text-black dark:text-[#FCF9F2] shadow-xs'
-                  : 'text-[#6E6352] dark:text-[#A39A8B]'
-              }`}
-            >
-              صفحة المصحف ({toArabicDigits(currentQuranPage)})
-            </button>
-          </div>
+    <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+      {/* الشريط العلوي: السورة، من–إلى، القارئ */}
+      <div className="shrink-0 h-12 px-2 flex items-center justify-center gap-1.5 bg-white dark:bg-[#171512]">
+        <select
+          aria-label="السورة"
+          value={selectedSurahNum}
+          onChange={(e) => {
+            const num = Number(e.target.value);
+            const meta = SURAHS.find((x) => x.number === num) ?? SURAHS[0];
+            stopAll();
+            setSelectedSurahNum(num);
+            setFromAyah(1);
+            setToAyah(meta.ayahCount);
+          }}
+          className={`${pick} flex-[2] max-w-[220px]`}
+        >
+          {SURAHS.map((x) => (
+            <option key={x.number} value={x.number}>{x.name}</option>
+          ))}
+        </select>
+        <span className="text-[11px] text-[#767B78]">من</span>
+        <input
+          type="number" aria-label="من آية" min={1} max={selectedSurahMeta.ayahCount} value={fromAyah}
+          onChange={(e) => {
+            const v = Number(e.target.value) || 1;
+            setFromAyah(v);
+            if (toAyah < v) setToAyah(v);
+          }}
+          className={`${pick} w-12 text-center tabular-nums`}
+        />
+        <span className="text-[11px] text-[#767B78]">إلى</span>
+        <input
+          type="number" aria-label="إلى آية" min={fromAyah} max={selectedSurahMeta.ayahCount} value={toAyah}
+          onChange={(e) => setToAyah(Number(e.target.value) || fromAyah)}
+          className={`${pick} w-12 text-center tabular-nums`}
+        />
+        <select
+          aria-label="القارئ"
+          value={reciterId}
+          onChange={(e) => {
+            stopHelperAudio();
+            setReciterId(e.target.value as HelperReciterId);
+          }}
+          className={`${pick} flex-[2] max-w-[200px]`}
+        >
+          {HELPER_RECITERS.map((r) => (
+            <option key={r.id} value={r.id}>{r.name}</option>
+          ))}
+        </select>
+      </div>
 
-          {sourceMode === 'surah' && (
-            <div className="space-y-2 pt-1">
-              <select
-                value={selectedSurahNum}
-                onChange={(e) => {
-                  const num = Number(e.target.value);
-                  const meta = SURAHS.find((s) => s.number === num) ?? SURAHS[0];
-                  stopListening();
-                  stopHelperAudio();
-                  stopDemoAudio();
-                  setSelectedSurahNum(num);
-                  setFromAyah(1);
-                  setToAyah(meta.ayahCount);
-                }}
-                className="w-full h-8 px-2.5 text-xs rounded-lg border border-[#D8CEBC] mono:border-neutral-300 dark:border-[#363028] bg-[#FFFDF8] mono:bg-white dark:bg-[#141210]"
-              >
-                {SURAHS.map((s) => (
-                  <option key={s.number} value={s.number}>
-                    {toArabicDigits(s.number)}. {s.name} ({toArabicDigits(s.ayahCount)})
-                  </option>
-                ))}
-              </select>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="text-[10.5px] text-[#6E6352] dark:text-[#9E9484] space-y-0.5">
-                  <span>من آية</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={selectedSurahMeta.ayahCount}
-                    value={fromAyah}
-                    onChange={(e) => {
-                      const v = Number(e.target.value) || 1;
-                      setFromAyah(v);
-                      if (toAyah < v) setToAyah(v);
-                    }}
-                    className="w-full h-8 px-2 text-xs tabular-nums rounded-lg border border-[#D8CEBC] dark:border-[#363028] bg-[#FFFDF8] dark:bg-[#141210]"
-                  />
-                </label>
-                <label className="text-[10.5px] text-[#6E6352] dark:text-[#9E9484] space-y-0.5">
-                  <span>إلى آية</span>
-                  <input
-                    type="number"
-                    min={fromAyah}
-                    max={selectedSurahMeta.ayahCount}
-                    value={toAyah}
-                    onChange={(e) => setToAyah(Number(e.target.value) || fromAyah)}
-                    className="w-full h-8 px-2 text-xs tabular-nums rounded-lg border border-[#D8CEBC] dark:border-[#363028] bg-[#FFFDF8] dark:bg-[#141210]"
-                  />
-                </label>
-              </div>
-            </div>
-          )}
-
-          {bookmarks.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pt-0.5">
-              {bookmarks.slice(0, 4).map((bm) => (
-                <button
-                  key={bm.id}
-                  type="button"
-                  onClick={() => {
-                    setSourceMode('surah');
-                    setSelectedSurahNum(bm.surahNumber);
-                    const start = bm.ayahNumber ?? 1;
-                    const meta = SURAHS.find((s) => s.number === bm.surahNumber);
-                    setFromAyah(start);
-                    setToAyah(Math.min(meta?.ayahCount ?? start + 4, start + 4));
-                  }}
-                  className="px-2 py-0.5 rounded border border-[#D8CEBC] dark:border-[#363028] bg-[#F5EFE2] dark:bg-[#23201B] text-[10px] text-[#5D5344] dark:text-[#C5BCAC] hover:border-[#14532D] whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {bm.surahName}
-                  {bm.ayahNumber ? ` · ${toArabicDigits(bm.ayahNumber)}` : ''}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Helper Reciter Settings (القارئ المساعد) */}
-        <div className="space-y-2 pb-3 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-[#3D372E] dark:text-[#E5DDD0]">
-            <span>القارئ المساعد للتصحيح</span>
-            <Volume2 className="w-3.5 h-3.5 text-[#14532D] dark:text-[#4ADE80]" />
-          </div>
-          <select
-            value={reciterId}
-            onChange={(e) => {
-              stopHelperAudio();
-              setReciterId(e.target.value as HelperReciterId);
-            }}
-            className="w-full h-8 px-2.5 text-xs rounded-lg border border-[#D8CEBC] mono:border-neutral-300 dark:border-[#363028] bg-[#FFFDF8] mono:bg-white dark:bg-[#141210]"
-          >
-            {HELPER_RECITERS.map((r) => (
-              <option key={r.id} value={r.id}>
-                الشيخ {r.name}
-              </option>
-            ))}
-          </select>
-
-          <div className="flex items-center justify-between gap-2 pt-0.5">
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-[#5D5344] dark:text-[#B8AE9E] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={autoHelperOnStop}
-                onChange={(e) => setAutoHelperOnStop(e.target.checked)}
-                className="accent-[#14532D]"
-              />
-              <span>تشغيل تلقائي عند التوقف</span>
-            </label>
-          </div>
-
-          <div className="flex flex-col gap-1.5 [&>button]:w-full [&>button]:justify-center">
-            <button
-              type="button"
-              onClick={startDemoAudio}
-              title="اختبار الميزة بصوت قارئ حقيقي من الإنترنت دون الحاجة للميكروفون"
-              className={`h-9 px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                isDemoAudioRunning
-                  ? 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
-                  : 'border border-[#14532D]/40 mono:border-black bg-[#14532D]/8 hover:bg-[#14532D]/15 dark:bg-[#4ADE80]/12 text-[#14532D] mono:text-black dark:text-[#6EE7B7]'
-              }`}
-            >
-              {isDemoAudioRunning ? (
-                <>
-                  <Square className="w-3 h-3 fill-current" />
-                  <span>إيقاف النموذج الصوتي</span>
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>اختبار بنموذج صوتي</span>
-                </>
-              )}
-            </button>
-
-            {activeToken && (
-              <button
-                type="button"
-                onClick={() => playHelperAyah(activeToken.globalAyahNumber)}
-                className="h-9 px-3.5 rounded-full border border-[#D8CEBC] mono:border-neutral-300 dark:border-[#363028] bg-[#FCF9F2] mono:bg-white dark:bg-[#221F1A] hover:border-[#14532D] text-xs font-semibold text-[#14532D] mono:text-black dark:text-[#4ADE80] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                {audioLoadingAyah === activeToken.globalAyahNumber ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : playingGlobalAyah === activeToken.globalAyahNumber ? (
-                  <Pause className="w-3.5 h-3.5" />
-                ) : (
-                  <Volume2 className="w-3.5 h-3.5" />
-                )}
-                <span>
-                  {playingGlobalAyah === activeToken.globalAyahNumber
-                    ? 'إيقاف القارئ المساعد'
-                    : 'القارئ المساعد'}
-                </span>
-              </button>
-            )}
-          </div>
-          <div className="grid grid-cols-2 gap-1.5 [&>button]:justify-center">
-            <button
-              type="button"
-              onClick={() => setProgressiveReveal((v) => !v)}
-              title={
-                progressiveReveal
-                  ? 'عرض أرقام الآيات فقط وإظهار الكلمات أثناء القراءة'
-                  : 'إظهار نص الآيات كاملاً'
-              }
-              className="h-8 px-2.5 rounded-lg border border-[#D8CEBC] mono:border-neutral-300 dark:border-[#363028] text-[11px] font-medium text-[#4A4338] dark:text-[#DFD7C8] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              {progressiveReveal ? (
-                <>
-                  <EyeOff className="w-3.5 h-3.5" />
-                  <span>أرقام الآيات فقط</span>
-                </>
-              ) : (
-                <>
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>إظهار النص</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                stopListening();
-                stopHelperAudio();
-                stopDemoAudio();
-                resetSession();
-              }}
-              title="إعادة التلاوة من البداية"
-              className="h-8 px-2.5 rounded-lg border border-[#D8CEBC] mono:border-neutral-300 dark:border-[#363028] text-[11px] text-[#6E6352] dark:text-[#A39A8B] hover:text-[#1C1917] inline-flex items-center gap-1 cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>إعادة</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Live Performance Metrics */}
-        <div className="space-y-2 pb-3 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]">
-          <div className="grid grid-cols-2 gap-2 text-center tabular-nums">
-            <div className="p-2 rounded-lg bg-[#F5EFE2]/80 mono:bg-neutral-50 dark:bg-[#221F1A]">
-              <div className="text-base font-bold text-[#14532D] mono:text-black dark:text-[#4ADE80]">
-                {toArabicDigits(wordsPerMinute)}
-              </div>
-              <div className="text-[10px] text-[#7A6F5D] dark:text-[#9E9484]">كلمة / دقيقة</div>
-            </div>
-            <div className="p-2 rounded-lg bg-[#F5EFE2]/80 mono:bg-neutral-50 dark:bg-[#221F1A]">
-              <div className="text-base font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
-                {formatClockArabic(elapsedSeconds)}
-              </div>
-              <div className="text-[10px] text-[#7A6F5D] dark:text-[#9E9484]">زمن التلاوة</div>
-            </div>
-            <button
-              type="button"
-              disabled={!activeToken}
-              onClick={() => activeToken && recordWordIssue('stop', currentIdx, `توقف مسجّل عند «${activeToken.text}»`)}
-              title="تمييز الكلمة الحالية كتوقف"
-              className="p-2 rounded-lg bg-[#DC2626]/8 enabled:hover:bg-[#DC2626]/16 enabled:cursor-pointer"
-            >
-              <div className="text-base font-bold text-[#DC2626] dark:text-[#F87171]">
-                {toArabicDigits(stopCount)}
-              </div>
-              <div className="text-[10px] text-[#B91C1C] dark:text-[#FCA5A5]">توقف (أحمر)</div>
-            </button>
-            <button
-              type="button"
-              disabled={!activeToken}
-              onClick={() => activeToken && recordWordIssue('stumble', currentIdx, `تعثر مسجّل عند «${activeToken.text}»`)}
-              title="تمييز الكلمة الحالية كتعثر"
-              className="p-2 rounded-lg bg-[#EA580C]/8 enabled:hover:bg-[#EA580C]/16 enabled:cursor-pointer"
-            >
-              <div className="text-base font-bold text-[#EA580C] dark:text-[#FB923C]">
-                {toArabicDigits(stumbleCount)}
-              </div>
-              <div className="text-[10px] text-[#C2410C] dark:text-[#FDBA74]">تعثر (برتقالي)</div>
-            </button>
-          </div>
-
-        </div>
-
-        <div className="mt-auto grid grid-cols-2 gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleSaveReport}
-            disabled={!hasSession}
-            className="h-10 rounded-lg bg-[#1C1917] mono:bg-black dark:bg-[#F2ECE0] text-[#FCF9F2] dark:text-[#171512] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default"
-          >
-            {savedNotice ? 'تم الحفظ' : 'حفظ'}
-          </button>
-          <button
-            type="button"
-            onClick={handleViewReport}
-            disabled={!hasSession && savedReports.length === 0}
-            className="h-10 rounded-lg bg-[#EFE7D5] mono:bg-neutral-100 dark:bg-[#23201B] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default"
-          >
-            الاطلاع على التقرير
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Progressive Recitation Stage */}
-      <main className="flex-1 min-w-0 min-h-0 mushaf-paper flex flex-col overflow-hidden">
-        {/* Top Recitation Action Bar */}
-        <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={isListening ? stopListening : startListening}
-              className={`h-9 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
-                isListening
-                  ? 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
-                  : 'bg-[#14532D] hover:bg-[#104424] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2]'
-              }`}
-            >
-              {isListening ? (
-                <>
-                  <Square className="w-3 h-3 fill-current" />
-                  <span>إيقاف التلاوة</span>
-                </>
-              ) : (
-                <>
-                  <Mic className="w-3.5 h-3.5" />
-                  <span>بدء التلاوة الصوتية</span>
-                </>
-              )}
-            </button>
-
-          </div>
-        </div>
-
-        {/* Live Sound Levels Visualizer Strip (المستويات الصوتية المباشرة) */}
-        <div className="shrink-0 px-4 sm:px-6 py-2 border-b border-[#E6DEC9]/75 mono:border-neutral-200 dark:border-[#2B2620] bg-[#FAF6EC]/90 mono:bg-neutral-50 dark:bg-[#1B1916] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 shrink-0">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                isListening || isDemoAudioRunning
-                  ? 'bg-[#22E584] animate-pulse shadow-[0_0_8px_rgba(34,229,132,0.65)]'
-                  : 'bg-[#B9B0A0] dark:bg-[#5E564B]'
-              }`}
-            />
-            <span className="text-[11px] font-bold text-[#1C1917] mono:text-black dark:text-[#F2ECE0]">
-              المستويات الصوتية
-            </span>
-            <span className="text-[10.5px] font-semibold tabular-nums text-[#14532D] mono:text-black dark:text-[#4ADE80]">
-              {isListening || isDemoAudioRunning
-                ? `${toArabicDigits(soundLevelPct)}٪`
-                : 'جاهز'}
-            </span>
-          </div>
-
-          <div
-            dir="ltr"
-            aria-label="المستويات الصوتية المباشرة للتلاوة"
-            className="flex-1 min-w-[160px] max-w-md h-8 flex items-end gap-[3px] px-2 py-1 rounded-lg bg-[#F1E9D8]/80 mono:bg-white dark:bg-[#141210] border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]"
-          >
-            {soundBars.map((val, idx) => {
-              const active = isListening || isDemoAudioRunning;
-              const clamped = active ? Math.max(0.08, Math.min(1, val)) : 0.1;
-              const colorClass = !active
-                ? 'bg-[#D5CBB7] mono:bg-neutral-300 dark:bg-[#332E27]'
-                : clamped >= 0.62
-                ? 'bg-[#22E584]'
-                : clamped >= 0.3
-                ? 'bg-[#15803D] dark:bg-[#2E9E5B]'
-                : 'bg-[#9A8E7A] dark:bg-[#5E564B]';
-              return (
-                <div key={idx} className="flex-1 h-full flex items-end">
-                  <div
-                    className={`w-full rounded-t-[2px] transition-[height] duration-75 ease-out ${colorClass}`}
-                    style={{ height: `${Math.round(clamped * 100)}%` }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-2 min-w-0 max-w-xs text-[11px]">
-            {isListening ? (
-              <Mic className="w-3.5 h-3.5 text-[#DC2626] shrink-0" />
-            ) : isDemoAudioRunning ? (
-              <Volume2 className="w-3.5 h-3.5 text-[#14532D] dark:text-[#4ADE80] shrink-0" />
-            ) : (
-              <MicOff className="w-3.5 h-3.5 text-[#8A7F6E] shrink-0" />
-            )}
-            <span className="truncate text-[#3D372E] mono:text-neutral-800 dark:text-[#DFD7C8]">
-              {micError ||
-                audioError ||
-                liveTranscript ||
-                (isListening
-                  ? 'جاري الاستماع وتحويل تلاوتك إلى نص...'
-                  : 'اضغط «بدء التلاوة الصوتية»')}
-            </span>
-            {isListening && silenceMs >= 1800 && (
-              <span
-                className={`text-[11px] font-semibold tabular-nums shrink-0 ${
-                  silenceMs >= 3200
-                    ? 'text-[#DC2626] dark:text-[#F87171]'
-                    : 'text-[#EA580C] dark:text-[#FB923C]'
-                }`}
-              >
-                {silenceMs >= 3200
-                  ? `توقف (${toArabicDigits((silenceMs / 1000).toFixed(1))} ث)`
-                  : `تردد (${toArabicDigits((silenceMs / 1000).toFixed(1))} ث)`}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Progressive Word-by-Word Quranic Recitation Canvas */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-9 py-6">
-          <div className="max-w-3xl mx-auto">
-            {/* Passage Header */}
-            <div className="pb-4 mb-5 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-surah text-xl sm:text-2xl font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
-                  {passageLabel}
-                </h2>
-                <p className="text-[11px] text-[#7A6F5D] dark:text-[#9E9484] mt-0.5 tabular-nums">
-                  {progressiveReveal
-                    ? `أرقام الآيات فقط (${toArabicDigits(ayahs.length)} آية) · تظهر الكلمات تدريجياً أثناء التلاوة — التقدّم: ${toArabicDigits(currentIdx)} / ${toArabicDigits(tokens.length)} كلمة`
-                    : `التقدّم: ${toArabicDigits(currentIdx)} / ${toArabicDigits(tokens.length)} كلمة · انقر على أي موضع ملوّن لتشغيل القارئ المساعد`}
-                </p>
-              </div>
-              <div className="flex items-center gap-3 text-[11px]">
-                {progressiveReveal && currentIdx < tokens.length && (
-                  <button
-                    type="button"
-                    onClick={() => handleStepWordManual()}
-                    className="h-7 px-2.5 rounded-md border border-[#D8CEBC] dark:border-[#363028] bg-[#FAF7F0] dark:bg-[#221F1A] text-[#14532D] mono:text-black dark:text-[#4ADE80] font-semibold cursor-pointer whitespace-nowrap"
-                  >
-                    + كشف الكلمة التالية
-                  </button>
-                )}
-              </div>
-            </div>
-
+      {/* السورة */}
+      <main className="relative flex-1 min-w-0 min-h-0 mushaf-paper flex flex-col overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-9 pt-4 pb-20 flex">
+          <div className="max-w-3xl w-full m-auto">
             {isLoadingText ? (
               <div className="py-16 flex flex-col items-center justify-center gap-2 text-[#7A6F5D]">
                 <Loader2 className="w-6 h-6 animate-spin" />
@@ -1736,7 +1141,62 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
             )}
           </div>
         </div>
+
+        {notice && <p className="absolute top-2 inset-x-3 text-center text-xs text-[#B91C1C]">{notice}</p>}
+
+        <button
+          type="button"
+          onClick={() => setShowCalibration(true)}
+          className="absolute bottom-4 right-3 text-[11px] text-[#767B78] cursor-pointer"
+        >
+          التهيئة
+        </button>
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2 whitespace-nowrap">
+          {hasSession && !isListening && (
+            <>
+              <button type="button" onClick={handleSaveReport} className="h-9 px-3 rounded-full bg-white dark:bg-[#23201B] shadow text-xs font-semibold cursor-pointer">
+                {savedNotice ? 'تم الحفظ' : 'حفظ'}
+              </button>
+              <button type="button" onClick={handleViewReport} className="h-9 px-3 rounded-full bg-white dark:bg-[#23201B] shadow text-xs font-semibold cursor-pointer">
+                التقرير
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={isListening ? stopListening : startListening}
+            aria-label={isListening ? 'إيقاف التلاوة' : 'أنا مستعد'}
+            className={`h-11 px-5 rounded-full shadow-lg text-sm font-semibold inline-flex items-center gap-2 text-white cursor-pointer ${isListening ? 'bg-[#DC2626]' : 'bg-[#2F6F6A]'}`}
+          >
+            {isListening ? <Square className="w-3.5 h-3.5 fill-current" /> : <Mic className="w-4 h-4" />}
+            <span>{isListening ? 'إيقاف' : 'أنا مستعد'}</span>
+          </button>
+          {hasSession && (
+            <button type="button" onClick={() => { stopAll(); resetSession(); }} aria-label="إعادة من البداية" title="إعادة" className="w-9 h-9 rounded-full bg-white dark:bg-[#23201B] shadow inline-flex items-center justify-center cursor-pointer">
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </main>
+
+      {/* الشريط السفلي */}
+      <div className="shrink-0 h-14 grid grid-cols-5 items-center text-center bg-white dark:bg-[#171512] tabular-nums">
+        {tallies.map(([label, value, color]) => (
+          <div key={label} className="min-w-0">
+            <div className={`text-lg font-bold leading-6 ${color}`}>{toArabicDigits(value)}</div>
+            <div className={`text-[10px] truncate ${color}`}>{label}</div>
+          </div>
+        ))}
+      </div>
+
+      {showCalibration && (
+        <KaleemCalibration
+          onClose={() => {
+            thresholdRef.current = loadVoiceThreshold();
+            setShowCalibration(false);
+          }}
+        />
+      )}
 
       {/* Performance Report & Share Modal (تقارير الأداء العام + مشاركة التقرير) */}
       {activeReport && (
