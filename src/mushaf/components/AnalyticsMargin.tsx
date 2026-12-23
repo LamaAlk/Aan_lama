@@ -207,6 +207,9 @@ interface AnalyticsMarginProps {
   onStartGoal: (goalId: string) => void;
 }
 
+const collapsedKey = () =>
+  window.matchMedia('(max-width: 767px)').matches ? 'mushaf_analytics_collapsed_phone_v1' : 'mushaf_analytics_collapsed_v1';
+
 export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
   onControlsSlot,
   pageNumber,
@@ -244,7 +247,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
 
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('mushaf_analytics_collapsed_v1') === '1';
+      return localStorage.getItem(collapsedKey()) === '1';
     } catch {
       return false;
     }
@@ -253,7 +256,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
 
   useEffect(() => {
     try {
-      localStorage.setItem('mushaf_analytics_collapsed_v1', isCollapsed ? '1' : '0');
+      localStorage.setItem(collapsedKey(), isCollapsed ? '1' : '0');
     } catch {
       // ignore
     }
