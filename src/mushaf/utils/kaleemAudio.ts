@@ -650,7 +650,9 @@ export const HELPER_RECITERS = [
 export type HelperReciterId = (typeof HELPER_RECITERS)[number]['id'];
 
 export function getAyahAudioUrl(reciterId: HelperReciterId, globalAyahNumber: number): string {
-  return `https://cdn.islamic.network/quran/audio/128/${reciterId}/${globalAyahNumber}.mp3`;
+  // عبد الباسط has no 128 kbps files on this server
+  const rate = reciterId === 'ar.abdulbasitmurattal' ? 64 : 128;
+  return `https://cdn.islamic.network/quran/audio/${rate}/${reciterId}/${globalAyahNumber}.mp3`;
 }
 
 const CORS_RECITER_FOLDERS: Record<HelperReciterId, string> = {

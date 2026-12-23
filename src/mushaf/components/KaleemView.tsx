@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { MushafBookmark } from './BookmarkPopover';
 import { KaleemRecitationPanel } from './KaleemRecitationPanel';
 import { VoiceSabhahPanel } from './VoiceSabhahPanel';
-import { Fingerprint, Mic } from 'lucide-react';
+import { VoiceMemoryPanel } from './VoiceMemoryPanel';
+import { Fingerprint, Headphones, Mic } from 'lucide-react';
 
-export type KaleemMode = 'recitation' | 'voice_sabhah';
+export type KaleemMode = 'memory' | 'recitation' | 'voice_sabhah';
 
 interface KaleemViewProps {
   currentQuranPage: number;
@@ -46,6 +47,21 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
           <button
             type="button"
             role="tab"
+            aria-selected={mode === 'memory'}
+            onClick={() => setMode('memory')}
+            className={`h-7 px-3 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              mode === 'memory'
+                ? 'bg-[#FCF9F2] mono:bg-white dark:bg-[#14532D] text-[#14532D] mono:text-black dark:text-[#FCF9F2] shadow-xs'
+                : 'text-[#5D5344] mono:text-neutral-600 dark:text-[#A39A8B]'
+            }`}
+          >
+            <Headphones className="w-3.5 h-3.5" />
+            <span>الذاكرة الصوتية</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
             aria-selected={mode === 'recitation'}
             onClick={() => setMode('recitation')}
             className={`h-7 px-3 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
@@ -77,7 +93,9 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
       </div>
 
       {/* Active Kaleem Mode Content */}
-      {mode === 'recitation' ? (
+      {mode === 'memory' ? (
+        <VoiceMemoryPanel />
+      ) : mode === 'recitation' ? (
         <KaleemRecitationPanel
           currentQuranPage={currentQuranPage}
           bookmarks={bookmarks}

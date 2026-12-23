@@ -18,6 +18,7 @@ import {
   normalizeArabicWord,
 } from '../utils/kaleemAudio';
 import { KaleemCalibration, loadVoiceThreshold } from './KaleemCalibration';
+import { loadPassage, PASSAGE_KEY } from './VoiceMemoryPanel';
 import { loadSchedule, loadSupervisor, SchedulePopup, SupervisorPopup, whatsappLink } from './KaleemExtras';
 import {
   AlertCircle,
@@ -175,10 +176,10 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
 }) => {
   // Initial prototype opens directly on Surah An-Nas (114) with only Basmalah until recited
   const [sourceMode, setSourceMode] = useState<'page' | 'surah'>('surah');
-  const [selectedSurahNum, setSelectedSurahNum] = useState<number>(114);
-  const [fromAyah, setFromAyah] = useState<number>(1);
-  const [toAyah, setToAyah] = useState<number>(6);
-  const [ayahs, setAyahs] = useState<AyahItem[]>(SURAH_AN_NAS_AYAHS);
+  const [selectedSurahNum, setSelectedSurahNum] = useState<number>(() => loadPassage().surah);
+  const [fromAyah, setFromAyah] = useState<number>(() => loadPassage().from);
+  const [toAyah, setToAyah] = useState<number>(() => loadPassage().to);
+  const [ayahs, setAyahs] = useState<AyahItem[]>(() => (loadPassage().surah === 114 ? SURAH_AN_NAS_AYAHS : []));
   const [isLoadingText, setIsLoadingText] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -254,6 +255,10 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   useEffect(() => {
     elapsedRef.current = elapsedSeconds;
   }, [elapsedSeconds]);
+
+  useEffect(() => {
+    try { localStorage.setItem(PASSAGE_KEY, JSON.stringify({ surah: selectedSurahNum, from: fromAyah, to: toAyah })); } catch { /* private window */ }
+  }, [selectedSurahNum, fromAyah, toAyah]);
 
   // Persist reports
   useEffect(() => {
