@@ -959,7 +959,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   return (
     <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col gap-2 p-2 overflow-hidden bg-[#F1F1F1] dark:bg-[#11100D]">
       {/* الشريط العلوي: السورة، من–إلى، صوت القارئ، مدة الانتظار للتصحيح */}
-      <div className={`${bar} py-2 px-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5`}>
+      <div className={`${bar} py-2 px-2 flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-4 gap-y-1.5`}>
         <div className="flex items-center gap-1.5">
           <span className={tag}>السورة</span>
         <select
@@ -1005,7 +1005,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
               setCorrectionSound(e.target.value !== 'off');
               if (e.target.value !== 'off') setReciterId(e.target.value as HelperReciterId);
             }}
-            className={pick}
+            className={`${pick} max-w-[104px] sm:max-w-none`}
           >
             {HELPER_RECITERS.map((r) => (
               <option key={r.id} value={r.id}>{r.name}</option>
