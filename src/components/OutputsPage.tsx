@@ -88,7 +88,7 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
               </FitToBox>
             ) : (
               // one board with the proportions of her cafés dashboard, shrunk to the screen as a whole
-              <FitToBox designWidth={1240} className="flex-1 h-full">
+              <FitToBox designWidth={1240} className="flex-1 mt-[52px]">
                 <div className="mq-board px-4 pt-3 pb-2">
                   <h2 className="mq-title"><span>لوحة مرقوم</span>لإنجازك اليوم</h2>
                   <div className="flex items-start gap-3">

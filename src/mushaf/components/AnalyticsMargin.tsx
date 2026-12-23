@@ -319,6 +319,12 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
           isCollapsed ? 'w-0' : 'w-[200px]'
         }`}
       >
+        {isCollapsed && (
+          <button type="button" onClick={() => setIsCollapsed(false)} aria-label="إظهار لوحة الإحصائيات" title="إظهار"
+            className="absolute top-2 right-full z-30 w-7 h-8 rounded-l-lg inline-flex items-center justify-center bg-[#1C1917] text-white shadow-md cursor-pointer">
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+        )}
         <aside
           aria-label="هامش إحصائيات القراءة والسورة الحالية"
           aria-hidden={isCollapsed}
@@ -329,6 +335,11 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
           }`}
         >
           <div className="flex-1 min-h-0 flex flex-col justify-evenly gap-1.5">
+          {/* the right arrow sends the panel away; the arrow left on the edge brings it back */}
+          <button type="button" onClick={() => setIsCollapsed(true)} aria-label="إخفاء لوحة الإحصائيات" title="إخفاء"
+            className="self-start shrink-0 w-7 h-6 rounded-md inline-flex items-center justify-center bg-neutral-100 dark:bg-[#23201B] text-[#1C1917] dark:text-[#F2ECE0] cursor-pointer">
+            <ChevronRight className="w-4 h-4" />
+          </button>
           {/* Compact Goals Dropdown directly ABOVE "التسجيل التلقائي" */}
           <div
             ref={dropdownRef}
