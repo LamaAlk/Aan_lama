@@ -523,7 +523,7 @@ export default function App() {
         </div>
       )}
 
-      <div className="flex-1 min-h-0 flex overflow-hidden">
+      <div className="app-shell-row flex-1 min-h-0 flex overflow-hidden">
 
 
         <PageRailSlotProvider value={pageRailSlot}>

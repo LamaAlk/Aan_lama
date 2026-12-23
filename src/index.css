@@ -353,8 +353,7 @@ img {
 /* Library: the grey-and-white look is for the buttons (top bar, side rail) and the Quran only (Lama, Dec 2026) —
    ذكر فلو, السبحة and كليم keep their colours. */
 [data-library-monochrome="true"] .raqim-topbar,
-[data-library-monochrome="true"] aside[aria-label="الشريط الجانبي"],
-[data-library-monochrome="true"] iframe[data-mushaf-section="quran"] {
+[data-library-monochrome="true"] aside[aria-label="الشريط الجانبي"] {
   filter: grayscale(1);
 }
 @keyframes raqim-book-flip{to{transform:rotate(-180deg)}}
@@ -369,3 +368,28 @@ aside[aria-label="الشريط الجانبي"] button:not([class*="!bg-"]):hove
 /* مرقوم (Lama): no frames, and only shades of grey */
 .marqum-mono{filter:grayscale(1)}
 .marqum-mono,.marqum-mono *{border-width:0!important;outline:none!important;--tw-ring-shadow:0 0 #0000!important;--tw-ring-offset-shadow:0 0 #0000!important}
+
+/* ── Phone (Lama): the side rail becomes a top bar, and the pages bar moves to the bottom, white with black
+   lettering and icons ── */
+@media (max-width: 767px) {
+  .app-shell-row { flex-direction: column-reverse; padding-bottom: 56px; }
+  aside[aria-label="الشريط الجانبي"] {
+    flex-direction: row; width: auto; min-width: 0; max-width: none; height: 44px;
+    margin: 4px 8px 0; padding: 2px 8px; border-radius: 22px; gap: 4px;
+  }
+  aside[aria-label="الشريط الجانبي"] div:not([role="menu"]):not([role="menu"] *) { flex-direction: row; }
+  aside[aria-label="الشريط الجانبي"] > div { width: auto; }
+  aside[aria-label="الشريط الجانبي"] > img { margin: 0; }
+  aside[aria-label="الشريط الجانبي"] > span[aria-hidden="true"] { width: 1px; height: 22px; margin: 0 2px; }
+  aside[aria-label="الشريط الجانبي"] > .rail-scroll { overflow-x: auto; overflow-y: hidden; min-width: 0; height: 100%; }
+  aside[aria-label="الشريط الجانبي"] [role="menu"] {
+    position: fixed; top: 50px; left: 0; max-height: 70dvh; overflow-y: auto;
+  }
+  .raqim-topbar.frost-dark {
+    top: auto; bottom: 4px; left: 8px; right: 8px; max-width: none;
+    background: #fff !important; border: 0 !important; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14) !important;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .raqim-topbar.frost-dark, .raqim-topbar.frost-dark :is(span, p, button, h1, svg, a, div) { color: #000 !important; }
+  .raqim-topbar.frost-dark .frost-dark { background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

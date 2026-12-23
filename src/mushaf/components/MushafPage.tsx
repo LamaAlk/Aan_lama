@@ -430,7 +430,7 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
     if (!container) return null;
     const spans = container.querySelectorAll<HTMLElement>('[data-word-idx]');
     let bestIdx: number | null = null;
-    let bestDist = 28;
+    let bestDist = 14;
 
     for (let i = 0; i < spans.length; i++) {
       const rect = spans[i].getBoundingClientRect();
@@ -579,28 +579,11 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
             style={{
               height: `${activeLineMetric.height + 16}px`,
               transform: `translate3d(0, ${Math.max(0, activeLineMetric.top - 8)}px, 0)`,
-              transition: 'transform 220ms cubic-bezier(0.22, 1.15, 0.36, 1), opacity 200ms ease',
+              transition: 'transform 520ms cubic-bezier(0.25, 0.6, 0.3, 1), opacity 300ms ease',
             }}
           >
             {/* Pure #FFFFFF solid white illuminated band behind the active line */}
             <div className="absolute inset-0 bg-white mono:bg-white dark:bg-[#595959] rounded-lg shadow-[0_0_24px_rgba(255,255,255,0.95)] mono:shadow-[0_0_16px_rgba(0,0,0,0.04)] dark:shadow-[0_0_24px_rgba(255,255,255,0.05)]" />
-          </div>
-        )}
-
-        {/* Single Solid Red Horizontal Line beneath the Active Word (without dot) */}
-        {readingMode === 'trace' && activeWordMetric && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 z-20"
-            style={{
-              width: `${activeWordMetric.width}px`,
-              height: `${activeWordMetric.height}px`,
-              transform: `translate3d(${activeWordMetric.left}px, ${activeWordMetric.top}px, 0)`,
-              transition:
-                'transform 210ms cubic-bezier(0.22, 1.32, 0.36, 1), width 180ms cubic-bezier(0.22, 1.25, 0.36, 1), height 160ms ease',
-            }}
-          >
-            <div className="absolute -bottom-[2px] inset-x-0 h-[2px] rounded-full bg-[#DC2626] dark:bg-[#EF4444]" />
           </div>
         )}
 
@@ -666,6 +649,12 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
                         activeWordIdx !== null &&
                         word.globalIdx === activeWordIdx + 1;
 
+                      // the word just read stays visible too
+                      const isPreviousFocus =
+                        readingMode === 'trace' &&
+                        activeWordIdx !== null &&
+                        word.globalIdx === activeWordIdx - 1;
+
                       let wordColorClass = '';
                       if (isSelected) {
                         wordColorClass = 'text-[#0E0D0B] mono:text-black dark:text-[#FAF6EE]';
@@ -673,8 +662,8 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
                         wordColorClass = 'text-[#181613] mono:text-black dark:text-[#EFE9DC]';
                       } else if (isPrimaryFocus) {
                         wordColorClass =
-                          'text-[#090908] mono:text-black dark:text-[#FFFFFF] bg-[#8A6A3B]/12 mono:bg-neutral-200/80 dark:bg-[#C4A46D]/18 rounded-[4px]';
-                      } else if (isNextFocus) {
+                          'text-[#090908] mono:text-black dark:text-[#FFFFFF] bg-[#16A34A]/25 rounded-[4px]';
+                      } else if (isNextFocus || isPreviousFocus) {
                         wordColorClass = 'text-[#090908] mono:text-black dark:text-[#FFFFFF]';
                       } else {
                         // All unread words (both on the illuminated active line and non-illuminated lines)
