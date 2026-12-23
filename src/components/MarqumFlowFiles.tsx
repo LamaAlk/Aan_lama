@@ -10,8 +10,8 @@ import { SurahBookCover } from './flow/FlowLayers';
 import { itemLetters as letters, todayKey } from '../utils/flowProgress';
 import type { KhatmahAnalytics } from '../utils/khatmahAnalytics';
 
-const READ = '#3B3B3B';
-const LEFT = '#D9D9D9';
+const READ = '#03624C';
+const LEFT = '#DCEBE5';
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
 /** A donut of slices: [weight, read?]. */
@@ -60,11 +60,11 @@ export function MarqumFlowFiles({ state, khatmah, onOpenSurah }: {
   const khatmaToday = (state.page || 0) > 0 && khatmah.donePagesCount > 0;
 
   return (
-    <section className="rounded-[18px] bg-[#EDEDED] dark:bg-[#232323] p-2 space-y-1.5 text-[#2B2B2B] dark:text-[#E4E4E4]" style={{ filter: 'grayscale(1)' }}>
-      <h3 className="text-xs font-bold text-[#5A5A5A] dark:text-[#ABABAB]">إنجاز اليوم</h3>
+    <section className="rounded-[18px] bg-transparent dark:bg-[#232323] p-2 space-y-1.5 text-[#2B2B2B] dark:text-[#E4E4E4]" data-zoom-skip="">
+      <h3 className="text-xs font-bold text-[#03624C] dark:text-[#9BB8AE]">إنجاز اليوم</h3>
 
       {khatmaToday && (
-        <div className="rounded-[14px] bg-[#F7F7F7] dark:bg-[#2C2C2C] p-1.5 space-y-1">
+        <div className="rounded-[14px] bg-[#F1F7F5] dark:bg-[#2C2C2C] p-1.5 space-y-1">
           <div className="flex items-center gap-2">
             <MiniFolder title="ختمة القرآن" />
             <Donut slices={[[khatmah.doneLettersCount, true], [khatmah.remainingLettersCount, false]]} />
@@ -81,7 +81,7 @@ export function MarqumFlowFiles({ state, khatmah, onOpenSurah }: {
         const slices = n.items.map((it) => [letters(it), it.doneOn === today] as [number, boolean]);
         const surahsRead = n.items.filter((it) => it.doneOn === today && it.ayahNumber === 1 && it.ayahEnd !== undefined && it.surahNumber > 0);
         return (
-          <div key={n.id} className="rounded-[14px] bg-[#F7F7F7] dark:bg-[#2C2C2C] p-1.5 space-y-1">
+          <div key={n.id} className="rounded-[14px] bg-[#F1F7F5] dark:bg-[#2C2C2C] p-1.5 space-y-1">
             <div className="flex items-center gap-2">
               <MiniFolder title={n.title || 'ملف'} />
               <Donut slices={slices} />

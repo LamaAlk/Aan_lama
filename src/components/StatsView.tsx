@@ -40,11 +40,11 @@ type ZoomChartId =
 
 // Quiet-Luxury Executive Palette: Obsidian #1A1917, Savile Emerald #1F4E37, Champagne Bronze #C5A572
 const LUXE = {
-  obsidian: '#1A1917',
-  emerald: '#1F4E37',
+  obsidian: '#10312B',
+  emerald: '#03624C',
   emeraldBright: '#4EA87E',
-  bronze: '#8B6F47',
-  champagne: '#C5A572',
+  bronze: '#8A3F49',
+  champagne: '#B9707A',
 };
 
 const SilverShieldIcon: React.FC<{ className?: string; doubleShield?: boolean }> = ({

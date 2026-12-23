@@ -1,0 +1,98 @@
+/**
+ * مرقوم: a click on a card brings it to the middle, big, and hides the others. Inside the big card
+ * everything works as usual (its filters too); a click on the empty space sends it back smoothly.
+ */
+import React, { useEffect, useRef } from 'react';
+
+export function MarqumZoom({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  const root = useRef<HTMLDivElement>(null);
+  const zoomed = useRef<{ card: HTMLElement; restore: () => void } | null>(null);
+
+  /** The outermost tile under the pointer: rounded, filled, and big enough to be a card. */
+  const cardAt = (target: HTMLElement) => {
+    let found: HTMLElement | null = null;
+    for (let el: HTMLElement | null = target; el && el !== root.current; el = el.parentElement) {
+      if (el.hasAttribute('data-zoom-skip') || el.offsetWidth < 90 || el.offsetHeight < 60) continue;
+      const s = getComputedStyle(el);
+      if (parseFloat(s.borderTopLeftRadius) >= 8 && s.backgroundColor !== 'rgba(0, 0, 0, 0)') found = el;
+    }
+    return found;
+  };
+
+  const open = (card: HTMLElement) => {
+    const box = root.current!.getBoundingClientRect();
+    const r = card.getBoundingClientRect();
+    const parentScale = r.width / card.offsetWidth || 1;
+    const k = Math.min((box.width * 0.86) / r.width, (box.height * 0.82) / r.height, 3.5);
+    const dx = (box.left + box.width / 2 - (r.left + r.width / 2)) / parentScale;
+    const dy = (box.top + box.height / 2 - (r.top + r.height / 2)) / parentScale;
+    const undo: Array<() => void> = [];
+    const set = (el: HTMLElement, style: Partial<CSSStyleDeclaration>) => {
+      const before = el.getAttribute('style');
+      el.setAttribute('data-zoom-anim', '');
+      Object.assign(el.style, style);
+      undo.push(() => {
+        for (const key of Object.keys(style)) (el.style as any)[key] = '';
+        if (before) el.setAttribute('style', before);
+      });
+    };
+    for (let el: HTMLElement = card; el !== root.current && el.parentElement; el = el.parentElement) {
+      for (const other of Array.from(el.parentElement.children) as HTMLElement[]) {
+        if (other !== el) set(other, { opacity: '0', pointerEvents: 'none' });
+      }
+      if (el !== card) {
+        const before = el.style.overflow;
+        el.style.overflow = 'visible';
+        undo.push(() => { el.style.overflow = before; });
+      }
+    }
+    card.setAttribute('data-zoom-on', '');
+    set(card, { transform: `translate(${dx}px, ${dy}px) scale(${k})`, position: getComputedStyle(card).position === 'static' ? 'relative' : '', zIndex: '30' });
+    zoomed.current = {
+      card,
+      restore: () => {
+        card.removeAttribute('data-zoom-on');
+        card.style.transform = '';
+        const done = () => undo.forEach((f) => f());
+        window.setTimeout(done, 460);
+      },
+    };
+  };
+
+  const close = () => {
+    zoomed.current?.restore();
+    zoomed.current = null;
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const onClickCapture = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (!root.current?.contains(target)) return;
+    const now = zoomed.current;
+    if (now) {
+      if (now.card.contains(target) && now.card.isConnected) return;
+      e.stopPropagation();
+      e.preventDefault();
+      close();
+      return;
+    }
+    // buttons and fields on a small card keep working as before
+    if (target.closest('button, a, input, select, textarea, label')) return;
+    const card = cardAt(target);
+    if (!card) return;
+    e.stopPropagation();
+    e.preventDefault();
+    open(card);
+  };
+
+  return (
+    <div ref={root} onClickCapture={onClickCapture} className={`marqum-zoom ${className}`}>
+      {children}
+    </div>
+  );
+}

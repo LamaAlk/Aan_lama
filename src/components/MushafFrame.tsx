@@ -1,4 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { BookMarked, Heart, Info, Moon, RectangleVertical, Columns2 } from 'lucide-react';
+import { PageRail } from './PageRail';
 
 /**
  * Lama (Dec 2026): القرآن and كليم are the mushaf she built in her studio («مصحف التتبع»).
@@ -33,6 +35,44 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, page, openAtP
     frameRef.current?.contentWindow?.postMessage({ type: 'aan:mushaf-section', section }, window.location.origin);
   }, [section]);
 
+  // on a phone the Quran's buttons sit in the app's top bar
+  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+  const [double, setDouble] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = () => setPhone(mq.matches);
+    mq.addEventListener('change', onChange);
+    const onState = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.data?.type === 'aan:mushaf-state') setDouble(Boolean(e.data.double));
+    };
+    window.addEventListener('message', onState);
+    frameRef.current?.contentWindow?.postMessage({ type: 'aan:mushaf-cmd', cmd: 'state' }, window.location.origin);
+    return () => {
+      mq.removeEventListener('change', onChange);
+      window.removeEventListener('message', onState);
+    };
+  }, []);
+  const tool = (cmd: string, label: string, icon: React.ReactNode) => (
+    <button key={cmd} type="button" aria-label={label} title={label}
+      onClick={() => frameRef.current?.contentWindow?.postMessage({ type: 'aan:mushaf-cmd', cmd }, window.location.origin)}
+      className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full cursor-pointer text-[13px] font-bold">
+      {icon}
+    </button>
+  );
+  const phoneTools = phone && section === 'quran' && (
+    <PageRail label="أدوات المصحف">
+      <div className="flex items-center gap-0.5">
+        {double ? tool('single', 'صفحة واحدة', <RectangleVertical className="w-4 h-4" />) : tool('double', 'صفحتين', <Columns2 className="w-4 h-4" />)}
+        {tool('favorites', 'المفضلة', <Heart className="w-4 h-4" />)}
+        {tool('bookmark', 'علامة الوقف', <BookMarked className="w-4 h-4" />)}
+        {tool('bigger', 'تكبير الخط', 'أ+')}
+        {tool('smaller', 'تصغير الخط', 'أ−')}
+        {tool('light', 'الإضاءة', <Moon className="w-4 h-4" />)}
+        {tool('info', 'الإرشادات', <Info className="w-4 h-4" />)}
+      </div>
+    </PageRail>
+  );
+
   const firstPage = useRef(true);
   useEffect(() => {
     if (firstPage.current) {
@@ -57,6 +97,8 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, page, openAtP
   }, []);
 
   return (
+    <>
+    {phoneTools}
     <iframe
       ref={frameRef}
       title="المصحف وكليم"
@@ -65,5 +107,6 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, page, openAtP
       data-mushaf-section={section}
       className="w-full h-full border-0 block"
     />
+    </>
   );
 };

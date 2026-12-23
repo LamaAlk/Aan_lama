@@ -34,7 +34,7 @@ import { RailCornerButtons } from './RailCornerButtons';
 import { Flag, MonitorSmartphone } from 'lucide-react';
 import { InstallGuide } from './InstallGuide';
 import { installGuideSeen, installPlatform } from '../utils/installApp';
-import aanLogo from '../assets/brand/aan-logo.png';
+import aanLogo from '../assets/brand/aan-logo-clear.png';
 
 const BTN =
   'w-6 h-6 rounded-md bg-[#FFFFFF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#1A1917] dark:text-[#F3EFE7] hover:border-[#C5A572] flex items-center justify-center transition-colors cursor-pointer shrink-0';
@@ -189,7 +189,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
   const userName = (session.profile?.name || state.userName || '').trim();
   const userCode = (session.profile?.code || state.userCode || '').trim();
   const signedIn = Boolean(session.profile);
-  const initial = userName ? Array.from(userName)[0] : '؟';
+  const initial = userName ? userName.split(/\s+/)[0] : '؟';
   const accountTip = signedIn
     ? `${userName} · ${userCode}`
     : session.guest
@@ -234,7 +234,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
             aria-label={`الحساب: ${accountTip}`}
             aria-haspopup="menu"
             aria-expanded={showProfileMenu}
-            className="relative w-7 h-7 rounded-full bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311] flex items-center justify-center text-[12px] font-bold font-alexandria cursor-pointer hover:opacity-90 transition-opacity shrink-0"
+            className="relative w-7 h-7 rounded-full bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311] flex items-center justify-center text-[7px] leading-none font-bold font-alexandria whitespace-nowrap overflow-hidden cursor-pointer hover:opacity-90 transition-opacity shrink-0"
           >
             {signedIn ? initial : '؟'}
             {signedIn && session.unreadCount > 0 && (
@@ -262,16 +262,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
             </>
           )}
         </div>
-        {signedIn && userCode && (
-          <span
-            dir="ltr"
-            className="text-[7px] font-mono font-bold tracking-tight text-[#5E584F] dark:text-[#A59D90] leading-none pt-0.5 max-w-full truncate"
-          >
-            {userCode}
-          </span>
-        )}
-
-
         {/* 2. App settings: opened from the profile menu; the choices open beside the rail */}
         <div className="relative">
 

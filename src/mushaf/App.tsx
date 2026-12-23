@@ -842,6 +842,27 @@ export default function App() {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [handleOpenQuranFromSection]);
+  // «آن»'s top bar on a phone drives these buttons
+  useEffect(() => {
+    const onCmd = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      const d = e.data as { type?: string; cmd?: string } | null;
+      if (d?.type !== 'aan:mushaf-cmd') return;
+      if (d.cmd === 'single' || d.cmd === 'double') setLayoutMode(d.cmd);
+      else if (d.cmd === 'bigger') setFontSize((s) => Math.min(46, s + 2));
+      else if (d.cmd === 'smaller') setFontSize((s) => Math.max(16, s - 2));
+      else if (d.cmd === 'bookmark') setIsBookmarkPopoverOpen(true);
+      else if (d.cmd === 'favorites') setIsFavoritesDrawerOpen(true);
+      else if (d.cmd === 'info') setIsInfoPopoverOpen((v) => !v);
+      else if (d.cmd === 'light') setTheme((t) => (t === 'dark' ? 'mono' : 'dark'));
+      else if (d.cmd === 'state') window.parent?.postMessage({ type: 'aan:mushaf-state', double: isDouble }, window.location.origin);
+    };
+    window.addEventListener('message', onCmd);
+    return () => window.removeEventListener('message', onCmd);
+  }, [isDouble]);
+  useEffect(() => {
+    window.parent?.postMessage({ type: 'aan:mushaf-state', double: isDouble }, window.location.origin);
+  }, [isDouble]);
   useEffect(() => {
     try {
       window.parent?.postMessage({ type: 'aan:mushaf-section-changed', section: activeSection }, window.location.origin);
@@ -1151,6 +1172,8 @@ export default function App() {
 
   // beside the automatic time record while the side margin is open, else in the header
   const [controlsSlot, setControlsSlot] = useState<HTMLDivElement | null>(null);
+  const inAanOnPhone = window.parent !== window && isPhoneWidth();
+  const offPhone = inAanOnPhone ? '!hidden' : '';
   const pageControls = (
         <div className={`flex items-center shrink-0 ${controlsSlot ? 'gap-1.5' : 'gap-1.5 sm:gap-2'}`}>
           {/* Single Page / Two-Page Spread Icon-Only Toggle (only shown on Quran view) */}
@@ -1158,7 +1181,7 @@ export default function App() {
             <div
               role="group"
               aria-label="نمط عرض الصفحات"
-              className="inline-flex items-center p-0.5 rounded-lg bg-[#E6DFD0] mono:bg-neutral-200/80 dark:bg-[#221F1A] border border-[#D8CEBC] mono:border-neutral-300 dark:border-[#2F2A22]"
+              className={`${offPhone} inline-flex items-center p-0.5 rounded-lg bg-[#E6DFD0] mono:bg-neutral-200/80 dark:bg-[#221F1A] border border-[#D8CEBC] mono:border-neutral-300 dark:border-[#2F2A22]`}
             >
               <button
                 type="button"
@@ -1204,7 +1227,7 @@ export default function App() {
               aria-expanded={isInfoPopoverOpen}
               aria-label="إرشادات ومعلومات الاستخدام"
               title="إرشادات الاستخدام"
-              className={`w-8 h-8 rounded-full border inline-flex items-center justify-center transition-colors cursor-pointer ${
+              className={`${offPhone} w-8 h-8 rounded-full border inline-flex items-center justify-center transition-colors cursor-pointer ${
                 isInfoPopoverOpen
                   ? 'border-[#14532D] mono:border-black dark:border-[#4ADE80] bg-[#14532D] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2]'
                   : 'border-[#D8CEBC] mono:border-neutral-300 dark:border-[#3A342B] bg-[#F5EFE2] mono:bg-white dark:bg-[#221F1A] text-[#6E6352] mono:text-neutral-700 dark:text-[#C9C0B0] hover:border-[#14532D] mono:hover:border-black'
@@ -1261,7 +1284,7 @@ export default function App() {
             onClick={() => setIsFavoritesDrawerOpen(true)}
             aria-label="المفضلة"
             title="المفضلة"
-            className="h-8 px-2.5 sm:px-3 rounded-lg bg-[#14532D] hover:bg-[#104424] mono:bg-black mono:hover:bg-neutral-800 dark:bg-[#2E7D4F] dark:hover:bg-[#36925C] text-[#FCF9F2] mono:text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums"
+            className={`${offPhone} h-8 px-2.5 sm:px-3 rounded-lg bg-[#14532D] hover:bg-[#104424] mono:bg-black mono:hover:bg-neutral-800 dark:bg-[#2E7D4F] dark:hover:bg-[#36925C] text-[#FCF9F2] mono:text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums`}
           >
             <Heart className="w-3.5 h-3.5" />
             {!controlsSlot && <span className="hidden sm:inline">المفضلة</span>}
@@ -1510,7 +1533,7 @@ export default function App() {
                 />
 
                 {/* 40%-Smaller Font, Bookmark & Theme Controls on the Left Side of the Scroll Bar */}
-                <div className="flex items-center gap-1 shrink-0">
+                <div className={`${offPhone} flex items-center gap-1 shrink-0`}>
                   <button
                     type="button"
                     onClick={() => setFontSize((s) => Math.min(46, s + 2))}

@@ -366,7 +366,15 @@ aside[aria-label="الشريط الجانبي"] div[class*="bg-[#EFECE5]"] { bac
 aside[aria-label="الشريط الجانبي"] button:not([class*="!bg-"]):hover { background: rgba(255, 255, 255, 0.12) !important; }
 
 /* مرقوم (Lama): no frames, and only shades of grey */
-.marqum-mono{filter:grayscale(1)}
+/* (Dec 2026) coloured like her Madinah cafés dashboard: white page, pale green tiles, deep green and wine */
+.marqum-mono :is([class*="bg-[#1A1917]"]){background-color:#10312B!important}
+.marqum-mono :is([class*="bg-[#FFFFFF]"],[class~="bg-white"],[class*="bg-[#F6F4EF]"],[class*="bg-[#EFECE5]"],[class*="bg-[#FAF9F6]"]):not([class*="dark:bg-[#1A1917]"]):not([class*="text-"][class*="bg-[#FAF9F6]"]){background-color:#F1F7F5}
+.marqum-page{background:#fff}
+.dark .marqum-page{background:#121110}
+.marqum-zoom{position:relative}
+.marqum-zoom [data-zoom-anim]{transition:transform .45s cubic-bezier(.25,.8,.25,1),opacity .35s ease,box-shadow .35s ease}
+.marqum-zoom [data-zoom-on]{box-shadow:0 30px 70px -20px rgba(3,34,33,.35)}
+@media (max-width:767px){.marqum-phone .marqum-mono{padding-top:4px}.marqum-phone .marqum-mono .grid.grid-cols-2{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .marqum-mono,.marqum-mono *{border-width:0!important;outline:none!important;--tw-ring-shadow:0 0 #0000!important;--tw-ring-offset-shadow:0 0 #0000!important}
 
 /* ── Phone (Lama): the side rail becomes a top bar, and the pages bar moves to the bottom, white with black
@@ -386,10 +394,12 @@ aside[aria-label="الشريط الجانبي"] button:not([class*="!bg-"]):hove
     position: fixed; top: 50px; left: 0; max-height: 70dvh; overflow-y: auto;
   }
   .raqim-topbar.frost-dark {
-    top: auto; bottom: 4px; left: 8px; right: 8px; max-width: none;
+    top: auto; bottom: 0; left: 0; right: 0; max-width: none; border-radius: 0 !important; justify-content: center;
     background: #fff !important; border: 0 !important; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14) !important;
     -webkit-backdrop-filter: none; backdrop-filter: none;
   }
   .raqim-topbar.frost-dark, .raqim-topbar.frost-dark :is(span, p, button, h1, svg, a, div) { color: #000 !important; }
+  .raqim-topbar.frost-dark > img { display: none; }
+  .raqim-topbar.frost-dark > img + span { margin-inline-start: 0; }
   .raqim-topbar.frost-dark .frost-dark { background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
