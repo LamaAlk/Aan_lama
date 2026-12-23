@@ -1,6 +1,6 @@
 /**
  * Account window: reserve a code / sign in, friends (add by code or barcode picture),
- * and privacy (sahifa, gifts, per-plan follow / details / posts).
+ * and privacy (gifts, per-plan follow / details / posts).
  */
 import React, { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';

@@ -1,7 +1,7 @@
 /**
  * Lama's portrait pages (1512 × 2268), shown exactly as she designed them:
  *   page 1 — the black sign-in screen (WelcomeGate)
- *   page 2 — آن's map: محفوظ (ذكر Flow · كليم · القرآن · المسبحة), مرقوم, مسطور — the guide's summary
+ *   page 2 — آن's map: محفوظ (ذكر Flow · كليم · القرآن · المسبحة), مرقوم — the guide's summary
  *   page 3 — ذكر Flow
  *   page 4 — كليم
  * The six pills at the bottom are drawn in the pictures; the first four are live.

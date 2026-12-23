@@ -84,11 +84,10 @@ export default function App() {
   const [newUserPreviewState, setNewUserPreviewState] = useState<AppState>(() =>
     createEmptyTemplateState()
   );
-  // The app opens on محفوظ; ?page=mas6or opens مسطور
-  const openMas6or = (() => { try { const p = new URLSearchParams(window.location.search).get('page'); return p === 'mas6or' || p === 'sahifa'; } catch { return false; } })();
-  const [activeTab, setActiveTab] = useState<ActiveTab>(openMas6or ? 'outputs' : 'inputs');
+  // The app opens on محفوظ
+  const [activeTab, setActiveTab] = useState<ActiveTab>('inputs');
   const [inputsSubTab, setInputsSubTab] = useState<InputsSubTab>('quran');
-  const [outputsSubTab, setOutputsSubTab] = useState<OutputsSubTab>(openMas6or ? 'calendar' : 'stats');
+  const [outputsSubTab, setOutputsSubTab] = useState<OutputsSubTab>('stats');
   const [statsSection, setStatsSection] = useState<StatsViewSection>('charts');
   const [isImmersive, setIsImmersive] = useState<boolean>(false);
   const [showSyncModal, setShowSyncModal] = useState<boolean>(false);
@@ -175,7 +174,7 @@ export default function App() {
     (bundle: RaqimSyncedDatasetBundle, newStickers?: CommunitySticker[], opts: { applyCustomState?: boolean } = {}) => {
       setSyncedBundle(bundle);
       // The imported state snapshot is applied once, when it is imported. At startup it must not be laid
-      // again over the live state, or every launch brings back the old looks and notebooks.
+      // again over the live state, or every launch brings back the old looks.
       const customState = opts.applyCustomState === false ? null : bundle.customState;
 
       const bgPhotoTokens = bundle.photos
@@ -601,7 +600,9 @@ export default function App() {
         onSelectLibrarySection={(section) => {
           setIsImmersive(false);
           setActiveTab('inputs');
-          if (section === 'voice_quran') {
+          if (section === 'books') {
+            setInputsSubTab('books');
+          } else if (section === 'voice_quran') {
             // كليم — her studio's كليم, beside القرآن in the same mushaf
             setInputsSubTab('kaleem');
           } else if (section === 'voice_misbaha') {
@@ -619,7 +620,7 @@ export default function App() {
           setOutputsSubTab('stats');
           setActiveTab('outputs');
         }}
-        onSelectSahifa={() => {
+        onSelectSoon={() => {
           setIsImmersive(false);
           setOutputsSubTab('calendar');
           setActiveTab('outputs');

@@ -48,7 +48,6 @@ create table if not exists public.profiles (
   code text not null unique check (code ~ '^[A-Z0-9]{7}$'),
   name text not null check (char_length(name) between 1 and 40),
   now_status text not null default '' check (char_length(now_status) <= 120),
-  sahifa_privacy text not null default 'only_me' check (sahifa_privacy in ('only_me','friends','public')),
   gift_privacy text not null default 'only_me' check (gift_privacy in ('only_me','friends','public')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -135,19 +134,6 @@ create table if not exists public.reset_requests (
 );
 create index if not exists reset_owner_idx on public.reset_requests (owner, created_at desc);
 
-create table if not exists public.sahifa_views (
-  owner uuid not null references auth.users(id) on delete cascade,
-  level text not null check (level in ('friends','public')),
-  owner_code text not null,
-  owner_name text not null,
-  now_status text not null default '',
-  state_json text not null default '{}',
-  stickers_json text not null default '[]',
-  gift_allowed boolean not null default false,
-  updated_at timestamptz not null default now(),
-  primary key (owner, level)
-);
-
 create table if not exists public.posts (
   id uuid primary key default gen_random_uuid(),
   author uuid not null references auth.users(id) on delete cascade,
@@ -174,7 +160,7 @@ create table if not exists public.flags (
   sort_order int not null default 0
 );
 
--- The library every new account starts with (verses, dhikr, duas, notebook styles).
+-- The library every new account starts with (verses, dhikr, duas, stickers).
 create table if not exists public.shared_library (
   id text primary key check (id = 'main'),
   data text not null,
@@ -228,13 +214,14 @@ language sql stable security definer set search_path = public as $$
   where auth.uid() is not null and p.code = upper(p_code)
 $$;
 
--- Another user's card. "What I'm doing now" is shown only if the sahifa is shared with you.
-create or replace function public.get_profile(p_uid uuid)
-returns table (uid uuid, code text, name text, now_status text, sahifa_privacy text, gift_privacy text)
+-- Another user's card. "What I'm doing now" is shown to its owner only.
+drop function if exists public.get_profile(uuid);
+create function public.get_profile(p_uid uuid)
+returns table (uid uuid, code text, name text, now_status text, gift_privacy text)
 language sql stable security definer set search_path = public as $$
   select p.uid, p.code, p.name,
-         case when p.uid = auth.uid() or public.allowed_by(p.sahifa_privacy, p.uid) then p.now_status else '' end,
-         p.sahifa_privacy, p.gift_privacy
+         case when p.uid = auth.uid() then p.now_status else '' end,
+         p.gift_privacy
   from profiles p
   where auth.uid() is not null and p.uid = p_uid
 $$;
@@ -382,7 +369,7 @@ create trigger propagate_name after update on public.profiles
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on
   public.profiles, public.user_blobs, public.friends, public.plan_perms, public.plan_followers,
-  public.inbox, public.sahifa_views, public.posts, public.flags, public.shared_library
+  public.inbox, public.posts, public.flags, public.shared_library
   to authenticated;
 grant select on public.flags, public.shared_library to anon;
 grant execute on function public.is_admin(), public.added_me(uuid), public.allowed_by(text, uuid),
@@ -397,7 +384,6 @@ alter table public.friends        enable row level security;
 alter table public.plan_perms     enable row level security;
 alter table public.plan_followers enable row level security;
 alter table public.inbox          enable row level security;
-alter table public.sahifa_views   enable row level security;
 alter table public.posts          enable row level security;
 alter table public.flags          enable row level security;
 alter table public.shared_library enable row level security;
@@ -412,7 +398,7 @@ begin
   for r in select schemaname, tablename, policyname from pg_policies
            where schemaname = 'public'
              and tablename in ('profiles','user_blobs','friends','plan_perms','plan_followers',
-                               'inbox','sahifa_views','posts','flags','shared_library')
+                               'inbox','posts','flags','shared_library')
   loop
     execute format('drop policy %I on %I.%I', r.policyname, r.schemaname, r.tablename);
   end loop;
@@ -481,15 +467,6 @@ create policy inbox_insert on public.inbox for insert with check (
 -- The owner may only mark items read / accept a gift.
 revoke update on public.inbox from anon, authenticated;
 grant update (read, accepted) on public.inbox to authenticated;
-
--- sahifa_views: what friends / everyone can see
-create policy views_select on public.sahifa_views for select using (
-  owner = auth.uid()
-  or (auth.uid() is not null and level = 'public')
-  or (level = 'friends' and public.added_me(owner))
-);
-create policy views_write on public.sahifa_views for all
-  using (owner = auth.uid()) with check (owner = auth.uid());
 
 -- posts
 create policy posts_select on public.posts for select using (

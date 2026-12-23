@@ -28,7 +28,6 @@ import {
   loadBlob,
   loadSharedLibrary,
   publishPlanPerms,
-  publishSahifaViews,
   saveBlob,
   watchAuth,
 } from './cloud';
@@ -122,7 +121,7 @@ interface ProviderProps {
   onAddLibraryStickers: (items: CommunitySticker[]) => void;
   /** Current sticker library (to know which public stickers are new). */
   libraryStickers: CommunitySticker[];
-  /** Updates the app state (used to add new public lists and notebook styles). */
+  /** Updates the app state (used to add new public lists). */
   onPatchState: (updater: (prev: AppState) => AppState) => void;
   children: React.ReactNode;
 }
@@ -269,7 +268,7 @@ export const CloudSessionProvider: React.FC<ProviderProps> = ({
           const loaded = JSON.parse(stateJson) as AppState;
           onReplaceState({ ...loaded, userName: profile.name, userCode: profile.code, userPin: null });
         } else if (startFresh) {
-          // New account: clean start + the shared library (verses, dhikr, notebook styles, stickers).
+          // New account: clean start + the shared library (verses, dhikr, stickers).
           const lib = parseSharedLibrary(await loadSharedLibrary().catch(() => null));
           const fresh = freshStateWithLibrary(lib, profile.name, profile.code);
           onReplaceState(fresh);
@@ -302,7 +301,7 @@ export const CloudSessionProvider: React.FC<ProviderProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, profile?.uid]);
 
-  // ── new public lists / notebook styles / stickers from the admin (every sign-in and app start) ──
+  // ── new public lists / stickers from the admin (every sign-in and app start) ──
   const libraryStickersRef = useRef(libraryStickers);
   libraryStickersRef.current = libraryStickers;
   const receivePublicLibrary = useCallback(async () => {
@@ -318,8 +317,8 @@ export const CloudSessionProvider: React.FC<ProviderProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Guests also receive the public lists and notebook styles, and the look of the admin's desk
-  // (calendar / notebook look, theme, app font) — a visitor sees what the admin sees.
+  // Guests also receive the public lists and the admin's look
+  // (look settings, theme, app font) — a visitor sees what the admin sees.
   useEffect(() => {
     if (!(guest && !user)) return;
     void receivePublicLibrary();
@@ -330,7 +329,7 @@ export const CloudSessionProvider: React.FC<ProviderProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guest, user, receivePublicLibrary]);
 
-  // The admin: every change to the look of her desk is published for visitors.
+  // The admin: every change to her look is published for visitors.
   const isAdmin = isAdminUser(user);
   useEffect(() => {
     if (authReady) setUiRole(isAdmin ? 'admin' : user ? 'member' : 'guest');
@@ -395,7 +394,7 @@ export const CloudSessionProvider: React.FC<ProviderProps> = ({
     };
   }, [user]);
 
-  // ── publish what visitors may see (debounced, longer) ──
+  // ── publish the plans' sharing (debounced, longer) ──
   const [viewsTick, setViewsTick] = useState(0);
   useEffect(() => {
     if (!user || !profile || hydratedUidRef.current !== user.uid) return;
@@ -406,16 +405,13 @@ export const CloudSessionProvider: React.FC<ProviderProps> = ({
         if (!prof) return;
         const plans = (st.projects || []).map((p) => ({ id: p.id, name: p.name, sharing: planSharingOf(p) }));
         await publishPlanPerms(user.uid, plans);
-
-        // مسطور was removed: nothing of it is published, and an earlier published view is cleared.
-        await publishSahifaViews(prof, { friends: null, public: null });
       } catch (err) {
         console.error('Publishing the plans failed', err);
       }
     }, 12000);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.projects, state.calendarPreferences, profile?.sahifaPrivacy, profile?.giftPrivacy, profile?.nowStatus, profile?.name, user, viewsTick, syncStatus === 'synced']);
+  }, [state.projects, state.calendarPreferences, profile?.giftPrivacy, profile?.nowStatus, profile?.name, user, viewsTick, syncStatus === 'synced']);
 
   const value = useMemo<CloudSessionValue>(
     () => ({

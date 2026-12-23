@@ -1,5 +1,5 @@
 import React from 'react';
-import { NotebookCoverType } from '../types';
+import { CoverMaterialType } from '../types';
 
 const textureCache = new Map<string, string>();
 
@@ -200,7 +200,7 @@ export function getStitchedLeatherTextureUrl(): string {
 }
 
 export function getAtelierCoverInlineStyle(
-  cover: NotebookCoverType,
+  cover: CoverMaterialType,
   patternScalePct = 100
 ): React.CSSProperties {
   const scaleFactor = Math.max(0.45, Math.min(2, patternScalePct / 100));

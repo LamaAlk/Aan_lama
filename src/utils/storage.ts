@@ -282,10 +282,9 @@ export function exportStylesJson(state: AppState): void {
     appFontFamily: state.appFontFamily || "'Tajawal', sans-serif",
     duaPreferences: state.duaPreferences,
     calendarPreferences: state.calendarPreferences,
-    projectNotebooks: (state.projects || []).map((p) => ({
+    projectColors: (state.projects || []).map((p) => ({
       projectId: p.id,
       colorTheme: p.colorTheme,
-      notebook: p.notebook,
     })),
   };
   triggerJsonDownload(stylesPayload, 'RAQIM_STYLES.json');
@@ -301,10 +300,10 @@ export function importStylesFromJson(file: File, currentState: AppState): Promis
           reject(new Error('ملف التنسيقات غير صالح'));
           return;
         }
-        const notebookMap = new Map<string, { colorTheme?: unknown; notebook?: unknown }>();
-        if (Array.isArray(parsed.projectNotebooks)) {
-          parsed.projectNotebooks.forEach((entry: { projectId?: string; colorTheme?: unknown; notebook?: unknown }) => {
-            if (entry?.projectId) notebookMap.set(entry.projectId, entry);
+        const colorMap = new Map<string, { colorTheme?: unknown }>();
+        if (Array.isArray(parsed.projectColors)) {
+          parsed.projectColors.forEach((entry: { projectId?: string; colorTheme?: unknown }) => {
+            if (entry?.projectId) colorMap.set(entry.projectId, entry);
           });
         }
         const updated: AppState = {
@@ -331,12 +330,11 @@ export function importStylesFromJson(file: File, currentState: AppState): Promis
               }
             : {}),
           projects: (currentState.projects || []).map((proj) => {
-            const match = notebookMap.get(proj.id);
+            const match = colorMap.get(proj.id);
             if (!match) return proj;
             return {
               ...proj,
               ...(match.colorTheme ? { colorTheme: match.colorTheme as typeof proj.colorTheme } : {}),
-              ...(match.notebook ? { notebook: match.notebook as typeof proj.notebook } : {}),
             };
           }),
         };

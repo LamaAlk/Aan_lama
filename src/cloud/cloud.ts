@@ -16,10 +16,9 @@
  *   plan_perms      follow / details / posts permission per plan
  *   plan_followers  who follows which plan
  *   inbox           notifications (gifts, new friend, follows, new posts)
- *   sahifa_views    what friends / everyone can see of a sahifa
  *   posts           shared posts from the side panel
  *   flags           flags (hashtags), issued by the admin only
- *   shared_library  verses, dhikr and notebook styles every new account starts with (admin writes)
+ *   shared_library  verses and dhikr every new account starts with (admin writes)
  */
 import { createClient, Session, SupabaseClient } from '@supabase/supabase-js';
 import { ADMIN_EMAIL, ADMIN_LOGIN_NAME, SUPABASE_ANON_KEY, SUPABASE_URL } from '../cloudConfig';
@@ -102,9 +101,7 @@ export interface CloudProfile {
   code: string;
   name: string;
   nowStatus: string;
-  /** Who can see the sahifa (calendar, notebook style, stickers, shared plans). */
-  sahifaPrivacy: PrivacyLevel;
-  /** Who can gift stickers onto the sahifa. */
+  /** Who can send stickers. */
   giftPrivacy: PrivacyLevel;
 }
 
@@ -161,20 +158,6 @@ export interface SharedPost {
   createdAt: number;
 }
 
-/** What a visitor can see of someone's sahifa. Built by the owner's app. */
-export interface SahifaView {
-  ownerUid: string;
-  ownerCode: string;
-  ownerName: string;
-  nowStatus: string;
-  level: 'friends' | 'public';
-  /** JSON of a partial AppState (projects, calendar look, time config). */
-  stateJson: string;
-  /** JSON of CalendarSticker[] (images compressed). */
-  stickersJson: string;
-  giftAllowed: boolean;
-  updatedAt: number;
-}
 
 // Row mappers (the database uses snake_case)
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -183,7 +166,6 @@ const toProfile = (r: any): CloudProfile => ({
   code: r.code,
   name: r.name,
   nowStatus: r.now_status || '',
-  sahifaPrivacy: r.sahifa_privacy,
   giftPrivacy: r.gift_privacy,
 });
 const toFriend = (r: any): FriendRecord => ({
@@ -331,7 +313,7 @@ export async function reserveCodeAccount(params: {
 async function createMyProfile(uid: string, code: string, name: string): Promise<CloudProfile> {
   const res = await sb()
     .from('profiles')
-    .insert({ uid, code, name, now_status: '', sahifa_privacy: 'only_me', gift_privacy: 'only_me' })
+    .insert({ uid, code, name, now_status: '', gift_privacy: 'only_me' })
     .select()
     .single();
   if (res.error && (res.error as { code?: string }).code === '23505') {
@@ -473,12 +455,11 @@ export async function getProfile(uid: string): Promise<CloudProfile | null> {
 
 export async function updateMyProfile(
   uid: string,
-  patch: Partial<Pick<CloudProfile, 'name' | 'nowStatus' | 'sahifaPrivacy' | 'giftPrivacy'>>
+  patch: Partial<Pick<CloudProfile, 'name' | 'nowStatus' | 'giftPrivacy'>>
 ): Promise<CloudProfile> {
   const clean: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (patch.name !== undefined) clean.name = patch.name.trim().slice(0, 40);
   if (patch.nowStatus !== undefined) clean.now_status = patch.nowStatus.trim().slice(0, 120);
-  if (patch.sahifaPrivacy) clean.sahifa_privacy = patch.sahifaPrivacy;
   if (patch.giftPrivacy) clean.gift_privacy = patch.giftPrivacy;
   const row = check(await sb().from('profiles').update(clean).eq('uid', uid).select().single());
   return toProfile(row);
@@ -733,40 +714,6 @@ export async function deleteFlag(id: string): Promise<void> {
   check(await sb().from('flags').delete().eq('id', id));
 }
 
-// ─────────────────────────────────────────────────────────────── sahifa views
-
-export async function publishSahifaViews(
-  me: CloudProfile,
-  views: Partial<
-    Record<'friends' | 'public', Omit<SahifaView, 'ownerUid' | 'ownerCode' | 'ownerName' | 'level' | 'updatedAt'> | null>
-  >
-): Promise<void> {
-  const client = sb();
-  for (const level of ['friends', 'public'] as const) {
-    const v = views[level];
-    if (v) {
-      check(
-        await client.from('sahifa_views').upsert(
-          {
-            owner: me.uid,
-            level,
-            owner_code: me.code,
-            owner_name: me.name,
-            now_status: v.nowStatus,
-            state_json: v.stateJson,
-            stickers_json: v.stickersJson,
-            gift_allowed: v.giftAllowed,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'owner,level' }
-        )
-      );
-    } else {
-      check(await client.from('sahifa_views').delete().eq('owner', me.uid).eq('level', level));
-    }
-  }
-}
-
 // ─────────────────────────────────────────────────────────────── password recovery
 
 /** The trusted person (by code) who can approve a password reset. */
@@ -877,7 +824,7 @@ export async function answerPasswordReset(requestId: string, approve: boolean): 
 
 // ─────────────────────────────────────────────────────────────── shared library (admin)
 
-/** The library every new account starts with: verses, dhikr, duas and notebook styles. */
+/** The library every new account starts with: verses, dhikr and duas. */
 export async function loadSharedLibrary(): Promise<string | null> {
   if (!isCloudConfigured) return null;
   const res = await sb().from('shared_library').select('data').eq('id', 'main').maybeSingle();

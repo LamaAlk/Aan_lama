@@ -27,16 +27,6 @@ export function buildBasicPlans(state: Pick<AppState, 'timeConfig'>, secondsPerP
   const totalHours = Math.round(((604 * secondsPerPage) / 3600) * 10) / 10;
   const khatmaDailyHours = Math.max(0.25, Math.round((totalHours / KHATMA_DAYS) * 4) / 4);
 
-  const nb = (startHour: number, title: string): ProjectPlan['notebook'] => ({
-    cover: 'cowhide',
-    paperStyle: 'ruled',
-    deskBg: 'taupe',
-    spreads: [],
-    timelineEntriesByDate: {},
-    defaultStartHour: startHour,
-    coverTitle: title,
-  });
-
   const dhikrPlan = (id: string, name: string, startHour: number, color: ProjectPlan['colorTheme']): ProjectPlan => ({
     id,
     name,
@@ -62,7 +52,6 @@ export function buildBasicPlans(state: Pick<AppState, 'timeConfig'>, secondsPerP
         isDone: false,
       },
     ],
-    notebook: nb(startHour, name),
   });
 
   return [
@@ -96,7 +85,6 @@ export function buildBasicPlans(state: Pick<AppState, 'timeConfig'>, secondsPerP
           isDone: false,
         },
       ],
-      notebook: nb(afterFajr, 'ختمة القرآن'),
     },
   ];
 }

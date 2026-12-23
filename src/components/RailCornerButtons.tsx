@@ -14,7 +14,7 @@ const barBtn =
 const railBtn =
   'w-6 h-6 rounded-md bg-[#FFFFFF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#1A1917] dark:text-[#F3EFE7] hover:border-[#C5A572] flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-35 disabled:cursor-default disabled:hover:border-[#E5E1D8]';
 
-export const DeskCornerButtons: React.FC<{ variant?: 'desk' | 'bar' | 'rail' }> = ({ variant = 'desk' }) => {
+export const RailCornerButtons: React.FC<{ variant?: 'round' | 'bar' | 'rail' }> = ({ variant = 'round' }) => {
   const cls = variant === 'bar' ? barBtn : variant === 'rail' ? railBtn : btn;
   const [full, setFull] = useState(() => (typeof document !== 'undefined' ? isFullscreen() : false));
   const [canUndo, setCanUndo] = useState(false);

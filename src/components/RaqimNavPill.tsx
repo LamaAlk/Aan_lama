@@ -9,10 +9,9 @@ import { ActiveTab, InputsSubTab, OutputsSubTab } from '../types';
 // Lama (Dec 2026): her own lettering for every word of the bar
 import nameMahfouz from '../assets/brand/nav/name-mahfouz.png';
 import nameMarqum from '../assets/brand/nav/name-marqum.png';
-import nameMastour from '../assets/brand/nav/name-mastour.png';
 import markMahfouz from '../assets/brand/nav/mark-mahfouz.png';
 import markMarqum from '../assets/brand/nav/mark-marqum.png';
-import markMastour from '../assets/brand/nav/mark-mastour.png';
+import markSoon from '../assets/brand/nav/mark-soon.png';
 import wDhikrFlow from '../assets/brand/nav/w-dhikrflow.png';
 import wQuran from '../assets/brand/nav/w-quran.png';
 import wMisbaha from '../assets/brand/nav/w-misbaha.png';
@@ -39,25 +38,26 @@ const Art: React.FC<{ src: string; ratio: number; h: number }> = ({ src, ratio, 
   />
 );
 
-type Page = 'library' | 'marqum' | 'sahifa';
+type Page = 'library' | 'marqum' | 'soon';
 
 /** Every word at one height; the ratio is each trimmed image's width ÷ height. */
 const WORD_H = 18;
 const MARK_H = 16;
 
-const NAMES: Record<Page, { src: string; ratio: number; label: string }> = {
+/** A page with no lettering is named in the app's own font. */
+const NAMES: Record<Page, { src?: string; ratio?: number; label: string }> = {
   library: { src: nameMahfouz, ratio: 348 / 96, label: 'محفوظ' },
   marqum: { src: nameMarqum, ratio: 269 / 96, label: 'مرقوم' },
-  sahifa: { src: nameMastour, ratio: 327 / 96, label: 'مسطور' },
+  soon: { label: 'قريباً' },
 };
 
 const MARKS: Array<{ id: Page; src: string; ratio: number; label: string }> = [
   { id: 'library', src: markMahfouz, ratio: 81 / 96, label: 'محفوظ' },
   { id: 'marqum', src: markMarqum, ratio: 55 / 96, label: 'مرقوم' },
-  { id: 'sahifa', src: markMastour, ratio: 121 / 96, label: 'مسطور' },
+  { id: 'soon', src: markSoon, ratio: 121 / 96, label: 'قريباً' },
 ];
 
-type LibraryPick = 'ayah_flow' | 'quran' | 'voice_quran' | 'misbaha' | 'voice_misbaha' | 'dhikr';
+type LibraryPick = 'ayah_flow' | 'quran' | 'voice_quran' | 'misbaha' | 'voice_misbaha' | 'dhikr' | 'books';
 const LIBRARY_SECTIONS: Array<{ id: LibraryPick; src: string; ratio: number; tall?: boolean; label: string }> = [
   // «ذكر» sits on «Flow»: drawn taller so «ذكر» itself matches the other words
   { id: 'ayah_flow', src: wDhikrFlow, ratio: 184 / 96, tall: true, label: 'ذكر فلو' },
@@ -71,7 +71,7 @@ interface RaqimNavPillProps {
   outputsSubTab: OutputsSubTab;
   inputsSubTab?: InputsSubTab;
   onSelectMarqum: () => void;
-  onSelectSahifa: () => void;
+  onSelectSoon: () => void;
   onSelectLibrary: () => void;
   /** Open one of the library's sections. */
   onSelectLibrarySection?: (section: LibraryPick) => void;
@@ -83,7 +83,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
   outputsSubTab,
   inputsSubTab,
   onSelectMarqum,
-  onSelectSahifa,
+  onSelectSoon,
   onSelectLibrary,
   onSelectLibrarySection,
   isImmersive,
@@ -91,8 +91,8 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
   if (isImmersive) return null;
 
   const page: Page =
-    activeTab === 'inputs' ? 'library' : outputsSubTab === 'calendar' ? 'sahifa' : 'marqum';
-  const go: Record<Page, () => void> = { library: onSelectLibrary, marqum: onSelectMarqum, sahifa: onSelectSahifa };
+    activeTab === 'inputs' ? 'library' : outputsSubTab === 'calendar' ? 'soon' : 'marqum';
+  const go: Record<Page, () => void> = { library: onSelectLibrary, marqum: onSelectMarqum, soon: onSelectSoon };
   const name = NAMES[page];
   const btn =
     'relative flex items-center justify-center cursor-pointer transition-opacity hover:opacity-70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#13501B]/40 rounded-md';
@@ -108,7 +108,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
 
       {/* 2. 20 px, then the pages: the open page's name and the three marks */}
       <span role="heading" aria-level={1} aria-label={name.label} className="ms-5 text-[#4D553F] dark:text-[#A9B88F]">
-        <Art src={name.src} ratio={name.ratio} h={WORD_H} />
+        {name.src ? <Art src={name.src} ratio={name.ratio!} h={WORD_H} /> : <span className="text-[15px] font-bold">{name.label}</span>}
       </span>
       <span className="ms-4 flex items-center gap-3">
         {MARKS.map((m) => (
@@ -151,6 +151,15 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
               </button>
             );
           })}
+          {/* no lettering of hers for these words yet: the app's own font */}
+          <button
+            type="button"
+            onClick={() => onSelectLibrarySection?.('books')}
+            aria-pressed={inputsSubTab === 'books'}
+            className={`${btn} h-[30px] whitespace-nowrap text-[14px] font-bold ${inputsSubTab === 'books' ? 'underline underline-offset-4' : ''}`}
+          >
+            الكتب والدفاتر
+          </button>
         </span>
       )}
     </nav>

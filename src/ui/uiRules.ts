@@ -8,7 +8,7 @@
  * A mark is one of: none (everyone, visitors too) · red (admin only) · grey (admin and members, never visitors).
  * The mark of a button or a panel covers what is inside it, because hiding it hides its contents.
  *
- * The rules live in storage key RAQIM_UI_RULES_V1, which is one of the desk-look keys: the admin's
+ * The rules live in storage key RAQIM_UI_RULES_V1, which is one of the look keys: the admin's
  * rules are published with her look and every device wears them (see publicLookBoot.ts).
  * Hiding is done by one stylesheet keyed on the role written on <html data-raqim-role>, so nothing
  * flickers in and out and no component needs to know about it.

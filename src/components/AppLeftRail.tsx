@@ -30,7 +30,7 @@ import { FlagGlyph } from './social/ui';
 import { canFullscreen, isFullscreen, isInstalledApp, toggleFullscreen } from '../utils/fullscreen';
 import { isAutoFullscreenOn, isClickSoundOn, playTick, setAutoFullscreenOn, setClickSoundOn } from '../utils/uiFeedback';
 import { DEDICATION } from './social/WelcomeGate';
-import { DeskCornerButtons } from './DeskCornerButtons';
+import { RailCornerButtons } from './RailCornerButtons';
 import { Flag, MonitorSmartphone } from 'lucide-react';
 import { InstallGuide } from './InstallGuide';
 import { installGuideSeen, installPlatform } from '../utils/installApp';
@@ -393,7 +393,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
         {/* 3. Global navigation */}
 
         <div className="flex flex-col items-center gap-0.5 mb-0.5">
-          <DeskCornerButtons variant="rail" />
+          <RailCornerButtons variant="rail" />
         </div>
 
         <button

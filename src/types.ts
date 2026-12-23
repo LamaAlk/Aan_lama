@@ -63,9 +63,6 @@ export interface SessionRecord {
   entrySource?: 'manual' | 'auto' | 'voice'; // مصدر الإدخال (جاهز للصوت مستقبلاً)
 }
 
-/** The standard notebook page (ISO A5, 148 × 210 mm): height ÷ width = √2. */
-export const A5_PAGE_RATIO = Math.SQRT2;
-
 export type TaskEntityType = 'surah_ayah' | 'khatma' | 'text';
 
 export interface IndependentTask {
@@ -111,7 +108,7 @@ export interface ProjectTask {
 
 export type PlanColorKey = 'lavender' | 'blue' | 'mint' | 'cream' | 'blush';
 
-export type NotebookCoverType =
+export type CoverMaterialType =
   | 'fawn'
   | 'cowhide'
   | 'dark_leather'
@@ -119,59 +116,9 @@ export type NotebookCoverType =
   | 'blush_hide'
   | 'linen'
   | 'zebra';
-export type NotebookPaperStyle = 'ruled' | 'blank' | 'grid' | 'dotted' | 'parchment';
-export type NotebookDeskBg = 'cream' | 'taupe' | 'stone';
-export type NotebookPlateStyle = 'classic_lined' | 'dark_wide' | 'cream_tilted';
-
-export interface NotebookPagePhoto {
-  id: string;
-  dataUrl: string;
-  caption?: string;
-  xPct?: number;
-  yPct?: number;
-  widthPx?: number;
-}
-
-export interface NotebookPageSticker {
-  id: string;
-  imageDataUrl: string;
-  title?: string;
-  xPct: number;
-  yPct: number;
-  widthPx: number;
-  rotationDeg?: number;
-}
-
-export interface NotebookStickyNote {
-  id: string;
-  side: 'left' | 'right';
-  text: string;
-  /** 'plain' is a bare text box: no paper, just the writing. */
-  color: 'yellow' | 'pink' | 'mint' | 'blue' | 'plain';
-  x: number;
-  y: number;
-}
-
-export interface NotebookSpread {
-  id: string;
-  dateStr?: string;
-  title?: string;
-  leftHtml: string;
-  rightHtml: string;
-  leftDrawing?: string;
-  rightDrawing?: string;
-  leftPhotos?: NotebookPagePhoto[];
-  rightPhotos?: NotebookPagePhoto[];
-  leftStickers?: NotebookPageSticker[];
-  rightStickers?: NotebookPageSticker[];
-  hashtags?: string[];
-  stickies?: NotebookStickyNote[];
-  bookmarked?: boolean;
-}
 
 export interface DailyTimelineEntry {
   id: string;
-  deskBookId?: string;
   projectTaskId?: string;
   hourLabel: string;
   hourNum: number;
@@ -190,148 +137,6 @@ export interface DailyTimelineEntry {
 }
 
 export type PlansRibbonShape = 'gutter' | 'leather' | 'classic' | 'pointed' | 'notched' | 'rounded' | 'custom';
-
-/** A ribbon that marks a page, or starts a section, and hangs out of the book. */
-export interface NotebookBookmark {
-  id: string;
-  /** The spread it marks (by id, so it stays put when pages are added). */
-  spreadId: string;
-  kind: 'page' | 'section';
-  /** Section name (sections only). */
-  label?: string;
-  color: string;
-  /** Last page of the section (page numbers from 1); unset = until the next section. */
-  toPage?: number;
-  /** Her own picture for this strap (a cut-out PNG/WebP); unset = the leather band. */
-  imageUrl?: string;
-  /** Size of the strap, % of the usual (60..160). */
-  scalePct?: number;
-  /** Where its head sits along the top of the book, % from the left; unset = placed in turn. */
-  xPct?: number;
-  /** Raise (−) or lower (+) the strap, px. */
-  yNudgePx?: number;
-  /** Her own colour for the strap, its shine and the depth of its shadow (0..100). */
-  colorHex?: string;
-  glossPct?: number;
-  depthPct?: number;
-  /** Where its body shows: on the cover only; the cover and the section's first page; or the cover
-   *  and every page of the section (default). */
-  show?: 'cover' | 'cover-first' | 'cover-all';
-  /** Where its body shows — any mix: on the cover, at the section's first page, on all its pages.
-   *  When unset, `show` above decides. */
-  showSet?: { cover: boolean; first: boolean; all: boolean };
-  /** The ribbon editor: the picture's own width / height (% of normal), its move (px), its turn and
-   *  its tilt (degrees). */
-  imgScaleX?: number;
-  imgScaleY?: number;
-  imgDx?: number;
-  imgDy?: number;
-  imgRot?: number;
-  imgTilt?: number;
-  /** The text written on the strap (falls back to the label), its size (px), font and look. */
-  text?: string;
-  textSize?: number;
-  textFont?: 'default' | 'naskh' | 'script' | 'custom';
-  /** A font she loaded (data URL) and its name. */
-  fontUrl?: string;
-  fontName?: string;
-  /** Plain, raised out of the leather (emboss) or pressed into it (deboss). */
-  textStyle?: 'flat' | 'emboss' | 'deboss';
-  /** A picture laid over the strap. */
-  overUrl?: string;
-}
-
-/** Something laid on the notebook's closed cover: a photo or a line of writing. */
-export interface NotebookCoverItem {
-  id: string;
-  kind: 'photo' | 'text';
-  url?: string;
-  text?: string;
-  /** Its centre, as a share (0..100) of the cover's width and height. */
-  x: number;
-  y: number;
-  /** Its width, as a share of the cover's width. */
-  w: number;
-  rot: number;
-}
-
-export interface ProjectNotebookData {
-  /** Photos and writing laid on the closed cover («الغلاف»). */
-  coverItems?: NotebookCoverItem[];
-  /** Ribbons that mark pages or start sections («إضافة شريط»). */
-  bookmarks?: NotebookBookmark[];
-  cover: NotebookCoverType;
-  paperStyle: NotebookPaperStyle;
-  deskBg?: NotebookDeskBg;
-  coverTitle?: string;
-  coverSubtitle?: string;
-  spreads: NotebookSpread[];
-  activeSpreadIndex?: number;
-  timelineEntriesByDate?: Record<string, DailyTimelineEntry[]>;
-  defaultStartHour?: number;
-  // Live Atelier Customizer Properties (تصميم الكتاب)
-  patternEnabled?: boolean;
-  patternScalePct?: number; // 40..200
-  frameWidthPx?: number; // 2..14
-  coverTintHex?: string; // optional overlay tint hex
-  sideGlowPct?: number; // 0..100
-  shadowSoftnessPx?: number; // 6..44
-  shadowSpreadPx?: number; // 0..20
-  plateStyle?: NotebookPlateStyle;
-  plateOffsetPct?: number; // 15..85
-  plateCentered?: boolean;
-  paperTintHex?: string; // optional custom pastel paper tint
-  inkColorHex?: string;
-  fontCss?: string;
-  fontSizePx?: number;
-  // Custom background images with scale & fit
-  coverCustomImageUrl?: string;
-  /** relief layer (normal map) of the ready cover now worn, and the length of that cover's data URL
-   *  (the relief applies only while that same picture is the cover) */
-  coverReliefId?: string;
-  coverReliefKey?: number;
-  coverImageScalePct?: number; // 25..220
-  coverImageFit?: 'cover' | 'contain' | 'repeat';
-  paperCustomImageUrl?: string;
-  paperImageScalePct?: number; // 25..220
-  paperImageFit?: 'cover' | 'contain' | 'repeat';
-  paperImageOpacity?: number; // 0.1..1
-  // Side Notebook Binding / Spine (التجليدة الجانبية للدفتر)
-  spineHidden?: boolean;
-  spineBgHex?: string;
-  spineWidthPx?: number; // 10..44
-  spineStitchStyle?: 'dashed' | 'solid' | 'none';
-  spineStitchHex?: string;
-  spineImageUrl?: string;
-  spineImageScalePct?: number; // 25..220
-  spineImageFit?: 'cover' | 'contain' | 'repeat';
-  // Cover Bookplate Card (بطاقة الغلاف)
-  plateHidden?: boolean;
-  plateShape?: NotebookPlateShape;
-  plateBgHex?: string;
-  plateBorderHex?: string;
-  plateTextHex?: string;
-  /** the name on the cover card: its font (css) and size (% of the automatic size) */
-  plateFontCss?: string;
-  plateFontScalePct?: number;
-  plateCustomImageUrl?: string;
-  plateImageScalePct?: number; // 25..220
-  plateImageFit?: 'cover' | 'contain' | 'repeat';
-}
-
-export type NotebookPlateShape =
-  | 'classic'
-  | 'rounded'
-  | 'arch'
-  | 'oval'
-  | 'chamfer'
-  | 'tilted'
-  // ready cards cut from Lama's pictures
-  | 'tpl-long-cream'
-  | 'tpl-long-brown'
-  | 'tpl-oval-pins'
-  | 'tpl-hex'
-  | 'tpl-star';
 
 export interface ProjectPlan {
   id: string;
@@ -353,7 +158,6 @@ export interface ProjectPlan {
   sharing?: PlanSharing; // صلاحيات المتابعة والاطلاع على التفاصيل والمنشورات (خاصة افتراضياً)
   tasks: ProjectTask[];
   quranExcerpts?: FortificationExcerpt[]; // مقتطفات من القرآن في أسفل قائمة المشروع (التحصين)
-  notebook?: ProjectNotebookData; // دفتر / مذكرات / مسطور المشروع
 }
 
 export type PrivacyLevel = 'only_me' | 'friends' | 'public';
@@ -512,17 +316,6 @@ export interface AlphaTextureOverlayConfig {
   fit?: 'cover' | 'contain' | 'repeat';
 }
 
-export type AlphaOverlayTargetId =
-  | 'workspace'
-  | 'calendar_paper'
-  | 'cover'
-  | 'paper'
-  | 'timeline_paper'
-  | 'timeline_frame'
-  | 'calendar_frame'
-  | 'spine'
-  | 'cover_plate';
-
 export type PbrCoverEngineMode = 'hybrid' | 'threejs' | 'babylonjs';
 
 export interface DuaStylePreferences {
@@ -538,124 +331,18 @@ export interface DuaStylePreferences {
   textDarkness?: number; // 0.15..0.95 (مقدار عتامة الخط إلى الخلفية)
 }
 
-export interface SavedAtelierPreset {
-  id: string;
-  name: string;
-  createdAt: number;
-  accentHex: string;
-  /** What it keeps (the look only, never the writing):
-   *  'full' a whole notebook's look (default) · 'notebook' its outside (cover, spine, name card)
-   *  · 'page' the page look (paper, ink, layers) · 'stickers' the stickers of a spread. */
-  kind?: 'full' | 'notebook' | 'page' | 'stickers';
-  stickers?: { left: NotebookPageSticker[]; right: NotebookPageSticker[] };
-  calPrefs: Omit<CalendarStylePreferences, 'savedAtelierPresets'>;
-  notebookStyle: Partial<
-    Omit<
-      ProjectNotebookData,
-      'spreads' | 'activeSpreadIndex' | 'timelineEntriesByDate' | 'coverTitle' | 'coverSubtitle'
-    >
-  >;
-}
-
 export interface CalendarStylePreferences {
-  contentFontCss?: string;
-  customContentFontFamily?: string;
-  contentFontSizePx?: number;
-  contentLineHeightPx?: number;
-  contentTextOffsetPx?: number;
-  contentFontTopPct?: number;
-  contentFontBottomPct?: number;
   fontFamily: string;
   fontSize: number; // 9..20 (12 = 100%)
-  textDarkness: number; // 0.15..0.95 (مقدار عتامة الخط إلى الخلفية)
-  calendarBgHex?: string; // لون خلفية التقويم
-  calendarAccentHex?: string; // لون التحديد (اليوم المحدد / الحالي)
-  calendarTextHex?: string; // لون الدرج والخطوط
-  // Custom uploaded images + sizing/fit
-  calendarBgImageUrl?: string;
-  calendarBgImageScalePct?: number; // 25..220
-  calendarBgImageFit?: 'cover' | 'contain' | 'repeat';
-  calendarBgImageOpacity?: number; // 0.1..1
-  timelineFrameBgHex?: string;
-  /** The calendar's board around its paper (shown only once she gives it a picture or a texture). */
-  calendarFrameBgHex?: string;
-  calendarFrameImageUrl?: string;
-  calendarFrameImageScalePct?: number; // 25..220
-  calendarFrameImageFit?: 'cover' | 'contain' | 'repeat';
-  timelineFrameImageUrl?: string;
-  timelineFrameImageScalePct?: number; // 25..220
-  timelineFrameImageFit?: 'cover' | 'contain' | 'repeat';
-  timelinePaperBgHex?: string;
-  timelinePaperImageUrl?: string;
-  timelinePaperImageScalePct?: number; // 25..220
-  timelinePaperImageFit?: 'cover' | 'contain' | 'repeat';
-  timelinePaperImageOpacity?: number; // 0.1..1
-  workspaceBgHex?: string;
-  workspaceBgImageUrl?: string;
-  workspaceBgImageScalePct?: number;
-  workspaceBgImageFit?: 'cover' | 'contain' | 'repeat';
-  workspaceBgImageOpacity?: number;
-  // Seamless Alpha Image PBR Texture Overlays per background surface
-  alphaOverlays?: Partial<Record<AlphaOverlayTargetId, AlphaTextureOverlayConfig>>;
+  textDarkness: number;
   // Custom uploaded font from device
   customFontName?: string;
-  customFontDataUrl?: string;
-  // Saved background gallery for Sahifa page editor
-  savedCustomBgImages?: string[];
-  // Layout & sizing (إعدادات مسطور)
-  timelineWidthVw?: number; // 8..26
-  timelineHeightVh?: number; // 40..92
-  timelineOffsetX?: number; // -220..220 px
-  timelineOffsetY?: number; // -160..160 px
-  /** هوامش نسبية من الشاشة الكاملة (٪): الحجم = الشاشة − الهوامش */
-  /** المسافة بين الطاولة والجدار (٪ من ارتفاع الشاشة) ليمرّ الظل */
-  wallGapVh?: number;
-  calendarFrame?: { t: number; r: number; b: number; l: number };
-  timelineMargins?: { t: number; r: number; b: number; l: number };
-  calendarWidthVw?: number; // 20..70 (خلفية التقويم مستقلة)
-  /** مقاس صفحة الدفتر: الارتفاع ثابت، والعرض = الارتفاع ÷ هذه النسبة (√2 ≈ 1.414 = A5 القياسي، 1 = مربع، 1.5، 2) */
-  notebookPageRatio?: number;
-  calendarHeightVh?: number; // 30..85 (خلفية التقويم مستقلة)
-  dayCellWidthPx?: number; // 28..130 px (عرض المربع الواحد)
-  dayCellHeightPx?: number; // 28..130 px (طول المربع الواحد)
-  dayCellGapPx?: number; // legacy unified gap
-  dayCellGapXPx?: number; // 0..24 px البعد الأفقي بين كل يوم
-  dayCellGapYPx?: number; // 0..24 px البعد العمودي بين كل يوم
-  dayGroupMarginTopPx?: number; // -20..120 px هامش أعلى مجموعة الأيام
-  dayGroupMarginBottomPx?: number; // 0..120 px هامش أسفل مجموعة الأيام
-  dayGroupMarginRightPx?: number; // 0..160 px هامش يمين مجموعة الأيام
-  dayGroupMarginLeftPx?: number; // 0..160 px هامش يسار مجموعة الأيام
-  calendarNumberStyle?: 'radial' | 'daily' | 'standard';
-  calendarNumberPadded?: boolean;
-  // Hyper-Realistic Tactile PBR Material, Light & Shadow Engine Controls
-  pbrGrainIntensity?: number; // 0..200 (default 100)
-  pbrLightAngleDeg?: number; // 0..360 (default 45° top-left)
-  pbrShadowDepth?: number; // 20..200 (default 100)
-  pbrFuzzIntensity?: number; // 0..200 (default 100 — Three.js + Babylon.js Leather/Fuzz/Fur depth)
-  pbrCoverEngine?: PbrCoverEngineMode; // 'hybrid' | 'threejs' | 'babylonjs'
-  pbrTextureResolution?: 1500 | 2048;
-  // Saved full notebook + calendar style presets (أنماط الدفتر والتقويم المحفوظة)
-  savedAtelierPresets?: SavedAtelierPreset[];
+  customFontDataUrl?: string; // 0..200 (default 100)
+  pbrLightAngleDeg?: number;
   // Plans Ribbon / Bookmark Tab customization (تخصيص شكل شريط الخطط)
   plansRibbonShape?: PlansRibbonShape;
-  plansRibbonColorHex?: string;
   plansRibbonCustomImageUrl?: string;
-  plansRibbonScalePct?: number; // 60..160
-  /** The plans strap: her own picture for the band, and a sideways nudge (px). */
-  plansStrapBandImageUrl?: string;
-  plansStrapOffsetPx?: number;
-  plansStrapYPx?: number;
-  plansStrapColorHex?: string;
-  plansStrapGlossPct?: number;
-  plansStrapDepthPct?: number;
-  /** Clear vector layers (lines / dots / squares) laid over a surface's picture, by surface. */
-  patternOverlays?: Partial<Record<string, 'lines' | 'dots' | 'grid'>>;
-  /** Pictures she added to the backgrounds library («+»), next to the ready ones. */
-  userCoverLibrary?: Array<{ id: string; url: string }>;
   plansRibbonShowLabel?: boolean;
-  /** Decoration hung on the end of the strap. */
-  plansRibbonCharm?: 'none' | 'tag' | 'tassel' | 'star' | 'heart' | 'crescent' | 'custom';
-  plansRibbonCharmImageUrl?: string;
 }
 
 export type ReciterGroupPresetId = 'disciplined' | 'reverent' | 'favorites';
@@ -744,8 +431,6 @@ export interface MapMemory {
   place: string;
   date: string;
   note: string;
-  mapsUrl?: string;
-  embedUrl?: string;
   photo?: string;
 }
 
@@ -829,66 +514,11 @@ export interface AppState {
   appFontScale?: number;
   appFontFamily?: string;
   theme?: 'light' | 'dark';
-  /** Ids of public lists / notebook styles (published by the admin) already added to this account. */
+  /** Ids of public lists (published by the admin) already added to this account. */
   publicLibrarySeen?: string[];
-  /** The three books on the far side of the sahifa desk (top of the pile first). */
-  deskBooks?: DeskBook[];
-  deskBookProjectIds?: Record<string, string>;
-  /** The books put away small on the shelf (the pin-board free). */
-  deskBooksShelved?: boolean;
-  /** The felt pin-board under the desk books: pins, threads between them, and cards. */
-  whiteboard?: WhiteboardData;
-  /** The wall behind the calendar part of the desk: paper and pictures pinned straight onto it. */
-  wallBoard?: WhiteboardData;
 }
 
 export type ActiveTab = 'inputs' | 'outputs';
-export type InputsSubTab = 'quran' | 'kaleem' | 'misbaha' | 'duas';
+export type InputsSubTab = 'quran' | 'kaleem' | 'misbaha' | 'duas' | 'books';
 export type OutputsSubTab = 'goals' | 'stats' | 'calendar' | 'community';
 export type GanttMode = 'monthly' | 'weekly' | 'daily' | 'plan' | 'yearly' | 'plans_tool';
-
-/** A free book on the far side of the sahifa desk. */
-export type DeskBookShape = 'square' | 'portrait' | 'landscape';
-export interface DeskBook {
-  id: string;
-  shape: DeskBookShape;
-  title: string;
-  color: string;
-  /** Text of each page, in order. */
-  pages: string[];
-  /** The spread last opened (0 = pages 1–2). */
-  spread?: number;
-  /** The last spread in the plans section (0 = pages 26–27). */
-  planningSpread?: number;
-  /** Face of the current physical sheet: 0 = front/right, 1 = back/left. */
-  pageHalf?: 0|1;
-  planningPageHalf?: 0|1;
-  /** Cover material: a ready cover picture, a ready texture over the colour, or her own picture. */
-  coverPicture?: string;
-  coverTexture?: string;
-  coverImageUrl?: string;
-  /** A clear vector layer over the cover. */
-  coverPattern?: 'lines' | 'dots' | 'grid';
-  /** Independent paper ground and vector ruling, unrelated to the leather cover. */
-  paperPattern?: 'plain' | 'lines' | 'dots' | 'grid';
-  paperColor?: string;
-  paperInk?: string;
-  paperSpacing?: number;
-  /** Which way it opens; unset = by the rule (tall → up, wide/square → left). */
-  openDir?: 'up' | 'left' | 'right';
-  /** Set once the old materials were taken off and the book was bound in cloth. */
-  clothV?: number;
-}
-
-/** The felt pin-board on the far side of the sahifa desk. Positions are shares (0..1) of the board;
- *  a pin on a card keeps its place as a share of the card. */
-export interface WhiteboardData {
-  pins: Array<{ id: string; x: number; y: number; color: string; cardId?: string }>;
-  threads: Array<{ id: string; a: string; b: string; color: string }>;
-  /** Cards; a card with a picture (`url`) lies under the paper cards and the pins. */
-  cards: Array<{ id: string; x: number; y: number; w: number; h: number; text: string; color: string; url?: string }>;
-  /** The board's felt: 0 cream white, 1 grey white, 2 dark grey (a tap on the empty board turns it). */
-  tone?: number;
-  /** Set once the old pale threads took the deep red. */
-  threadV?: number;
-}

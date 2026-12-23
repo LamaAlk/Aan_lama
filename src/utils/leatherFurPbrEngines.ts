@@ -26,10 +26,10 @@ let babLoading: Promise<typeof BabylonCore | null> | null = null;
 export function loadBabylon(): Promise<typeof BabylonCore | null> {
   return (babLoading ??= import('@babylonjs/core').then(m => (BAB = m)).catch(() => { babFailed = true; return null; }));
 }
-import { NotebookCoverType, PbrCoverEngineMode } from '../types';
+import { CoverMaterialType, PbrCoverEngineMode } from '../types';
 
 export interface CoverMaterialRenderParams {
-  cover: NotebookCoverType;
+  cover: CoverMaterialType;
   lightAngleDeg: number;
   grainIntensity: number; // 0..200
   fuzzIntensity: number; // 0..200
@@ -94,7 +94,7 @@ function tileableValueNoise(u: number, v: number, freq: number, seed: number): n
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 
-function classifyCoverMaterial(cover: NotebookCoverType): 'leather' | 'fuzz' | 'fur' {
+function classifyCoverMaterial(cover: CoverMaterialType): 'leather' | 'fuzz' | 'fur' {
   return 'leather';
 }
 
@@ -109,7 +109,7 @@ interface ProceduralCoverMaps {
  * tailored for full-grain leather, combed hide/fur hair strands, or suede/linen fuzz.
  */
 function buildProceduralCoverMaps(
-  cover: NotebookCoverType,
+  cover: CoverMaterialType,
   size: number,
   grainIntensity: number,
   fuzzIntensity: number
@@ -786,7 +786,7 @@ const customPairPbrCache = new Map<string, string>();
 export async function synthesizeCustomPairPbrTexture(options: {
   colorImageUrl: string;
   lightShadowImageUrl: string;
-  coverHint: NotebookCoverType;
+  coverHint: CoverMaterialType;
   lightAngleDeg: number;
   grainIntensity: number; // 0..200
   fuzzIntensity: number; // 0..200

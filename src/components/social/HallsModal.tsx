@@ -307,35 +307,34 @@ const AdminPanel: React.FC<{ state: AppState; libraryStickers: CommunitySticker[
       </Card>
 
       <Card>
-        <SectionTitle hint="قوائم الأذكار والآيات والأدعية وأنماط الدفاتر والملصقات التي تنشرينها تصل لكل الحسابات (الجديدة والحالية)، ويقدرون يعدلون عليها في نسختهم.">
-          القوائم والأنماط العامة
+        <SectionTitle hint="قوائم الأذكار والآيات والأدعية والملصقات التي تنشرينها تصل لكل الحسابات (الجديدة والحالية)، ويقدرون يعدلون عليها في نسختهم.">
+          القوائم العامة
         </SectionTitle>
         <div className="text-[11px] text-[#5E584F] dark:text-[#A59D90] leading-relaxed">
           آيات: {lib.customLibraryVerses?.length || 0} · أذكار: {lib.customLibraryDhikr?.length || 0} · أدعية:{' '}
-          {lib.customDuas?.length || 0} · ملصقات: {lib.stickers?.length || 0} · أنماط دفاتر محفوظة:{' '}
-          {state.calendarPreferences?.savedAtelierPresets?.length || 0}
+          {lib.customDuas?.length || 0} · ملصقات: {lib.stickers?.length || 0}
         </div>
         <Btn
           className="w-full"
           disabled={busy}
           onClick={() =>
             void run(async () => {
-              // Keep what else is published with the library (desk look, scene lamps).
+              // Keep what else is published with the library (other published settings).
               const current = await loadSharedLibrary().catch(() => null);
               const keep = current ? JSON.parse(current) : {};
               await publishSharedLibrary(JSON.stringify({ ...keep, ...lib }));
             }, 'نُشرت — تصل لكل الحسابات عند فتحهم التطبيق')
           }
         >
-          <BookOpenCheck className="w-3.5 h-3.5" /> نشر القوائم والأنماط العامة للجميع
+          <BookOpenCheck className="w-3.5 h-3.5" /> نشر القوائم العامة للجميع
         </Btn>
       </Card>
 
       <Card>
         <SectionTitle hint="الخامات والألوان والإضاءة والسماء والكاميرا كما تظهر عندك تُنشر تلقائيًا بعد كل تعديل، ويلبسها كل زائر عند فتح الموقع">
-          شكل المكتب للزوار
+          الشكل للزوار
         </SectionTitle>
-        <Btn className="w-full" disabled={busy} onClick={() => void run(() => publishPublicLook(state).then(() => {}), 'نُشر شكل مكتبك — يظهر للزوار عند فتحهم الموقع')}>
+        <Btn className="w-full" disabled={busy} onClick={() => void run(() => publishPublicLook(state).then(() => {}), 'نُشر الشكل — يظهر للزوار عند فتحهم الموقع')}>
           <BookOpenCheck className="w-3.5 h-3.5" /> انشري شكل مكتبي الآن
         </Btn>
       </Card>

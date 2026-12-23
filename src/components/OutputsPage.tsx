@@ -54,7 +54,7 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
     <div className="flex flex-col h-full w-full bg-[#F6F4EF] dark:bg-[#141311] overflow-hidden">
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {subTab === 'calendar' ? (
-          // مسطور: قريباً
+          // قريباً
           <div className="flex-1 flex items-center justify-center text-[24px] font-bold text-[#1A1917] dark:text-[#DCD7C9]">
             قريباً
           </div>
