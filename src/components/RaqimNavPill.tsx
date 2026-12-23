@@ -160,7 +160,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
             aria-pressed={inputsSubTab === 'books'}
             className={`${btn} h-[30px] whitespace-nowrap text-[14px] font-bold ${inputsSubTab === 'books' ? 'underline underline-offset-4' : ''}`}
           >
-            الكتب والدفاتر
+            المكتبة
           </button>
         </span>
       )}

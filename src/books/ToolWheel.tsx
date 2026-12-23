@@ -50,7 +50,7 @@ interface Props {
 export const ToolWheel: React.FC<Props> = (p) => {
   const [offset, setOffset] = useState<[number, number]>([0, 0]);
   const [sizes, setSizes] = useState(false);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(() => !window.matchMedia('(max-width: 767px)').matches);
   const drag = useRef<[number, number] | null>(null);
   const tools: Array<{ id: Tool; icon: string; label: string; deg: number }> = [
     { id: 'draw', icon: ICONS.marker, label: 'التحديد بالقلم', deg: 180 },

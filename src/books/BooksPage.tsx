@@ -1,4 +1,6 @@
 /** «الكتب والدفاتر»: the shelf of imported PDFs and notebooks. */
+import { FilePlus2, FileUp } from 'lucide-react';
+import { PageRail } from '../components/PageRail';
 import React, { useEffect, useRef, useState } from 'react';
 import { Reader } from './Reader';
 import { listBooks, newId, removeBook, saveFile, saveMeta, type BookMeta, type PaperKind } from './store';
@@ -80,8 +82,16 @@ export const BooksPage: React.FC = () => {
 
   return (
     <div className="bk" dir="rtl">
+      {window.matchMedia('(max-width: 767px)').matches && (
+        <PageRail label="أدوات المكتبة">
+          <div className="flex items-center gap-0.5">
+            <button type="button" aria-label="استيراد PDF" onClick={() => input.current?.click()} className="w-7 h-7 flex items-center justify-center rounded-full cursor-pointer"><FileUp className="w-4 h-4" /></button>
+            <button type="button" aria-label="دفتر جديد" onClick={() => setChoosing(!choosing)} className="w-7 h-7 flex items-center justify-center rounded-full cursor-pointer"><FilePlus2 className="w-4 h-4" /></button>
+          </div>
+        </PageRail>
+      )}
       <div className="bk-bar">
-        <span className="bk-title">الكتب والدفاتر</span>
+        <span className="bk-title">المكتبة</span>
         <button type="button" className="bk-main" onClick={() => input.current?.click()}>استيراد PDF</button>
         <button type="button" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>دفتر جديد</button>
         {choosing && PAPERS.map((p) => <button key={p.id} type="button" onClick={() => void newNotebook(p.id)}>{p.label}</button>)}

@@ -38,6 +38,7 @@ export const InputsPage: React.FC<InputsPageProps> = ({
           <div className={isMushaf ? 'h-full w-full' : 'hidden'}>
             <MushafFrame
               section={lastMushafSection.current}
+              active={isMushaf}
               page={state.page}
               openAtPage={state.page !== pageAtStart.current ? state.page : undefined}
               onSectionChanged={onChangeSubTab}

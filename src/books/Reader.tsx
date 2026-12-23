@@ -1,4 +1,6 @@
 /** An open book or notebook: one whole page on the screen, its tools and page turning. */
+import { Eraser, MousePointer2, PenLine, Shapes, StickyNote, Undo2 } from 'lucide-react';
+import { PageRail } from '../components/PageRail';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PageView } from './PageView';
 import { ToolWheel, COLORS, type Tool } from './ToolWheel';
@@ -108,8 +110,38 @@ export const Reader: React.FC<{ book: BookMeta; onClose: () => void }> = ({ book
   const fit = Math.max(120, Math.min(area[0] - 24, (area[1] - 16) / ratio));
   const width = area[0] ? Math.round(fit * zoom) : 0;
 
+  const pickTool = (t: Tool) => {
+    setTool(t);
+    // on a book «التحديد بالقلم» is the highlighter; on a notebook it writes with the chosen pen
+    const nextPen = t === 'draw' && initial.kind === 'pdf' ? 'marker' : pen;
+    setPen(nextPen);
+    if (t === 'draw' && nextPen === 'marker' && color === COLORS[6]) setColor(COLORS[1]);
+  };
+  const phone = window.matchMedia('(max-width: 767px)').matches;
+  const railTools: Array<[Tool, string, React.ReactNode]> = [
+    ['draw', 'القلم', <PenLine className="w-4 h-4" />],
+    ['select', 'تحديد نص', <MousePointer2 className="w-4 h-4" />],
+    ['shape', 'الرسم الهندسي', <Shapes className="w-4 h-4" />],
+    ['text', 'ملاحظة', <StickyNote className="w-4 h-4" />],
+    ['eraser', 'ممحاة', <Eraser className="w-4 h-4" />],
+  ];
+
   return (
     <div className="bk-reader">
+      {phone && (
+        <PageRail label="أدوات المكتبة">
+          <div className="flex items-center gap-0.5">
+            {railTools.map(([id, label, icon]) => (
+              <button key={id} type="button" aria-label={label} title={label} aria-pressed={tool === id} onClick={() => pickTool(id)}
+                className={`w-7 h-7 shrink-0 flex items-center justify-center rounded-full cursor-pointer ${tool === id ? '!bg-white/30' : ''}`}>
+                {icon}
+              </button>
+            ))}
+            <button type="button" aria-label="تراجع" disabled={!history.undo.length} onClick={undo}
+              className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full cursor-pointer disabled:opacity-40"><Undo2 className="w-4 h-4" /></button>
+          </div>
+        </PageRail>
+      )}
       <div className="bk-bar">
         <button type="button" onClick={onClose}>المكتبة</button>
         <span className="bk-title" dir="auto">{book.title}</span>
@@ -138,13 +170,7 @@ export const Reader: React.FC<{ book: BookMeta; onClose: () => void }> = ({ book
         {(failed || (initial.kind === 'pdf' && !pdf)) && <p className="bk-status">{failed || 'جارٍ فتح الملف…'}</p>}
       </div>
       <ToolWheel tool={tool} pen={pen} color={color} size={size} canUndo={history.undo.length > 0} canRedo={history.redo.length > 0}
-        onTool={(t) => {
-          setTool(t);
-          // on a book «التحديد بالقلم» is the highlighter; on a notebook it writes with the chosen pen
-          const nextPen = t === 'draw' && initial.kind === 'pdf' ? 'marker' : pen;
-          setPen(nextPen);
-          if (t === 'draw' && nextPen === 'marker' && color === COLORS[6]) setColor(COLORS[1]);
-        }}
+        onTool={pickTool}
         onPen={(p) => { setPen(p); if (p === 'marker' && color === COLORS[6]) setColor(COLORS[1]); }}
         onColor={setColor} onSize={setSize} onUndo={undo} onRedo={redo} />
     </div>

@@ -13,6 +13,8 @@ export type MushafSection = 'quran' | 'kaleem';
 
 interface MushafFrameProps {
   section: MushafSection;
+  /** The frame is the page on screen (it stays loaded when hidden). */
+  active?: boolean;
   /** «آن» jumped to a page (from ذكر فلو or the search) — the mushaf opens it. */
   page: number;
   /** Set when a jump came before the mushaf was first opened. */
@@ -23,7 +25,7 @@ interface MushafFrameProps {
   onSaveDhikr: (entry: { title: string; text: string; source: string }) => void;
 }
 
-export const MushafFrame: React.FC<MushafFrameProps> = ({ section, page, openAtPage, onSectionChanged, onSaveDhikr }) => {
+export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true, page, openAtPage, onSectionChanged, onSaveDhikr }) => {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const initialSrc = useRef(
     `./mushaf.html?section=${section}${openAtPage ? `&page=${openAtPage}` : ''}&v=${__BUILD_ID__}`
@@ -59,7 +61,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, page, openAtP
       {icon}
     </button>
   );
-  const phoneTools = phone && section === 'quran' && (
+  const phoneTools = phone && active && section === 'quran' && (
     <PageRail label="أدوات المصحف">
       <div className="flex items-center gap-0.5">
         {double ? tool('single', 'صفحة واحدة', <RectangleVertical className="w-4 h-4" />) : tool('double', 'صفحتين', <Columns2 className="w-4 h-4" />)}
