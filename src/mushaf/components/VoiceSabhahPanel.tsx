@@ -548,16 +548,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       const tick = (now: number) => {
         if (!analyserRef.current) return;
 
-        // If uploaded file is paused, keep idle visually without advancing segment timer
-        if (audioEl && audioEl.paused && !audioEl.ended) {
-          if (now - lastUiUpdate > 80) {
-            lastUiUpdate = now;
-            setLiveLevel(0);
-            setLiveBars(idleBeads());
-          }
-          rafRef.current = requestAnimationFrame(tick);
-          return;
-        }
 
         const { rms } = computeFrame();
         const hiss = computeHiss();
