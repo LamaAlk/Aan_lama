@@ -8,8 +8,6 @@ import { DayPlanPanel } from './DayPlanPanel';
 import { MarqumFlowFiles } from './MarqumFlowFiles';
 import { FitToBox } from './FitToBox';
 
-import { MastoorFrame } from './MastoorFrame';
-const SahifaScene2D = React.lazy(() => import('./SahifaScene2D').then((m) => ({ default: m.SahifaScene2D })));
 import { computeKhatmahAnalytics } from '../utils/khatmahAnalytics';
 
 interface OutputsPageProps {
@@ -56,12 +54,10 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
     <div className="flex flex-col h-full w-full bg-[#F6F4EF] dark:bg-[#141311] overflow-hidden">
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {subTab === 'calendar' ? (
-          // مسطور: 3D (default) is her studio project «صحيفة رقيم»; 2D shows the picture exported from the studio
-          (state.sahifaViewType ?? '3d') === '3d' ? (
-            <MastoorFrame />
-          ) : (
-            <React.Suspense fallback={<div className="flex-1" />}><SahifaScene2D /></React.Suspense>
-          )
+          // مسطور: قريباً
+          <div className="flex-1 flex items-center justify-center text-[24px] font-bold text-[#1A1917] dark:text-[#DCD7C9]">
+            قريباً
+          </div>
         ) : subTab === 'community' ? (
           <FamilySharingView
             state={state}

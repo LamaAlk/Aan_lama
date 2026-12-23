@@ -1,13 +1,13 @@
 /**
  * App-wide touches:
  *   - a soft «tsk» when a button is pressed
- *   - full screen on the first tap after the page opens (browsers only allow it after a tap)
- * Both can be switched off from the settings menu.
+ *   - full screen on the first tap after the page opens — only if turned on from the settings menu (off by default)
+ * The click sound can be switched off from the settings menu.
  */
 import { canFullscreen, isFullscreen, isInstalledApp, toggleFullscreen } from './fullscreen';
 
 const CLICK_KEY = 'RAQIM_UI_CLICK_SOUND_V1';
-const AUTO_FS_KEY = 'RAQIM_AUTO_FULLSCREEN_V1';
+const AUTO_FS_KEY = 'RAQIM_AUTO_FULLSCREEN_V2'; // V2: opt-in, so every device starts with it off
 const FS_LEFT_KEY = 'RAQIM_FULLSCREEN_LEFT_V1'; // the user left full screen during this visit
 
 const read = (k: string) => {
@@ -27,7 +27,13 @@ const write = (k: string, on: boolean) => {
 
 export const isClickSoundOn = () => read(CLICK_KEY);
 export const setClickSoundOn = (on: boolean) => write(CLICK_KEY, on);
-export const isAutoFullscreenOn = () => read(AUTO_FS_KEY);
+export const isAutoFullscreenOn = () => {
+  try {
+    return localStorage.getItem(AUTO_FS_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 export const setAutoFullscreenOn = (on: boolean) => write(AUTO_FS_KEY, on);
 
 // ── the click ──

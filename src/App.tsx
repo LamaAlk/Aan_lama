@@ -84,7 +84,7 @@ export default function App() {
   const [newUserPreviewState, setNewUserPreviewState] = useState<AppState>(() =>
     createEmptyTemplateState()
   );
-  // The app opens on محفوظ; ?page=mas6or opens مسطور (with &view=3d: its 3D view, where the studio sends scenes)
+  // The app opens on محفوظ; ?page=mas6or opens مسطور
   const openMas6or = (() => { try { const p = new URLSearchParams(window.location.search).get('page'); return p === 'mas6or' || p === 'sahifa'; } catch { return false; } })();
   const [activeTab, setActiveTab] = useState<ActiveTab>(openMas6or ? 'outputs' : 'inputs');
   const [inputsSubTab, setInputsSubTab] = useState<InputsSubTab>('quran');
@@ -319,14 +319,6 @@ export default function App() {
       return updated;
     });
   }, []);
-  // ?page=mas6or&view=3d|2d — open مسطور on that view (the studio sends scenes there)
-  useEffect(() => {
-    try {
-      const v = new URLSearchParams(window.location.search).get('view');
-      if (openMas6or && (v === '3d' || v === '2d')) handleUpdateState((prev) => (prev.sahifaViewType === v ? prev : { ...prev, sahifaViewType: v }));
-    } catch { /* no URL */ }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
   useEffect(() => {
     const undo = () => {
       const back = undoStack.current.pop();
@@ -598,13 +590,7 @@ export default function App() {
           onSlotRef={setPageRailSlot}
           onOpenNotifications={() => setShowNotifications(true)}
           onOpenHalls={() => setShowHalls(true)}
-          isImmersive={
-            isImmersive ||
-            // مسطور ثلاثي الأبعاد: المشهد فل سكرين بلا الشريط الجانبي
-            (activeTab === 'outputs' &&
-              outputsSubTab === 'calendar' &&
-              (displayedState.sahifaViewType ?? '3d') === '3d')
-          }
+          isImmersive={isImmersive}
         />
       </div>
 
