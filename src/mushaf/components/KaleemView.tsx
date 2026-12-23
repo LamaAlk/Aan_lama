@@ -16,7 +16,6 @@ export interface KaleemDraftAnchor {
 export type KaleemMode = 'recitation' | 'voice_sabhah' | 'notes';
 
 interface KaleemViewProps {
-  currentQuranPage: number;
   initialMode?: KaleemMode;
   activeSabhahText?: string;
   activeSabhahTarget?: number;
@@ -33,7 +32,6 @@ interface KaleemViewProps {
 }
 
 export const KaleemView: React.FC<KaleemViewProps> = ({
-  currentQuranPage,
   initialMode = 'recitation',
   activeSabhahText,
   activeSabhahTarget,
@@ -108,7 +106,7 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
           </span>
           <span className="text-[11px] text-[#7A6F5D] dark:text-[#9E9484] truncate hidden sm:inline">
             {mode === 'recitation'
-              ? 'التلاوة الصوتية المباشرة · الإظهار التدريجي · القارئ المساعد والتقارير'
+              ? 'تسميع السورة · تظهر الكلمات التي تقولها فقط'
               : mode === 'voice_sabhah'
               ? 'المسبحة الصوتية · البصمة الصوتية للذكر (ID) واحتساب التكرار'
               : 'مساحة التدبر والمناجاة المرتبطة بالآيات'}
@@ -169,12 +167,7 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
 
       {/* Active Kaleem Mode Content */}
       {mode === 'recitation' ? (
-        <KaleemRecitationPanel
-          currentQuranPage={currentQuranPage}
-          bookmarks={bookmarks}
-          onOpenQuranPage={onOpenQuranPage}
-          onSaveAsDhikr={onSaveAsDhikr}
-        />
+        <KaleemRecitationPanel />
       ) : mode === 'voice_sabhah' ? (
         <VoiceSabhahPanel
           initialPhraseText={activeSabhahText}

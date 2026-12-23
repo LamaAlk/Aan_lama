@@ -19,15 +19,10 @@ import {
 import { CriteriaCounts, VoiceWaveformTimeline } from './VoiceWaveformTimeline';
 import {
   Check,
-  FileAudio,
   Fingerprint,
   Mic,
-  Pause,
-  Play,
   Square,
   Trash2,
-  Upload,
-  X,
 } from 'lucide-react';
 
 const VOICEPRINTS_STORAGE_KEY = 'kaleem_voice_sabhah_prints_v1';
@@ -61,7 +56,7 @@ interface VoiceSabhahPanelProps {
 }
 
 type EngineMode = 'idle' | 'calibrating_noise' | 'enrolling' | 'listening';
-type AudioInputSource = 'none' | 'mic' | 'file';
+type AudioInputSource = 'none' | 'mic';
 
 export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   initialPhraseText,
@@ -99,17 +94,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   const [matchPulse, setMatchPulse] = useState<boolean>(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
-  // Uploaded Local Audio File State (رفع ملف صوتي من اللابتوب)
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
-  const [uploadedFileUrl, setUploadedFileUrl] = useState<string | null>(null);
-  const [isFilePaused, setIsFilePaused] = useState<boolean>(false);
-  const [fileCurrentSec, setFileCurrentSec] = useState<number>(0);
-  const [fileDurationSec, setFileDurationSec] = useState<number>(0);
-
   // Audio Graph Refs
   const streamRef = useRef<MediaStream | null>(null);
-  const fileAudioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -174,15 +160,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       // ignore
     }
   }, [voiceprints]);
-
-  // Revoke object URL on change/unmount to prevent memory leaks
-  useEffect(() => {
-    return () => {
-      if (uploadedFileUrl) {
-        URL.revokeObjectURL(uploadedFileUrl);
-      }
-    };
-  }, [uploadedFileUrl]);
 
   // Lama: each yardstick counted on its own, so a test recording shows which one is truest
   const [criteriaCounts, setCriteriaCounts] = useState<CriteriaCounts>(EMPTY_CRITERIA);
@@ -321,15 +298,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    if (fileAudioRef.current) {
-      try {
-        fileAudioRef.current.pause();
-        fileAudioRef.current.currentTime = 0;
-      } catch {
-        // ignore
-      }
-      fileAudioRef.current = null;
-    }
     if (audioCtxRef.current) {
       audioCtxRef.current.close().catch(() => {});
       audioCtxRef.current = null;
@@ -342,7 +310,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     setMode('idle');
     modeRef.current = 'idle';
     setInputSource('none');
-    setIsFilePaused(false);
     setLiveLevel(0);
     setLiveBars(idleBeads());
   }, [stopTranscriptCounter]);
@@ -484,18 +451,9 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [handleSabhahRingTap]);
 
-  /**
-   * Shared real-time Web Audio DSP loop used by BOTH:
-   * 1. Live Microphone (`sourceKind = 'mic'`)
-   * 2. Uploaded Audio File from Laptop (`sourceKind = 'file'`)
-   */
+  /** Real-time Web Audio DSP loop on the live microphone */
   const runAnalyserDspLoop = useCallback(
-    (
-      analyser: AnalyserNode,
-      targetMode: 'enrolling' | 'listening',
-      sourceKind: 'mic' | 'file',
-      audioEl?: HTMLAudioElement
-    ) => {
+    (analyser: AnalyserNode, targetMode: 'enrolling' | 'listening') => {
       const timeData = new Float32Array(analyser.fftSize);
       // the last second of levels, for the bead strip on top
       const secondHistory: { t: number; v: number }[] = [];
@@ -511,19 +469,13 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       const noiseSamples: number[] = [];
       const startedAt = performance.now();
 
-      // Adaptive thresholds (for uploaded files, skip room noise wait & adapt cleanly to recording floor)
-      let noiseFloor = sourceKind === 'file' ? 0.012 : 0.015;
-      let speechOnsetThreshold = sourceKind === 'file' ? 0.024 : 0.036;
-      let speechOffsetThreshold = sourceKind === 'file' ? 0.016 : 0.022;
+      // Adaptive thresholds
+      let noiseFloor = 0.015;
+      let speechOnsetThreshold = 0.036;
+      let speechOffsetThreshold = 0.022;
 
-      if (sourceKind === 'file') {
-        resetActiveSegmentBuffer();
-        setMode(targetMode);
-        modeRef.current = targetMode;
-      } else {
-        setMode('calibrating_noise');
-        modeRef.current = 'calibrating_noise';
-      }
+      setMode('calibrating_noise');
+      modeRef.current = 'calibrating_noise';
 
       let inSpeech = false;
       // Lama: the range is the speaker's own — from 0 up to her loudest peak. The first utterance
@@ -626,7 +578,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           return;
         }
 
-        const gain = sourceKind === 'file' ? 4.8 : 9.5;
+        const gain = 9.5;
         const normAmp = Math.min(1, rms * gain);
         secondHistory.push({ t: now, v: normAmp });
 
@@ -650,10 +602,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             const bars = lastSecondBeads(now);
             setLiveLevel(normAmp);
             setLiveBars(bars);
-            if (audioEl) {
-              setFileCurrentSec(audioEl.currentTime || 0);
-              if (Number.isFinite(audioEl.duration)) setFileDurationSec(audioEl.duration);
-            }
           }
         } else if (modeRef.current === 'listening') {
 
@@ -721,10 +669,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             const bars = lastSecondBeads(now);
             setLiveLevel(normAmp);
             setLiveBars(bars);
-            if (audioEl) {
-              setFileCurrentSec(audioEl.currentTime || 0);
-              if (Number.isFinite(audioEl.duration)) setFileDurationSec(audioEl.duration);
-            }
           }
         }
 
@@ -780,7 +724,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         analyserRef.current = analyser;
         setInputSource('mic');
 
-        runAnalyserDspLoop(analyser, targetMode, 'mic');
+        runAnalyserDspLoop(analyser, targetMode);
         if (targetMode === 'listening') startTranscriptCounter();
       } catch {
         setMicError('يرجى السماح بصلاحية الميكروفون، أو رفع ملف صوتي من جهازك للاختبار.');
@@ -790,128 +734,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     [runAnalyserDspLoop, stopAudioEngine, startTranscriptCounter]
   );
 
-  /** Starts REAL Web Audio playback & live sound-level analysis on an uploaded audio file from the laptop */
-  const startUploadedFileSession = useCallback(
-    async (objectUrl: string, fileName: string, targetMode: 'enrolling' | 'listening') => {
-      setMicError(null);
-      setStatusBanner(null);
-      stopAudioEngine();
-
-      if (targetMode === 'enrolling') {
-        setCalibrationSegments([]);
-        trainingRmsRef.current = [];
-        calibrationSegmentsRef.current = [];
-        setLiveSegments([]);
-        setCount(0);
-      }
-
-      try {
-        const audio = new Audio(objectUrl);
-        audio.preload = 'auto';
-        const AudioCtx =
-          window.AudioContext ||
-          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        const ctx = new AudioCtx();
-        if (ctx.state === 'suspended') {
-          await ctx.resume().catch(() => {});
-        }
-        const src = ctx.createMediaElementSource(audio);
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 1024;
-        analyser.smoothingTimeConstant = 0.25;
-        src.connect(analyser);
-        analyser.connect(ctx.destination);
-
-        fileAudioRef.current = audio;
-        audioCtxRef.current = ctx;
-        analyserRef.current = analyser;
-        setInputSource('file');
-        setIsFilePaused(false);
-        setFileCurrentSec(0);
-
-        audio.onloadedmetadata = () => {
-          if (Number.isFinite(audio.duration)) setFileDurationSec(audio.duration);
-        };
-        audio.onended = () => {
-          setIsFilePaused(true);
-          setLiveLevel(0);
-          setLiveBars(idleBeads());
-        };
-
-        await audio.play();
-        runAnalyserDspLoop(analyser, targetMode, 'file', audio);
-        // speech-to-text hears only the microphone
-        setCriteriaCounts((c) => ({ ...c, text: null }));
-
-        if (targetMode === 'enrolling') {
-          setStatusBanner(
-            `يعمل الملف «${fileName}» الآن — اضغط السبحة (أو Space) بنهاية كل ذكر لأول ٥ مرات لبناء البصمة.`
-          );
-        }
-      } catch {
-        setMicError('تعذّر تشغيل الملف الصوتي المختار؛ جرّب ملف MP3 أو WAV أو M4A.');
-        stopAudioEngine();
-      }
-    },
-    [runAnalyserDspLoop, stopAudioEngine]
-  );
-
-  const handleLocalFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    // Reset input value so re-selecting the same file works cleanly
-    e.target.value = '';
-    if (!file) return;
-
-    if (uploadedFileUrl) {
-      URL.revokeObjectURL(uploadedFileUrl);
-    }
-    const nextUrl = URL.createObjectURL(file);
-    setUploadedFileUrl(nextUrl);
-    setUploadedFileName(file.name);
-    setFileCurrentSec(0);
-    setFileDurationSec(0);
-
-    const startMode: 'enrolling' | 'listening' = activeVp ? 'listening' : 'enrolling';
-    startUploadedFileSession(nextUrl, file.name, startMode);
-  };
-
-  const handleToggleFilePause = () => {
-    const audio = fileAudioRef.current;
-    if (!audio) {
-      if (uploadedFileUrl && uploadedFileName) {
-        startUploadedFileSession(
-          uploadedFileUrl,
-          uploadedFileName,
-          activeVp ? 'listening' : 'enrolling'
-        );
-      }
-      return;
-    }
-    if (audio.paused || audio.ended) {
-      if (audio.ended) audio.currentTime = 0;
-      if (audioCtxRef.current?.state === 'suspended') {
-        audioCtxRef.current.resume().catch(() => {});
-      }
-      audio.play().catch(() => {});
-      setIsFilePaused(false);
-    } else {
-      audio.pause();
-      setIsFilePaused(true);
-    }
-  };
-
-  const handleRemoveUploadedFile = () => {
-    if (inputSource === 'file') {
-      stopAudioEngine();
-    }
-    if (uploadedFileUrl) {
-      URL.revokeObjectURL(uploadedFileUrl);
-    }
-    setUploadedFileUrl(null);
-    setUploadedFileName(null);
-    setFileCurrentSec(0);
-    setFileDurationSec(0);
-  };
 
   const handleDeleteVoiceprint = (id: string) => {
     if (selectedVpId === id) {
@@ -930,15 +752,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     });
   };
 
-  const formatMmSs = (sec: number): string => {
-    const s = Math.max(0, Math.floor(sec));
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return `${toArabicDigits(String(m).padStart(2, '0'))}:${toArabicDigits(
-      String(r).padStart(2, '0')
-    )}`;
-  };
-
   const activeBeadIndex = count % BEAD_COUNT;
   const isEnrollingFlow = mode === 'enrolling' || mode === 'calibrating_noise';
   const isActiveCapture = mode === 'enrolling' || mode === 'listening';
@@ -951,15 +764,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
   return (
     <div className="flex-1 min-h-0 w-full overflow-hidden flex flex-col md:flex-row bg-[#EFE9DC] mono:bg-[#F3F3F3] dark:bg-[#11100D]">
-      {/* Hidden File Input for Uploading Local Audio from Laptop */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="audio/*"
-        onChange={handleLocalFileSelected}
-        className="hidden"
-      />
-
       {/* Right Archival Sidebar — Identical Structure to Regular SabhahView */}
       <aside className="w-full md:w-[270px] shrink-0 border-b md:border-b-0 md:border-l border-[#DFD6C5] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FAF7F0] mono:bg-white dark:bg-[#171512] p-4 flex flex-col justify-between gap-4 overflow-y-auto">
         <div className="space-y-4">
@@ -1079,7 +883,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           )}
         </div>
 
-        {/* Sidebar Bottom Totals + Upload Audio File from Laptop */}
+        {/* Sidebar Bottom Totals */}
         <div className="pt-3 border-t border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] space-y-2.5">
           <div className="flex items-center justify-between text-xs">
             <span className="text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484]">
@@ -1089,15 +893,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               {toArabicDigits(totalDailyTasbih)}
             </span>
           </div>
-
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="w-full h-9 rounded-lg border border-[#14532D]/40 mono:border-black bg-[#14532D]/8 hover:bg-[#14532D]/15 dark:bg-[#4ADE80]/12 text-[#14532D] mono:text-black dark:text-[#6EE7B7] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            <span>رفع صوت من الجهاز</span>
-          </button>
         </div>
       </aside>
 
@@ -1306,7 +1101,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               segments={displayedSegments}
               liveBars={liveBars}
               liveLevel={liveLevel}
-              isActiveCapture={isActiveCapture && !isFilePaused}
+              isActiveCapture={isActiveCapture}
               compact={true}
               phrase={activePhraseText}
               trainingSamples={
@@ -1321,66 +1116,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           </div>
 
           </div>
-
-          {/* Clean Compact Uploaded Audio File Bar (visible whenever user uploads an audio file from laptop) */}
-          {uploadedFileName && uploadedFileUrl && (
-            <div
-              dir="rtl"
-              className="w-full px-3 py-2 rounded-xl border border-[#DFD6C5] mono:border-neutral-300 dark:border-[#2E2922] bg-[#FAF7F0] mono:bg-white dark:bg-[#1A1815] flex flex-wrap items-center justify-between gap-2 text-xs"
-            >
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <FileAudio className="w-4 h-4 text-[#14532D] dark:text-[#4ADE80] shrink-0" />
-                <span className="font-semibold text-[#1C1917] dark:text-[#F5EFE2] truncate">
-                  {uploadedFileName}
-                </span>
-                {fileDurationSec > 0 && (
-                  <span className="text-[10.5px] tabular-nums text-[#7A6F5D] dark:text-[#9E9484] shrink-0">
-                    {formatMmSs(fileCurrentSec)} / {formatMmSs(fileDurationSec)}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleToggleFilePause}
-                  className="h-7 px-2.5 rounded-lg bg-[#14532D] hover:bg-[#104424] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  {inputSource === 'file' && !isFilePaused ? (
-                    <>
-                      <Pause className="w-3 h-3" />
-                      <span>إيقاف مؤقت</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-3 h-3 fill-current" />
-                      <span>تشغيل</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    startUploadedFileSession(uploadedFileUrl, uploadedFileName, 'enrolling')
-                  }
-                  title="إعادة اختبار الـ ٥ مرات على هذا الملف الصوتي"
-                  className="h-7 px-2 rounded-lg border border-[#D8CEBC] dark:border-[#363028] text-[10.5px] font-medium text-[#5D5344] dark:text-[#B8AE9E] hover:text-[#1C1917] cursor-pointer"
-                >
-                  اختبار ٥ مرات
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleRemoveUploadedFile}
-                  aria-label="إزالة الملف الصوتي"
-                  className="w-7 h-7 rounded-lg border border-[#D8CEBC] dark:border-[#363028] text-[#7A6F5D] hover:text-[#DC2626] inline-flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </main>
     </div>

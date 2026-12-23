@@ -1318,7 +1318,6 @@ export default function App() {
       <main className="flex-1 min-h-0 flex flex-col w-full overflow-hidden p-0">
         {activeSection === 'kaleem' ? (
           <KaleemView
-            currentQuranPage={rightPageNumber}
             initialMode={kaleemMode}
             activeSabhahText={activeSabhahPhrase.text}
             activeSabhahTarget={activeSabhahPhrase.target}
