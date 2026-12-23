@@ -1043,24 +1043,40 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     return Math.max(0, Math.min(100, Math.round(((base - penalty) / base) * 100)));
   }, [currentIdx, stopCount, stumbleCount]);
 
-  // Generate & open Performance Report
-  const handleGenerateReport = () => {
+  const [savedNotice, setSavedNotice] = useState(false);
+  const hasSession = currentIdx > 0 || issues.length > 0;
+
+  const buildReport = (): RecitationReport => ({
+    id: `rep-${Date.now()}`,
+    createdAt: Date.now(),
+    passageLabel,
+    totalWords: tokens.length,
+    recitedWords: currentIdx,
+    durationSeconds: elapsedSeconds,
+    wordsPerMinute,
+    stopCount,
+    stumbleCount,
+    fluencyPct,
+    issues: [...issues],
+  });
+
+  const handleSaveReport = () => {
     if (isListening) stopListening();
-    const report: RecitationReport = {
-      id: `rep-${Date.now()}`,
-      createdAt: Date.now(),
-      passageLabel,
-      totalWords: tokens.length,
-      recitedWords: currentIdx,
-      durationSeconds: elapsedSeconds,
-      wordsPerMinute,
-      stopCount,
-      stumbleCount,
-      fluencyPct,
-      issues: [...issues],
-    };
-    setActiveReport(report);
-    setSavedReports((prev) => [report, ...prev]);
+    const report = buildReport();
+    setSavedReports((prev) => {
+      const last = prev[0];
+      // pressing twice does not keep the same recitation twice
+      const same = last && last.passageLabel === report.passageLabel && last.recitedWords === report.recitedWords &&
+        last.durationSeconds === report.durationSeconds && last.issues.length === report.issues.length;
+      return same ? prev : [report, ...prev];
+    });
+    setSavedNotice(true);
+    window.setTimeout(() => setSavedNotice(false), 2000);
+  };
+
+  const handleViewReport = () => {
+    if (isListening) stopListening();
+    setActiveReport(hasSession ? buildReport() : savedReports[0] ?? null);
   };
 
   const buildShareText = (rep: RecitationReport): string => {
@@ -1193,6 +1209,9 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                 onChange={(e) => {
                   const num = Number(e.target.value);
                   const meta = SURAHS.find((s) => s.number === num) ?? SURAHS[0];
+                  stopListening();
+                  stopHelperAudio();
+                  stopDemoAudio();
                   setSelectedSurahNum(num);
                   setFromAyah(1);
                   setToAyah(meta.ayahCount);
@@ -1292,145 +1311,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
               <span>تشغيل تلقائي عند التوقف</span>
             </label>
           </div>
-        </div>
 
-        {/* Live Performance Metrics */}
-        <div className="space-y-2 pb-3 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]">
-          <div className="grid grid-cols-2 gap-2 text-center tabular-nums">
-            <div className="p-2 rounded-lg bg-[#F5EFE2]/80 mono:bg-neutral-50 dark:bg-[#221F1A]">
-              <div className="text-base font-bold text-[#14532D] mono:text-black dark:text-[#4ADE80]">
-                {toArabicDigits(wordsPerMinute)}
-              </div>
-              <div className="text-[10px] text-[#7A6F5D] dark:text-[#9E9484]">كلمة / دقيقة</div>
-            </div>
-            <div className="p-2 rounded-lg bg-[#F5EFE2]/80 mono:bg-neutral-50 dark:bg-[#221F1A]">
-              <div className="text-base font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
-                {formatClockArabic(elapsedSeconds)}
-              </div>
-              <div className="text-[10px] text-[#7A6F5D] dark:text-[#9E9484]">زمن التلاوة</div>
-            </div>
-            <div className="p-2 rounded-lg bg-[#DC2626]/8 border border-[#DC2626]/20">
-              <div className="text-base font-bold text-[#DC2626] dark:text-[#F87171]">
-                {toArabicDigits(stopCount)}
-              </div>
-              <div className="text-[10px] text-[#B91C1C] dark:text-[#FCA5A5]">توقف (أحمر)</div>
-            </div>
-            <div className="p-2 rounded-lg bg-[#EA580C]/8 border border-[#EA580C]/20">
-              <div className="text-base font-bold text-[#EA580C] dark:text-[#FB923C]">
-                {toArabicDigits(stumbleCount)}
-              </div>
-              <div className="text-[10px] text-[#C2410C] dark:text-[#FDBA74]">تعثر (برتقالي)</div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleGenerateReport}
-            className="w-full h-9 rounded-lg bg-[#1C1917] hover:bg-[#2F2B25] mono:bg-black dark:bg-[#F2ECE0] dark:hover:bg-white text-[#FCF9F2] dark:text-[#171512] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <FileBarChart2 className="w-3.5 h-3.5" />
-            <span>استخراج ومشاركة تقرير الأداء</span>
-          </button>
-        </div>
-
-        {/* Live Stops & Stumbles Log */}
-        <div className="flex-1 min-h-[110px] flex flex-col gap-1.5">
-          <div className="flex items-center justify-between text-[11px] text-[#6E6352] dark:text-[#9E9484]">
-            <span className="font-semibold">مواضع التوقف والتعثر</span>
-            <span className="tabular-nums">{toArabicDigits(issues.length)}</span>
-          </div>
-
-          {issues.length === 0 ? (
-            <p className="text-[11px] text-[#8A7F6E] dark:text-[#8E8475] leading-relaxed">
-              تُرصَد التوقفات تلقائياً باللون الأحمر والتعثرات باللون البرتقالي أثناء التلاوة، ويمكنك النقر على أي موضع لتشغيل القارئ المساعد.
-            </p>
-          ) : (
-            <div className="space-y-1.5 overflow-y-auto max-h-[190px]">
-              {issues.map((item) => (
-                <div
-                  key={item.id}
-                  className="p-2 rounded-lg border border-[#E6DEC9] dark:border-[#2E2922] bg-[#FCF9F2] mono:bg-white dark:bg-[#1E1B17] flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-[11px]">
-                      <span
-                        className={`font-bold ${
-                          item.type === 'stop'
-                            ? 'text-[#DC2626] dark:text-[#F87171]'
-                            : 'text-[#EA580C] dark:text-[#FB923C]'
-                        }`}
-                      >
-                        {item.type === 'stop' ? 'توقف' : 'تعثر'}
-                      </span>
-                      <span aria-hidden="true" className="text-[#8A7F6E]">·</span>
-                      <span className="font-quran text-sm text-[#1C1917] dark:text-[#F2ECE0] truncate">
-                        {item.wordText}
-                      </span>
-                    </div>
-                    <div className="text-[10px] text-[#7A6F5D] dark:text-[#9E9484] tabular-nums">
-                      {item.surahName} · آية {toArabicDigits(item.ayahNumber)} ·{' '}
-                      {formatClockArabic(item.atSecond)}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => playHelperAyah(item.globalAyahNumber)}
-                    title="استمع لتصحيح القارئ المساعد"
-                    className="w-7 h-7 rounded-full bg-[#14532D]/12 dark:bg-[#4ADE80]/15 text-[#14532D] mono:text-black dark:text-[#4ADE80] inline-flex items-center justify-center shrink-0 cursor-pointer"
-                  >
-                    {playingGlobalAyah === item.globalAyahNumber ? (
-                      <Pause className="w-3.5 h-3.5" />
-                    ) : (
-                      <Play className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Previous Reports Quick Re-open */}
-          {savedReports.length > 0 && (
-            <div className="pt-2 mt-auto border-t border-[#E6DEC9] dark:border-[#2B2620]">
-              <button
-                type="button"
-                onClick={() => setActiveReport(savedReports[0])}
-                className="text-[11px] font-medium text-[#14532D] mono:text-black dark:text-[#4ADE80] hover:underline cursor-pointer"
-              >
-                عرض آخر تقرير محفوظ ({savedReports[0].passageLabel})
-              </button>
-            </div>
-          )}
-        </div>
-      </aside>
-
-      {/* Main Progressive Recitation Stage */}
-      <main className="flex-1 min-w-0 min-h-0 mushaf-paper flex flex-col overflow-hidden">
-        {/* Top Recitation Action Bar */}
-        <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={isListening ? stopListening : startListening}
-              className={`h-9 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
-                isListening
-                  ? 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
-                  : 'bg-[#14532D] hover:bg-[#104424] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2]'
-              }`}
-            >
-              {isListening ? (
-                <>
-                  <Square className="w-3 h-3 fill-current" />
-                  <span>إيقاف التلاوة</span>
-                </>
-              ) : (
-                <>
-                  <Mic className="w-3.5 h-3.5" />
-                  <span>بدء التلاوة الصوتية</span>
-                </>
-              )}
-            </button>
-
+          <div className="flex flex-col gap-1.5 [&>button]:w-full [&>button]:justify-center">
             <button
               type="button"
               onClick={startDemoAudio}
@@ -1474,59 +1356,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                 </span>
               </button>
             )}
-
-            {/* Quick Manual Fluency Markers while reciting */}
-            {activeToken && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    recordWordIssue('stop', currentIdx, `توقف مسجّل عند «${activeToken.text}»`);
-                  }}
-                  title="تمييز الكلمة الحالية كتوقف (أحمر)"
-                  className="h-8 px-2.5 rounded-lg border border-[#DC2626]/30 bg-[#DC2626]/8 hover:bg-[#DC2626]/16 text-[#DC2626] dark:text-[#F87171] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                >
-                  توقف
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    recordWordIssue('stumble', currentIdx, `تعثر مسجّل عند «${activeToken.text}»`);
-                  }}
-                  title="تمييز الكلمة الحالية كتعثر (برتقالي)"
-                  className="h-8 px-2.5 rounded-lg border border-[#EA580C]/30 bg-[#EA580C]/8 hover:bg-[#EA580C]/16 text-[#EA580C] dark:text-[#FB923C] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                >
-                  تعثر
-                </button>
-              </div>
-            )}
           </div>
-
-          <div className="flex items-center gap-2">
-            {/* Quick Surah Switcher directly in the top recitation bar */}
-            <select
-              aria-label="اختر السورة للتسميع"
-              value={selectedSurahNum}
-              onChange={(e) => {
-                const num = Number(e.target.value);
-                const meta = SURAHS.find((s) => s.number === num) ?? SURAHS[0];
-                stopListening();
-                stopHelperAudio();
-                stopDemoAudio();
-                setSourceMode('surah');
-                setSelectedSurahNum(num);
-                setFromAyah(1);
-                setToAyah(meta.ayahCount);
-              }}
-              className="h-8 max-w-[165px] px-2.5 text-xs font-medium rounded-lg border border-[#D8CEBC] mono:border-neutral-300 dark:border-[#363028] bg-[#FCF9F2] mono:bg-white dark:bg-[#221F1A] text-[#1C1917] mono:text-black dark:text-[#F2ECE0] cursor-pointer"
-            >
-              {SURAHS.map((s) => (
-                <option key={s.number} value={s.number}>
-                  {toArabicDigits(s.number)}. {s.name}
-                </option>
-              ))}
-            </select>
-
+          <div className="grid grid-cols-2 gap-1.5 [&>button]:justify-center">
             <button
               type="button"
               onClick={() => setProgressiveReveal((v) => !v)}
@@ -1564,6 +1395,99 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
               <RotateCcw className="w-3 h-3" />
               <span>إعادة</span>
             </button>
+          </div>
+        </div>
+
+        {/* Live Performance Metrics */}
+        <div className="space-y-2 pb-3 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]">
+          <div className="grid grid-cols-2 gap-2 text-center tabular-nums">
+            <div className="p-2 rounded-lg bg-[#F5EFE2]/80 mono:bg-neutral-50 dark:bg-[#221F1A]">
+              <div className="text-base font-bold text-[#14532D] mono:text-black dark:text-[#4ADE80]">
+                {toArabicDigits(wordsPerMinute)}
+              </div>
+              <div className="text-[10px] text-[#7A6F5D] dark:text-[#9E9484]">كلمة / دقيقة</div>
+            </div>
+            <div className="p-2 rounded-lg bg-[#F5EFE2]/80 mono:bg-neutral-50 dark:bg-[#221F1A]">
+              <div className="text-base font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
+                {formatClockArabic(elapsedSeconds)}
+              </div>
+              <div className="text-[10px] text-[#7A6F5D] dark:text-[#9E9484]">زمن التلاوة</div>
+            </div>
+            <button
+              type="button"
+              disabled={!activeToken}
+              onClick={() => activeToken && recordWordIssue('stop', currentIdx, `توقف مسجّل عند «${activeToken.text}»`)}
+              title="تمييز الكلمة الحالية كتوقف"
+              className="p-2 rounded-lg bg-[#DC2626]/8 enabled:hover:bg-[#DC2626]/16 enabled:cursor-pointer"
+            >
+              <div className="text-base font-bold text-[#DC2626] dark:text-[#F87171]">
+                {toArabicDigits(stopCount)}
+              </div>
+              <div className="text-[10px] text-[#B91C1C] dark:text-[#FCA5A5]">توقف (أحمر)</div>
+            </button>
+            <button
+              type="button"
+              disabled={!activeToken}
+              onClick={() => activeToken && recordWordIssue('stumble', currentIdx, `تعثر مسجّل عند «${activeToken.text}»`)}
+              title="تمييز الكلمة الحالية كتعثر"
+              className="p-2 rounded-lg bg-[#EA580C]/8 enabled:hover:bg-[#EA580C]/16 enabled:cursor-pointer"
+            >
+              <div className="text-base font-bold text-[#EA580C] dark:text-[#FB923C]">
+                {toArabicDigits(stumbleCount)}
+              </div>
+              <div className="text-[10px] text-[#C2410C] dark:text-[#FDBA74]">تعثر (برتقالي)</div>
+            </button>
+          </div>
+
+        </div>
+
+        <div className="mt-auto grid grid-cols-2 gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleSaveReport}
+            disabled={!hasSession}
+            className="h-10 rounded-lg bg-[#1C1917] mono:bg-black dark:bg-[#F2ECE0] text-[#FCF9F2] dark:text-[#171512] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default"
+          >
+            {savedNotice ? 'تم الحفظ' : 'حفظ'}
+          </button>
+          <button
+            type="button"
+            onClick={handleViewReport}
+            disabled={!hasSession && savedReports.length === 0}
+            className="h-10 rounded-lg bg-[#EFE7D5] mono:bg-neutral-100 dark:bg-[#23201B] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default"
+          >
+            الاطلاع على التقرير
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Progressive Recitation Stage */}
+      <main className="flex-1 min-w-0 min-h-0 mushaf-paper flex flex-col overflow-hidden">
+        {/* Top Recitation Action Bar */}
+        <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={isListening ? stopListening : startListening}
+              className={`h-9 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                isListening
+                  ? 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
+                  : 'bg-[#14532D] hover:bg-[#104424] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2]'
+              }`}
+            >
+              {isListening ? (
+                <>
+                  <Square className="w-3 h-3 fill-current" />
+                  <span>إيقاف التلاوة</span>
+                </>
+              ) : (
+                <>
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>بدء التلاوة الصوتية</span>
+                </>
+              )}
+            </button>
+
           </div>
         </div>
 
@@ -1627,7 +1551,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                 liveTranscript ||
                 (isListening
                   ? 'جاري الاستماع وتحويل تلاوتك إلى نص...'
-                  : 'اضغط «بدء التلاوة» أو «اختبار بنموذج صوتي»')}
+                  : 'اضغط «بدء التلاوة الصوتية»')}
             </span>
             {isListening && silenceMs >= 1800 && (
               <span
@@ -1670,8 +1594,6 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                     + كشف الكلمة التالية
                   </button>
                 )}
-                <span className="text-[#DC2626] dark:text-[#F87171] font-medium">● توقف (أحمر)</span>
-                <span className="text-[#EA580C] dark:text-[#FB923C] font-medium">● تعثر (برتقالي)</span>
               </div>
             </div>
 
@@ -1709,58 +1631,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                     </div>
                   )}
 
-                {/* Initial Prototype Prompt for Surah An-Nas: ONLY Basmalah visible until reader starts reciting */}
-                {sourceMode === 'surah' &&
-                selectedSurahNum === 114 &&
-                progressiveReveal &&
-                currentIdx === 0 &&
-                issues.length === 0 ? (
-                  <div
-                    dir="rtl"
-                    className="font-sans mt-6 mb-8 max-w-md mx-auto text-center space-y-4 py-6 px-5 rounded-2xl border border-[#DFD6C5] mono:border-neutral-300 dark:border-[#2E2922] bg-[#FAF6EC]/85 mono:bg-white dark:bg-[#1C1A16]/85"
-                  >
-                    <p className="text-[11px] font-semibold text-[#14532D] mono:text-black dark:text-[#4ADE80]">
-                      نموذج اختباري أولي لميزة التلاوة
-                    </p>
-                    <p className="text-sm sm:text-[15px] leading-relaxed text-[#2C2720] mono:text-neutral-800 dark:text-[#EAE2D4]">
-                      تفضّل بقراءة <span className="font-bold">سورة الناس</span> من حفظك بصوتك؛ ستظهر
-                      الآيات كلمةً بكلمة أثناء تلاوتك مع رصد التوقف والتعثر تلقائياً.
-                    </p>
-                    <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
-                      <button
-                        type="button"
-                        onClick={isListening ? stopListening : startListening}
-                        className={`h-10 px-5 rounded-full text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
-                          isListening
-                            ? 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
-                            : 'bg-[#14532D] hover:bg-[#104424] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2]'
-                        }`}
-                      >
-                        {isListening ? (
-                          <>
-                            <Mic className="w-4 h-4 animate-pulse" />
-                            <span>جاري الاستماع — ابدأ بقراءة «قل أعوذ...»</span>
-                          </>
-                        ) : (
-                          <>
-                            <Mic className="w-4 h-4" />
-                            <span>ابدأ قراءة سورة الناس بصوتك</span>
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={startDemoAudio}
-                        className="h-10 px-4 rounded-full border border-[#14532D]/45 mono:border-black bg-[#14532D]/10 hover:bg-[#14532D]/18 dark:bg-[#4ADE80]/15 text-[#14532D] mono:text-black dark:text-[#6EE7B7] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Play className="w-3.5 h-3.5 fill-current" />
-                        <span>اختبار بنموذج صوتي من النت</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  groupedAyahs.map(({ ayah, tokens: ayahTokens }) => {
+                {groupedAyahs.map(({ ayah, tokens: ayahTokens }) => {
                     const isPlayingThisAyah = playingGlobalAyah === ayah.number;
                     const firstTokIdx = ayahTokens[0]?.idx ?? -1;
                     const lastTokIdx = ayahTokens[ayahTokens.length - 1]?.idx ?? -1;
@@ -1860,8 +1731,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                         )}
                       </span>
                     );
-                  })
-                )}
+                  })}
               </div>
             )}
           </div>

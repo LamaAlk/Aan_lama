@@ -9,7 +9,6 @@ import {
   AppSection,
   AyahItem,
   FavoritePassage,
-  KaleemNote,
   MushafPageData,
   PageLayoutMode,
   ReadingGoal,
@@ -63,7 +62,7 @@ function readEmbeddedSection(): EmbeddedSection {
     return 'quran';
   }
 }
-import { KaleemDraftAnchor, KaleemMode, KaleemView } from './components/KaleemView';
+import { KaleemMode, KaleemView } from './components/KaleemView';
 import { SABHAH_PRESETS } from './data/adhkar';
 import { Bookmark, Flashlight, Heart, Info, Moon, Sun, X } from 'lucide-react';
 
@@ -74,7 +73,6 @@ const GOALS_STORAGE_KEY = 'mushaf_goals_v1';
 const THEME_STORAGE_KEY = 'mushaf_theme_v2';
 const LAYOUT_STORAGE_KEY = 'mushaf_layout_v1';
 const DHIKR_DAILY_STORAGE_KEY = 'mushaf_dhikr_daily_v1';
-const KALEEM_NOTES_STORAGE_KEY = 'mushaf_kaleem_notes_v1';
 const DEFAULT_PAGE = 2; // Al-Baqarah opening page (both corners active & multi-page Surah for donut charts)
 const DEFAULT_BASELINE_SECONDS_PER_PAGE = 90;
 
@@ -99,19 +97,6 @@ function loadDailyDhikrState(): { counts: Record<string, number>; tasbihTotal: n
     // ignore
   }
   return { counts: {}, tasbihTotal: 0 };
-}
-
-function loadKaleemNotes(): KaleemNote[] {
-  try {
-    const raw = localStorage.getItem(KALEEM_NOTES_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch {
-    // ignore
-  }
-  return [];
 }
 
 function loadStats(): ReadingStatsStore {
@@ -212,8 +197,6 @@ export default function App() {
     target: SABHAH_PRESETS[0].target,
     source: SABHAH_PRESETS[0].source,
   });
-  const [kaleemNotes, setKaleemNotes] = useState<KaleemNote[]>(() => loadKaleemNotes());
-  const [kaleemAnchor, setKaleemAnchor] = useState<KaleemDraftAnchor | null>(null);
   const [kaleemMode] = useState<KaleemMode>('recitation');
 
   const isDouble = layoutMode === 'double';
@@ -592,14 +575,6 @@ export default function App() {
     }
   }, [dhikrCounts, totalDailyTasbih]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(KALEEM_NOTES_STORAGE_KEY, JSON.stringify(kaleemNotes));
-    } catch {
-      // ignore
-    }
-  }, [kaleemNotes]);
-
   const pageStep = isDouble ? 2 : 1;
 
   const jumpToPage = useCallback(
@@ -829,27 +804,6 @@ export default function App() {
       });
     }
   }, []);
-
-  const handleAddKaleemNote = useCallback(
-    (note: Omit<KaleemNote, 'id' | 'createdAt'>) => {
-      const created: KaleemNote = {
-        ...note,
-        id: `kaleem-${Date.now()}`,
-        createdAt: Date.now(),
-      };
-      setKaleemNotes((prev) => [created, ...prev]);
-      showToast('تم حفظ التدوينة في كليم');
-    },
-    [showToast]
-  );
-
-  const handleDeleteKaleemNote = useCallback(
-    (id: string) => {
-      setKaleemNotes((prev) => prev.filter((n) => n.id !== id));
-      showToast('تم حذف التدوينة');
-    },
-    [showToast]
-  );
 
   // Lama: «حفظ كذكر» from كليم goes to «آن»'s own ذكر فلو (her duas list in the «+» window).
   const handleSaveKaleemAsDhikr = useCallback(
@@ -1290,7 +1244,7 @@ export default function App() {
                     </li>
                     <li>
                       <strong className="text-[#1C1917] mono:text-black dark:text-[#F2ECE0]">السبحة وكليم:</strong>{' '}
-                      يمكنك نقل أي ذكر من دفتر «ذكر فلو» إلى «السبحة» أو التأمل فيه في «كليم» بنقرة واحدة.
+                      يمكنك نقل أي ذكر من دفتر «ذكر فلو» إلى «السبحة» بنقرة واحدة.
                     </li>
                   </ul>
                 </div>
@@ -1333,12 +1287,7 @@ export default function App() {
             activeSabhahTarget={activeSabhahPhrase.target}
             totalDailyTasbih={totalDailyTasbih}
             onRecordTasbih={handleRecordSabhahTap}
-            notes={kaleemNotes}
             bookmarks={bookmarks}
-            incomingAnchor={kaleemAnchor}
-            onClearIncomingAnchor={() => setKaleemAnchor(null)}
-            onAddNote={handleAddKaleemNote}
-            onDeleteNote={handleDeleteKaleemNote}
             onOpenQuranPage={handleOpenQuranFromSection}
             onSaveAsDhikr={handleSaveKaleemAsDhikr}
           />

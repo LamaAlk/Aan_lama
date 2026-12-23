@@ -96,16 +96,6 @@ export interface DhikrItem {
   isCustom?: boolean;
 }
 
-export interface KaleemNote {
-  id: string;
-  title: string;
-  body: string;
-  linkedLabel?: string;
-  linkedText?: string;
-  linkedPageNumber?: number;
-  createdAt: number;
-}
-
 export type DhikrCardKind = 'ayah' | 'dua' | 'note';
 
 export interface DhikrFlowCard {
