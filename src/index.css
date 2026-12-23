@@ -408,3 +408,17 @@ aside[aria-label="الشريط الجانبي"] button:not([class*="!bg-"]):hove
   .raqim-topbar.frost-dark > img + span { margin-inline-start: 0; }
   .raqim-topbar.frost-dark .frost-dark { background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* مرقوم as a board (Dec 2026): title, narrow figures, a large middle, lists, then today's column */
+.mq-title{font-size:30px;line-height:1.25;font-weight:500;margin:0 0 10px;color:#032221}
+.mq-title span{display:block;color:#03624C}
+.dark .mq-title{color:#F1F7F6}
+.mq-board .marqum-mono{display:grid;grid-template-columns:150px 150px 1fr 270px;grid-auto-rows:minmax(132px,auto);gap:10px;padding:0}
+.mq-board .marqum-mono>div,.mq-board .marqum-mono>div>div:nth-child(1),.mq-board .marqum-mono>div>div:nth-child(2){display:contents}
+.mq-board .marqum-mono>div>*,.mq-board .marqum-mono>div>div>*{margin:0!important}
+.mq-board .marqum-mono>div>div:nth-child(1)>div:nth-child(1){display:flex;grid-column:3;grid-row:1/span 2}
+.mq-board .marqum-mono>div>div:nth-child(1)>div:nth-child(n+2){grid-column:auto;grid-row:auto;min-width:0}
+.mq-board .marqum-mono>div>div:nth-child(2)>:nth-child(1){grid-column:3;grid-row:3/span 2}
+.mq-board .marqum-mono>div>div:nth-child(2)>:nth-child(2){grid-column:4;grid-row:1/span 2}
+.mq-board .marqum-mono>div>div:nth-child(2)>:nth-child(3){grid-column:4;grid-row:3/span 2}
+.mq-board .marqum-mono>div>:nth-child(3){grid-column:1/-1}
