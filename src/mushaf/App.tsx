@@ -72,6 +72,10 @@ const BOOKMARKS_STORAGE_KEY = 'mushaf_bookmarks_v1';
 const GOALS_STORAGE_KEY = 'mushaf_goals_v1';
 const THEME_STORAGE_KEY = 'mushaf_theme_v2';
 const LAYOUT_STORAGE_KEY = 'mushaf_layout_v1';
+// a phone keeps its own choice and starts on one page
+const PHONE_LAYOUT_STORAGE_KEY = 'mushaf_layout_phone_v1';
+const isPhoneWidth = () => window.matchMedia('(max-width: 767px)').matches;
+const layoutKey = () => (isPhoneWidth() ? PHONE_LAYOUT_STORAGE_KEY : LAYOUT_STORAGE_KEY);
 const DHIKR_DAILY_STORAGE_KEY = 'mushaf_dhikr_daily_v1';
 const DEFAULT_PAGE = 2; // Al-Baqarah opening page (both corners active & multi-page Surah for donut charts)
 const DEFAULT_BASELINE_SECONDS_PER_PAGE = 90;
@@ -160,7 +164,7 @@ function loadTheme(): ReadingTheme {
 
 function loadLayoutMode(): PageLayoutMode {
   try {
-    const saved = localStorage.getItem(LAYOUT_STORAGE_KEY);
+    const saved = localStorage.getItem(layoutKey());
     if (saved === 'single' || saved === 'double') return saved;
   } catch {
     // ignore
@@ -298,7 +302,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(LAYOUT_STORAGE_KEY, layoutMode);
+      localStorage.setItem(layoutKey(), layoutMode);
     } catch {
       // ignore
     }
@@ -1336,6 +1340,18 @@ export default function App() {
                 className={`book-spread-shell relative flex-1 min-w-0 min-h-0 h-full mushaf-paper quran-sheet ${
                   isDouble ? 'grid grid-cols-2' : 'flex flex-col'
                 }`}
+                style={
+                  // on a phone the pages keep a book's proportions: two pages get smaller, never stretched
+                  isPhoneWidth()
+                    ? {
+                        flex: 'none',
+                        height: 'auto',
+                        aspectRatio: isDouble ? '1.3' : '0.62',
+                        width: `min(100%, calc((100dvh - 230px) * ${isDouble ? 1.3 : 0.62}))`,
+                        margin: 'auto',
+                      }
+                    : undefined
+                }
               >
                 {/* Full Interactive StPageFlip 3D Page-Turning Engine (live corner hover curl + real-time drag + click flip) */}
                 <PageFlipOverlay

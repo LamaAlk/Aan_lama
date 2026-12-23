@@ -651,6 +651,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
 
       {/* Mobile Compact Summary Strip (< 768px) with Collapsible Arrow */}
       <div className="md:hidden w-full border-b border-[#E5DEC9] mono:border-neutral-200 dark:border-[#2E2922] relative z-10">
+        {!isWide && <div ref={onControlsSlot} className="flex justify-center pt-1.5" />}
         {!isCollapsed ? (
           <div className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[#6E6352] mono:text-neutral-500 dark:text-[#9E9484] tabular-nums">
             <div className="flex items-center gap-1.5 min-w-0">

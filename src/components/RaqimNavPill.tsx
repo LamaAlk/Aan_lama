@@ -103,7 +103,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
     <nav
       dir="rtl"
       aria-label="التنقل الرئيسي"
-      className="raqim-topbar frost-dark fixed top-1 right-2 z-50 h-[46px] rounded-full flex items-center ps-1 pe-2"
+      className="raqim-topbar frost-dark fixed top-1 right-2 z-50 h-[46px] rounded-full flex items-center ps-1 pe-2 max-w-[calc(100vw-16px)] overflow-x-auto [&>*]:shrink-0 [scrollbar-width:none]"
     >
       {/* 1. The «آن» circle */}
       <img src={aanCircle} alt="آن" className="w-[38px] h-[38px] rounded-full object-cover shrink-0" draggable={false} />
