@@ -931,7 +931,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     return Array.from(map.values());
   }, [ayahs, tokens]);
 
-  const pick = 'h-8 min-w-0 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] text-[12px] text-[#1C1917] dark:text-[#F2ECE0] px-1.5 cursor-pointer';
+  const pick = 'h-8 min-w-0 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] text-[12px] text-[#1C1917] dark:text-[#F2ECE0] px-1 sm:px-1.5 cursor-pointer';
   const stopAll = () => {
     stopListening();
     stopHelperAudio();
@@ -975,13 +975,13 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
             setFromAyah(v);
             if (toAyah < v) setToAyah(v);
           }}
-          className={`${pick} w-12 text-center tabular-nums`}
+          className={`${pick} w-10 sm:w-12 text-center tabular-nums`}
         />
         <span className="text-[11px] text-[#767B78]">إلى</span>
         <input
           type="number" aria-label="إلى آية" min={fromAyah} max={selectedSurahMeta.ayahCount} value={toAyah}
           onChange={(e) => setToAyah(Number(e.target.value) || fromAyah)}
-          className={`${pick} w-12 text-center tabular-nums`}
+          className={`${pick} w-10 sm:w-12 text-center tabular-nums`}
         />
         <select
           aria-label="القارئ"
@@ -990,7 +990,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
             stopHelperAudio();
             setReciterId(e.target.value as HelperReciterId);
           }}
-          className={`${pick} flex-[2] max-w-[200px]`}
+          className={`${pick} flex-[3] max-w-[200px]`}
         >
           {HELPER_RECITERS.map((r) => (
             <option key={r.id} value={r.id}>{r.name}</option>
