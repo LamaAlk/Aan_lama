@@ -6,6 +6,7 @@ import React, { useEffect, useRef } from 'react';
  * one frame stays loaded and is told which section to show, so moving between القرآن and كليم
  * keeps the open page, the timer and the recording.
  */
+declare const __BUILD_ID__: string;
 export type MushafSection = 'quran' | 'kaleem';
 
 interface MushafFrameProps {
