@@ -1005,7 +1005,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
               setCorrectionSound(e.target.value !== 'off');
               if (e.target.value !== 'off') setReciterId(e.target.value as HelperReciterId);
             }}
-            className={`${pick} max-w-[104px] sm:max-w-none`}
+            className={`${pick} max-w-[122px] sm:max-w-none`}
           >
             {HELPER_RECITERS.map((r) => (
               <option key={r.id} value={r.id}>{r.name}</option>
