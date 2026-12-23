@@ -9,6 +9,26 @@ import { MushafPage } from './MushafPage';
 
 type PageProps = React.ComponentProps<typeof MushafPage>;
 
+/** The sign of a turning leaf, shown for one second. */
+function LeafTurn({ forward }: { forward: boolean }) {
+  const leaf = useRef<SVGPathElement>(null);
+  useLayoutEffect(() => {
+    leaf.current?.animate(
+      [{ transform: `scaleX(${forward ? -1 : 1})` }, { transform: `scaleX(${forward ? 1 : -1})` }],
+      { duration: 1000, easing: 'ease-in-out', fill: 'forwards' });
+  }, [forward]);
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
+      <div className="rounded-2xl bg-black/60 p-3">
+        <svg viewBox="0 0 48 36" width="64" height="48" fill="none" stroke="#fff" strokeWidth="2" strokeLinejoin="round">
+          <path d="M24 6C18 2 10 2 4 5v26c6-3 14-3 20 1 6-4 14-4 20-1V5c-6-3-14-3-20 1Zm0 0v26" />
+          <path ref={leaf} d="M24 7c6-5 12-5 16-3v24c-5-2-11-1-16 3Z" fill="#fff" fillOpacity=".9" style={{ transformOrigin: '24px 18px' }} />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
 export function PhoneReader({ pageNumber, total, neighbourProps, onNext, onPrev, swipeAll, children }: {
   pageNumber: number;
   total: number;
@@ -32,6 +52,12 @@ export function PhoneReader({ pageNumber, total, neighbourProps, onNext, onPrev,
     return () => { off = true; };
   }, [facing, has]);
 
+  const [turn, setTurn] = useState<{ key: number; forward: boolean } | null>(null);
+  useEffect(() => {
+    if (!turn) return;
+    const t = window.setTimeout(() => setTurn(null), 1000);
+    return () => window.clearTimeout(t);
+  }, [turn]);
   const strip = useRef<HTMLDivElement>(null);
   const last = useRef(pageNumber);
   useLayoutEffect(() => {
@@ -40,9 +66,13 @@ export function PhoneReader({ pageNumber, total, neighbourProps, onNext, onPrev,
     const el = strip.current;
     if (!el || from === pageNumber) return;
     const sameOpening = Math.ceil(from / 2) === Math.ceil(pageNumber / 2);
-    const shift = (pageNumber > from ? -1 : 1) * (sameOpening ? 76 : 88);
+    // within an opening the eye pans to the facing page (1→2 moves right); to the next opening a leaf
+    // turns for a second while the book comes back to the left (2→3)
+    const forward = pageNumber > from;
+    const shift = sameOpening ? (forward ? -76 : 76) : (forward ? 88 : -88);
     el.animate([{ transform: `translateX(${shift}%)` }, { transform: 'translateX(0)' }],
-      { duration: 620, easing: 'cubic-bezier(.45,.05,.25,1)' });
+      { duration: sameOpening ? 620 : 1000, easing: 'cubic-bezier(.45,.05,.25,1)' });
+    if (!sameOpening) setTurn({ key: pageNumber, forward });
   }, [pageNumber]);
 
   const down = useRef<{ x: number; y: number; sliver: boolean } | null>(null);
@@ -62,6 +92,7 @@ export function PhoneReader({ pageNumber, total, neighbourProps, onNext, onPrev,
 
   return (
     <div className="relative h-full w-full overflow-hidden" onPointerDownCapture={start} onPointerUpCapture={end}>
+      {turn && <LeafTurn key={turn.key} forward={turn.forward} />}
       <div ref={strip} className="absolute inset-0">
         <div className="absolute inset-y-0 flex flex-col" style={{ width: '88%', left: onRight ? '12%' : 0 }}>
           {children}
