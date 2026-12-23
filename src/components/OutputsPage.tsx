@@ -104,7 +104,7 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
                     </div>
                     <div className="flex-1 min-w-0 flex flex-col gap-2">
                       <MarqumFlowFiles state={state} khatmah={khatmah} />
-                      <div className="h-[330px] flex [&>*]:!w-full"><DayPlanPanel state={state} onUpdateState={onUpdateState} /></div>
+                      <div data-zoom-skip className="h-[330px] flex [&>*]:!w-full"><DayPlanPanel state={state} onUpdateState={onUpdateState} /></div>
                     </div>
                   </div>
                 </div>

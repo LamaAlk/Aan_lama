@@ -81,8 +81,8 @@ export function MarqumZoom({ children, className = '' }: { children: React.React
       close();
       return;
     }
-    // buttons and fields on a small card keep working as before
-    if (target.closest('button, a, input, select, textarea, label')) return;
+    // one click on a small card only enlarges it, wherever it lands; its buttons work once it is big
+    if (target.closest('[data-zoom-skip]')) return;
     const card = cardAt(target);
     if (!card) return;
     e.stopPropagation();
