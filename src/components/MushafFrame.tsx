@@ -23,7 +23,7 @@ interface MushafFrameProps {
 export const MushafFrame: React.FC<MushafFrameProps> = ({ section, page, openAtPage, onSectionChanged, onSaveDhikr }) => {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const initialSrc = useRef(
-    `./mushaf.html?section=${section}${openAtPage ? `&page=${openAtPage}` : ''}`
+    `./mushaf.html?section=${section}${openAtPage ? `&page=${openAtPage}` : ''}&v=${__BUILD_ID__}`
   );
   const handlers = useRef({ onSectionChanged, onSaveDhikr });
   handlers.current = { onSectionChanged, onSaveDhikr };

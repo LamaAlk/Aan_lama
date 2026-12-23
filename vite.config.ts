@@ -6,6 +6,8 @@ import { defineConfig } from 'vite';
 export default defineConfig(() => {
   return {
     base: './',
+    // a new address for the Quran page on every build, so a phone never shows the previous publish
+    define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
     plugins: [
       react(),
       tailwindcss(),
