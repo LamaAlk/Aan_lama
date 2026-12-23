@@ -70,7 +70,7 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
           <MarqumZoom className="marqum-page flex-1 min-h-0 flex flex-row overflow-hidden">
             {window.matchMedia('(max-width: 767px)').matches ? (
               // a phone: the whole dashboard as one piece, shrunk to fill the screen; tap a card to enlarge it
-              <FitToBox className="marqum-phone flex-1 h-full">
+              <FitToBox designWidth={620} className="marqum-phone flex-1 h-full">
                 <div className="px-1 pt-1">
                   <StatsView
                 state={state}
@@ -81,7 +81,7 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
                 onNavigateOutputsTab={onChangeSubTab}
               />
                   <div className="flex items-start gap-2">
-                    <div className="w-[240px] shrink-0"><MarqumFlowFiles state={state} khatmah={khatmah} /></div>
+                    <div className="w-[300px] shrink-0"><MarqumFlowFiles state={state} khatmah={khatmah} /></div>
                     <div className="flex-1 min-w-0 h-[460px] flex [&>*]:!w-full"><DayPlanPanel state={state} onUpdateState={onUpdateState} /></div>
                   </div>
                 </div>
