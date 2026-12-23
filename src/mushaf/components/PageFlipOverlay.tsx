@@ -875,8 +875,18 @@ export const PageFlipOverlay = forwardRef<PageFlipOverlayHandle, PageFlipOverlay
             pf.flipNext(corner);
           }
         } else {
-          // Dragged manually: let StPageFlip physics complete the flip or spring back cleanly!
-          pf.userStop(pos, false);
+          // Dragged by hand: the leaf follows the finger, and once it is past a third of the way it
+          // carries on to the end by itself; otherwise it goes back.
+          let carried = false;
+          const fc = pf.getFlipController() as any;
+          const at = fc?.calc?.getPosition?.();
+          const rect = fc?.getBoundsRect?.();
+          if (at && rect && at.x < rect.pageWidth * 0.4 && typeof fc.animateFlippingTo === 'function') {
+            pf.userStop(pos, true);
+            fc.animateFlippingTo(at, { x: -rect.pageWidth, y: fc.calc.getCorner() === 'bottom' ? rect.height : 0 }, true);
+            carried = true;
+          }
+          if (!carried) pf.userStop(pos, false);
         }
       } catch {
         closeSession();

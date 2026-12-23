@@ -4,6 +4,7 @@
  * the open one), then a second, smaller frosted layer holding the open page's sections
  * (محفوظ: ذكر فلو · القرآن · السبحة · كليم), 15 px apart, every word the same height.
  */
+import markSurah from '../assets/brand/nav/mark-surah.png';
 import React from 'react';
 import { Smartphone } from 'lucide-react';
 import { canPreviewPhone, enterPhonePreview } from '../ui/phonePreview';
@@ -58,6 +59,33 @@ const MARKS: Array<{ id: Page; src: string; ratio: number; label: string }> = [
   { id: 'marqum', src: markMarqum, ratio: 55 / 96, label: 'مرقوم' },
   { id: 'soon', src: markSoon, ratio: 121 / 96, label: 'قريباً' },
 ];
+
+/** Lama (Dec 2026): القرآن is her surah ornament with ١ inside; السبحة and المكتبة are icons. */
+function SectionIcon({ id }: { id: 'quran' | 'misbaha' | 'books' }) {
+  if (id === 'quran') {
+    const mask = `url(${markSurah}) center / contain no-repeat`;
+    return (
+      <span className="relative inline-flex items-center justify-center w-[23px] h-[30px]">
+        <span aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: 'currentColor', WebkitMask: mask, mask }} />
+        <span aria-hidden="true" className="relative text-[13px] font-bold leading-none">١</span>
+      </span>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {id === 'misbaha' ? (
+        <>
+          {[[12, 2.8], [16.2, 4.4], [18.4, 8.2], [17.6, 12.4], [14.4, 15], [9.6, 15], [6.4, 12.4], [5.6, 8.2], [7.8, 4.4]].map(([x, y]) => (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" fill="currentColor" stroke="none" />
+          ))}
+          <path d="M12 16v3m0 0-2 3m2-3 2 3m-2-3v3" />
+        </>
+      ) : (
+        <path d="M4 4h4v16H4zM10 4h4v16h-4zM15.5 5.2l3.8-1 3 15.4-3.8 1zM4 8h4M10 8h4" />
+      )}
+    </svg>
+  );
+}
 
 type LibraryPick = 'ayah_flow' | 'quran' | 'voice_quran' | 'misbaha' | 'voice_misbaha' | 'dhikr' | 'books';
 const LIBRARY_SECTIONS: Array<{ id: LibraryPick; src: string; ratio: number; tall?: boolean; label: string }> = [
@@ -149,18 +177,23 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
                 title={s.label}
                 className={`${btn} h-[30px] ${on ? 'text-[#1A1917] dark:text-[#F3EFE6]' : 'text-[#5C5C5C] dark:text-[#CFC8BC]'}`}
               >
-                <Art src={s.src} ratio={s.ratio} h={s.tall ? Math.round(WORD_H * 1.55) : WORD_H} />
+                {s.id === 'quran' || s.id === 'misbaha' ? (
+                  <SectionIcon id={s.id} />
+                ) : (
+                  <Art src={s.src} ratio={s.ratio} h={s.tall ? Math.round(WORD_H * 1.55) : WORD_H} />
+                )}
               </button>
             );
           })}
-          {/* no lettering of hers for these words yet: the app's own font */}
           <button
             type="button"
             onClick={() => onSelectLibrarySection?.('books')}
+            aria-label="المكتبة"
+            title="المكتبة"
             aria-pressed={inputsSubTab === 'books'}
-            className={`${btn} h-[30px] whitespace-nowrap text-[14px] font-bold ${inputsSubTab === 'books' ? 'underline underline-offset-4' : ''}`}
+            className={`${btn} h-[30px] ${inputsSubTab === 'books' ? 'text-[#1A1917] dark:text-[#F3EFE6]' : 'text-[#5C5C5C] dark:text-[#CFC8BC]'}`}
           >
-            المكتبة
+            <SectionIcon id="books" />
           </button>
         </span>
       )}
