@@ -18,6 +18,7 @@ import {
   normalizeArabicWord,
 } from '../utils/kaleemAudio';
 import { KaleemCalibration, loadVoiceThreshold } from './KaleemCalibration';
+import { loadSchedule, loadSupervisor, SchedulePopup, SupervisorPopup, whatsappLink } from './KaleemExtras';
 import {
   AlertCircle,
   BookOpen,
@@ -183,7 +184,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
 
   // Progressive reveal & Helper Reciter preferences
   const [progressiveReveal, setProgressiveReveal] = useState<boolean>(true);
-  const [autoHelperOnStop, setAutoHelperOnStop] = useState<boolean>(false);
+  const [autoHelperOnStop] = useState<boolean>(true);
   const [reciterId, setReciterId] = useState<HelperReciterId>('ar.alafasy');
 
   // Live Recitation state
@@ -230,16 +231,21 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   const stopFlaggedForIdxRef = useRef<number>(-1);
   const processedWordsCountRef = useRef<number>(0);
   const elapsedRef = useRef<number>(0);
-  // the five numbers of the bottom bar (the red and orange ones are read off the words themselves)
-  const [stutterCount, setStutterCount] = useState(0);
-  const [correctTries, setCorrectTries] = useState(0);
-  const [wrongTries, setWrongTries] = useState(0);
+  // مدة الانتظار للتصحيح: after this long on a word, the reciter is played
+  const [waitSec, setWaitSec] = useState<number>(() => Number(localStorage.getItem('kaleem_wait_v1')) || 3);
+  const waitRef = useRef(waitSec);
+  waitRef.current = waitSec;
+  const [correctionSound, setCorrectionSound] = useState(true);
+  const playRef = useRef<(n: number) => void>(() => {});
+  const [supervisor, setSupervisor] = useState(loadSupervisor);
+  const [schedule, setSchedule] = useState(loadSchedule);
+  const [popup, setPopup] = useState<'' | 'supervisor' | 'schedule'>('');
   const lastSpokenRef = useRef('');
   const [showCalibration, setShowCalibration] = useState(() => loadVoiceThreshold() === Infinity);
   const thresholdRef = useRef(loadVoiceThreshold());
   const lastVoiceAtRef = useRef(0);
   const autoHelperRef = useRef(autoHelperOnStop);
-  autoHelperRef.current = autoHelperOnStop;
+  autoHelperRef.current = autoHelperOnStop && correctionSound;
 
   useEffect(() => {
     currentIdxRef.current = currentIdx;
@@ -325,9 +331,6 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     stopFlaggedForIdxRef.current = -1;
     processedWordsCountRef.current = 0;
     lastAdvanceAtRef.current = Date.now();
-    setStutterCount(0);
-    setCorrectTries(0);
-    setWrongTries(0);
     lastSpokenRef.current = '';
   }, []);
 
@@ -432,6 +435,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         audioRef.current = null;
       };
       audio.play().catch(() => {
+        audioRef.current = null;
         setAudioLoadingAyah(null);
         setPlayingGlobalAyah(null);
         setAudioError('يرجى السماح بتشغيل الصوت في المتصفح.');
@@ -541,6 +545,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     };
   }, [stopDemoAudio, stopHelperAudio, stopSoundMeter]);
 
+  playRef.current = playHelperAyah;
+
   // Flag a Stop (Red) or Stumble (Orange) at a specific word index
   const recordWordIssue = useCallback(
     (type: 'stop' | 'stumble', wordIdx: number, detail: string) => {
@@ -607,7 +613,6 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         const at = idx + bestOffset;
         // answered after trying (or after stopping at it): orange
         const tried = bestOffset === 0 && (mismatchStrikesRef.current >= 1 || stopFlaggedForIdxRef.current === idx);
-        setCorrectTries((n) => n + 1);
         lastSpokenRef.current = normalized;
         if (tried) {
           setWordStatuses((prev) => ({ ...prev, [at]: 'stumble' }));
@@ -629,11 +634,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         // saying the last word again, or only the start of the next one, is a stutter; anything else is a wrong try
         const expected = normalizeArabicWord(list[idx].text);
         const stutter = normalized === lastSpokenRef.current || (normalized.length < expected.length && expected.startsWith(normalized));
-        if (stutter) setStutterCount((n) => n + 1);
-        else {
-          setWrongTries((n) => n + 1);
-          mismatchStrikesRef.current += 1;
-        }
+        if (!stutter) mismatchStrikesRef.current += 1;
         lastSpokenRef.current = normalized;
       }
       return true;
@@ -689,6 +690,10 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
       setLiveTranscript(cleanFull);
 
       const spokenWords = cleanFull.split(/\s+/).filter(Boolean);
+      if (audioRef.current) {
+        processedWordsCountRef.current = spokenWords.length;
+        return;
+      }
       const settled = !!event.results[event.results.length - 1]?.isFinal;
       while (processedWordsCountRef.current < spokenWords.length) {
         const at = processedWordsCountRef.current;
@@ -746,12 +751,17 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         stopListening();
         return;
       }
+      if (audioRef.current) {
+        lastAdvanceAtRef.current = Date.now();
+        return;
+      }
       const elapsedSilent = Date.now() - lastAdvanceAtRef.current;
       setSilenceMs(elapsedSilent);
 
       // after التهيئة her voice is known: while she is still saying something, give her longer
       const speaking = Date.now() - lastVoiceAtRef.current < 900;
-      if (elapsedSilent >= 3200 && (!speaking || elapsedSilent >= 8000) && stopFlaggedForIdxRef.current !== idx) {
+      const wait = waitRef.current * 1000;
+      if (elapsedSilent >= wait && (!speaking || elapsedSilent >= wait + 5000) && stopFlaggedForIdxRef.current !== idx) {
         stopFlaggedForIdxRef.current = idx;
         recordWordIssue(
           'stop',
@@ -761,7 +771,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
           }»`
         );
         if (autoHelperRef.current && tokensRef.current[idx]) {
-          playHelperAyah(tokensRef.current[idx].globalAyahNumber);
+          playRef.current(tokensRef.current[idx].globalAyahNumber);
         }
       }
     }, 300);
@@ -770,7 +780,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
       window.clearInterval(interval);
       window.clearInterval(silenceWatcher);
     };
-  }, [isListening, recordWordIssue, playHelperAyah, stopListening]);
+  }, [isListening, recordWordIssue, stopListening]);
 
   // Manual step forward (for clicking veiled next word or Space key practice)
   const handleStepWordManual = (targetIdx?: number) => {
@@ -833,6 +843,10 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     setSavedNotice(true);
     window.setTimeout(() => setSavedNotice(false), 2000);
   };
+
+  useEffect(() => {
+    if (!isListening && hasSession) handleSaveReport();
+  }, [isListening]);
 
   const handleViewReport = () => {
     if (isListening) stopListening();
@@ -937,19 +951,17 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     stopHelperAudio();
     stopDemoAudio();
   };
-  const tallies: Array<[string, number, string]> = [
-    ['التأتأة', stutterCount, 'text-[#1C1917] dark:text-[#F2ECE0]'],
-    ['محاولات صحيحة', correctTries, 'text-[#2F6F6A]'],
-    ['محاولات خاطئة', wrongTries, 'text-[#767B78]'],
-    ['لم يُجب عليها', stopCount, 'text-[#DC2626]'],
-    ['بعد محاولات', stumbleCount, 'text-[#EA580C]'],
-  ];
   const notice = micError || audioError;
+  const bar = 'shrink-0 rounded-md bg-white dark:bg-[#171512]';
+  const tag = 'text-[11px] text-[#767B78] whitespace-nowrap';
+  const action = 'h-12 px-1 rounded-md bg-white dark:bg-[#171512] text-[13px] font-semibold leading-4 cursor-pointer';
 
   return (
-    <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
-      {/* الشريط العلوي: السورة، من–إلى، القارئ */}
-      <div className="shrink-0 h-12 px-2 flex items-center justify-center gap-1.5 bg-white dark:bg-[#171512]">
+    <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col gap-2 p-2 overflow-hidden bg-[#F1F1F1] dark:bg-[#11100D]">
+      {/* الشريط العلوي: السورة، من–إلى، صوت القارئ، مدة الانتظار للتصحيح */}
+      <div className={`${bar} py-2 px-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5`}>
+        <div className="flex items-center gap-1.5">
+          <span className={tag}>السورة</span>
         <select
           aria-label="السورة"
           value={selectedSurahNum}
@@ -961,7 +973,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
             setFromAyah(1);
             setToAyah(meta.ayahCount);
           }}
-          className={`${pick} flex-[2] max-w-[220px]`}
+          className={`${pick} max-w-[150px]`}
         >
           {SURAHS.map((x) => (
             <option key={x.number} value={x.number}>{x.name}</option>
@@ -983,23 +995,44 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
           onChange={(e) => setToAyah(Number(e.target.value) || fromAyah)}
           className={`${pick} w-10 sm:w-12 text-center tabular-nums`}
         />
-        <select
-          aria-label="القارئ"
-          value={reciterId}
-          onChange={(e) => {
-            stopHelperAudio();
-            setReciterId(e.target.value as HelperReciterId);
-          }}
-          className={`${pick} flex-[3] max-w-[200px]`}
-        >
-          {HELPER_RECITERS.map((r) => (
-            <option key={r.id} value={r.id}>{r.name}</option>
-          ))}
-        </select>
+        </div>
+        <label className="flex items-center gap-1.5">
+          <span className={tag}>صوت القارئ</span>
+          <select
+            value={correctionSound ? reciterId : 'off'}
+            onChange={(e) => {
+              stopHelperAudio();
+              setCorrectionSound(e.target.value !== 'off');
+              if (e.target.value !== 'off') setReciterId(e.target.value as HelperReciterId);
+            }}
+            className={pick}
+          >
+            {HELPER_RECITERS.map((r) => (
+              <option key={r.id} value={r.id}>{r.name}</option>
+            ))}
+            <option value="off">بدون صوت</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5">
+          <span className={tag}>مدة الانتظار للتصحيح</span>
+          <select
+            value={waitSec}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              setWaitSec(v);
+              try { localStorage.setItem('kaleem_wait_v1', String(v)); } catch { /* private window */ }
+            }}
+            className={pick}
+          >
+            {[2, 3, 5, 8, 10].map((v) => (
+              <option key={v} value={v}>{toArabicDigits(v)} ث</option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {/* السورة */}
-      <main className="relative flex-1 min-w-0 min-h-0 mushaf-paper flex flex-col overflow-hidden">
+      <main className="relative flex-1 min-w-0 min-h-0 rounded-md mushaf-paper flex flex-col overflow-hidden">
         <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-9 pt-4 pb-20 flex">
           <div className="max-w-3xl w-full m-auto">
             {isLoadingText ? (
@@ -1152,16 +1185,6 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
           التهيئة
         </button>
         <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2 whitespace-nowrap">
-          {hasSession && !isListening && (
-            <>
-              <button type="button" onClick={handleSaveReport} className="h-9 px-3 rounded-full bg-white dark:bg-[#23201B] shadow text-xs font-semibold cursor-pointer">
-                {savedNotice ? 'تم الحفظ' : 'حفظ'}
-              </button>
-              <button type="button" onClick={handleViewReport} className="h-9 px-3 rounded-full bg-white dark:bg-[#23201B] shadow text-xs font-semibold cursor-pointer">
-                التقرير
-              </button>
-            </>
-          )}
           <button
             type="button"
             onClick={isListening ? stopListening : startListening}
@@ -1179,15 +1202,35 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         </div>
       </main>
 
-      {/* الشريط السفلي */}
-      <div className="shrink-0 h-14 grid grid-cols-5 items-center text-center bg-white dark:bg-[#171512] tabular-nums">
-        {tallies.map(([label, value, color]) => (
-          <div key={label} className="min-w-0">
-            <div className={`text-lg font-bold leading-6 ${color}`}>{toArabicDigits(value)}</div>
-            <div className={`text-[10px] truncate ${color}`}>{label}</div>
+      {/* عدد الكلمات البرتقالية، الحمراء، المدة */}
+      <div className={`${bar} h-14 grid grid-cols-3 items-center text-center tabular-nums`}>
+        {([
+          ['الكلمات البرتقالية', toArabicDigits(stumbleCount), 'text-[#EA580C]'],
+          ['الكلمات الحمراء', toArabicDigits(stopCount), 'text-[#DC2626]'],
+          ['المدة', formatClockArabic(elapsedSeconds), 'text-[#1C1917] dark:text-[#F2ECE0]'],
+        ] as const).map(([label, value, color]) => (
+          <div key={label} className={`min-w-0 ${color}`}>
+            <div className="text-lg font-bold leading-6">{value}</div>
+            <div className="text-[11px] truncate">{label}</div>
           </div>
         ))}
       </div>
+
+      {/* استعراض التقرير · تعيين مشرف · جدولة التمرين */}
+      <div className="shrink-0 grid grid-cols-3 gap-2">
+        <button type="button" onClick={handleViewReport} disabled={!hasSession && savedReports.length === 0} className={`${action} disabled:opacity-40 disabled:cursor-default`}>
+          استعراض التقرير
+        </button>
+        <button type="button" onClick={() => setPopup('supervisor')} className={action}>
+          تعيين مشرف{supervisor ? ` (${supervisor.name})` : ''}
+        </button>
+        <button type="button" onClick={() => setPopup('schedule')} className={action}>
+          جدولة التمرين{schedule ? ` (${new Date(schedule.at).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' })})` : ''}
+        </button>
+      </div>
+
+      {popup === 'supervisor' && <SupervisorPopup current={supervisor} onSave={setSupervisor} onClose={() => setPopup('')} />}
+      {popup === 'schedule' && <SchedulePopup current={schedule} passage={passageLabel} onSave={setSchedule} onClose={() => setPopup('')} />}
 
       {showCalibration && (
         <KaleemCalibration
@@ -1344,6 +1387,15 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
             {/* Share & Action Footer */}
             <div className="shrink-0 px-5 py-3 border-t border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2E2922] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 flex-wrap">
+                {supervisor && (
+                  <button
+                    type="button"
+                    onClick={() => window.open(whatsappLink(supervisor, buildShareText(activeReport)), '_blank', 'noopener')}
+                    className="h-8 px-3 rounded-lg bg-[#2F6F6A] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    إرسال للمشرف
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => handleNativeShareReport(activeReport)}
