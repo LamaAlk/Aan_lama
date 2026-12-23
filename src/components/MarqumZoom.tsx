@@ -14,7 +14,7 @@ export function MarqumZoom({ children, className = '' }: { children: React.React
     for (let el: HTMLElement | null = target; el && el !== root.current; el = el.parentElement) {
       if (el.hasAttribute('data-zoom-skip') || el.offsetWidth < 90 || el.offsetHeight < 60) continue;
       const s = getComputedStyle(el);
-      if (parseFloat(s.borderTopLeftRadius) >= 8 && s.backgroundColor !== 'rgba(0, 0, 0, 0)') found = el;
+      if (parseFloat(s.borderTopLeftRadius) >= 3 && s.backgroundColor !== 'rgba(0, 0, 0, 0)') found = el;
     }
     return found;
   };

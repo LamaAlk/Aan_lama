@@ -38,13 +38,13 @@ type ZoomChartId =
   | 'bottlenecks'
   | 'routine';
 
-// Quiet-Luxury Executive Palette: Obsidian #1A1917, Savile Emerald #1F4E37, Champagne Bronze #C5A572
+// Quiet-Luxury Executive Palette: Obsidian #1A1917, Savile Emerald #2F6F6A, Champagne Bronze #A3AB6A
 const LUXE = {
-  obsidian: '#10312B',
-  emerald: '#03624C',
-  emeraldBright: '#4EA87E',
-  bronze: '#8A3F49',
-  champagne: '#B9707A',
+  obsidian: '#2F6F6A',
+  emerald: '#2F6F6A',
+  emeraldBright: '#5A9E97',
+  bronze: '#6E7F3A',
+  champagne: '#A3AB6A',
 };
 
 const SilverShieldIcon: React.FC<{ className?: string; doubleShield?: boolean }> = ({
@@ -173,17 +173,17 @@ const MushafPageIllustration: React.FC<{ className?: string }> = ({
     {/* Matte paper sheet */}
     <rect x="2" y="2" width="40" height="50" rx="5" fill="#F3EFE7" className="dark:fill-[#24211D]" />
     {/* Folded top-left corner */}
-    <path d="M2 2H11L2 11V2Z" fill="#8B6F47" fillOpacity="0.28" />
+    <path d="M2 2H11L2 11V2Z" fill="#6E7F3A" fillOpacity="0.28" />
     {/* Surah header accent bar */}
-    <rect x="7" y="7" width="30" height="5" rx="2" fill="#8B6F47" className="dark:fill-[#C5A572]" />
+    <rect x="7" y="7" width="30" height="5" rx="2" fill="#6E7F3A" className="dark:fill-[#A3AB6A]" />
     {/* 6 clean script lines */}
     <rect x="7" y="16" width="30" height="2.4" rx="1.2" fill="#1A1917" fillOpacity="0.6" className="dark:fill-[#E5DFD3]" />
-    <rect x="11" y="22" width="26" height="2.4" rx="1.2" fill="#1A1917" fillOpacity="0.4" className="dark:fill-[#A9A295]" />
+    <rect x="11" y="22" width="26" height="2.4" rx="1.2" fill="#1A1917" fillOpacity="0.4" className="dark:fill-[#A7ACA8]" />
     <rect x="7" y="28" width="30" height="2.4" rx="1.2" fill="#1A1917" fillOpacity="0.6" className="dark:fill-[#E5DFD3]" />
-    <rect x="9" y="34" width="28" height="2.4" rx="1.2" fill="#1A1917" fillOpacity="0.4" className="dark:fill-[#A9A295]" />
-    <rect x="7" y="40" width="30" height="2.4" rx="1.2" fill="#1F4E37" className="dark:fill-[#4EA87E]" />
+    <rect x="9" y="34" width="28" height="2.4" rx="1.2" fill="#1A1917" fillOpacity="0.4" className="dark:fill-[#A7ACA8]" />
+    <rect x="7" y="40" width="30" height="2.4" rx="1.2" fill="#2F6F6A" className="dark:fill-[#5A9E97]" />
     {/* Bottom page number dot */}
-    <rect x="18" y="46" width="8" height="2.4" rx="1.2" fill="#8B6F47" fillOpacity="0.6" className="dark:fill-[#C5A572]" />
+    <rect x="18" y="46" width="8" height="2.4" rx="1.2" fill="#6E7F3A" fillOpacity="0.6" className="dark:fill-[#A3AB6A]" />
   </svg>
 );
 
@@ -378,10 +378,10 @@ export const StatsView: React.FC<StatsViewProps> = ({
 
   // Quiet-luxury surfaces: Light = Gallery White with 1px hairline, Dark = Obsidian Ink with charcoal border
   const cardBase =
-    'bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] rounded-xl p-3.5 transition-colors hover:border-[#8B6F47]/65 dark:hover:border-[#C5A572]/55 cursor-pointer text-right group';
+    'bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] rounded-xl p-3.5 transition-colors hover:border-[#6E7F3A]/65 dark:hover:border-[#A3AB6A]/55 cursor-pointer text-right group';
   // High-contrast Obsidian showcase tile for key KPIs
   const darkShowcaseCard =
-    'bg-[#1A1917] dark:bg-[#211F1B] border border-[#2C2A26] dark:border-[#3A352D] text-[#FAF9F6] rounded-xl p-3.5 transition-colors hover:border-[#8B6F47] cursor-pointer text-right group';
+    'bg-[#1A1917] dark:bg-[#211F1B] border border-[#2C2A26] dark:border-[#3A352D] text-[#FAF9F6] rounded-xl p-3.5 transition-colors hover:border-[#6E7F3A] cursor-pointer text-right group';
 
   const growthStroke = isDark ? LUXE.emeraldBright : LUXE.emerald;
   const bronzeStroke = isDark ? LUXE.champagne : LUXE.bronze;
@@ -402,20 +402,20 @@ export const StatsView: React.FC<StatsViewProps> = ({
               tabIndex={0}
               onClick={() => openZoom('book_3d')}
               onKeyDown={(e) => e.key === 'Enter' && openZoom('book_3d')}
-              className="col-span-2 row-span-2 bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] hover:border-[#8B6F47]/65 dark:hover:border-[#C5A572]/55 rounded-xl overflow-hidden flex flex-col justify-between cursor-pointer group min-h-[250px] relative transition-colors"
+              className="col-span-2 row-span-2 bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] hover:border-[#6E7F3A]/65 dark:hover:border-[#A3AB6A]/55 rounded-xl overflow-hidden flex flex-col justify-between cursor-pointer group min-h-[250px] relative transition-colors"
             >
               <div className="flex items-center justify-between px-3.5 pt-3 pb-1 z-10">
                 <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#8B6F47] dark:text-[#C5A572] flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#6E7F3A] dark:text-[#A3AB6A] flex items-center justify-center">
                     <BookOpen className="w-3.5 h-3.5" />
                   </span>
                   <span className="text-xs font-bold font-alexandria">المصحف 604</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold font-mono tabular-nums px-2 py-0.5 rounded-md bg-[#1A1917] dark:bg-[#C5A572] text-[#C5A572] dark:text-[#141311]">
+                  <span className="text-xs font-bold font-mono tabular-nums px-2 py-0.5 rounded-md bg-[#1A1917] dark:bg-[#A3AB6A] text-[#A3AB6A] dark:text-[#141311]">
                     {khatmah.donePagesPct}%
                   </span>
-                  <Maximize2 className="w-3.5 h-3.5 text-[#78736A] dark:text-[#A9A295] opacity-70 group-hover:opacity-100" />
+                  <Maximize2 className="w-3.5 h-3.5 text-[#767B78] dark:text-[#A7ACA8] opacity-70 group-hover:opacity-100" />
                 </div>
               </div>
 
@@ -428,18 +428,18 @@ export const StatsView: React.FC<StatsViewProps> = ({
                     isDark={isDark}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-xs font-mono text-[#8B6F47] dark:text-[#C5A572]">
+                  <div className="w-full h-full flex items-center justify-center text-xs font-mono text-[#6E7F3A] dark:text-[#A3AB6A]">
                     {khatmah.donePagesCount} / 604
                   </div>
                 )}
               </div>
 
               <div className="px-3.5 pb-2.5 pt-2 flex items-center justify-between text-[11px] font-mono tabular-nums bg-[#1A1917] dark:bg-[#141311] text-[#FAF9F6] border-t border-[#2C2A26]">
-                <span className="font-bold text-[#C5A572]">
+                <span className="font-bold text-[#A3AB6A]">
                   {khatmah.donePagesCount}{' '}
                   <span className="text-[#FAF9F6]/55 font-normal">/ 604</span>
                 </span>
-                <span className="text-[#4EA87E] font-semibold">
+                <span className="text-[#5A9E97] font-semibold">
                   ج {khatmah.currentJuz}/30
                 </span>
                 <span className="text-[#FAF9F6]/65">-{khatmah.remainingPagesCount}</span>
@@ -450,19 +450,19 @@ export const StatsView: React.FC<StatsViewProps> = ({
             <button type="button" onClick={() => openZoom('achievement')} className={darkShowcaseCard}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-6 h-6 rounded-md bg-[#2A2621] text-[#C5A572] flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-md bg-[#2A2621] text-[#A3AB6A] flex items-center justify-center">
                     <Award className="w-3.5 h-3.5" />
                   </span>
-                  <span className="text-[11px] font-medium text-[#C5A572]">الإنجاز</span>
+                  <span className="text-[11px] font-medium text-[#A3AB6A]">الإنجاز</span>
                 </div>
-                <Maximize2 className="w-3 h-3 text-[#C5A572] opacity-0 group-hover:opacity-100" />
+                <Maximize2 className="w-3 h-3 text-[#A3AB6A] opacity-0 group-hover:opacity-100" />
               </div>
               <div className="flex items-center justify-between mt-2">
                 <div>
                   <div className="text-xl font-bold font-mono tabular-nums leading-none text-[#FAF9F6]">
                     {khatmah.donePagesPct}%
                   </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#C5A572] mt-1">
+                  <div className="text-[11px] font-mono tabular-nums text-[#A3AB6A] mt-1">
                     {khatmah.donePagesCount} ص
                   </div>
                 </div>
@@ -481,20 +481,20 @@ export const StatsView: React.FC<StatsViewProps> = ({
             <button type="button" onClick={() => openZoom('remaining')} className={cardBase}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#8B6F47] dark:text-[#C5A572] flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#6E7F3A] dark:text-[#A3AB6A] flex items-center justify-center">
                     <BookOpen className="w-3.5 h-3.5" />
                   </span>
-                  <span className="text-[11px] font-medium text-[#78736A] dark:text-[#A9A295]">
+                  <span className="text-[11px] font-medium text-[#767B78] dark:text-[#A7ACA8]">
                     المتبقي
                   </span>
                 </div>
-                <Maximize2 className="w-3 h-3 text-[#78736A] dark:text-[#A9A295] opacity-0 group-hover:opacity-100" />
+                <Maximize2 className="w-3 h-3 text-[#767B78] dark:text-[#A7ACA8] opacity-0 group-hover:opacity-100" />
               </div>
               <div className="flex items-baseline gap-2 mt-2">
                 <span className="text-xl font-bold font-mono tabular-nums">
                   {khatmah.remainingPagesCount}
                 </span>
-                <span className="text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[#EFECE5] dark:bg-[#24211D] text-[#5E5A53] dark:text-[#C5A572]">
+                <span className="text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[#EFECE5] dark:bg-[#24211D] text-[#5E5A53] dark:text-[#A3AB6A]">
                   {khatmah.remainingJuzCount} ج
                 </span>
               </div>
@@ -507,14 +507,14 @@ export const StatsView: React.FC<StatsViewProps> = ({
                         key={idx}
                         className={`rounded-[2px] ${
                           filled
-                            ? 'bg-[#1F4E37] dark:bg-[#4EA87E]'
+                            ? 'bg-[#2F6F6A] dark:bg-[#5A9E97]'
                             : 'bg-[#EAE6DD] dark:bg-[#26231E]'
                         }`}
                       />
                     );
                   })}
                 </div>
-                <div className="text-[10px] font-mono tabular-nums text-[#78736A] dark:text-[#A9A295]">
+                <div className="text-[10px] font-mono tabular-nums text-[#767B78] dark:text-[#A7ACA8]">
                   {khatmah.remainingLettersCount.toLocaleString('ar-SA')} ح
                 </div>
               </div>
@@ -524,20 +524,20 @@ export const StatsView: React.FC<StatsViewProps> = ({
             <button type="button" onClick={() => openZoom('forecast')} className={cardBase}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#1F4E37] dark:text-[#4EA87E] flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#2F6F6A] dark:text-[#5A9E97] flex items-center justify-center">
                     <CalendarDays className="w-3.5 h-3.5" />
                   </span>
-                  <span className="text-[11px] font-medium text-[#78736A] dark:text-[#A9A295]">
+                  <span className="text-[11px] font-medium text-[#767B78] dark:text-[#A7ACA8]">
                     التنبؤ
                   </span>
                 </div>
-                <Maximize2 className="w-3 h-3 text-[#78736A] dark:text-[#A9A295] opacity-0 group-hover:opacity-100" />
+                <Maximize2 className="w-3 h-3 text-[#767B78] dark:text-[#A7ACA8] opacity-0 group-hover:opacity-100" />
               </div>
               <div className="flex items-baseline gap-1.5 mt-1.5">
                 <span className="text-xl font-bold font-mono tabular-nums">
                   {khatmah.todayForecast.daysRemaining ?? khatmah.rollingForecast.daysRemaining ?? '—'}
                 </span>
-                <span className="text-[11px] font-mono text-[#1F4E37] dark:text-[#4EA87E]">يوم</span>
+                <span className="text-[11px] font-mono text-[#2F6F6A] dark:text-[#5A9E97]">يوم</span>
               </div>
               <MiniAreaSparkline
                 values={forecastLineSeries}
@@ -551,23 +551,23 @@ export const StatsView: React.FC<StatsViewProps> = ({
             <button type="button" onClick={() => openZoom('speed')} className={cardBase}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#8B6F47] dark:text-[#C5A572] flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#6E7F3A] dark:text-[#A3AB6A] flex items-center justify-center">
                     <Zap className="w-3.5 h-3.5" />
                   </span>
-                  <span className="text-[11px] font-medium text-[#78736A] dark:text-[#A9A295]">
+                  <span className="text-[11px] font-medium text-[#767B78] dark:text-[#A7ACA8]">
                     السرعة
                   </span>
                 </div>
-                <Maximize2 className="w-3 h-3 text-[#78736A] dark:text-[#A9A295] opacity-0 group-hover:opacity-100" />
+                <Maximize2 className="w-3 h-3 text-[#767B78] dark:text-[#A7ACA8] opacity-0 group-hover:opacity-100" />
               </div>
               <div className="flex items-baseline gap-1.5 mt-1.5">
                 <span className="text-xl font-bold font-mono tabular-nums">
                   {khatmah.lettersPerMinute}
                 </span>
-                <span className="text-[10px] font-mono text-[#78736A] dark:text-[#A9A295]">
+                <span className="text-[10px] font-mono text-[#767B78] dark:text-[#A7ACA8]">
                   ح/د
                 </span>
-                <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[#EFECE5] dark:bg-[#24211D] text-[#1F4E37] dark:text-[#4EA87E]">
+                <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[#EFECE5] dark:bg-[#24211D] text-[#2F6F6A] dark:text-[#5A9E97]">
                   {khatmah.accelerationPct >= 0
                     ? `↑${khatmah.accelerationPct}%`
                     : `↓${Math.abs(khatmah.accelerationPct)}%`}
@@ -585,14 +585,14 @@ export const StatsView: React.FC<StatsViewProps> = ({
             <button type="button" onClick={() => openZoom('page_avg')} className={cardBase}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#8B6F47] dark:text-[#C5A572] flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#6E7F3A] dark:text-[#A3AB6A] flex items-center justify-center">
                     <Gauge className="w-3.5 h-3.5" />
                   </span>
-                  <span className="text-[11px] font-medium text-[#78736A] dark:text-[#A9A295]">
+                  <span className="text-[11px] font-medium text-[#767B78] dark:text-[#A7ACA8]">
                     قراءة الصفحة
                   </span>
                 </div>
-                <Maximize2 className="w-3 h-3 text-[#78736A] dark:text-[#A9A295] opacity-0 group-hover:opacity-100" />
+                <Maximize2 className="w-3 h-3 text-[#767B78] dark:text-[#A7ACA8] opacity-0 group-hover:opacity-100" />
               </div>
 
               <div className="flex items-center justify-between gap-2 mt-2">
@@ -600,7 +600,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                   <div className="text-lg font-bold font-mono tabular-nums leading-none">
                     {formatDurationArabic(khatmah.weightedAvgSecPerStdPage)}
                   </div>
-                  <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[10px] font-mono tabular-nums font-bold text-[#8B6F47] dark:text-[#C5A572]">
+                  <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[10px] font-mono tabular-nums font-bold text-[#6E7F3A] dark:text-[#A3AB6A]">
                     <span>{pagesPerMinute}</span>
                     <span>صفحة/د</span>
                   </div>
@@ -613,20 +613,20 @@ export const StatsView: React.FC<StatsViewProps> = ({
             <button type="button" onClick={() => openZoom('position')} className={cardBase}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#8B6F47] dark:text-[#C5A572] flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#6E7F3A] dark:text-[#A3AB6A] flex items-center justify-center">
                     <Compass className="w-3.5 h-3.5" />
                   </span>
-                  <span className="text-[11px] font-medium text-[#78736A] dark:text-[#A9A295]">
+                  <span className="text-[11px] font-medium text-[#767B78] dark:text-[#A7ACA8]">
                     الموقع
                   </span>
                 </div>
-                <Maximize2 className="w-3 h-3 text-[#78736A] dark:text-[#A9A295] opacity-0 group-hover:opacity-100" />
+                <Maximize2 className="w-3 h-3 text-[#767B78] dark:text-[#A7ACA8] opacity-0 group-hover:opacity-100" />
               </div>
               <div className="flex items-baseline gap-1.5 mt-1.5">
                 <span className="text-xl font-bold font-mono tabular-nums">
                   {khatmah.samePosLettersPerMin}
                 </span>
-                <span className="text-[10px] font-mono tabular-nums text-[#1F4E37] dark:text-[#4EA87E]">
+                <span className="text-[10px] font-mono tabular-nums text-[#2F6F6A] dark:text-[#5A9E97]">
                   {khatmah.samePosVsOverallPct >= 0
                     ? `↑${khatmah.samePosVsOverallPct}%`
                     : `↓${Math.abs(khatmah.samePosVsOverallPct)}%`}
@@ -635,13 +635,13 @@ export const StatsView: React.FC<StatsViewProps> = ({
               <div className="mt-2.5 space-y-1.5">
                 <div className="w-full h-1.5 rounded-full bg-[#EAE6DD] dark:bg-[#26231E] overflow-hidden">
                   <div
-                    className="h-full bg-[#8B6F47] dark:bg-[#C5A572] rounded-full"
+                    className="h-full bg-[#6E7F3A] dark:bg-[#A3AB6A] rounded-full"
                     style={{
                       width: `${Math.min(100, Math.round((khatmah.samePosLettersPerMin / 450) * 100))}%`,
                     }}
                   />
                 </div>
-                <div className="text-[10px] font-mono tabular-nums text-[#78736A] dark:text-[#A9A295] truncate">
+                <div className="text-[10px] font-mono tabular-nums text-[#767B78] dark:text-[#A7ACA8] truncate">
                   {khatmah.samePosLabel} · {khatmah.samePosPageDensityLetters} ح
                 </div>
               </div>
@@ -651,24 +651,24 @@ export const StatsView: React.FC<StatsViewProps> = ({
             <button type="button" onClick={() => openZoom('growth')} className={cardBase}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#1F4E37] dark:text-[#4EA87E] flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#2F6F6A] dark:text-[#5A9E97] flex items-center justify-center">
                     {khatmah.growthPct >= 0 ? (
                       <TrendingUp className="w-3.5 h-3.5" />
                     ) : (
                       <TrendingDown className="w-3.5 h-3.5" />
                     )}
                   </span>
-                  <span className="text-[11px] font-medium text-[#78736A] dark:text-[#A9A295]">
+                  <span className="text-[11px] font-medium text-[#767B78] dark:text-[#A7ACA8]">
                     النمو
                   </span>
                 </div>
-                <Maximize2 className="w-3 h-3 text-[#78736A] dark:text-[#A9A295] opacity-0 group-hover:opacity-100" />
+                <Maximize2 className="w-3 h-3 text-[#767B78] dark:text-[#A7ACA8] opacity-0 group-hover:opacity-100" />
               </div>
               <div className="flex items-baseline gap-1.5 mt-1.5">
                 <span className="text-xl font-bold font-mono tabular-nums text-[#1A1917] dark:text-[#FAF9F6]">
                   {khatmah.growthPct > 0 ? `+${khatmah.growthPct}%` : `${khatmah.growthPct}%`}
                 </span>
-                <span className="text-[10px] font-mono text-[#78736A] dark:text-[#A9A295]">
+                <span className="text-[10px] font-mono text-[#767B78] dark:text-[#A7ACA8]">
                   {khatmah.accelerationPct >= 0
                     ? `+${khatmah.accelerationPct}%`
                     : `${khatmah.accelerationPct}%`}
@@ -686,20 +686,20 @@ export const StatsView: React.FC<StatsViewProps> = ({
             <button type="button" onClick={() => openZoom('bottlenecks')} className={cardBase}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-6 h-6 rounded-md bg-[#1A1917] dark:bg-[#2A2621] text-[#C5A572] flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-md bg-[#1A1917] dark:bg-[#2A2621] text-[#A3AB6A] flex items-center justify-center">
                     <AlertTriangle className="w-3.5 h-3.5" />
                   </span>
-                  <span className="text-[11px] font-medium text-[#78736A] dark:text-[#A9A295]">
+                  <span className="text-[11px] font-medium text-[#767B78] dark:text-[#A7ACA8]">
                     المعيقات
                   </span>
                 </div>
-                <Maximize2 className="w-3 h-3 text-[#78736A] dark:text-[#A9A295] opacity-0 group-hover:opacity-100" />
+                <Maximize2 className="w-3 h-3 text-[#767B78] dark:text-[#A7ACA8] opacity-0 group-hover:opacity-100" />
               </div>
               <div className="flex items-baseline gap-1.5 mt-1.5">
                 <span className="text-xl font-bold font-mono tabular-nums">
                   {khatmah.bottleneckSurahs.length}
                 </span>
-                <span className="text-[10px] font-mono text-[#8B6F47] dark:text-[#C5A572]">
+                <span className="text-[10px] font-mono text-[#6E7F3A] dark:text-[#A3AB6A]">
                   {khatmah.bottleneckSurahs[0] ? `+${khatmah.bottleneckSurahs[0].slowdownPct}%` : '0%'}
                 </span>
               </div>
@@ -711,11 +711,11 @@ export const StatsView: React.FC<StatsViewProps> = ({
                   <div key={b.surahNumber} className="flex items-center gap-1.5">
                     <div className="flex-1 h-1.5 rounded-full bg-[#EAE6DD] dark:bg-[#26231E] overflow-hidden">
                       <div
-                        className="h-full bg-[#8B6F47] dark:bg-[#C5A572] rounded-full"
+                        className="h-full bg-[#6E7F3A] dark:bg-[#A3AB6A] rounded-full"
                         style={{ width: `${Math.min(100, Math.max(12, b.slowdownPct * 2))}%` }}
                       />
                     </div>
-                    <span className="text-[9px] font-mono text-[#5E5A53] dark:text-[#A9A295] w-8 truncate text-left">
+                    <span className="text-[9px] font-mono text-[#5E5A53] dark:text-[#A7ACA8] w-8 truncate text-left">
                       {b.surahName}
                     </span>
                   </div>
@@ -737,12 +737,12 @@ export const StatsView: React.FC<StatsViewProps> = ({
                   الأحرف والصفحات · 7 أيام
                 </span>
                 <div className="flex items-center gap-3 text-[10px] font-mono">
-                  <span className="flex items-center gap-1 text-[#4EA87E]">
-                    <span className="w-2 h-2 rounded-full bg-[#4EA87E]" />
+                  <span className="flex items-center gap-1 text-[#5A9E97]">
+                    <span className="w-2 h-2 rounded-full bg-[#5A9E97]" />
                     <span>{khatmah.rolling7AvgLetters.toLocaleString('ar-SA')}</span>
                   </span>
-                  <span className="flex items-center gap-1 text-[#C5A572]">
-                    <span className="w-2 h-2 rounded-full bg-[#C5A572]" />
+                  <span className="flex items-center gap-1 text-[#A3AB6A]">
+                    <span className="w-2 h-2 rounded-full bg-[#A3AB6A]" />
                     <span>{khatmah.rolling7AvgPages} ص</span>
                   </span>
                 </div>
@@ -804,7 +804,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                       x={12 + (idx / 6) * 256}
                       y={100}
                       textAnchor="middle"
-                      className="fill-[#C5A572] text-[8px] font-mono"
+                      className="fill-[#A3AB6A] text-[8px] font-mono"
                     >
                       {pt.pages}
                     </text>
@@ -821,7 +821,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
             >
               <div className="flex items-center justify-between w-full">
                 <span className="text-xs font-bold font-alexandria">توزيع 604</span>
-                <Maximize2 className="w-3 h-3 text-[#78736A] dark:text-[#A9A295] opacity-0 group-hover:opacity-100" />
+                <Maximize2 className="w-3 h-3 text-[#767B78] dark:text-[#A7ACA8] opacity-0 group-hover:opacity-100" />
               </div>
 
               <div className="flex items-center justify-around gap-3 my-2">
@@ -835,21 +835,21 @@ export const StatsView: React.FC<StatsViewProps> = ({
                 />
                 <div className="space-y-1.5 text-[11px] font-mono tabular-nums">
                   <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#1F4E37] dark:bg-[#4EA87E]" />
+                    <span className="w-2 h-2 rounded-full bg-[#2F6F6A] dark:bg-[#5A9E97]" />
                     <span>{khatmah.donePagesCount} ص</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-[#78736A] dark:text-[#A9A295]">
+                  <div className="flex items-center gap-1.5 text-[#767B78] dark:text-[#A7ACA8]">
                     <span className="w-2 h-2 rounded-full bg-[#EAE6DD] dark:bg-[#2C2A26]" />
                     <span>{khatmah.remainingPagesCount} ص</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#8B6F47] dark:bg-[#C5A572]" />
+                    <span className="w-2 h-2 rounded-full bg-[#6E7F3A] dark:bg-[#A3AB6A]" />
                     <span>{khatmah.doneLettersPct}% ح</span>
                   </div>
                 </div>
               </div>
 
-              <div className="text-[10px] font-mono tabular-nums text-[#78736A] dark:text-[#A9A295] flex justify-between pt-1.5 border-t border-[#E5E1D8] dark:border-[#2C2A26]">
+              <div className="text-[10px] font-mono tabular-nums text-[#767B78] dark:text-[#A7ACA8] flex justify-between pt-1.5 border-t border-[#E5E1D8] dark:border-[#2C2A26]">
                 <span>{khatmah.doneLettersCount.toLocaleString('ar-SA')}</span>
                 <span>/ {TOTAL_MUSHAF_LETTERS.toLocaleString('ar-SA')}</span>
               </div>
@@ -863,27 +863,27 @@ export const StatsView: React.FC<StatsViewProps> = ({
             >
               <div className="flex items-center justify-between w-full mb-2">
                 <span className="text-xs font-bold font-alexandria">السور الأبطأ</span>
-                <span className="text-[10px] font-mono tabular-nums text-[#78736A] dark:text-[#A9A295]">
+                <span className="text-[10px] font-mono tabular-nums text-[#767B78] dark:text-[#A7ACA8]">
                   ث/ص · ح/د
                 </span>
               </div>
 
               <div className="space-y-2 w-full">
                 {khatmah.bottleneckSurahs.length === 0 ? (
-                  <div className="py-6 text-center text-xs font-mono text-[#1F4E37] dark:text-[#4EA87E]">
+                  <div className="py-6 text-center text-xs font-mono text-[#2F6F6A] dark:text-[#5A9E97]">
                     0% تباطؤ
                   </div>
                 ) : (
                   khatmah.bottleneckSurahs.slice(0, 4).map((b, idx) => (
                     <div key={b.surahNumber} className="grid grid-cols-12 items-center gap-2 text-[11px]">
-                      <span className="col-span-1 font-mono tabular-nums text-[#78736A] dark:text-[#A9A295]">
+                      <span className="col-span-1 font-mono tabular-nums text-[#767B78] dark:text-[#A7ACA8]">
                         {idx + 1}
                       </span>
                       <span className="col-span-4 font-semibold truncate">{b.surahName}</span>
                       <div className="col-span-5 h-1.5 rounded-full bg-[#EAE6DD] dark:bg-[#26231E] overflow-hidden">
                         <div
                           className={`h-full rounded-full ${
-                            idx === 0 ? 'bg-[#8B6F47] dark:bg-[#C5A572]' : 'bg-[#1F4E37] dark:bg-[#4EA87E]'
+                            idx === 0 ? 'bg-[#6E7F3A] dark:bg-[#A3AB6A]' : 'bg-[#2F6F6A] dark:bg-[#5A9E97]'
                           }`}
                           style={{ width: `${Math.min(100, Math.max(18, b.slowdownPct * 2))}%` }}
                         />
@@ -903,7 +903,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
                 <span className="text-xs font-bold font-alexandria flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-[#8B6F47] dark:text-[#C5A572]" />
+                  <Shield className="w-3.5 h-3.5 text-[#6E7F3A] dark:text-[#A3AB6A]" />
                   <span>الروتين · 21 يوم</span>
                 </span>
                 <span className="text-[11px] font-mono tabular-nums flex items-center gap-1">
@@ -911,10 +911,10 @@ export const StatsView: React.FC<StatsViewProps> = ({
                   <span>{routineBoard.silverDaysCount}</span>
                 </span>
                 <span className="text-[11px] font-mono tabular-nums flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-[#1F4E37] dark:bg-[#4EA87E] inline-block" />
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#2F6F6A] dark:bg-[#5A9E97] inline-block" />
                   <span>{routineBoard.goldDaysCount}</span>
                 </span>
-                <span className="text-[11px] font-mono tabular-nums text-[#78736A] dark:text-[#A9A295]">
+                <span className="text-[11px] font-mono tabular-nums text-[#767B78] dark:text-[#A7ACA8]">
                   {routineBoard.today.totalEquivLetters.toLocaleString('ar-SA')}/
                   {MUTMAIN_LETTER_THRESHOLD.toLocaleString('ar-SA')} ح
                 </span>
@@ -929,8 +929,8 @@ export const StatsView: React.FC<StatsViewProps> = ({
                       disabled={routineBoard.today.hasMorningAdhkar}
                       className={`h-7 px-2.5 rounded-lg text-[10px] font-alexandria font-semibold flex items-center gap-1 cursor-pointer border transition-colors ${
                         routineBoard.today.hasMorningAdhkar
-                          ? 'bg-[#EFECE5] dark:bg-[#24211D] border-[#C5A572]/60 text-[#8B6F47] dark:text-[#C5A572]'
-                          : 'bg-[#FAF9F6] dark:bg-[#201E1A] border-[#E5E1D8] dark:border-[#2C2A26] hover:border-[#8B6F47]'
+                          ? 'bg-[#EFECE5] dark:bg-[#24211D] border-[#A3AB6A]/60 text-[#6E7F3A] dark:text-[#A3AB6A]'
+                          : 'bg-[#FAF9F6] dark:bg-[#201E1A] border-[#E5E1D8] dark:border-[#2C2A26] hover:border-[#6E7F3A]'
                       }`}
                     >
                       <Sun className="w-3 h-3" />
@@ -942,8 +942,8 @@ export const StatsView: React.FC<StatsViewProps> = ({
                       disabled={routineBoard.today.hasEveningAdhkar}
                       className={`h-7 px-2.5 rounded-lg text-[10px] font-alexandria font-semibold flex items-center gap-1 cursor-pointer border transition-colors ${
                         routineBoard.today.hasEveningAdhkar
-                          ? 'bg-[#EFECE5] dark:bg-[#24211D] border-[#C5A572]/60 text-[#8B6F47] dark:text-[#C5A572]'
-                          : 'bg-[#FAF9F6] dark:bg-[#201E1A] border-[#E5E1D8] dark:border-[#2C2A26] hover:border-[#8B6F47]'
+                          ? 'bg-[#EFECE5] dark:bg-[#24211D] border-[#A3AB6A]/60 text-[#6E7F3A] dark:text-[#A3AB6A]'
+                          : 'bg-[#FAF9F6] dark:bg-[#201E1A] border-[#E5E1D8] dark:border-[#2C2A26] hover:border-[#6E7F3A]'
                       }`}
                     >
                       <Moon className="w-3 h-3" />
@@ -953,7 +953,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleQuickIstighfarBoost(200, todayStr)}
-                        className="h-7 px-2.5 rounded-lg bg-[#1A1917] dark:bg-[#C5A572] text-[#FAF9F6] dark:text-[#141311] text-[10px] font-mono font-bold cursor-pointer hover:opacity-90"
+                        className="h-7 px-2.5 rounded-lg bg-[#1A1917] dark:bg-[#A3AB6A] text-[#FAF9F6] dark:text-[#141311] text-[10px] font-mono font-bold cursor-pointer hover:opacity-90"
                       >
                         +200
                       </button>
@@ -963,7 +963,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => openZoom('routine')}
-                  className="h-7 w-7 rounded-lg bg-[#EFECE5] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] flex items-center justify-center text-[#5E5A53] dark:text-[#C5A572] cursor-pointer hover:border-[#8B6F47]"
+                  className="h-7 w-7 rounded-lg bg-[#EFECE5] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] flex items-center justify-center text-[#5E5A53] dark:text-[#A3AB6A] cursor-pointer hover:border-[#6E7F3A]"
                   aria-label="تكبير لوحة الروتين"
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
@@ -978,10 +978,10 @@ export const StatsView: React.FC<StatsViewProps> = ({
                   'bg-[#F6F4EF] dark:bg-[#1F1D1A] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#1A1917] dark:text-[#E5DFD3]';
                 if (day.isGoldenMutmain) {
                   surfaceCls =
-                    'bg-[#1F4E37] dark:bg-[#23573E] border border-[#1F4E37] text-[#FAF9F6]';
+                    'bg-[#2F6F6A] dark:bg-[#2F6F6A] border border-[#2F6F6A] text-[#FAF9F6]';
                 } else if (day.hasSilverShield) {
                   surfaceCls =
-                    'bg-[#EFECE5] dark:bg-[#26231E] border border-[#C5A572]/60 text-[#1A1917] dark:text-[#E8DFD1]';
+                    'bg-[#EFECE5] dark:bg-[#26231E] border border-[#A3AB6A]/60 text-[#1A1917] dark:text-[#E8DFD1]';
                 }
 
                 return (
@@ -993,7 +993,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                       openZoom('routine');
                     }}
                     title={`${day.shortDate} · ${day.shieldTitle}`}
-                    className={`rounded-lg p-1.5 flex flex-col items-center justify-between min-h-[54px] cursor-pointer transition-colors hover:border-[#8B6F47] ${surfaceCls}`}
+                    className={`rounded-lg p-1.5 flex flex-col items-center justify-between min-h-[54px] cursor-pointer transition-colors hover:border-[#6E7F3A] ${surfaceCls}`}
                   >
                     <div className="flex items-center justify-between w-full">
                       <span className="text-[9px] font-mono tabular-nums font-bold">
@@ -1007,7 +1007,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                       ) : (
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
-                            day.isGoldenMutmain ? 'bg-[#C5A572]' : 'bg-[#8B6F47]/35 dark:bg-[#C5A572]/35'
+                            day.isGoldenMutmain ? 'bg-[#A3AB6A]' : 'bg-[#6E7F3A]/35 dark:bg-[#A3AB6A]/35'
                           }`}
                         />
                       )}
@@ -1016,8 +1016,8 @@ export const StatsView: React.FC<StatsViewProps> = ({
                       <div
                         className={
                           day.isGoldenMutmain
-                            ? 'h-full bg-[#C5A572]'
-                            : 'h-full bg-[#1F4E37] dark:bg-[#4EA87E]'
+                            ? 'h-full bg-[#A3AB6A]'
+                            : 'h-full bg-[#2F6F6A] dark:bg-[#5A9E97]'
                         }
                         style={{ width: `${day.progressToMutmainPct}%` }}
                       />
@@ -1066,29 +1066,29 @@ export const StatsView: React.FC<StatsViewProps> = ({
           {projectPerf && selectedProject ? (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="bg-[#1A1917] dark:bg-[#211F1B] border border-[#2C2A26] text-[#C5A572] p-3.5 rounded-xl">
-                  <span className="text-[11px] text-[#A9A295] block">الإنجاز</span>
+                <div className="bg-[#1A1917] dark:bg-[#211F1B] border border-[#2C2A26] text-[#A3AB6A] p-3.5 rounded-xl">
+                  <span className="text-[11px] text-[#A7ACA8] block">الإنجاز</span>
                   <span className="text-2xl font-bold font-mono tabular-nums text-[#FAF9F6]">
                     {projectPerf.overallPct}%
                   </span>
                 </div>
                 <div className="bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] p-3.5 rounded-xl">
-                  <span className="text-[11px] text-[#78736A] dark:text-[#A9A295] block">الحالة</span>
+                  <span className="text-[11px] text-[#767B78] dark:text-[#A7ACA8] block">الحالة</span>
                   <span className="text-sm font-bold flex items-center gap-1 mt-1">
-                    {projectPerf.isComplete ? <Unlock className="w-3.5 h-3.5 text-[#1F4E37] dark:text-[#4EA87E]" /> : <Lock className="w-3.5 h-3.5 text-[#8B6F47] dark:text-[#C5A572]" />}
+                    {projectPerf.isComplete ? <Unlock className="w-3.5 h-3.5 text-[#2F6F6A] dark:text-[#5A9E97]" /> : <Lock className="w-3.5 h-3.5 text-[#6E7F3A] dark:text-[#A3AB6A]" />}
                     <span className="font-mono tabular-nums">
                       {projectPerf.completedTasksCount}/{projectPerf.totalTasksCount}
                     </span>
                   </span>
                 </div>
                 <div className="bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] p-3.5 rounded-xl">
-                  <span className="text-[11px] text-[#78736A] dark:text-[#A9A295] block">الوحدات</span>
+                  <span className="text-[11px] text-[#767B78] dark:text-[#A7ACA8] block">الوحدات</span>
                   <span className="text-xl font-bold font-mono tabular-nums">
                     {projectPerf.totalCompletedUnits}/{projectPerf.totalTargetUnits}
                   </span>
                 </div>
                 <div className="bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] p-3.5 rounded-xl">
-                  <span className="text-[11px] text-[#78736A] dark:text-[#A9A295] block">الالتزام</span>
+                  <span className="text-[11px] text-[#767B78] dark:text-[#A7ACA8] block">الالتزام</span>
                   <span className="text-2xl font-bold font-mono tabular-nums">
                     {projectPerf.onTimeCompliancePct}%
                   </span>
@@ -1108,17 +1108,17 @@ export const StatsView: React.FC<StatsViewProps> = ({
                         <span className="flex items-center gap-1.5 font-medium">
                           <CheckCircle2
                             className={`w-3.5 h-3.5 ${
-                              t.isDone ? 'text-[#1F4E37] dark:text-[#4EA87E]' : 'text-[#8B6F47]/40 dark:text-[#A9A295]/40'
+                              t.isDone ? 'text-[#2F6F6A] dark:text-[#5A9E97]' : 'text-[#6E7F3A]/40 dark:text-[#A7ACA8]/40'
                             }`}
                           />
                           {t.title}
                         </span>
-                        <span className="font-mono tabular-nums text-[#78736A] dark:text-[#A9A295]">
+                        <span className="font-mono tabular-nums text-[#767B78] dark:text-[#A7ACA8]">
                           {t.completedCount}/{totalTarget}
                         </span>
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-[#EAE6DD] dark:bg-[#26231E] overflow-hidden">
-                        <div className="h-full rounded-full bg-[#1F4E37] dark:bg-[#4EA87E]" style={{ width: `${pct}%` }} />
+                        <div className="h-full rounded-full bg-[#2F6F6A] dark:bg-[#5A9E97]" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );
@@ -1144,7 +1144,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                       className={i % 2 === 1 ? 'bg-[#FAF9F6] dark:bg-[#1F1D1A]' : ''}
                     >
                       <td className="py-2 px-3 font-medium">{s.title}</td>
-                      <td className="py-2 px-3 font-mono tabular-nums text-[#78736A] dark:text-[#A9A295]">
+                      <td className="py-2 px-3 font-mono tabular-nums text-[#767B78] dark:text-[#A7ACA8]">
                         {s.startPoint ?? 0}–{s.endPoint ?? (s.page || s.count || 1)}
                       </td>
                       <td className="py-2 px-3 font-mono tabular-nums">
@@ -1171,7 +1171,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                   key={days}
                   type="button"
                   onClick={() => applyPeriodPreset(days)}
-                  className="px-3 py-1 rounded-lg bg-[#EFECE5] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] text-xs font-mono cursor-pointer hover:border-[#8B6F47]"
+                  className="px-3 py-1 rounded-lg bg-[#EFECE5] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] text-xs font-mono cursor-pointer hover:border-[#6E7F3A]"
                 >
                   {days} ي
                 </button>
@@ -1194,16 +1194,16 @@ export const StatsView: React.FC<StatsViewProps> = ({
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
-            <div className="bg-[#1A1917] dark:bg-[#211F1B] border border-[#2C2A26] text-[#C5A572] p-3.5 rounded-xl">
-              <span className="text-[11px] text-[#A9A295] block">الاستمرارية</span>
+            <div className="bg-[#1A1917] dark:bg-[#211F1B] border border-[#2C2A26] text-[#A3AB6A] p-3.5 rounded-xl">
+              <span className="text-[11px] text-[#A7ACA8] block">الاستمرارية</span>
               <span className="text-xl font-bold font-mono tabular-nums text-[#FAF9F6]">{periodPerf.consistencyPct}%</span>
             </div>
             <div className="bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] p-3.5 rounded-xl">
-              <span className="text-[11px] text-[#78736A] dark:text-[#A9A295] block">الصفحات</span>
+              <span className="text-[11px] text-[#767B78] dark:text-[#A7ACA8] block">الصفحات</span>
               <span className="text-xl font-bold font-mono tabular-nums">{periodPerf.totalPages}</span>
             </div>
             <div className="bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] p-3.5 rounded-xl">
-              <span className="text-[11px] text-[#78736A] dark:text-[#A9A295] block">الذكر</span>
+              <span className="text-[11px] text-[#767B78] dark:text-[#A7ACA8] block">الذكر</span>
               <span className="text-xl font-bold font-mono tabular-nums">{periodPerf.totalDhikr}</span>
             </div>
           </div>
@@ -1226,7 +1226,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
               <div className="bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] rounded-xl p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold font-alexandria">شارت الأذكار والأوراد</span>
-                  <span className="text-[10px] font-mono tabular-nums text-[#78736A] dark:text-[#A9A295]">
+                  <span className="text-[10px] font-mono tabular-nums text-[#767B78] dark:text-[#A7ACA8]">
                     {dhikrRows.length} ذكر
                   </span>
                 </div>
@@ -1236,7 +1236,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                       <span className="col-span-4 font-semibold truncate">{row.title}</span>
                       <div className="col-span-6 h-1.5 rounded-full bg-[#EAE6DD] dark:bg-[#26231E] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#1F4E37] dark:bg-[#4EA87E]"
+                          className="h-full rounded-full bg-[#2F6F6A] dark:bg-[#5A9E97]"
                           style={{ width: `${Math.max(8, Math.round((row.total / maxDhikr) * 100))}%` }}
                         />
                       </div>
@@ -1293,26 +1293,26 @@ export const StatsView: React.FC<StatsViewProps> = ({
             {expandedChart === 'book_3d' && (
               <div className="space-y-3">
                 <div className="grid grid-cols-4 gap-2 text-center">
-                  <div className="p-2.5 rounded-lg bg-[#1A1917] text-[#C5A572]">
-                    <div className="text-[10px] text-[#A9A295]">النسبة</div>
+                  <div className="p-2.5 rounded-lg bg-[#1A1917] text-[#A3AB6A]">
+                    <div className="text-[10px] text-[#A7ACA8]">النسبة</div>
                     <div className="text-lg font-bold font-mono tabular-nums text-[#FAF9F6]">
                       {effectiveBookPct}%
                     </div>
                   </div>
                   <div className="p-2.5 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">الصفحة</div>
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">الصفحة</div>
                     <div className="text-lg font-bold font-mono tabular-nums">
                       {effectiveBookPages}/604
                     </div>
                   </div>
                   <div className="p-2.5 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">الأجزاء</div>
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">الأجزاء</div>
                     <div className="text-lg font-bold font-mono tabular-nums">
                       {Math.min(30, Math.max(1, Math.ceil(effectiveBookPages / 20)))}/30
                     </div>
                   </div>
                   <div className="p-2.5 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">المتبقي</div>
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">المتبقي</div>
                     <div className="text-lg font-bold font-mono tabular-nums">
                       {604 - effectiveBookPages}
                     </div>
@@ -1338,13 +1338,13 @@ export const StatsView: React.FC<StatsViewProps> = ({
                     max={604}
                     value={effectiveBookPages}
                     onChange={(e) => setPreviewBookPages(Number(e.target.value))}
-                    className="flex-1 accent-[#1A1917] dark:accent-[#C5A572] cursor-pointer"
+                    className="flex-1 accent-[#1A1917] dark:accent-[#A3AB6A] cursor-pointer"
                   />
                   {previewBookPages !== null && (
                     <button
                       type="button"
                       onClick={() => setPreviewBookPages(null)}
-                      className="h-7 px-2.5 rounded-lg bg-[#1A1917] dark:bg-[#C5A572] text-[#FAF9F6] dark:text-[#141311] text-[11px] font-alexandria flex items-center gap-1 cursor-pointer"
+                      className="h-7 px-2.5 rounded-lg bg-[#1A1917] dark:bg-[#A3AB6A] text-[#FAF9F6] dark:text-[#141311] text-[11px] font-alexandria flex items-center gap-1 cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>الواقع</span>
@@ -1367,7 +1367,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                     label={`${khatmah.donePagesPct}%`}
                   />
                   <div className="text-center font-mono tabular-nums space-y-1">
-                    <div className="text-xs text-[#C5A572]">الصفحات (604)</div>
+                    <div className="text-xs text-[#A3AB6A]">الصفحات (604)</div>
                     <div className="text-sm font-bold text-[#FAF9F6]">
                       {khatmah.donePagesCount} منجز · {khatmah.remainingPagesCount} متبقٍ
                     </div>
@@ -1383,7 +1383,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                     label={`${khatmah.doneLettersPct}%`}
                   />
                   <div className="text-center font-mono tabular-nums space-y-1">
-                    <div className="text-xs text-[#78736A] dark:text-[#A9A295]">
+                    <div className="text-xs text-[#767B78] dark:text-[#A7ACA8]">
                       الأحرف ({TOTAL_MUSHAF_LETTERS.toLocaleString('ar-SA')})
                     </div>
                     <div className="text-sm font-bold">
@@ -1400,21 +1400,21 @@ export const StatsView: React.FC<StatsViewProps> = ({
               <div className="space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center font-mono tabular-nums">
                   <div className="p-3 rounded-lg bg-[#1A1917] text-[#FAF9F6]">
-                    <div className="text-[10px] text-[#C5A572]">الصفحات المتبقية</div>
+                    <div className="text-[10px] text-[#A3AB6A]">الصفحات المتبقية</div>
                     <div className="text-2xl font-bold">{khatmah.remainingPagesCount}</div>
                   </div>
                   <div className="p-3 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">الأجزاء المتبقية</div>
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">الأجزاء المتبقية</div>
                     <div className="text-2xl font-bold">{khatmah.remainingJuzCount}</div>
                   </div>
                   <div className="p-3 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">الأحرف المتبقية</div>
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">الأحرف المتبقية</div>
                     <div className="text-xl font-bold">
                       {khatmah.remainingLettersCount.toLocaleString('ar-SA')}
                     </div>
                   </div>
                   <div className="p-3 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">الساعات المقدرة</div>
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">الساعات المقدرة</div>
                     <div className="text-2xl font-bold">{khatmah.estimatedRemainingHours} س</div>
                   </div>
                 </div>
@@ -1428,10 +1428,10 @@ export const StatsView: React.FC<StatsViewProps> = ({
                         key={juzNum}
                         className={`h-9 rounded-md flex items-center justify-center text-[11px] font-mono tabular-nums font-bold ${
                           done
-                            ? 'bg-[#1F4E37] text-[#FAF9F6]'
+                            ? 'bg-[#2F6F6A] text-[#FAF9F6]'
                             : curr
-                            ? 'bg-[#C5A572] text-[#1A1917]'
-                            : 'bg-[#EFECE5] dark:bg-[#24211D] text-[#78736A] dark:text-[#A9A295]'
+                            ? 'bg-[#A3AB6A] text-[#1A1917]'
+                            : 'bg-[#EFECE5] dark:bg-[#24211D] text-[#767B78] dark:text-[#A7ACA8]'
                         }`}
                       >
                         {juzNum}
@@ -1447,35 +1447,35 @@ export const StatsView: React.FC<StatsViewProps> = ({
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
                   <div className="p-3.5 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">
                       أداء اليوم ({khatmah.todayPages} ص)
                     </div>
                     <div className="text-base font-bold font-alexandria mt-1">
                       {khatmah.todayForecast.projectedDate?.hijri || '—'}
                     </div>
-                    <div className="text-xs font-mono text-[#1F4E37] dark:text-[#4EA87E]">
+                    <div className="text-xs font-mono text-[#2F6F6A] dark:text-[#5A9E97]">
                       {khatmah.todayForecast.daysRemaining !== null
                         ? `${khatmah.todayForecast.daysRemaining} يوم`
                         : '0 ص اليوم'}
                     </div>
                   </div>
                   <div className="p-3.5 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">
                       متوسط 7 أيام ({khatmah.rolling7AvgPages} ص)
                     </div>
                     <div className="text-base font-bold font-alexandria mt-1">
                       {khatmah.rollingForecast.projectedDate?.hijri || '—'}
                     </div>
-                    <div className="text-xs font-mono text-[#78736A] dark:text-[#A9A295]">
+                    <div className="text-xs font-mono text-[#767B78] dark:text-[#A7ACA8]">
                       {khatmah.rollingForecast.daysRemaining ?? '—'} يوم
                     </div>
                   </div>
                   <div className="p-3.5 rounded-lg bg-[#1A1917] text-[#FAF9F6]">
-                    <div className="text-[10px] text-[#C5A572]">محاكاة ({activePace} ص/ي)</div>
+                    <div className="text-[10px] text-[#A3AB6A]">محاكاة ({activePace} ص/ي)</div>
                     <div className="text-base font-bold font-alexandria mt-1 text-white">
                       {customTargetDate.hijri}
                     </div>
-                    <div className="text-xs font-mono font-bold text-[#C5A572]">
+                    <div className="text-xs font-mono font-bold text-[#A3AB6A]">
                       {customDaysRemaining} يوم
                     </div>
                   </div>
@@ -1491,7 +1491,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                     max={40}
                     value={activePace}
                     onChange={(e) => setPacePagesPerDay(Number(e.target.value))}
-                    className="flex-1 accent-[#1A1917] dark:accent-[#C5A572] cursor-pointer"
+                    className="flex-1 accent-[#1A1917] dark:accent-[#A3AB6A] cursor-pointer"
                   />
                 </div>
               </div>
@@ -1502,21 +1502,21 @@ export const StatsView: React.FC<StatsViewProps> = ({
               <div className="space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center font-mono tabular-nums">
                   <div className="p-3 rounded-lg bg-[#1A1917] text-[#FAF9F6]">
-                    <div className="text-[10px] text-[#C5A572]">السرعة العامة</div>
+                    <div className="text-[10px] text-[#A3AB6A]">السرعة العامة</div>
                     <div className="text-xl font-bold">{khatmah.lettersPerMinute} ح/د</div>
                   </div>
                   <div className="p-3 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">
                       {khatmah.samePosLabel}
                     </div>
                     <div className="text-xl font-bold">{khatmah.samePosLettersPerMin} ح/د</div>
                   </div>
                   <div className="p-3 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">السرعة بالساعة</div>
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">السرعة بالساعة</div>
                     <div className="text-xl font-bold">{khatmah.pagesPerHourStd} ص/س</div>
                   </div>
                   <div className="p-3 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">
                       كثافة ص {khatmah.currentPage}
                     </div>
                     <div className="text-xl font-bold">{khatmah.samePosPageDensityLetters} ح</div>
@@ -1538,11 +1538,11 @@ export const StatsView: React.FC<StatsViewProps> = ({
               <div className="space-y-4">
                 <div className="p-4 rounded-lg bg-[#1A1917] text-[#FAF9F6] flex items-center justify-between gap-4">
                   <div className="space-y-1.5">
-                    <div className="text-[11px] text-[#C5A572]">زمن الصفحة الواحدة</div>
+                    <div className="text-[11px] text-[#A3AB6A]">زمن الصفحة الواحدة</div>
                     <div className="text-3xl font-bold font-mono tabular-nums text-[#FAF9F6]">
                       {formatDurationArabic(khatmah.weightedAvgSecPerStdPage)}
                     </div>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#2A2621] text-sm font-mono tabular-nums font-bold text-[#C5A572]">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#2A2621] text-sm font-mono tabular-nums font-bold text-[#A3AB6A]">
                       <span>{pagesPerMinute}</span>
                       <span>صفحة / دقيقة</span>
                     </div>
@@ -1552,34 +1552,34 @@ export const StatsView: React.FC<StatsViewProps> = ({
 
                 <div className="grid grid-cols-3 gap-2.5 text-center font-mono tabular-nums">
                   <div className="p-3 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">صفحة/دقيقة</div>
-                    <div className="text-xl font-bold text-[#1F4E37] dark:text-[#4EA87E]">
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">صفحة/دقيقة</div>
+                    <div className="text-xl font-bold text-[#2F6F6A] dark:text-[#5A9E97]">
                       {pagesPerMinute}
                     </div>
                   </div>
                   <div className="p-3 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">الزمن الخام</div>
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">الزمن الخام</div>
                     <div className="text-xl font-bold">
                       {formatDurationArabic(khatmah.rawAvgSecPerPage)}
                     </div>
                   </div>
                   <div className="p-3 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">معدل صفحاتك</div>
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">معدل صفحاتك</div>
                     <div className="text-xl font-bold">{khatmah.avgLettersPerLoggedPage} ح</div>
                   </div>
                 </div>
                 <div className="space-y-2.5 p-4 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D] text-xs font-mono tabular-nums">
                   {[
-                    { label: 'الفاتحة ص1', val: 139, color: 'bg-[#8B6F47]/45 dark:bg-[#C5A572]/45' },
+                    { label: 'الفاتحة ص1', val: 139, color: 'bg-[#6E7F3A]/45 dark:bg-[#A3AB6A]/45' },
                     {
                       label: `الحالية ص${khatmah.currentPage}`,
                       val: khatmah.samePosPageDensityLetters,
-                      color: 'bg-[#C5A572]',
+                      color: 'bg-[#A3AB6A]',
                     },
                     {
                       label: 'متوسط صفحاتك',
                       val: khatmah.avgLettersPerLoggedPage,
-                      color: 'bg-[#1F4E37] dark:bg-[#4EA87E]',
+                      color: 'bg-[#2F6F6A] dark:bg-[#5A9E97]',
                     },
                     {
                       label: 'المعيارية',
@@ -1607,13 +1607,13 @@ export const StatsView: React.FC<StatsViewProps> = ({
               <div className="space-y-4">
                 <div className="grid grid-cols-3 gap-2.5 text-center font-mono tabular-nums">
                   <div className="p-3 rounded-lg bg-[#1A1917] text-[#FAF9F6]">
-                    <div className="text-[10px] text-[#C5A572]">النمو</div>
+                    <div className="text-[10px] text-[#A3AB6A]">النمو</div>
                     <div className="text-2xl font-bold">
                       {khatmah.growthPct >= 0 ? `+${khatmah.growthPct}%` : `${khatmah.growthPct}%`}
                     </div>
                   </div>
                   <div className="p-3 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">التسارع</div>
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">التسارع</div>
                     <div className="text-2xl font-bold">
                       {khatmah.accelerationPct >= 0
                         ? `+${khatmah.accelerationPct}%`
@@ -1621,7 +1621,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                     </div>
                   </div>
                   <div className="p-3 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                    <div className="text-[10px] text-[#78736A] dark:text-[#A9A295]">متوسط يومي</div>
+                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">متوسط يومي</div>
                     <div className="text-xl font-bold">
                       {khatmah.rolling7AvgLetters.toLocaleString('ar-SA')} ح
                     </div>
@@ -1640,16 +1640,16 @@ export const StatsView: React.FC<StatsViewProps> = ({
                         onClick={() => setSelectedDayIdx(idx)}
                         className="flex flex-col items-center justify-end h-full gap-1.5 cursor-pointer"
                       >
-                        <span className="text-[10px] font-mono tabular-nums text-[#C5A572]">
+                        <span className="text-[10px] font-mono tabular-nums text-[#A3AB6A]">
                           {pt.pages} ص
                         </span>
                         <div className="w-full flex-1 flex items-end">
                           <div
                             className={`w-full rounded-md transition-all ${
                               isActive
-                                ? 'bg-[#C5A572]'
+                                ? 'bg-[#A3AB6A]'
                                 : pt.letters > 0
-                                ? 'bg-[#4EA87E]'
+                                ? 'bg-[#5A9E97]'
                                 : 'bg-[#2E2B26]'
                             }`}
                             style={{ height: `${hPct}%` }}
@@ -1677,7 +1677,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
             {expandedChart === 'bottlenecks' && (
               <div className="space-y-2.5">
                 {khatmah.bottleneckSurahs.length === 0 ? (
-                  <div className="py-10 text-center text-sm font-mono text-[#1F4E37] dark:text-[#4EA87E]">
+                  <div className="py-10 text-center text-sm font-mono text-[#2F6F6A] dark:text-[#5A9E97]">
                     0 معيقات
                   </div>
                 ) : (
@@ -1688,15 +1688,15 @@ export const StatsView: React.FC<StatsViewProps> = ({
                     >
                       <div className="space-y-1 flex-1">
                         <div className="flex items-center gap-2 text-xs font-bold">
-                          <span className="font-mono text-[#78736A] dark:text-[#C5A572]">#{idx + 1}</span>
+                          <span className="font-mono text-[#767B78] dark:text-[#A3AB6A]">#{idx + 1}</span>
                           <span>{b.surahName}</span>
-                          <span className="font-mono tabular-nums text-[#8B6F47] dark:text-[#C5A572]">
+                          <span className="font-mono tabular-nums text-[#6E7F3A] dark:text-[#A3AB6A]">
                             +{b.slowdownPct}%
                           </span>
                         </div>
                         <div className="w-full h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-[#8B6F47] dark:bg-[#C5A572]"
+                            className="h-full rounded-full bg-[#6E7F3A] dark:bg-[#A3AB6A]"
                             style={{ width: `${Math.min(100, Math.max(15, b.slowdownPct * 2))}%` }}
                           />
                         </div>
@@ -1711,7 +1711,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                               closeZoom();
                               onJumpToPage(b.startPage);
                             }}
-                            className="h-8 px-2.5 rounded-lg bg-[#1A1917] dark:bg-[#C5A572] text-[#FAF9F6] dark:text-[#141311] text-[11px] font-alexandria font-bold cursor-pointer"
+                            className="h-8 px-2.5 rounded-lg bg-[#1A1917] dark:bg-[#A3AB6A] text-[#FAF9F6] dark:text-[#141311] text-[11px] font-alexandria font-bold cursor-pointer"
                           >
                             ص {b.startPage}
                           </button>
@@ -1729,9 +1729,9 @@ export const StatsView: React.FC<StatsViewProps> = ({
                 <div
                   className={`p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 border ${
                     selectedRoutineDay.isGoldenMutmain
-                      ? 'bg-[#1F4E37] border-[#1F4E37] text-[#FAF9F6]'
+                      ? 'bg-[#2F6F6A] border-[#2F6F6A] text-[#FAF9F6]'
                       : selectedRoutineDay.hasSilverShield
-                      ? 'bg-[#EFECE5] dark:bg-[#26231E] border-[#C5A572]/60 text-[#1A1917] dark:text-[#E8DFD1]'
+                      ? 'bg-[#EFECE5] dark:bg-[#26231E] border-[#A3AB6A]/60 text-[#1A1917] dark:text-[#E8DFD1]'
                       : 'bg-[#F6F4EF] dark:bg-[#24211D] border-[#E5E1D8] dark:border-[#2C2A26]'
                   }`}
                 >
@@ -1783,7 +1783,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleQuickIstighfarBoost(200, selectedRoutineDay.dateStr)}
-                          className="h-8 px-2.5 rounded-lg bg-[#1A1917] dark:bg-[#C5A572] text-[#FAF9F6] dark:text-[#141311] text-xs font-mono font-bold cursor-pointer"
+                          className="h-8 px-2.5 rounded-lg bg-[#1A1917] dark:bg-[#A3AB6A] text-[#FAF9F6] dark:text-[#141311] text-xs font-mono font-bold cursor-pointer"
                         >
                           +200
                         </button>
@@ -1798,10 +1798,10 @@ export const StatsView: React.FC<StatsViewProps> = ({
                     let cls =
                       'bg-[#F6F4EF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26]';
                     if (day.isGoldenMutmain) {
-                      cls = 'bg-[#1F4E37] border border-[#1F4E37] text-[#FAF9F6]';
+                      cls = 'bg-[#2F6F6A] border border-[#2F6F6A] text-[#FAF9F6]';
                     } else if (day.hasSilverShield) {
                       cls =
-                        'bg-[#EFECE5] dark:bg-[#26231E] border border-[#C5A572]/60 text-[#1A1917] dark:text-[#E8DFD1]';
+                        'bg-[#EFECE5] dark:bg-[#26231E] border border-[#A3AB6A]/60 text-[#1A1917] dark:text-[#E8DFD1]';
                     }
                     return (
                       <button
@@ -1809,7 +1809,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                         type="button"
                         onClick={() => setSelectedRoutineDate(day.dateStr)}
                         className={`p-2 rounded-lg flex flex-col items-center gap-1 cursor-pointer transition-colors ${cls} ${
-                          isSel ? 'ring-2 ring-[#C5A572]' : ''
+                          isSel ? 'ring-2 ring-[#A3AB6A]' : ''
                         }`}
                       >
                         <span className="text-[10px] font-mono tabular-nums font-bold">

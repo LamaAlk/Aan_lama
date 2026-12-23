@@ -367,10 +367,17 @@ aside[aria-label="الشريط الجانبي"] button:not([class*="!bg-"]):hove
 
 /* مرقوم (Lama): no frames, and only shades of grey */
 /* (Dec 2026) coloured like her Madinah cafés dashboard: white page, pale green tiles, deep green and wine */
-.marqum-mono :is([class*="bg-[#1A1917]"]){background-color:#10312B!important}
-.marqum-mono :is([class*="bg-[#FFFFFF]"],[class~="bg-white"],[class*="bg-[#F6F4EF]"],[class*="bg-[#EFECE5]"],[class*="bg-[#FAF9F6]"]):not([class*="dark:bg-[#1A1917]"]):not([class*="text-"][class*="bg-[#FAF9F6]"]){background-color:#F1F7F5}
-.marqum-page{background:#fff}
+.marqum-page{background:#F1F1F1}
 .dark .marqum-page{background:#121110}
+/* light mode: every card white, corners barely rounded */
+html:not(.dark) .marqum-page :is([class*="rounded-xl"],[class*="rounded-2xl"],[class*="rounded-lg"],[class*="rounded-[1"]){border-radius:4px!important}
+html:not(.dark) .marqum-page .marqum-mono :is([class*="rounded-xl"],[class*="rounded-2xl"]),
+html:not(.dark) .marqum-page .marqum-mono :is([class*="bg-[#FFFFFF]"],[class*="bg-[#F6F4EF]"],[class*="bg-[#EFECE5]"]){background:#fff!important}
+html:not(.dark) .marqum-page [data-zoom-skip]>div,
+html:not(.dark) .marqum-page [class*="bg-[#F1F1F1]"]{background:#fff!important;border-radius:4px}
+html:not(.dark) .marqum-page .marqum-mono [class*="bg-[#1A1917]"]{background:#2F6F6A!important}
+html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1917]"]{background:#fff!important;color:#1A1917!important}
+html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1917]"] :is([class*="text-[#FAF9F6]"],[class*="text-[#A7ACA8]"],[class*="text-white"]){color:#1A1917!important}
 .marqum-zoom{position:relative}
 .marqum-zoom [data-zoom-anim]{transition:transform .45s cubic-bezier(.25,.8,.25,1),opacity .35s ease,box-shadow .35s ease}
 .marqum-zoom [data-zoom-on]{box-shadow:0 30px 70px -20px rgba(3,34,33,.35)}
