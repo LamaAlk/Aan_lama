@@ -36,9 +36,14 @@ export function MarqumZoom({ children, className = '' }: { children: React.React
         if (before) el.setAttribute('style', before);
       });
     };
+    // a `display: contents` wrapper has no box of its own, so what has to fade is what it holds
+    const hide = (el: HTMLElement) => {
+      if (getComputedStyle(el).display === 'contents') (Array.from(el.children) as HTMLElement[]).forEach(hide);
+      else set(el, { opacity: '0', pointerEvents: 'none' });
+    };
     for (let el: HTMLElement = card; el !== root.current && el.parentElement; el = el.parentElement) {
       for (const other of Array.from(el.parentElement.children) as HTMLElement[]) {
-        if (other !== el) set(other, { opacity: '0', pointerEvents: 'none' });
+        if (other !== el) hide(other);
       }
       if (el !== card) {
         const before = el.style.overflow;
