@@ -181,6 +181,8 @@ const WordsVelocityChart: React.FC<WordsVelocityChartProps> = ({
 };
 
 interface AnalyticsMarginProps {
+  /** Where the page's view, info and favourites buttons sit while the margin is open. */
+  onControlsSlot?: (el: HTMLDivElement | null) => void;
   pageNumber: number;
   surah: SurahMeta;
   isMono?: boolean;
@@ -206,6 +208,7 @@ interface AnalyticsMarginProps {
 }
 
 export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
+  onControlsSlot,
   pageNumber,
   surah,
   isMono = false,
@@ -230,6 +233,15 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
   onStartGoal,
 }) => {
   const [isGoalsDropdownOpen, setIsGoalsDropdownOpen] = useState(false);
+  // the margin is shown from 768px wide; below that the buttons stay in the header
+  const [isWide, setIsWide] = useState(() => window.matchMedia('(min-width: 768px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 768px)');
+    const update = () => setIsWide(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     try {
       return localStorage.getItem('mushaf_analytics_collapsed_v1') === '1';
@@ -485,9 +497,10 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
 
           {/* Auto-tracking live dwell header */}
           <div className="pb-1.5 border-b border-[#E5DDD0] mono:border-neutral-200 dark:border-[#2E2922]">
+            {isWide && !isCollapsed && <div ref={onControlsSlot} className="flex justify-center mb-1.5" />}
             <div className="flex items-center justify-between">
               <span className="text-[9.5px] font-medium text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484]">
-                التسجيل التلقائي
+                التسجيل التلقائي للوقت
               </span>
               <button
                 type="button"

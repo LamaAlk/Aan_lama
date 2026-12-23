@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -1190,15 +1191,10 @@ export default function App() {
     [goals, goalModalState.goalId]
   );
 
-  return (
-    <div className="h-dvh w-full flex flex-col overflow-hidden bg-[#EFE9DC] mono:bg-[#F3F3F3] dark:bg-[#11100D] text-[#1C1917] mono:text-black dark:text-[#EFE9DC]">
-      {/* Compact Single Top Header: Brand + Oval Pill Nav Bar (القرآن | السبحة | ذكر فلو | كليم) + Contextual Actions */}
-      <header className="shrink-0 z-40 h-11 px-3 sm:px-5 border-b border-[#E2D9C8] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FAF7F0]/95 mono:bg-white/95 dark:bg-[#171512]/95 backdrop-blur-md flex items-center justify-between gap-2 sm:gap-4">
-        {/* «آن»'s own top bar carries the sections; the brand and the section pill stay out here. */}
-        <div className="flex-1" />
-
-        {/* Compact Controls: [Single/Double Icon on Quran] + Info (!) + Favorites */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+  // beside the automatic time record while the side margin is open, else in the header
+  const [controlsSlot, setControlsSlot] = useState<HTMLDivElement | null>(null);
+  const pageControls = (
+        <div className={`flex items-center shrink-0 ${controlsSlot ? 'gap-1.5' : 'gap-1.5 sm:gap-2'}`}>
           {/* Single Page / Two-Page Spread Icon-Only Toggle (only shown on Quran view) */}
           {activeSection === 'quran' && (
             <div
@@ -1268,7 +1264,7 @@ export default function App() {
                 <div
                   role="dialog"
                   aria-label="إرشادات الاستخدام"
-                  className="absolute left-0 mt-2 z-50 w-72 sm:w-80 rounded-xl border border-[#DFD6C5] mono:border-neutral-300 dark:border-[#342F27] bg-[#FCF9F2] mono:bg-white dark:bg-[#1B1915] shadow-[0_20px_48px_-14px_rgba(28,25,23,0.32)] p-4 text-right space-y-2.5"
+                  className={`${controlsSlot ? 'fixed right-3 top-28' : 'absolute left-0 mt-2'} z-50 w-72 sm:w-80 rounded-xl border border-[#DFD6C5] mono:border-neutral-300 dark:border-[#342F27] bg-[#FCF9F2] mono:bg-white dark:bg-[#1B1915] shadow-[0_20px_48px_-14px_rgba(28,25,23,0.32)] p-4 text-right space-y-2.5`}
                 >
                   <div className="flex items-center justify-between pb-2 border-b border-[#E7DFCF] mono:border-neutral-200 dark:border-[#2C2720]">
                     <span className="text-xs font-bold text-[#1C1917] mono:text-black dark:text-[#F2ECE0]">
@@ -1305,13 +1301,26 @@ export default function App() {
           <button
             type="button"
             onClick={() => setIsFavoritesDrawerOpen(true)}
+            aria-label="المفضلة"
+            title="المفضلة"
             className="h-8 px-2.5 sm:px-3 rounded-lg bg-[#14532D] hover:bg-[#104424] mono:bg-black mono:hover:bg-neutral-800 dark:bg-[#2E7D4F] dark:hover:bg-[#36925C] text-[#FCF9F2] mono:text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums"
           >
             <Heart className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">المفضلة</span>
+            {!controlsSlot && <span className="hidden sm:inline">المفضلة</span>}
             {favorites.length > 0 && <span>({toArabicDigits(favorites.length)})</span>}
           </button>
         </div>
+  );
+
+  return (
+    <div className="h-dvh w-full flex flex-col overflow-hidden bg-[#EFE9DC] mono:bg-[#F3F3F3] dark:bg-[#11100D] text-[#1C1917] mono:text-black dark:text-[#EFE9DC]">
+      {/* Compact Single Top Header: Brand + Oval Pill Nav Bar (القرآن | السبحة | ذكر فلو | كليم) + Contextual Actions */}
+      <header className="shrink-0 z-40 h-11 px-3 sm:px-5 border-b border-[#E2D9C8] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FAF7F0]/95 mono:bg-white/95 dark:bg-[#171512]/95 backdrop-blur-md flex items-center justify-between gap-2 sm:gap-4">
+        {/* «آن»'s own top bar carries the sections; the brand and the section pill stay out here. */}
+        <div className="flex-1" />
+
+        {!controlsSlot && pageControls}
+        {controlsSlot && createPortal(pageControls, controlsSlot)}
       </header>
 
       {/* Main Full-Screen Flush No-Scroll Workspace Container */}
@@ -1341,6 +1350,7 @@ export default function App() {
         >
           {/* Right 200px Analytics Margin (first child in RTL, shares exact paper background) */}
           <AnalyticsMargin
+            onControlsSlot={setControlsSlot}
             pageNumber={rightPageNumber}
             surah={currentSurah}
             isMono={theme === 'mono'}
