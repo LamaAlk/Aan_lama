@@ -92,7 +92,7 @@ export function PhoneReader({ pageNumber, total, neighbourProps, onNext, onPrev,
 
   return (
     <div className="relative h-full w-full overflow-hidden" onPointerDownCapture={start} onPointerUpCapture={end}>
-      {turn && <LeafTurn key={turn.key} forward={turn.forward} />}
+      {turn && <React.Fragment key={turn.key}><LeafTurn forward={turn.forward} /></React.Fragment>}
       <div ref={strip} className="absolute inset-0">
         <div className="absolute inset-y-0 flex flex-col" style={{ width: '88%', left: onRight ? '12%' : 0 }}>
           {children}
