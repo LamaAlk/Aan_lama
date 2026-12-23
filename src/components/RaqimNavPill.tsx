@@ -5,6 +5,8 @@
  * (محفوظ: ذكر فلو · القرآن · السبحة · كليم), 15 px apart, every word the same height.
  */
 import React from 'react';
+import { Smartphone } from 'lucide-react';
+import { canPreviewPhone, enterPhonePreview } from '../ui/phonePreview';
 import { ActiveTab, InputsSubTab, OutputsSubTab } from '../types';
 // Lama (Dec 2026): her own lettering for every word of the bar
 import nameMahfouz from '../assets/brand/nav/name-mahfouz.png';
@@ -161,6 +163,18 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
             الكتب والدفاتر
           </button>
         </span>
+      )}
+
+      {canPreviewPhone() && (
+        <button
+          type="button"
+          onClick={enterPhonePreview}
+          aria-label="وضعية الجوال"
+          title="وضعية الجوال"
+          className={`${btn} ms-3 h-[34px] w-[30px] text-[#3A3A3A] dark:text-[#EAE4DA]`}
+        >
+          <Smartphone size={18} aria-hidden="true" />
+        </button>
       )}
     </nav>
   );
