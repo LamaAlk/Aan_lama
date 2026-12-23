@@ -62,7 +62,6 @@ function readEmbeddedSection(): EmbeddedSection {
     return 'quran';
   }
 }
-import { PhoneReader } from './components/PhoneReader';
 import { KaleemMode, KaleemView } from './components/KaleemView';
 import { SABHAH_PRESETS } from './data/adhkar';
 import { Bookmark, Flashlight, Heart, Info, Moon, Sun, X } from 'lucide-react';
@@ -581,7 +580,6 @@ export default function App() {
   }, [dhikrCounts, totalDailyTasbih]);
 
   const pageStep = isDouble ? 2 : 1;
-  const phoneReader = !isDouble && isPhoneWidth();
 
   const jumpToPage = useCallback(
     (nextPage: number, direction?: 'next' | 'prev', corner?: 'top' | 'bottom') => {
@@ -1371,15 +1369,15 @@ export default function App() {
                     ? {
                         flex: 'none',
                         height: 'auto',
-                        aspectRatio: isDouble ? '1.3' : '0.7',
-                        width: `min(100%, calc((100dvh - 300px) * ${isDouble ? 1.3 : 0.7}))`,
+                        aspectRatio: isDouble ? '1.3' : '0.62',
+                        width: `min(100%, calc((100dvh - 300px) * ${isDouble ? 1.3 : 0.62}))`,
                         margin: '0 auto',
                       }
                     : undefined
                 }
               >
                 {/* Full Interactive StPageFlip 3D Page-Turning Engine (live corner hover curl + real-time drag + click flip) */}
-                {!phoneReader && <PageFlipOverlay
+                <PageFlipOverlay
                   ref={pageFlipRef}
                   rightPageNumber={rightPageNumber}
                   leftPageNumber={leftPageNumber}
@@ -1389,7 +1387,7 @@ export default function App() {
                   theme={theme}
                   getOutgoingElements={getOutgoingElements}
                   onInteractiveFlipComplete={handleInteractiveFlipComplete}
-                />}
+                />
 
                 {/* Outer Right Layered Page-Stack Edge (borderless subtle paper stack) */}
                 {isDouble && rightPageNumber > 1 && (
@@ -1416,8 +1414,6 @@ export default function App() {
                 )}
 
                 {/* Primary (Right in RTL) Mushaf Page */}
-                {(() => {
-                const mainPage = (
                 <div
                   ref={rightPageSlotRef}
                   className="flex flex-col min-w-0 min-h-0 h-full relative flex-1 overflow-hidden"
@@ -1453,29 +1449,10 @@ export default function App() {
                     onPrevPage={handlePrevPage}
                     onWordProgressChange={handleWordProgressChange}
                     showTopControls={!isDouble}
-                    allowRightCorner={!phoneReader}
-                    allowLeftCorner={!isDouble && !phoneReader}
+                    allowRightCorner={true}
+                    allowLeftCorner={!isDouble}
                   />
                 </div>
-                );
-                return phoneReader ? (
-                  <PhoneReader
-                    pageNumber={rightPageNumber}
-                    total={TOTAL_MUSHAF_PAGES}
-                    swipeAll={readingMode === 'full'}
-                    onNext={() => handleNextPage()}
-                    onPrev={() => handlePrevPage()}
-                    neighbourProps={{
-                      readingMode, theme, fontSize, selectionRange: null,
-                      onToggleReadingMode: () => {}, onChangeTheme: () => {}, onIncreaseFont: () => {}, onDecreaseFont: () => {},
-                      hasBookmarkOnPage: false, onOpenBookmarks: () => {}, onDoubleSelectAyah: () => {},
-                      onNextPage: () => {}, onPrevPage: () => {}, showTopControls: false, allowRightCorner: false, allowLeftCorner: false,
-                    }}
-                  >
-                    {mainPage}
-                  </PhoneReader>
-                ) : mainPage;
-                })()}
 
                 {/* Facing (Left in RTL) Mushaf Page when Two-Page Spread is active */}
                 {isDouble && leftPageNumber !== null && (
