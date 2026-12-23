@@ -1296,6 +1296,8 @@ export default function App() {
   return (
     <div className="h-dvh w-full flex flex-col overflow-hidden bg-[#EFE9DC] mono:bg-[#F3F3F3] dark:bg-[#11100D] text-[#1C1917] mono:text-black dark:text-[#EFE9DC]">
       {/* Compact Single Top Header: Brand + Oval Pill Nav Bar (القرآن | السبحة | ذكر فلو | كليم) + Contextual Actions */}
+      {/* كليم has its own two bars: the mushaf's buttons stay out of it */}
+      {activeSection !== 'kaleem' && (
       <header className={`${controlsSlot ? 'max-md:hidden ' : ''}shrink-0 z-40 h-11 px-3 sm:px-5 border-b border-[#E2D9C8] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FAF7F0]/95 mono:bg-white/95 dark:bg-[#171512]/95 backdrop-blur-md flex items-center justify-between gap-2 sm:gap-4`}>
         {/* «آن»'s own top bar carries the sections; the brand and the section pill stay out here. */}
         <div className="flex-1" />
@@ -1303,6 +1305,7 @@ export default function App() {
         {!controlsSlot && pageControls}
         {controlsSlot && createPortal(pageControls, controlsSlot)}
       </header>
+      )}
 
       {/* Main Full-Screen Flush No-Scroll Workspace Container */}
       <main className="flex-1 min-h-0 flex flex-col w-full overflow-hidden p-0">

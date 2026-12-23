@@ -37,7 +37,7 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
   return (
     <div className="flex-1 min-h-0 w-full overflow-hidden flex flex-col bg-[#EFE9DC] mono:bg-[#F3F3F3] dark:bg-[#11100D]">
       {/* Compact Kaleem Sub-Navigation Bar: التلاوة | المسبحة الصوتية */}
-      <div className="shrink-0 h-11 px-4 border-b border-[#DFD6C5] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FAF7F0] mono:bg-white dark:bg-[#171512] flex items-center justify-end gap-3">
+      <div className="shrink-0 h-11 px-2 bg-white dark:bg-[#171512] flex items-center justify-end">
         <div
           role="tablist"
           aria-label="أقسام كليم"
