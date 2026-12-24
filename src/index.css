@@ -389,7 +389,7 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
 /* ── Phone (Lama): the side rail becomes a top bar, and the pages bar moves to the bottom, white with black
    lettering and icons ── */
 @media (max-width: 767px) {
-  .app-shell-row { flex-direction: column-reverse; padding-bottom: 56px; }
+  .app-shell-row { flex-direction: column-reverse; padding-bottom: 46px; }
   aside[aria-label="الشريط الجانبي"] {
     flex-direction: row; width: auto; min-width: 0; max-width: none; height: 50px;
     margin: 4px 8px 0; padding: 2px 8px; border-radius: 22px; gap: 4px;
@@ -415,12 +415,15 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
   aside[aria-label="الشريط الجانبي"] span.h-px,
   aside[aria-label="الشريط الجانبي"] button[aria-label="تسجيل قراءة يدوية"] { display: none; }
   .raqim-topbar.frost-dark > img { display: none; }
-  .raqim-topbar.frost-dark { justify-content: space-evenly; padding: 0 2px; }
+  /* Lama: محفوظ starts at the far right, small; about 6px between one icon and the next (8px before the .72 zoom) */
+  .raqim-topbar.frost-dark { justify-content: flex-start; gap: 8px; padding: 0 6px; }
   .raqim-topbar.frost-dark > * { margin-inline-start: 0 !important; zoom: .72; }
   .raqim-topbar.frost-dark .raqim-pages { flex-direction: column-reverse; justify-content: center; }
   .raqim-topbar.frost-dark .raqim-pages > * { margin-inline-start: 0; }
-  .raqim-topbar.frost-dark .raqim-pages button { height: 22px; }
-  .raqim-topbar.frost-dark .frost-dark { background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .raqim-topbar.frost-dark .raqim-pages button { height: 22px; padding-inline: 0; }
+  .raqim-topbar.frost-dark .raqim-pages > span:not([role="heading"]) { gap: 8px; }
+  .raqim-topbar.frost-dark .raqim-pages [role="heading"] { zoom: .72; }
+  .raqim-topbar.frost-dark .frost-dark { gap: 8px; padding: 0; background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 /* مرقوم as a board (Dec 2026): title, narrow figures, a large middle, lists, then today's column */
