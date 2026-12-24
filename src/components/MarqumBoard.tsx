@@ -36,15 +36,15 @@ function dotColor(v: number, goal: number): string {
   return v >= goal ? mix([46, 158, 91], [212, 160, 23], t) : mix([46, 158, 91], [217, 58, 40], t);
 }
 
-const LineChart: React.FC<{ width: number; points: { label: string; value: number }[]; goal: number }> = ({ width, points, goal }) => {
+const LineChart: React.FC<{ width: number; points: { label: string; value: number }[]; goal: number; extra?: number }> = ({ width, points, goal, extra = 0 }) => {
   const top = Math.ceil(Math.max(70, goal, ...points.map((p) => p.value)) / 10) * 10;
-  const left = 58, right = width - 34, bottom = 298, head = 22;
+  const left = 58, right = width - 34, bottom = 298 + extra, head = 22;
   const y = (v: number) => bottom - (v / top) * (bottom - head);
   const step = (right - left) / points.length;
   const x = (i: number) => left + step * (i + 0.5);
   const ticks = Array.from({ length: 8 }, (_, i) => Math.round((top / 7) * i));
   return (
-    <svg viewBox={`0 0 ${width} 356`} className="block w-full" direction="ltr">
+    <svg viewBox={`0 0 ${width} ${356 + extra}`} className="block w-full" direction="ltr">
       {ticks.map((t) => (
         <g key={t}>
           <line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke="#eeeeee" strokeWidth="2" />
@@ -101,7 +101,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   /* الجوال: تصميمها كما هو (عمود يُمرَّر). اللابتوب والآيباد: نفس البطاقات بنفس نسبها، مرتبة في شاشة واحدة */
   const box = useRef<HTMLDivElement | null>(null);
   const inner = useRef<HTMLDivElement | null>(null);
-  const [view, setView] = useState({ wide: true, scale: 0.5, side: 513, gap: 20, x: 0, height: 0 });
+  const [view, setView] = useState({ wide: true, scale: 0.5, side: 513, gap: 20, x: 0, height: 0, extra: 0 });
   useEffect(() => {
     const b = box.current!, i = inner.current!;
     const measure = () => {
@@ -109,7 +109,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
       if (!w || !h) return;
       if (window.innerWidth < 768 || w < h) {
         const scale = w / WIDTH;
-        const next = { wide: false, scale, side: TIMES_W, gap: 10 / scale, x: 0, height: i.offsetHeight * scale };
+        const next = { wide: false, scale, side: TIMES_W, gap: 10 / scale, x: 0, height: i.offsetHeight * scale, extra: 0 };
         setView((v) => (v.wide === next.wide && Math.abs(v.scale - scale) < 0.001 && Math.abs(v.height - next.height) < 1 ? v : next));
         return;
       }
@@ -118,8 +118,10 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
       const side = Math.round(Math.min(800, Math.max(420, (tall * w) / h - WIDTH - gap)));
       const full = WIDTH + gap + side;
       const scale = Math.min(w / full, h / tall);
-      const next = { wide: true, scale, side, gap, x: (w - full * scale) / 2, height: tall * scale };
-      setView((v) => (v.wide && Math.abs(v.scale - scale) < 0.001 && v.side === side && Math.abs(v.x - next.x) < 1 ? v : next));
+      // ما يزيد من ارتفاع الشاشة يذهب للرسمين حتى لا يبقى فراغ أسفل اللوحة
+      const extra = Math.max(0, Math.floor(h / scale - tall));
+      const next = { wide: true, scale, side, gap, x: (w - full * scale) / 2, height: h, extra };
+      setView((v) => (v.wide && Math.abs(v.scale - scale) < 0.001 && v.side === side && v.extra === extra && Math.abs(v.x - next.x) < 1 ? v : next));
     };
     const ro = new ResizeObserver(measure);
     ro.observe(b);
@@ -166,7 +168,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
     </div>
   );
   const chartCards = (
-          <div className="flex shrink-0" style={{ height: CHART_H, gap: view.gap }}>
+          <div className="flex shrink-0" style={{ height: CHART_H + view.extra, gap: view.gap }}>
             <div className={`${card} flex-[956] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
               <div className="flex items-center justify-between px-9 text-[18px]">
                 <span className="font-bold">معدل القراءة الشهري <MockTag /></span>
@@ -174,7 +176,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
                   <span key={t} className="flex items-center gap-2 text-[#555]"><i className="w-4 h-4 rounded-full" style={{ background: c }} />{t}</span>
                 ))}
               </div>
-              <LineChart width={956} points={MOCK_MONTH} goal={goal} />
+              <LineChart width={956} points={MOCK_MONTH} extra={view.extra} goal={goal} />
             </div>
             <div className={`${card} flex-[645] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
               <div className="flex items-center justify-between px-6 text-[18px]">
@@ -190,7 +192,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
                     className="w-[68px] h-9 bg-[#f4f4f4] rounded-md text-center text-[24px]" />
                 </label>
               </div>
-              <LineChart width={645} points={MOCK_MONTH.slice(-7)} goal={goal} />
+              <LineChart width={645} points={MOCK_MONTH.slice(-7)} extra={view.extra} goal={goal} />
             </div>
           </div>
   );
@@ -225,7 +227,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
             {chartCards}
           </div>
           {view.wide ? (
-            <div className="flex flex-col shrink-0" style={{ width: view.side, height: TOP_H + view.gap + CHART_H, gap: view.gap }}>
+            <div className="flex flex-col shrink-0" style={{ width: view.side, height: TOP_H + view.gap + CHART_H + view.extra, gap: view.gap }}>
               {timesCard}
               <div className={`${card} flex-1 min-h-0 flex flex-col gap-3 p-3 overflow-hidden`} data-zoom-skip="">
                 <div className="max-h-[45%] overflow-y-auto shrink-0">{flows}</div>
