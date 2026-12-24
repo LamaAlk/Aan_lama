@@ -351,7 +351,12 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
     }, []);
     const openPackedFile = (id: string) => {
       setOpened({ [id]: true });
-      requestAnimationFrame(() => nodeElemsRef.current.get(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+      // scroll the list only (scrollIntoView would drag the whole page with it)
+      requestAnimationFrame(() => {
+        const vp = viewportRef.current;
+        const el = nodeElemsRef.current.get(id);
+        if (vp && el) vp.scrollTo({ top: vp.scrollTop + el.getBoundingClientRect().top - vp.getBoundingClientRect().top - 112, behavior: 'smooth' });
+      });
     };
     const [duaDraft,setDuaDraft]=useState('');
     const [pickerSearch, setPickerSearch] = useState('');
@@ -1656,7 +1661,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     }
                   }}
                   className={`group/col flex flex-col items-center rounded-2xl transition-shadow ${
-                    packed ? 'relative shrink-0 mb-4 scroll-mt-28' : `absolute top-0 left-0 ${isDragging ? 'z-30' : 'z-10'}`
+                    packed ? 'relative shrink-0 mb-4' : `absolute top-0 left-0 ${isDragging ? 'z-30' : 'z-10'}`
                   } ${dropTargetNodeId === node.id ? 'ring-2 ring-[#964112] dark:ring-[#C5A572] ring-offset-4 ring-offset-transparent' : ''}`}
                 >
                   {/* ======================================================= */}
