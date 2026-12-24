@@ -147,20 +147,8 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
     >
       {/* Compact Row: Metallic Wheel Capsule + Finger-Trace Circle */}
       <div className="flex items-center gap-1.5">
-        {/* Compact Pill Bezel Housing (Reversed RTL flow): [ + (left/forward) | Knurled Drum | − (right/back) ] */}
-        <div
-          dir="ltr"
-          className="relative h-[24px] px-1 rounded-full border border-[#D4CEC2] mono:border-neutral-300 dark:border-[#3A352D] flex items-center gap-1 shadow-[0_3px_8px_-4px_rgba(0,0,0,0.28),inset_0_1px_1px_rgba(255,255,255,0.85)] dark:shadow-[0_4px_10px_-4px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]"
-          style={{
-            background:
-              'linear-gradient(180deg, #FBFBF8 0%, #EFECE4 55%, #E3DFD5 100%)',
-          }}
-        >
-          {/* Monochrome housing overlay */}
-          <div className="pointer-events-none hidden mono:block absolute inset-0 rounded-full bg-gradient-to-b from-white via-neutral-100 to-neutral-200" />
-          {/* Dark mode housing overlay */}
-          <div className="pointer-events-none hidden dark:block absolute inset-0 rounded-full bg-gradient-to-b from-[#2E2A24] via-[#221F1A] to-[#181612]" />
-
+        {/* [ + (left/forward) | Knurled Drum | − (right/back) ] — Lama: no oval around them, straight on the page */}
+        <div dir="ltr" className="relative h-[24px] flex items-center gap-1">
           {/* Left Plus Button (+2 words, RTL forward) */}
           <button
             type="button"
