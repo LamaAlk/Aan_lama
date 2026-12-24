@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookMarked, Info, Moon, RectangleVertical, Columns2, Target } from 'lucide-react';
+import { BookMarked, RectangleVertical, Columns2, Target } from 'lucide-react';
 import { PageRail } from './PageRail';
 
 /**
@@ -69,8 +69,6 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
         {tool('bookmark', 'علامة الوقف', <BookMarked className="w-4 h-4" />)}
         {tool('bigger', 'تكبير الخط', 'أ+')}
         {tool('smaller', 'تصغير الخط', 'أ−')}
-        {tool('light', 'الإضاءة', <Moon className="w-4 h-4" />)}
-        {tool('info', 'الإرشادات', <Info className="w-4 h-4" />)}
       </div>
     </PageRail>
   );
