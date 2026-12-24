@@ -1,54 +1,33 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState } from '../types';
-import { computeKhatmahAnalytics, getPagesReadInSession } from '../utils/khatmahAnalytics';
-import { localDateString } from '../utils/quranLog';
+import { computeKhatmahAnalytics } from '../utils/khatmahAnalytics';
 import { DayPlanPanel } from './DayPlanPanel';
 import { MarqumFlowFiles } from './MarqumFlowFiles';
 import { QuranBookFan } from './QuranBookFan';
 
 /* لوحة مرقوم على تصميم لمى — تُرسم بمقاس التصميم (1616) وتصغَّر لعرض الشاشة */
 const WIDTH = 1616;
-const TOP_H = 750, CHART_H = 406, TIMES_W = 645, TIMES_H = 520;
+const TOP_H = 600, CHART_H = 406, TIMES_W = 645, TIMES_H = 520;
 const DEFAULT_GOAL = 40;
 const PART_STARTS = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
 const DAY_NAMES = ['الأحد', 'الأثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const DAY_COLORS = ['#41b3e8', '#2e9e5b', '#d4a017', '#e06020', '#8e5bd0', '#d43f6a', '#3f51b5'];
 const ar = (n: number) => n.toLocaleString('ar-SA', { useGrouping: false });
 
-const lastDays = (n: number) => Array.from({ length: n }, (_, i) => {
-  const d = new Date();
-  d.setDate(d.getDate() - (n - 1 - i));
-  return d;
-});
-
-function pagesOn(state: AppState, day: string): number {
-  const pages = new Set<number>();
-  (state.sessions || []).forEach((s) => { if (s.date === day) getPagesReadInSession(s).forEach((p) => pages.add(p)); });
-  Object.entries(state.logs || {}).forEach(([p, l]) => {
-    if (l?.timestamp && localDateString(new Date(l.timestamp)) === day) pages.add(Number(p));
-  });
-  return pages.size;
-}
-
-/* أطول ثلاث قراءات في اليوم: وقت الانتهاء ومدتها بالثواني */
-function readingsOn(state: AppState, day: string): { end: number; sec: number }[] {
-  let list = (state.sessions || [])
-    .filter((s) => s.type === 'quran' && s.date === day && s.durationSeconds > 0)
-    .map((s) => ({ end: s.endTime, sec: s.durationSeconds }));
-  if (!list.length) {
-    // من سجل الصفحات: صفحات متتابعة بينها أقل من ١٠ دقائق تُعد قراءة واحدة
-    Object.values(state.logs || {})
-      .filter((l) => l?.timestamp && localDateString(new Date(l.timestamp)) === day)
-      .sort((a, b) => a.timestamp - b.timestamp)
-      .forEach((l) => {
-        const last = list[list.length - 1];
-        const sec = l.dur || 0;
-        if (last && l.timestamp - sec * 1000 - last.end < 600000) { last.end = l.timestamp; last.sec += sec; }
-        else list.push({ end: l.timestamp, sec });
-      });
-  }
-  return list.filter((r) => r.sec > 0).sort((a, b) => b.sec - a.sec).slice(0, 3);
-}
+/* بيانات توضيحية لشهر نوفمبر (بطلب لمى) — للعرض فقط ولا تُحفظ في بياناتها */
+const MOCK_PAGES = [32,41,38,45,40,52,29,36,40,48,55,43,37,25,40,46,61,50,39,33,40,44,57,35,42,40,51,28,47,40];
+const MOCK_MONTH = MOCK_PAGES.map((value, i) => ({ label: `11/${i + 1}`, value }));
+/* آخر أسبوع ٢٤–٣٠ نوفمبر: [رقم اليوم في الأسبوع، قراءات: (ساعة الانتهاء، الدقائق)] */
+const MOCK_WEEK: [number, [number, number][]][] = [
+  [2, [[5.5, 55], [13, 30], [21.5, 75]]],
+  [3, [[6, 40], [16.5, 25], [22, 95]]],
+  [4, [[4.75, 70], [14, 20], [20, 50]]],
+  [5, [[7, 35], [17.5, 60], [23.5, 110]]],
+  [6, [[5, 120], [10.5, 45], [19, 80]]],
+  [0, [[6.5, 50], [15, 35], [21, 65]]],
+  [1, [[5.25, 60], [12.5, 15], [22.75, 85]]],
+];
+const MockTag = () => <span className="text-[13px] text-[#999]">بيانات توضيحية</span>;
 
 /* أخضر للمساوي، ذهبي للأعلى، وبرتقالي إلى أحمر للأقل */
 function dotColor(v: number, goal: number): string {
@@ -86,13 +65,7 @@ const LineChart: React.FC<{ width: number; points: { label: string; value: numbe
   );
 };
 
-const TimesChart: React.FC<{ state: AppState }> = ({ state }) => {
-  const today = new Date();
-  const week = Array.from({ length: today.getDay() + 1 }, (_, i) => {
-    const d = new Date(today);
-    d.setDate(today.getDate() - today.getDay() + i);
-    return d;
-  });
+const TimesChart: React.FC = () => {
   const C = 205, R = 195;
   return (
     <svg viewBox="0 0 410 410" className="block" style={{ width: 420 }} direction="ltr">
@@ -106,13 +79,12 @@ const TimesChart: React.FC<{ state: AppState }> = ({ state }) => {
         <text x="8" y="22">2h</text><text x="402" y="22" textAnchor="end">2h</text>
         <text x="8" y="402">2h</text><text x="402" y="402" textAnchor="end">2h</text>
       </g>
-      {week.map((d) => readingsOn(state, localDateString(d)).map((r, i) => {
-        const end = new Date(r.end);
-        const angle = ((end.getHours() + end.getMinutes() / 60 - 12) / 24) * 2 * Math.PI;
-        const radius = Math.min(1, r.sec / 7200) * R;
+      {MOCK_WEEK.map(([day, list]) => list.map(([end, min]) => {
+        const angle = ((end - 12) / 24) * 2 * Math.PI;
+        const radius = Math.min(1, min / 120) * R;
         return (
-          <circle key={`${d.getDay()}-${i}`} cx={C + radius * Math.sin(angle)} cy={C - radius * Math.cos(angle)} r="6" fill={DAY_COLORS[d.getDay()]}>
-            <title>{`${DAY_NAMES[d.getDay()]} · ${Math.round(r.sec / 60)} دقيقة`}</title>
+          <circle key={`${day}-${end}`} cx={C + radius * Math.sin(angle)} cy={C - radius * Math.cos(angle)} r="6" fill={DAY_COLORS[day]}>
+            <title>{`${DAY_NAMES[day]} · ${min} دقيقة`}</title>
           </circle>
         );
       }))}
@@ -124,10 +96,6 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   const khatmah = computeKhatmahAnalytics(state);
   const done = khatmah.donePagesCount;
   const goal = state.dailyPagesGoal || DEFAULT_GOAL;
-  const series = (n: number) => lastDays(n).map((d) => ({
-    label: `${ar(d.getMonth() + 1)}/${ar(d.getDate())}`,
-    value: pagesOn(state, localDateString(d)),
-  }));
   const pct = (n: number) => ((n * 100) / 604).toFixed(1);
 
   /* الجوال: تصميمها كما هو (عمود يُمرَّر). اللابتوب والآيباد: نفس البطاقات بنفس نسبها، مرتبة في شاشة واحدة */
@@ -161,53 +129,56 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   }, []);
 
   const card = 'bg-white text-[#222] relative';
+  /* أعلى الأجزاء = أعلى الكتاب، وآخر الجدول = أسفل الكتاب، وشريط النسبة مع سطر المفتاح */
   const topCard = (
-          <div className={`${card} flex items-center gap-8 px-[30px] overflow-hidden`} style={{ height: TOP_H }}>
-            <div className="w-[446px] shrink-0 mr-[120px]">
-              <div className="text-[22px] text-[#666] mb-3">الأجزاء</div>
-              <div className="grid grid-cols-7 gap-1.5">
-                {PART_STARTS.map((start: number, k: number) => {
-                  const length = (k === 29 ? 605 : PART_STARTS[k + 1]) - start;
-                  const fill = (100 * Math.max(0, Math.min(length, done - start + 1))) / length;
-                  return (
-                    <div key={start} className="h-[68px] grid place-items-center text-[17px]"
-                      style={{ color: fill >= 60 ? '#fff' : '#666', background: fill ? `linear-gradient(to left, #46bd5f ${fill}%, #f2f2f2 ${fill}%)` : '#f2f2f2' }}>
-                      {k + 1}
-                    </div>
-                  );
-                })}
+    <div className={`${card} overflow-hidden shrink-0`} style={{ height: TOP_H }}>
+      <div className="absolute w-[760px]" style={{ left: 240, top: -22 }} data-zoom-skip="">
+        <QuranBookFan completedPages={done} />
+      </div>
+      <div className="absolute w-[446px] flex flex-col" style={{ right: 140, top: 101, height: 363 }}>
+        <div className="text-[22px] leading-[30px] text-[#666] mb-2 shrink-0">الأجزاء</div>
+        <div className="flex-1 grid grid-cols-7 grid-rows-5 gap-1.5 min-h-0">
+          {PART_STARTS.map((start: number, k: number) => {
+            const length = (k === 29 ? 605 : PART_STARTS[k + 1]) - start;
+            const fill = (100 * Math.max(0, Math.min(length, done - start + 1))) / length;
+            return (
+              <div key={start} className="grid place-items-center text-[17px]"
+                style={{ color: fill >= 60 ? '#fff' : '#666', background: fill ? `linear-gradient(to left, #46bd5f ${fill}%, #f2f2f2 ${fill}%)` : '#f2f2f2' }}>
+                {k + 1}
               </div>
-              <div className="mt-[90px] flex justify-between text-[15px] mb-1.5">
-                <span className="font-bold text-[#1d7a3f]">{pct(done)}%</span>
-                <span className="text-[#666]">{pct(604 - done)}%</span>
-              </div>
-              <div className="h-[9px] rounded-full bg-[#f2f2f2] overflow-hidden flex">
-                <div className="h-full bg-[#3fd05a] rounded-full" style={{ width: `${(done * 100) / 604}%` }} />
-              </div>
-              <div className="flex justify-between text-[15px] mt-1.5">
-                <span className="font-bold text-[#1d7a3f]">ص{done}</span>
-                <span className="text-[#666]">ص{604 - done}</span>
-              </div>
-            </div>
-            <div className="w-[760px] shrink-0 mx-auto" data-zoom-skip="">
-              <QuranBookFan completedPages={done} />
-            </div>
-          </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="absolute w-[446px] leading-[20px]" style={{ right: 140, bottom: 50 }}>
+        <div className="flex justify-between text-[15px] mb-1">
+          <span className="font-bold text-[#1d7a3f]">{pct(done)}%</span>
+          <span className="text-[#666]">{pct(604 - done)}%</span>
+        </div>
+        <div className="h-[9px] rounded-full bg-[#f2f2f2] overflow-hidden flex">
+          <div className="h-full bg-[#3fd05a] rounded-full" style={{ width: `${(done * 100) / 604}%` }} />
+        </div>
+        <div className="flex justify-between text-[15px] mt-1">
+          <span className="font-bold text-[#1d7a3f]">ص{done}</span>
+          <span className="text-[#666]">ص{604 - done}</span>
+        </div>
+      </div>
+    </div>
   );
   const chartCards = (
           <div className="flex shrink-0" style={{ height: CHART_H, gap: view.gap }}>
             <div className={`${card} flex-[956] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
               <div className="flex items-center justify-between px-9 text-[18px]">
-                <span className="font-bold">معدل القراءة الشهري</span>
+                <span className="font-bold">معدل القراءة الشهري <MockTag /></span>
                 {[['#2e9e5b', 'يساوي الهدف'], ['#d94f28', 'أقل من الهدف'], ['#d4a017', 'أعلى من الهدف']].map(([c, t]) => (
                   <span key={t} className="flex items-center gap-2 text-[#555]"><i className="w-4 h-4 rounded-full" style={{ background: c }} />{t}</span>
                 ))}
               </div>
-              <LineChart width={956} points={series(30)} goal={goal} />
+              <LineChart width={956} points={MOCK_MONTH} goal={goal} />
             </div>
             <div className={`${card} flex-[645] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
               <div className="flex items-center justify-between px-6 text-[18px]">
-                <span className="font-bold">معدل القراءة الأسبوعي</span>
+                <span className="font-bold">معدل القراءة الأسبوعي <MockTag /></span>
                 <label className="flex items-center gap-2">
                   <span>الهدف اليومي</span>
                   <span className="text-[15px]">ص</span>
@@ -219,7 +190,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
                     className="w-[68px] h-9 bg-[#f4f4f4] rounded-md text-center text-[24px]" />
                 </label>
               </div>
-              <LineChart width={645} points={series(7)} goal={goal} />
+              <LineChart width={645} points={MOCK_MONTH.slice(-7)} goal={goal} />
             </div>
           </div>
   );
@@ -228,14 +199,14 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
     <div className="shrink-0 overflow-hidden" style={{ width: view.side, height: TIMES_H * sideScale }}>
       <div style={{ transform: `scale(${sideScale})`, transformOrigin: 'top right' }} className="w-fit">
             <div className={`${card} p-3`} style={{ width: TIMES_W, height: TIMES_H }}>
-              <div className="text-[18px] font-bold">معدلات الأوقات الزمنية</div>
+              <div className="text-[18px] font-bold">معدلات الأوقات الزمنية <MockTag /></div>
               <div className="flex items-center justify-center gap-10 mt-4">
                 <ul className="space-y-[24px] text-[17px] text-[#333]">
                   {DAY_NAMES.map((d, i) => (
                     <li key={d} className="flex items-center gap-2"><i className="w-3 h-3 rounded-full" style={{ background: DAY_COLORS[i] }} />{d}</li>
                   ))}
                 </ul>
-                <TimesChart state={state} />
+                <TimesChart />
               </div>
             </div>
       </div>

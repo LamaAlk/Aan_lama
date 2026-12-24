@@ -270,7 +270,12 @@ function draw(){
  txt(badgeX+badgeW/2,pct[1],(progress*100/604).toFixed(1)+'٪',{'text-anchor':'middle','font-size':11,'font-weight':600,fill:'#fff'});
  {
   const top=P([capRight,T,F+over]);
-  txt(top[0]-4,26,currentSurah(progress)+'  '+progress,{'font-size':26,'font-weight':600,'text-anchor':'middle',fill:'#3f3f3f',direction:'rtl'});
+  // العنوان بين زاوية الكتاب الأمامية وزاويته اليمنى، وأعلاه بمحاذاة أعلى الكتاب
+  const titleX=(P([L,T,F])[0]+P([R,T,F])[0])/2;
+  const title=txt(titleX,86,'',{'text-anchor':'middle',fill:'#3f3f3f',direction:'rtl'});
+  elem('tspan',{'font-size':22,'font-weight':600},title).textContent=currentSurah(progress)+' ';
+  elem('tspan',{'font-size':34,'font-weight':600},title).textContent=String(progress);
+  svg.dataset.bottom=String(ty+maxY);
  }
 }
 let drag=null;
