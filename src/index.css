@@ -442,7 +442,10 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
 .mq-title{font-size:30px;line-height:1.25;font-weight:500;margin:0 0 10px;color:#032221}
 .mq-title span{display:block;color:#03624C}
 .dark .mq-title{color:#F1F7F6}
-.mq-board .marqum-mono{display:grid;grid-template-columns:205px 205px 205px 205px 1fr;grid-auto-rows:minmax(125px,auto);gap:10px;padding:0}
+.mq-board .marqum-mono{display:grid;grid-template-columns:205px 205px 205px 205px 1fr;grid-auto-rows:minmax(125px,auto);gap:13px;padding:0} /* 13 في اللوحة = 10 بكسل على الشاشة */
+/* «خطة اليوم» داخل اللوحة: تنكمش لطول العمود وبلا هامش علوي */
+.mq-board [data-zoom-skip] .min-h-\[260px\]{min-height:60px}
+.mq-board [data-zoom-skip]>.pt-11{padding:0;gap:6px}
 .mq-board .marqum-mono>div,.mq-board .marqum-mono>div>div:nth-child(1),.mq-board .marqum-mono>div>div:nth-child(2){display:contents}
 .mq-board .marqum-mono>div>*,.mq-board .marqum-mono>div>div>*{margin:0!important}
 .mq-board .marqum-mono>div>div:nth-child(1)>div:nth-child(1){display:flex;grid-column:3/span 2;grid-row:1/span 4}

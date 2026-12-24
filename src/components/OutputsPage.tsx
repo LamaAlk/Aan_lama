@@ -91,7 +91,7 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
               <FitToBox designWidth={1440} className="flex-1 mt-[52px]">
                 <div className="mq-board px-4 pt-3 pb-2">
                   <h2 className="mq-title"><span>لوحة مرقوم</span>لإنجازك اليوم</h2>
-                  <div className="flex items-stretch gap-2.5">
+                  <div className="flex items-stretch gap-[13px]">
                     <div className="w-[1150px] shrink-0">
                       <StatsView
                 state={state}
@@ -104,7 +104,7 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
                     </div>
                     {/* العمود الجانبي بطول اللوحة بالضبط: لا يطولها ولا يترك تحتها فراغًا */}
                     <div className="flex-1 min-w-0 relative">
-                     <div className="absolute inset-0 flex flex-col gap-2.5 overflow-hidden">
+                     <div className="absolute inset-0 flex flex-col gap-[13px] overflow-hidden">
                       <MarqumFlowFiles state={state} khatmah={khatmah} />
                       <div data-zoom-skip className="flex-1 basis-0 min-h-0 flex [&>*]:!w-full"><DayPlanPanel state={state} onUpdateState={onUpdateState} /></div>
                      </div>
