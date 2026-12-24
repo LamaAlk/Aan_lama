@@ -224,7 +224,7 @@ export interface KhatmahAnalytics {
   };
 }
 
-function getPagesReadInSession(session: SessionRecord): number[] {
+export function getPagesReadInSession(session: SessionRecord): number[] {
   if (session.type !== 'quran') return [];
   if (
     typeof session.startPoint === 'number' &&

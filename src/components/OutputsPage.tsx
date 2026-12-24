@@ -8,6 +8,7 @@ import { DayPlanPanel } from './DayPlanPanel';
 import { MarqumFlowFiles } from './MarqumFlowFiles';
 import { FitToBox } from './FitToBox';
 import { MarqumZoom } from './MarqumZoom';
+import { MarqumBoard } from './MarqumBoard';
 
 import { computeKhatmahAnalytics } from '../utils/khatmahAnalytics';
 
@@ -68,7 +69,9 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
         ) : (
           // مرقوم: one page, no scrolling — «خطة اليوم» · «إنجاز اليوم» (200px) · the statistics, fitted
           <MarqumZoom className="marqum-page flex-1 min-h-0 flex flex-row overflow-hidden">
-            {window.matchMedia('(max-width: 767px)').matches ? (
+            {(statsSection ?? 'charts') === 'charts' ? (
+              <MarqumBoard state={state} onUpdateState={onUpdateState} />
+            ) : window.matchMedia('(max-width: 767px)').matches ? (
               // a phone: the whole dashboard as one piece, shrunk to fill the screen; tap a card to enlarge it
               <FitToBox designWidth={620} className="marqum-phone flex-1 h-full">
                 <div className="px-1 pt-1">
