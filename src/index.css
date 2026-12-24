@@ -414,7 +414,9 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
   .raqim-topbar.frost-dark > img { display: none; }
   .raqim-topbar.frost-dark { justify-content: space-evenly; padding: 0 2px; }
   .raqim-topbar.frost-dark > * { margin-inline-start: 0 !important; zoom: .72; }
-  .raqim-topbar.frost-dark > img + span { margin-inline-start: 0; }
+  .raqim-topbar.frost-dark .raqim-pages { flex-direction: column-reverse; justify-content: center; }
+  .raqim-topbar.frost-dark .raqim-pages > * { margin-inline-start: 0; }
+  .raqim-topbar.frost-dark .raqim-pages button { height: 22px; }
   .raqim-topbar.frost-dark .frost-dark { background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 

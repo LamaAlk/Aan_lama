@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ReadingMode } from '../types/quran';
-import { Eye, Hand, RotateCcw } from 'lucide-react';
+import { Hand, RotateCcw } from 'lucide-react';
 
 interface ReadingWheelProps {
   activeWordIdx: number | null;
@@ -275,28 +275,11 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
           title={isTraceActive ? 'التمرير بالإصبع مفعّل' : 'تفعيل التمرير بالإصبع'}
           className={`w-6 h-6 rounded-full border flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-[0_3px_8px_-4px_rgba(0,0,0,0.28)] ${
             isTraceActive
-              ? 'border-[#14532D] mono:border-black dark:border-[#4ADE80] bg-[#14532D] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2] mono:text-white ring-1 ring-[#14532D]/20 mono:ring-black/15 dark:ring-[#4ADE80]/25'
+              ? 'border-[#15803D] dark:border-[#4ADE80] bg-[#15803D] dark:bg-[#2E7D4F] text-white ring-1 ring-[#15803D]/25 dark:ring-[#4ADE80]/25'
               : 'border-[#D4CEC2] mono:border-neutral-300 dark:border-[#3A352D] bg-gradient-to-b from-[#FBFBF8] to-[#E6E2D8] mono:from-white mono:to-neutral-200 dark:from-[#2C2822] dark:to-[#1B1814] text-[#6E6352] mono:text-neutral-600 dark:text-[#9E9484] hover:border-[#14532D] mono:hover:border-black'
           }`}
         >
           <Hand className="w-3 h-3" />
-        </button>
-
-        {/* Return to Normal Reading Mode Button ("الوضع الطبيعي") */}
-        <button
-          type="button"
-          onClick={() => onSetReadingMode('full')}
-          aria-pressed={!isTraceActive}
-          aria-label="العودة لوضع القراءة الطبيعي"
-          title="العودة لوضع القراءة الطبيعي"
-          className={`h-6 px-2 rounded-full border inline-flex items-center gap-1 text-[9.5px] font-medium leading-none transition-all cursor-pointer shrink-0 whitespace-nowrap shadow-[0_3px_8px_-4px_rgba(0,0,0,0.22)] ${
-            !isTraceActive
-              ? 'border-[#14532D] mono:border-black dark:border-[#4ADE80] bg-[#14532D] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2] mono:text-white'
-              : 'border-[#D4CEC2] mono:border-neutral-300 dark:border-[#3A352D] bg-gradient-to-b from-[#FBFBF8] to-[#ECE8DE] mono:from-white mono:to-neutral-100 dark:from-[#2C2822] dark:to-[#1B1814] text-[#4E4539] mono:text-neutral-700 dark:text-[#CFC7B8] hover:border-[#14532D] mono:hover:border-black hover:text-[#14532D] mono:hover:text-black'
-          }`}
-        >
-          <Eye className="w-2.5 h-2.5 shrink-0" />
-          <span>الوضع الطبيعي</span>
         </button>
 
         {/* Quiet icon-only rewind to top button when actively tracing */}

@@ -137,6 +137,8 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
       <img src={aanCircle} alt="آن" className="w-[38px] h-[38px] rounded-full object-cover shrink-0" draggable={false} />
 
       {/* 2. 20 px, then the pages: the open page's name and the three marks */}
+      {/* on a phone the three marks sit above the page's name */}
+      <span className="raqim-pages flex items-center">
       <span role="heading" aria-level={1} aria-label={name.label} className="ms-5 text-[#4D553F] dark:text-[#A9B88F]">
         {name.src ? <Art src={name.src} ratio={name.ratio!} h={WORD_H} /> : <span className="text-[15px] font-bold">{name.label}</span>}
       </span>
@@ -157,6 +159,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
             )}
           </button>
         ))}
+      </span>
       </span>
 
       {/* 3. A second, smaller frosted layer with the open page's sections */}
