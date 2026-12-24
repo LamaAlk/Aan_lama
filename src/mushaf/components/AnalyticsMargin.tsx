@@ -674,7 +674,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
               ['معدل الصفحة', avgRateDisplay, `المكوث ${formatClockArabic(currentPageDwellSeconds)}`],
               ['معدل الكلمات', toArabicDigits(wordsPerMinute), 'كلمة / دقيقة'],
             ].map(([title, value, note]) => (
-              <div key={title} className="rounded-xl bg-neutral-100 dark:bg-[#23201B] py-1 px-1 leading-tight min-w-0">
+              <div key={title} className="quran-stat rounded-xl bg-neutral-100 dark:bg-[#23201B] py-1 px-1 leading-tight min-w-0">
                 <div className="text-[9px] text-neutral-500 truncate">{title}</div>
                 <div className="text-[13px] font-bold text-[#1C1917] dark:text-[#F2ECE0] truncate">{value}</div>
                 <div className="text-[8.5px] text-neutral-500 truncate">{note}</div>

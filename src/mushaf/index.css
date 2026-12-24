@@ -72,6 +72,16 @@
   background-image: none;
 }
 
+/* Lama (Dec 2026): on a phone, by day, the Quran page is white edge to edge and what is around it light grey */
+@media (max-width: 767px) {
+  .mono .quran-stage { background-color: #F0F0F0; background-image: none; }
+  .mono .quran-sheet { background-color: #FFFFFF; box-shadow: none; }
+  .mono .book-curve-single { background: none; }
+  .mono .quran-lit { background-color: #F1F1F1; box-shadow: none; }
+  .mono .quran-stat { background-color: #FFFFFF; }
+  .mono .quran-bar { background-color: transparent; border-color: transparent; }
+}
+
 /* Quran word transitions during finger tracing & gradual line illumination */
 .quran-word {
   transition: color 220ms cubic-bezier(0.16, 1, 0.3, 1),
