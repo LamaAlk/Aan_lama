@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Award, BookOpen, CalendarDays, CheckCircle2, Compass, Gauge, Lock, Maximize2, Moon, RotateCcw, Shield, Sun, TrendingDown, TrendingUp, Unlock, X, Zap } from 'lucide-react';
+import { AlertTriangle, BookOpen, CalendarDays, CheckCircle2, Compass, Gauge, Lock, Maximize2, Moon, RotateCcw, Shield, Sun, TrendingDown, TrendingUp, Unlock, X, Zap } from 'lucide-react';
 import { AppState, OutputsSubTab, SessionRecord } from '../types';
 import { computePeriodPerformance, computeProjectPerformance } from '../utils/cityPrayerTimes';
 import {
@@ -446,39 +446,8 @@ export const StatsView: React.FC<StatsViewProps> = ({
               </div>
             </div>
 
-            {/* 2. الإنجاز (Obsidian Showcase Tile) */}
-            <button type="button" onClick={() => openZoom('achievement')} className={darkShowcaseCard}>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <span className="w-6 h-6 rounded-md bg-[#2A2621] text-[#A3AB6A] flex items-center justify-center">
-                    <Award className="w-3.5 h-3.5" />
-                  </span>
-                  <span className="text-[11px] font-medium text-[#A3AB6A]">الإنجاز</span>
-                </div>
-                <Maximize2 className="w-3 h-3 text-[#A3AB6A] opacity-0 group-hover:opacity-100" />
-              </div>
-              <div className="flex items-center justify-between mt-2">
-                <div>
-                  <div className="text-xl font-bold font-mono tabular-nums leading-none text-[#FAF9F6]">
-                    {khatmah.donePagesPct}%
-                  </div>
-                  <div className="text-[11px] font-mono tabular-nums text-[#A3AB6A] mt-1">
-                    {khatmah.donePagesCount} ص
-                  </div>
-                </div>
-                <MiniDonutRing
-                  pct={khatmah.doneLettersPct}
-                  color={LUXE.champagne}
-                  trackColor="#332F29"
-                  size={44}
-                  strokeWidth={5}
-                  label={`${Math.round(khatmah.doneLettersPct)}%`}
-                />
-              </div>
-            </button>
-
             {/* 3. المتبقي */}
-            <button type="button" onClick={() => openZoom('remaining')} className={cardBase}>
+            <button type="button" onClick={() => openZoom('remaining')} className={`${cardBase} col-span-2`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#6E7F3A] dark:text-[#A3AB6A] flex items-center justify-center">
