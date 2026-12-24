@@ -701,7 +701,10 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
             {[
               {
                 title: 'الوقت', progress: remainingTimeFraction,
-                value: formatClockArabic(estimatedRemainingSurahSeconds), unit: 'باقي',
+                value: estimatedRemainingSurahSeconds >= 3600
+                  ? formatDurationArabic(estimatedRemainingSurahSeconds)
+                  : formatClockArabic(estimatedRemainingSurahSeconds),
+                unit: 'باقي',
                 note: `متوسط الصفحة ${avgRateDisplay}`,
               },
               {
