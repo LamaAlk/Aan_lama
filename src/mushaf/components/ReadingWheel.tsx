@@ -150,7 +150,7 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
         {/* Compact Pill Bezel Housing (Reversed RTL flow): [ + (left/forward) | Knurled Drum | − (right/back) ] */}
         <div
           dir="ltr"
-          className="relative h-[30px] px-1 rounded-full border border-[#D4CEC2] mono:border-neutral-300 dark:border-[#3A352D] flex items-center gap-1 shadow-[0_3px_8px_-4px_rgba(0,0,0,0.28),inset_0_1px_1px_rgba(255,255,255,0.85)] dark:shadow-[0_4px_10px_-4px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]"
+          className="relative h-[24px] px-1 rounded-full border border-[#D4CEC2] mono:border-neutral-300 dark:border-[#3A352D] flex items-center gap-1 shadow-[0_3px_8px_-4px_rgba(0,0,0,0.28),inset_0_1px_1px_rgba(255,255,255,0.85)] dark:shadow-[0_4px_10px_-4px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]"
           style={{
             background:
               'linear-gradient(180deg, #FBFBF8 0%, #EFECE4 55%, #E3DFD5 100%)',
@@ -199,7 +199,7 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
                 stepWithMode(-2);
               }
             }}
-            className={`relative z-10 w-[172px] sm:w-[208px] h-[22px] rounded-[3px] overflow-hidden touch-none border border-[#2A2825]/85 dark:border-black transition-shadow ${
+            className={`relative z-10 w-[172px] sm:w-[208px] h-[18px] rounded-[3px] overflow-hidden touch-none border border-[#2A2825]/85 dark:border-black transition-shadow ${
               isDragging
                 ? 'cursor-grabbing ring-1 ring-[#14532D]/30 mono:ring-black/25 dark:ring-[#4ADE80]/30'
                 : 'cursor-grab'
@@ -275,7 +275,7 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
           aria-pressed={isTraceActive}
           aria-label="التمرير بالإصبع"
           title={isTraceActive ? 'التمرير بالإصبع مفعّل' : 'تفعيل التمرير بالإصبع'}
-          className={`w-[30px] h-[30px] rounded-full border flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-[0_3px_8px_-4px_rgba(0,0,0,0.28)] ${
+          className={`w-[24px] h-[24px] rounded-full border flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-[0_3px_8px_-4px_rgba(0,0,0,0.28)] ${
             isTraceActive
               ? 'border-[#15803D] dark:border-[#4ADE80] bg-[#15803D] dark:bg-[#2E7D4F] text-white ring-1 ring-[#15803D]/25 dark:ring-[#4ADE80]/25'
               : 'border-[#D4CEC2] mono:border-neutral-300 dark:border-[#3A352D] bg-gradient-to-b from-[#FBFBF8] to-[#E6E2D8] mono:from-white mono:to-neutral-200 dark:from-[#2C2822] dark:to-[#1B1814] text-[#6E6352] mono:text-neutral-600 dark:text-[#9E9484] hover:border-[#14532D] mono:hover:border-black'
