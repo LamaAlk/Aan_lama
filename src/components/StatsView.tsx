@@ -698,7 +698,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                     const n = Math.min(604, Math.max(0, Math.round(Number(e.target.value) || 0)));
                     onUpdateState?.((prev) => ({ ...prev, dailyPagesGoal: n || undefined }));
                   }}
-                  className="w-20 h-7 rounded-md bg-[#F1F1F1] text-[#1A1917] text-center text-xs font-mono"
+                  className="w-20 h-7 rounded-md bg-[#ECECEC] text-[#1A1917] text-center text-xs font-mono"
                 />
               </div>
               {(() => {
