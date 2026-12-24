@@ -64,11 +64,6 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   const phoneTools = phone && active && section === 'quran' && (
     <PageRail label="أدوات المصحف">
       <div className="flex items-center gap-0.5">
-        <button type="button" aria-haspopup="dialog"
-          onClick={() => frameRef.current?.contentWindow?.postMessage({ type: 'aan:mushaf-cmd', cmd: 'plans' }, window.location.origin)}
-          className="h-7 shrink-0 px-2 rounded-full bg-[#15803D] !text-white text-[10px] font-bold whitespace-nowrap cursor-pointer">
-          تسجيل خطة
-        </button>
         {double ? tool('single', 'صفحة واحدة', <RectangleVertical className="w-4 h-4" />) : tool('double', 'صفحتين', <Columns2 className="w-4 h-4" />)}
         {tool('goals', 'الأهداف', <Target className="w-4 h-4" />)}
         {tool('bookmark', 'علامة الوقف', <BookMarked className="w-4 h-4" />)}

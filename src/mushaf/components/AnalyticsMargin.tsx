@@ -194,6 +194,12 @@ interface AnalyticsMarginProps {
   remainingSurahLetters: number;
   surahWordsTotal: number;
   onOpenPlans: () => void;
+  recording: { seconds: number; words: number; pages: number; running: boolean };
+  onRecordStart: () => void;
+  onRecordStop: () => void;
+  /** one press: back to the last recording; two presses: zero it */
+  onRecordBack: () => void;
+  onRecordReset: () => void;
   wordsPerMinute: number;
   sessionWordsRead: number;
   totalSessionSeconds: number;
@@ -225,6 +231,11 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
   remainingSurahLetters,
   surahWordsTotal,
   onOpenPlans,
+  recording,
+  onRecordStart,
+  onRecordStop,
+  onRecordBack,
+  onRecordReset,
   wordsPerMinute,
   sessionWordsRead,
   totalSessionSeconds,
@@ -257,6 +268,22 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
     }
   });
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  // wait a moment before «رجوع», in case a second press means «صفّري»
+  const backTimer = useRef<number | null>(null);
+  const backRef = useRef(onRecordBack);
+  backRef.current = onRecordBack;
+  const pressBack = () => {
+    if (backTimer.current !== null) {
+      window.clearTimeout(backTimer.current);
+      backTimer.current = null;
+      onRecordReset();
+      return;
+    }
+    backTimer.current = window.setTimeout(() => {
+      backTimer.current = null;
+      backRef.current();
+    }, 350);
+  };
 
   useEffect(() => {
     try {
@@ -680,12 +707,6 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
           so the mushaf keeps the whole height */}
       <div className="md:hidden w-full relative z-30">
         {!isWide && <div ref={onControlsSlot} className="flex justify-center" />}
-        {/* inside «آن» the plan button sits in the app's top bar */}
-        {window.parent === window && (
-          <div className="flex justify-center pt-1">
-            <button type="button" onClick={onOpenPlans} className="rounded-lg bg-[#15803D] text-white text-[11px] font-semibold px-3 py-1 cursor-pointer">تسجيل خطة</button>
-          </div>
-        )}
       </div>
       <div dir="ltr" className="md:hidden fixed right-0 top-1/2 -translate-y-1/2 z-30 flex items-center">
         <button
@@ -698,7 +719,8 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
           {isCollapsed ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
         </button>
         {!isCollapsed && (
-          <div dir="rtl" className="w-[86px] rounded-l-2xl bg-white/95 dark:bg-[#23201B]/95 shadow-[-6px_0_18px_-8px_rgba(0,0,0,0.3)] py-2 flex flex-col items-center gap-2.5 text-center tabular-nums">
+          <div dir="rtl" className="w-[86px] rounded-l-2xl bg-white/95 dark:bg-[#23201B]/95 shadow-[-6px_0_18px_-8px_rgba(0,0,0,0.3)] py-2 flex flex-col items-center gap-2.5 text-center tabular-nums max-h-[100dvh] overflow-y-auto">
+            <button type="button" onClick={onOpenPlans} aria-haspopup="dialog" className="shrink-0 rounded-full bg-[#15803D] text-white text-[10px] font-bold px-2 h-7 whitespace-nowrap cursor-pointer">تسجيل خطة</button>
             {[
               {
                 title: 'الوقت', progress: remainingTimeFraction,
@@ -727,6 +749,17 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
                 <div className="text-[9.5px] font-semibold text-[#1C1917] dark:text-[#F2ECE0] mt-0.5">{c.title}</div>
               </div>
             ))}
+            {/* her recording: what it holds, then رجوع · إيقاف · بدء */}
+            <div className="leading-tight text-[9px] text-neutral-500">
+              <div className="text-[13px] font-bold text-[#1C1917] dark:text-[#F2ECE0]">{formatClockArabic(recording.seconds)}</div>
+              <div>{toArabicDigits(recording.pages)} صفحة</div>
+              <div>{formatNumberArabic(recording.words)} كلمة</div>
+            </div>
+            <div dir="ltr" className="flex items-center text-[#1C1917] dark:text-[#F2ECE0]">
+              <button type="button" onClick={pressBack} aria-label="رجوع لآخر تسجيلة، وضغطتان للتصفير" title="رجوع · ضغطتان للتصفير" className="w-7 h-7 inline-flex items-center justify-center cursor-pointer touch-manipulation"><RotateCcw className="w-4 h-4" /></button>
+              <button type="button" onClick={onRecordStop} disabled={!recording.running} aria-label="إيقاف التسجيل" title="إيقاف" className="w-7 h-7 inline-flex items-center justify-center cursor-pointer disabled:opacity-30"><Pause className="w-4 h-4" /></button>
+              <button type="button" onClick={onRecordStart} disabled={recording.running} aria-label="بدء التسجيل" title="بدء" className={`w-7 h-7 inline-flex items-center justify-center cursor-pointer ${recording.running ? 'text-[#15803D] dark:text-[#4ADE80]' : ''}`}><Play className="w-4 h-4" /></button>
+            </div>
           </div>
         )}
       </div>

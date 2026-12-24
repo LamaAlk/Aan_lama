@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { getSurahByNumber, SURAHS, toArabicDigits, TOTAL_MUSHAF_PAGES } from '../data/surahs';
+import { formatClockArabic, getSurahByNumber, SURAHS, toArabicDigits, TOTAL_MUSHAF_PAGES } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
 import { Khatma, KhatmaDirection, nextKhatmaPage } from '../utils/khatma';
 import { DailyPlan, dayKey, dayOfPlan, nextPlanPage, planPageCount } from '../utils/plans';
@@ -14,6 +14,10 @@ export interface PlanProps {
   onAddPlan: (plan: Pick<DailyPlan, 'title' | 'startPage' | 'endPage' | 'days'>) => void;
   onRemovePlan: (id: string) => void;
   onJump: (page: number) => void;
+  /** Her current recording and what was already added to each plan. */
+  recordSeconds: number;
+  recorded: Record<string, { seconds: number; words: number; pages: number }>;
+  onAddRecord: (planId: string) => void;
 }
 
 const solid = 'rounded-lg bg-[#15803D] dark:bg-[#2E7D4F] text-white text-[11px] font-semibold px-3 py-1 cursor-pointer disabled:opacity-40';
@@ -100,7 +104,7 @@ const percent = (ratio: number) => {
   return v > 0 && v < 1 ? '<١٪' : `${toArabicDigits(Math.floor(v))}٪`;
 };
 
-const Row: React.FC<{ title: string; note: string; ratio: number; page: number | null; onJump: (p: number) => void; onCancel: () => void }> = ({ title, note, ratio, page, onJump, onCancel }) => {
+const Row: React.FC<{ title: string; note: string; ratio: number; page: number | null; onJump: (p: number) => void; onCancel: () => void; recorded?: { seconds: number; words: number; pages: number }; onAddRecord?: () => void }> = ({ title, note, ratio, page, onJump, onCancel, recorded, onAddRecord }) => {
   const [confirming, setConfirming] = useState(false);
   return (
     <div className="px-3 py-1.5 tabular-nums">
@@ -108,9 +112,15 @@ const Row: React.FC<{ title: string; note: string; ratio: number; page: number |
         <div className="min-w-0 leading-tight">
           <div className="text-[11.5px] font-bold truncate">{title}</div>
           <div className="text-[9px] text-neutral-500 truncate">{note}</div>
+          {recorded && (
+            <div className="text-[9px] text-neutral-500 truncate">
+              التسجيلات: {formatClockArabic(recorded.seconds)} · {toArabicDigits(recorded.pages)} صفحة · {toArabicDigits(recorded.words)} كلمة
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <span className="text-[13px] font-bold text-[#15803D] dark:text-[#4ADE80]">{percent(ratio)}</span>
+          {onAddRecord && <button type="button" className={`${solid} !text-[10px] !px-2 !py-0.5`} onClick={onAddRecord}>+ التسجيلة</button>}
           {page !== null && <button type="button" className={`${solid} !text-[10px] !px-2 !py-0.5`} onClick={() => onJump(page)}>متابعة</button>}
           <button
             type="button"
@@ -175,6 +185,8 @@ export const PlanSheet: React.FC<PlanProps & { onClose: () => void }> = (props) 
                     page={khatma.finishedAt !== null ? null : nextKhatmaPage(khatma)}
                     onJump={jump}
                     onCancel={props.onCancelKhatma}
+                    recorded={props.recorded[`khatma-${khatma.number}`]}
+                    onAddRecord={props.recordSeconds > 0 && khatma.finishedAt === null ? () => props.onAddRecord(`khatma-${khatma.number}`) : undefined}
                   />
                 )}
                 {plans.map((p) => {
@@ -192,6 +204,8 @@ export const PlanSheet: React.FC<PlanProps & { onClose: () => void }> = (props) 
                       page={over ? null : nextPlanPage(p) ?? p.startPage}
                       onJump={jump}
                       onCancel={() => props.onRemovePlan(p.id)}
+                      recorded={props.recorded[p.id]}
+                      onAddRecord={props.recordSeconds > 0 && !over ? () => props.onAddRecord(p.id) : undefined}
                     />
                   );
                 })}

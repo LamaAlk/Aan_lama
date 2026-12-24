@@ -78,5 +78,15 @@ export function useDailyPlans(rightPage: number, leftPage: number | null, isRead
     add: (plan: Pick<DailyPlan, 'title' | 'startPage' | 'endPage' | 'days'>) =>
       setPlans((prev) => [...prev, { ...plan, id: `plan-${Date.now()}`, createdAt: Date.now(), log: {} }]),
     remove: (id: string) => setPlans((prev) => prev.filter((p) => p.id !== id)),
+    /** pages from a recording she added to this plan */
+    addPages: (id: string, pages: number[]) =>
+      setPlans((prev) =>
+        prev.map((p) => {
+          if (p.id !== id || dayOfPlan(p) > p.days) return p;
+          const read = p.log[dayKey()] ?? [];
+          const fresh = pages.filter((n) => n >= p.startPage && n <= p.endPage && !read.includes(n));
+          return fresh.length === 0 ? p : { ...p, log: { ...p.log, [dayKey()]: [...read, ...fresh] } };
+        })
+      ),
   };
 }

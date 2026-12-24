@@ -45,6 +45,7 @@ import { BookmarkPopover, MushafBookmark } from './components/BookmarkPopover';
 import { GoalModal } from './components/GoalModal';
 import { useKhatma } from './utils/khatma';
 import { useDailyPlans } from './utils/plans';
+import { useRecording } from './utils/recording';
 import { PlanSheet } from './components/PlanMenu';
 import { PageFlipOverlay, PageFlipOverlayHandle } from './components/PageFlipOverlay';
 
@@ -857,7 +858,6 @@ export default function App() {
       else if (d.cmd === 'smaller') setFontSize((s) => Math.max(16, s - 2));
       else if (d.cmd === 'bookmark') setIsBookmarkPopoverOpen(true);
       else if (d.cmd === 'favorites') setIsFavoritesDrawerOpen(true);
-      else if (d.cmd === 'plans') setIsPlanSheetOpen((v) => !v);
       else if (d.cmd === 'goals') setGoalModalState({ open: true, mode: activeGoalId ? 'append' : 'create', goalId: activeGoalId });
       else if (d.cmd === 'info') setIsInfoPopoverOpen((v) => !v);
       else if (d.cmd === 'light') setTheme((t) => (t === 'dark' ? 'mono' : 'dark'));
@@ -1162,6 +1162,7 @@ export default function App() {
   const khatma = useKhatma(rightPageNumber, leftPageNumber, !isTimerPaused && activeSection === 'quran');
 
   const daily = useDailyPlans(rightPageNumber, leftPageNumber, !isTimerPaused && activeSection === 'quran');
+  const record = useRecording(rightPageNumber, sessionWordsRead, activeSection === 'quran');
 
   const wordsPerMinute = useMemo(() => {
     if (sessionWordsRead === 0) return 0;
@@ -1369,6 +1370,19 @@ export default function App() {
             remainingSurahLetters={remainingSurahLetters}
             surahWordsTotal={surahWordsTotal}
             onOpenPlans={() => setIsPlanSheetOpen(true)}
+            recording={{ seconds: record.current.seconds, words: record.current.words, pages: record.current.pages.length, running: record.running }}
+            onRecordStart={record.start}
+            onRecordStop={record.stop}
+            onRecordBack={() => {
+              const page = record.restore();
+              if (page === null) return showToast('لا توجد تسجيلة سابقة');
+              jumpToPage(page);
+              showToast('رجعنا لآخر تسجيلة');
+            }}
+            onRecordReset={() => {
+              record.reset();
+              showToast('صُفّرت التسجيلة');
+            }}
             wordsPerMinute={wordsPerMinute}
             sessionWordsRead={sessionWordsRead}
             totalSessionSeconds={totalSessionSeconds}
@@ -1744,6 +1758,13 @@ export default function App() {
           onAddPlan={daily.add}
           onRemovePlan={daily.remove}
           onJump={(page) => jumpToPage(page)}
+          recordSeconds={record.current.seconds}
+          recorded={record.byPlan}
+          onAddRecord={(id) => {
+            daily.addPages(id, record.current.pages);
+            record.addTo(id);
+            showToast('أُضيفت التسجيلة إلى الخطة');
+          }}
           onClose={() => setIsPlanSheetOpen(false)}
         />
       )}
