@@ -455,6 +455,8 @@ export interface AppState {
   mapMemories?: MapMemory[];
   /** «خطة اليوم» in مرقوم, by day (YYYY-MM-DD) */
   dayPlans?: Record<string, DayTask[]>;
+  /** هدف «عدد الصفحات كل يوم» في مرقوم */
+  dailyPagesGoal?: number;
   mushafPlans?: MushafPlan[];
   activeMushafPlanId?: string;
   page: number;

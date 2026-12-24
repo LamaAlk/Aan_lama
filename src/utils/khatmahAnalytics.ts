@@ -204,6 +204,7 @@ export interface KhatmahAnalytics {
 
   // Bottlenecks (المعيقات)
   bottleneckSurahs: SurahBottleneckItem[];
+  bottleneckPages: { page: number; surahName: string; slowdownPct: number }[];
 
   // Today & Completion Forecast
   todayStr: string;
@@ -503,6 +504,17 @@ export function computeKhatmahAnalytics(state: AppState, nowDate: Date = new Dat
   });
   bottleneckSurahs.sort((a, b) => b.slowdownPct - a.slowdownPct);
 
+  // أبطأ الصفحات مقارنة بمتوسط القارئ
+  const bottleneckPages = loggedEntries
+    .map((e) => ({
+      page: e.page,
+      surahName: e.surah.name,
+      slowdownPct: Math.round(((e.secPerStdPage - baselineSecPerStdPage) / baselineSecPerStdPage) * 100),
+    }))
+    .filter((p) => p.slowdownPct >= 4)
+    .sort((a, b) => b.slowdownPct - a.slowdownPct)
+    .slice(0, 5);
+
   // Today performance & Forecasts
   const todayPoint = dailyVolumeSeries[dailyVolumeSeries.length - 1];
   const todayPages = todayPoint?.pages || 0;
@@ -571,7 +583,8 @@ export function computeKhatmahAnalytics(state: AppState, nowDate: Date = new Dat
     accelerationState,
     growthPct,
     dailyVolumeSeries,
-    bottleneckSurahs: bottleneckSurahs.slice(0, 4),
+    bottleneckSurahs: bottleneckSurahs.slice(0, 5),
+    bottleneckPages,
     todayStr,
     todayPages,
     todayLetters,

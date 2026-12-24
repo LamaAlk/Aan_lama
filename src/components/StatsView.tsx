@@ -358,7 +358,6 @@ export const StatsView: React.FC<StatsViewProps> = ({
 
 
   const maxLetters7d = Math.max(1, ...lettersSeries);
-  const maxPages7d = Math.max(1, ...pagesSeries);
   const pagesPerMinute =
     khatmah.weightedAvgSecPerStdPage > 0
       ? Math.round((60 / khatmah.weightedAvgSecPerStdPage) * 100) / 100
@@ -397,7 +396,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
             </div>
 
             {/* 3. المتبقي */}
-            <button type="button" onClick={() => openZoom('remaining')} className={`${cardBase} col-span-2`}>
+            <button type="button" onClick={() => openZoom('remaining')} className={cardBase}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#6E7F3A] dark:text-[#A3AB6A] flex items-center justify-center">
@@ -437,6 +436,44 @@ export const StatsView: React.FC<StatsViewProps> = ({
                   {khatmah.remainingLettersCount.toLocaleString('ar-SA')} ح
                 </div>
               </div>
+            </button>
+
+            {/* Donut Breakdown Card */}
+            <button
+              type="button"
+              onClick={() => openZoom('achievement')}
+              className={`${cardBase} flex flex-col justify-between`}
+            >
+              <div className="flex items-center justify-between w-full">
+                <span className="text-xs font-bold font-alexandria">توزيع 604</span>
+                <Maximize2 className="w-3 h-3 text-[#767B78] dark:text-[#A7ACA8] opacity-0 group-hover:opacity-100" />
+              </div>
+
+              <div className="flex items-center justify-around gap-3 mt-1">
+                <MiniDonutRing
+                  pct={khatmah.donePagesPct}
+                  color={growthStroke}
+                  trackColor="#EAE6DD"
+                  size={60}
+                  strokeWidth={8}
+                  label={`${khatmah.donePagesPct}%`}
+                />
+                <div className="space-y-1.5 text-[11px] font-mono tabular-nums">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-[#2F6F6A] dark:bg-[#5A9E97]" />
+                    <span>{khatmah.donePagesCount} ص</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[#767B78] dark:text-[#A7ACA8]">
+                    <span className="w-2 h-2 rounded-full bg-[#EAE6DD] dark:bg-[#2C2A26]" />
+                    <span>{khatmah.remainingPagesCount} ص</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-[#6E7F3A] dark:bg-[#A3AB6A]" />
+                    <span>{khatmah.doneLettersPct}% ح</span>
+                  </div>
+                </div>
+              </div>
+
             </button>
 
             {/* 4. التنبؤ */}
@@ -645,175 +682,74 @@ export const StatsView: React.FC<StatsViewProps> = ({
 
           {/* MIDDLE ANALYTICAL ROW */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
-            {/* Dual-Series Area Chart */}
-            <button
-              type="button"
-              onClick={() => openZoom('growth')}
-              className={`${darkShowcaseCard} lg:col-span-5 flex flex-col justify-between`}
-            >
-              <div className="flex items-center justify-between w-full mb-2">
-                <span className="text-xs font-bold font-alexandria text-[#FAF9F6]">
-                  الأحرف والصفحات · 7 أيام
-                </span>
-                <div className="flex items-center gap-3 text-[10px] font-mono">
-                  <span className="flex items-center gap-1 text-[#5A9E97]">
-                    <span className="w-2 h-2 rounded-full bg-[#5A9E97]" />
-                    <span>{khatmah.rolling7AvgLetters.toLocaleString('ar-SA')}</span>
-                  </span>
-                  <span className="flex items-center gap-1 text-[#A3AB6A]">
-                    <span className="w-2 h-2 rounded-full bg-[#A3AB6A]" />
-                    <span>{khatmah.rolling7AvgPages} ص</span>
-                  </span>
-                </div>
-              </div>
-
-              <div className="w-full h-32">
-                <svg viewBox="0 0 280 104" className="w-full h-full overflow-visible">
-                  <defs>
-                    <linearGradient id="areaLetters7" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={LUXE.emeraldBright} stopOpacity="0.34" />
-                      <stop offset="100%" stopColor={LUXE.emeraldBright} stopOpacity="0.02" />
-                    </linearGradient>
-                    <linearGradient id="areaPages7" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={LUXE.champagne} stopOpacity="0.28" />
-                      <stop offset="100%" stopColor={LUXE.champagne} stopOpacity="0.02" />
-                    </linearGradient>
-                  </defs>
-                  {[20, 50, 80].map((y) => (
-                    <line
-                      key={y}
-                      x1="0"
-                      x2="280"
-                      y1={y}
-                      y2={y}
-                      stroke="#2E2B26"
-                      strokeWidth="1"
-                    />
-                  ))}
-                  {(() => {
-                    const ptsL = khatmah.dailyVolumeSeries.map((pt, idx) => ({
-                      x: 12 + (idx / 6) * 256,
-                      y: 84 - (pt.letters / maxLetters7d) * 72,
-                    }));
-                    const ptsP = khatmah.dailyVolumeSeries.map((pt, idx) => ({
-                      x: 12 + (idx / 6) * 256,
-                      y: 84 - (pt.pages / maxPages7d) * 52,
-                    }));
-                    const dL = ptsL
-                      .map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`))
-                      .join(' ');
-                    const dP = ptsP
-                      .map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`))
-                      .join(' ');
-                    return (
-                      <>
-                        <path d={`${dL} L 268 86 L 12 86 Z`} fill="url(#areaLetters7)" />
-                        <path d={`${dP} L 268 86 L 12 86 Z`} fill="url(#areaPages7)" />
-                        <path d={dL} fill="none" stroke={LUXE.emeraldBright} strokeWidth="2.2" />
-                        <path d={dP} fill="none" stroke={LUXE.champagne} strokeWidth="2" />
-                        {ptsL.map((p, idx) => (
-                          <circle key={idx} cx={p.x} cy={p.y} r="2.5" fill={LUXE.emeraldBright} />
-                        ))}
-                      </>
-                    );
-                  })()}
-                  {khatmah.dailyVolumeSeries.map((pt, idx) => (
-                    <text
-                      key={pt.dateStr}
-                      x={12 + (idx / 6) * 256}
-                      y={100}
-                      textAnchor="middle"
-                      className="fill-[#A3AB6A] text-[8px] font-mono"
-                    >
-                      {pt.pages}
-                    </text>
-                  ))}
-                </svg>
-              </div>
-            </button>
-
-            {/* Donut Breakdown Card */}
-            <button
-              type="button"
-              onClick={() => openZoom('achievement')}
-              className={`${cardBase} lg:col-span-3 flex flex-col justify-between`}
-            >
-              <div className="flex items-center justify-between w-full">
-                <span className="text-xs font-bold font-alexandria">توزيع 604</span>
-                <Maximize2 className="w-3 h-3 text-[#767B78] dark:text-[#A7ACA8] opacity-0 group-hover:opacity-100" />
-              </div>
-
-              <div className="flex items-center justify-around gap-3 my-2">
-                <MiniDonutRing
-                  pct={khatmah.donePagesPct}
-                  color={growthStroke}
-                  trackColor="#EAE6DD"
-                  size={84}
-                  strokeWidth={11}
-                  label={`${khatmah.donePagesPct}%`}
+            {/* عدد الصفحات كل يوم */}
+            <div className={`${cardBase} lg:col-span-6 flex flex-col gap-2 cursor-default`} data-zoom-skip="">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold font-alexandria">عدد الصفحات كل يوم</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={604}
+                  aria-label="الهدف اليومي بالصفحات"
+                  placeholder="الهدف"
+                  value={state.dailyPagesGoal ?? ''}
+                  onChange={(e) => {
+                    const n = Math.min(604, Math.max(0, Math.round(Number(e.target.value) || 0)));
+                    onUpdateState?.((prev) => ({ ...prev, dailyPagesGoal: n || undefined }));
+                  }}
+                  className="w-20 h-7 rounded-md bg-[#F1F1F1] text-[#1A1917] text-center text-xs font-mono"
                 />
-                <div className="space-y-1.5 text-[11px] font-mono tabular-nums">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#2F6F6A] dark:bg-[#5A9E97]" />
-                    <span>{khatmah.donePagesCount} ص</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[#767B78] dark:text-[#A7ACA8]">
-                    <span className="w-2 h-2 rounded-full bg-[#EAE6DD] dark:bg-[#2C2A26]" />
-                    <span>{khatmah.remainingPagesCount} ص</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#6E7F3A] dark:bg-[#A3AB6A]" />
-                    <span>{khatmah.doneLettersPct}% ح</span>
-                  </div>
-                </div>
               </div>
-
-              <div className="text-[10px] font-mono tabular-nums text-[#767B78] dark:text-[#A7ACA8] flex justify-between pt-1.5 border-t border-[#E5E1D8] dark:border-[#2C2A26]">
-                <span>{khatmah.doneLettersCount.toLocaleString('ar-SA')}</span>
-                <span>/ {TOTAL_MUSHAF_LETTERS.toLocaleString('ar-SA')}</span>
-              </div>
-            </button>
-
-            {/* Ranked Horizontal Bottleneck Bars */}
-            <button
-              type="button"
-              onClick={() => openZoom('bottlenecks')}
-              className={`${cardBase} lg:col-span-4 flex flex-col justify-between`}
-            >
-              <div className="flex items-center justify-between w-full mb-2">
-                <span className="text-xs font-bold font-alexandria">السور الأبطأ</span>
-                <span className="text-[10px] font-mono tabular-nums text-[#767B78] dark:text-[#A7ACA8]">
-                  ث/ص · ح/د
-                </span>
-              </div>
-
-              <div className="space-y-2 w-full">
-                {khatmah.bottleneckSurahs.length === 0 ? (
-                  <div className="py-6 text-center text-xs font-mono text-[#2F6F6A] dark:text-[#5A9E97]">
-                    0% تباطؤ
+              {(() => {
+                const days = khatmah.dailyVolumeSeries;
+                const avg = khatmah.rolling7AvgPages;
+                const goal = state.dailyPagesGoal ?? 0;
+                const top = Math.max(1, goal, avg, ...days.map((d) => d.pages)) * 1.15;
+                const x = (i: number) => 14 + (i / Math.max(1, days.length - 1)) * 252;
+                const y = (v: number) => 140 - (v / top) * 128;
+                return (
+                  <div className="flex-1 min-h-[120px] relative">
+                    <svg viewBox="0 0 280 160" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
+                      <line x1="8" x2="272" y1={y(avg)} y2={y(avg)} stroke="#1D6FD1" strokeWidth="2" />
+                      {goal > 0 && <line x1="8" x2="272" y1={y(goal)} y2={y(goal)} stroke="#1E9E55" strokeWidth="2" />}
+                      <polyline points={days.map((d, i) => `${x(i)},${y(d.pages)}`).join(' ')} fill="none" stroke="#5F5F5F" strokeWidth="1.5" />
+                      {days.map((d, i) => (
+                        <g key={d.dateStr}>
+                          <circle cx={x(i)} cy={y(d.pages)} r="2.5" fill="#5F5F5F" />
+                          <text x={x(i)} y="156" textAnchor="middle" fontSize="9" fill="#767B78">{d.pages}</text>
+                        </g>
+                      ))}
+                    </svg>
                   </div>
-                ) : (
-                  khatmah.bottleneckSurahs.slice(0, 4).map((b, idx) => (
-                    <div key={b.surahNumber} className="grid grid-cols-12 items-center gap-2 text-[11px]">
-                      <span className="col-span-1 font-mono tabular-nums text-[#767B78] dark:text-[#A7ACA8]">
-                        {idx + 1}
-                      </span>
-                      <span className="col-span-4 font-semibold truncate">{b.surahName}</span>
-                      <div className="col-span-5 h-1.5 rounded-full bg-[#EAE6DD] dark:bg-[#26231E] overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${
-                            idx === 0 ? 'bg-[#6E7F3A] dark:bg-[#A3AB6A]' : 'bg-[#2F6F6A] dark:bg-[#5A9E97]'
-                          }`}
-                          style={{ width: `${Math.min(100, Math.max(18, b.slowdownPct * 2))}%` }}
-                        />
+                );
+              })()}
+              <div className="flex items-center justify-center gap-4 text-[10px]">
+                <span style={{ color: '#1D6FD1' }}>متوسطك {khatmah.rolling7AvgPages} ص</span>
+                <span style={{ color: '#1E9E55' }}>الطموح {state.dailyPagesGoal ?? '—'} ص</span>
+              </div>
+            </div>
+
+            {/* أبطأ الصفحات وأبطأ السور */}
+            <button type="button" onClick={() => openZoom('bottlenecks')} className={`${cardBase} lg:col-span-6 flex flex-col gap-2`}>
+              {[
+                { title: 'الصفحات الأبطأ', rows: khatmah.bottleneckPages.map((p) => ({ key: p.page, name: `صفحة ${p.page} · ${p.surahName}`, pct: p.slowdownPct })) },
+                { title: 'السور الأبطأ', rows: khatmah.bottleneckSurahs.map((b) => ({ key: b.surahNumber, name: b.surahName, pct: b.slowdownPct })) },
+              ].map((t) => (
+                <div key={t.title} className="flex-1 w-full flex flex-col">
+                  <span className="text-xs font-bold font-alexandria mb-1">{t.title}</span>
+                  {Array.from({ length: 5 }).map((_, i) => {
+                    const r = t.rows[i];
+                    return (
+                      <div key={r?.key ?? `empty${i}`} className={`flex-1 min-h-[22px] flex items-center gap-2 px-1.5 text-[11px] ${i % 2 === 0 ? 'bg-[#F1F1F1]' : ''}`}>
+                        <span className="w-4 font-mono text-[#767B78]">{i + 1}</span>
+                        <span className="flex-1 truncate">{r?.name ?? '—'}</span>
+                        <span className="font-mono tabular-nums font-bold">{r ? `+${r.pct}%` : ''}</span>
                       </div>
-                      <span className="col-span-2 font-mono tabular-nums text-left font-bold">
-                        +{b.slowdownPct}%
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
+                    );
+                  })}
+                </div>
+              ))}
             </button>
           </div>
 

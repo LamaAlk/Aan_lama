@@ -371,6 +371,8 @@ return { setProgress, destroy: () => observer.disconnect() };
 
 /* مقاس ملفها: بطاقة 710 + حاشية 13 من كل جهة */
 const DESIGN_WIDTH = 736;
+/* يُقصّ البياض حول الرسم (بإحداثيات الملف) دون تغيير شكله */
+const CROP = { x: 82, y: 20, width: 566 };
 
 export const QuranCompletion3D: React.FC<{ completedPages: number; className?: string }> = ({ completedPages, className }) => {
   const frame = useRef(null);
@@ -382,9 +384,10 @@ export const QuranCompletion3D: React.FC<{ completedPages: number; className?: s
     api.current = mount(root, completedPages);
     // يترسم دائمًا بمقاس الملف ثم يصغَّر كقطعة واحدة حتى لا يتغير شكله
     const fit = () => {
-      const s = Math.min(1, frame.current.clientWidth / DESIGN_WIDTH);
-      root.style.transform = `scale(${s})`;
-      frame.current.style.height = `${root.offsetHeight * s}px`;
+      const s = frame.current.clientWidth / CROP.width;
+      root.style.transform = `scale(${s}) translate(${-CROP.x}px, ${-CROP.y}px)`;
+      const legends = root.querySelector('.legends');
+      frame.current.style.height = `${(legends.offsetTop + legends.offsetHeight + 12 - CROP.y) * s}px`;
     };
     const observer = new ResizeObserver(fit);
     observer.observe(frame.current);
@@ -394,9 +397,11 @@ export const QuranCompletion3D: React.FC<{ completedPages: number; className?: s
   }, []);
   useEffect(() => { api.current?.setProgress(completedPages); }, [completedPages]);
   return (
-    <div ref={frame} className={className} data-zoom-skip="" style={{ position: 'relative', overflow: 'hidden', width: '100%' }}>
+    <div className={className} data-zoom-skip="" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', background: '#fff', borderRadius: 12 }}>
+    <div ref={frame} style={{ position: 'relative', overflow: 'hidden', width: '100%' }}>
       <div id="quran-completion-white-gradient" dir="rtl" ref={host}
         style={{ position: 'absolute', top: 0, left: 0, width: DESIGN_WIDTH, transformOrigin: '0 0' }} />
+    </div>
     </div>
   );
 };

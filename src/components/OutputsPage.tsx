@@ -88,11 +88,11 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
               </FitToBox>
             ) : (
               // one board with the proportions of her cafés dashboard, shrunk to the screen as a whole
-              <FitToBox designWidth={1240} className="flex-1 mt-[52px]">
+              <FitToBox designWidth={1480} className="flex-1 mt-[52px]">
                 <div className="mq-board px-4 pt-3 pb-2">
                   <h2 className="mq-title"><span>لوحة مرقوم</span>لإنجازك اليوم</h2>
-                  <div className="flex items-start gap-3">
-                    <div className="w-[960px] shrink-0">
+                  <div className="flex items-stretch gap-2.5">
+                    <div className="w-[1150px] shrink-0">
                       <StatsView
                 state={state}
                 activeSection={statsSection}
@@ -102,9 +102,9 @@ export const OutputsPage: React.FC<OutputsPageProps> = ({
                 onNavigateOutputsTab={onChangeSubTab}
               />
                     </div>
-                    <div className="flex-1 min-w-0 flex flex-col gap-2">
+                    <div className="flex-1 min-w-0 flex flex-col gap-2.5">
                       <MarqumFlowFiles state={state} khatmah={khatmah} />
-                      <div data-zoom-skip className="h-[330px] flex [&>*]:!w-full"><DayPlanPanel state={state} onUpdateState={onUpdateState} /></div>
+                      <div data-zoom-skip className="flex-1 basis-0 min-h-[330px] flex [&>*]:!w-full"><DayPlanPanel state={state} onUpdateState={onUpdateState} /></div>
                     </div>
                   </div>
                 </div>
