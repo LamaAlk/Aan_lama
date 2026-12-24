@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, BookOpen, CalendarDays, CheckCircle2, Compass, Gauge, Lock, Maximize2, Moon, RotateCcw, Shield, Sun, TrendingDown, TrendingUp, Unlock, X, Zap } from 'lucide-react';
+import { AlertTriangle, BookOpen, CalendarDays, CheckCircle2, Compass, Gauge, Lock, Maximize2, Moon, Shield, Sun, TrendingDown, TrendingUp, Unlock, X, Zap } from 'lucide-react';
 import { AppState, OutputsSubTab, SessionRecord } from '../types';
 import { computePeriodPerformance, computeProjectPerformance } from '../utils/cityPrayerTimes';
 import {
@@ -13,7 +13,7 @@ import {
   TOTAL_MUSHAF_LETTERS,
   TOTAL_MUSHAF_PAGES,
 } from '../utils/khatmahAnalytics';
-import { BookKhatmah2DChart } from './BookKhatmah2DChart';
+import { QuranCompletion3D } from './QuranCompletion3D';
 
 export type StatsViewSection = 'charts' | 'plans' | 'period';
 
@@ -27,7 +27,6 @@ interface StatsViewProps {
 }
 
 type ZoomChartId =
-  | 'book_3d'
   | 'achievement'
   | 'remaining'
   | 'forecast'
@@ -197,7 +196,6 @@ export const StatsView: React.FC<StatsViewProps> = ({
   const isDark = state.theme === 'dark';
   const section = activeSection ?? 'charts';
   const [expandedChart, setExpandedChart] = useState<ZoomChartId | null>(null);
-  const [previewBookPages, setPreviewBookPages] = useState<number | null>(null);
   const [pacePagesPerDay, setPacePagesPerDay] = useState<number | null>(null);
   const [selectedDayIdx, setSelectedDayIdx] = useState<number | null>(null);
 
@@ -358,8 +356,6 @@ export const StatsView: React.FC<StatsViewProps> = ({
     return formatArabicProjectedDate(dt);
   }, [customDaysRemaining]);
 
-  const effectiveBookPages = previewBookPages ?? khatmah.donePagesCount;
-  const effectiveBookPct = Math.round((effectiveBookPages / TOTAL_MUSHAF_PAGES) * 1000) / 10;
 
   const maxLetters7d = Math.max(1, ...lettersSeries);
   const maxPages7d = Math.max(1, ...pagesSeries);
@@ -371,7 +367,6 @@ export const StatsView: React.FC<StatsViewProps> = ({
   const openZoom = (id: ZoomChartId) => setExpandedChart(id);
   const closeZoom = () => {
     setExpandedChart(null);
-    setPreviewBookPages(null);
     setPacePagesPerDay(null);
     setSelectedDayIdx(null);
   };
@@ -396,54 +391,9 @@ export const StatsView: React.FC<StatsViewProps> = ({
       {section === 'charts' && (
         <div className="space-y-3">
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
-            {/* 1. 2.5D 604-Segmented Matte Paper Mushaf */}
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => openZoom('book_3d')}
-              onKeyDown={(e) => e.key === 'Enter' && openZoom('book_3d')}
-              className="col-span-2 row-span-2 bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] hover:border-[#6E7F3A]/65 dark:hover:border-[#A3AB6A]/55 rounded-xl overflow-hidden flex flex-col justify-between cursor-pointer group min-h-[250px] relative transition-colors"
-            >
-              <div className="flex items-center justify-between px-3.5 pt-3 pb-1 z-10">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-md bg-[#EFECE5] dark:bg-[#24211D] text-[#6E7F3A] dark:text-[#A3AB6A] flex items-center justify-center">
-                    <BookOpen className="w-3.5 h-3.5" />
-                  </span>
-                  <span className="text-xs font-bold font-alexandria">المصحف 604</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold font-mono tabular-nums px-2 py-0.5 rounded-md bg-[#1A1917] dark:bg-[#A3AB6A] text-[#A3AB6A] dark:text-[#141311]">
-                    {khatmah.donePagesPct}%
-                  </span>
-                  <Maximize2 className="w-3.5 h-3.5 text-[#767B78] dark:text-[#A7ACA8] opacity-70 group-hover:opacity-100" />
-                </div>
-              </div>
-
-              <div className="flex-1 w-full min-h-[168px]">
-                {expandedChart !== 'book_3d' ? (
-                  <BookKhatmah2DChart
-                    completedPages={khatmah.donePagesCount}
-                    totalPages={TOTAL_MUSHAF_PAGES}
-                    interactive={false}
-                    isDark={isDark}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-xs font-mono text-[#6E7F3A] dark:text-[#A3AB6A]">
-                    {khatmah.donePagesCount} / 604
-                  </div>
-                )}
-              </div>
-
-              <div className="px-3.5 pb-2.5 pt-2 flex items-center justify-between text-[11px] font-mono tabular-nums bg-[#1A1917] dark:bg-[#141311] text-[#FAF9F6] border-t border-[#2C2A26]">
-                <span className="font-bold text-[#A3AB6A]">
-                  {khatmah.donePagesCount}{' '}
-                  <span className="text-[#FAF9F6]/55 font-normal">/ 604</span>
-                </span>
-                <span className="text-[#5A9E97] font-semibold">
-                  ج {khatmah.currentJuz}/30
-                </span>
-                <span className="text-[#FAF9F6]/65">-{khatmah.remainingPagesCount}</span>
-              </div>
+            {/* 1. مجسّم الختمة ثلاثي الأبعاد */}
+            <div className="col-span-2 row-span-2 flex flex-col min-w-0">
+              <QuranCompletion3D completedPages={khatmah.donePagesCount} />
             </div>
 
             {/* 3. المتبقي */}
@@ -1236,7 +1186,6 @@ export const StatsView: React.FC<StatsViewProps> = ({
             <div className="flex items-center justify-between pb-2 border-b border-[#E5E1D8] dark:border-[#2C2A26]">
               <div className="flex items-center gap-2 font-bold font-alexandria text-sm">
                 <span>
-                  {expandedChart === 'book_3d' && 'المصحف · 604 صفحة'}
                   {expandedChart === 'achievement' && 'الإنجاز · عدد ونسبة'}
                   {expandedChart === 'remaining' && 'المتبقي للتختيم'}
                   {expandedChart === 'forecast' && 'التنبؤ بتاريخ الانتهاء'}
@@ -1257,71 +1206,6 @@ export const StatsView: React.FC<StatsViewProps> = ({
                 <X className="w-4 h-4" />
               </button>
             </div>
-
-            {/* 1. ZOOMED 3D BOOK */}
-            {expandedChart === 'book_3d' && (
-              <div className="space-y-3">
-                <div className="grid grid-cols-4 gap-2 text-center">
-                  <div className="p-2.5 rounded-lg bg-[#1A1917] text-[#A3AB6A]">
-                    <div className="text-[10px] text-[#A7ACA8]">النسبة</div>
-                    <div className="text-lg font-bold font-mono tabular-nums text-[#FAF9F6]">
-                      {effectiveBookPct}%
-                    </div>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26]">
-                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">الصفحة</div>
-                    <div className="text-lg font-bold font-mono tabular-nums">
-                      {effectiveBookPages}/604
-                    </div>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26]">
-                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">الأجزاء</div>
-                    <div className="text-lg font-bold font-mono tabular-nums">
-                      {Math.min(30, Math.max(1, Math.ceil(effectiveBookPages / 20)))}/30
-                    </div>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26]">
-                    <div className="text-[10px] text-[#767B78] dark:text-[#A7ACA8]">المتبقي</div>
-                    <div className="text-lg font-bold font-mono tabular-nums">
-                      {604 - effectiveBookPages}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="w-full h-[340px] sm:h-[390px] rounded-xl border border-[#E5E1D8] dark:border-[#2C2A26] overflow-hidden">
-                  <BookKhatmah2DChart
-                    completedPages={effectiveBookPages}
-                    totalPages={TOTAL_MUSHAF_PAGES}
-                    interactive={true}
-                    isDark={isDark}
-                  />
-                </div>
-
-                <div className="flex items-center gap-3 p-3 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D]">
-                  <span className="text-xs font-mono tabular-nums shrink-0 font-bold">
-                    {effectiveBookPages} / 604
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={604}
-                    value={effectiveBookPages}
-                    onChange={(e) => setPreviewBookPages(Number(e.target.value))}
-                    className="flex-1 accent-[#1A1917] dark:accent-[#A3AB6A] cursor-pointer"
-                  />
-                  {previewBookPages !== null && (
-                    <button
-                      type="button"
-                      onClick={() => setPreviewBookPages(null)}
-                      className="h-7 px-2.5 rounded-lg bg-[#1A1917] dark:bg-[#A3AB6A] text-[#FAF9F6] dark:text-[#141311] text-[11px] font-alexandria flex items-center gap-1 cursor-pointer"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>الواقع</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
 
             {/* 2. ZOOMED ACHIEVEMENT */}
             {expandedChart === 'achievement' && (
