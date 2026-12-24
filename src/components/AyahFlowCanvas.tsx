@@ -39,7 +39,7 @@ import { SURAHS_META } from '../utils/quranData';
 import { DuaRefsMark, VerseCheckMark } from './FlowMarks';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
-import { FlowGatheredStack, FlowKind, FlowLayeredCard, SurahBookCover, greyCornerOf } from './flow/FlowLayers';
+import { FlowGatheredStack, FlowPackedFile, FlowKind, FlowLayeredCard, SurahBookCover, greyCornerOf } from './flow/FlowLayers';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
 import { createHisnNode, HISN_NODE_ID, hisnSeeded, markHisnSeeded } from '../data/hisnPath';
@@ -341,6 +341,18 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
     const [pickerTab, setPickerTab] = useState<'library' | 'quran' | 'import' | 'dua'>('import');
     // Lama: every file starts closed and opens when tapped («فتح»)
     const [opened,setOpened]=useState<Record<string,boolean>>({});
+    // Lama: on a phone the files are packed one behind another (no pan / zoom); a tap opens one
+    const [packed, setPacked] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+    useEffect(() => {
+      const mq = window.matchMedia('(max-width: 767px)');
+      const sync = () => setPacked(mq.matches);
+      mq.addEventListener('change', sync);
+      return () => mq.removeEventListener('change', sync);
+    }, []);
+    const openPackedFile = (id: string) => {
+      setOpened({ [id]: true });
+      requestAnimationFrame(() => nodeElemsRef.current.get(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    };
     const [duaDraft,setDuaDraft]=useState('');
     const [pickerSearch, setPickerSearch] = useState('');
     const [pickerSurah, setPickerSurah] = useState<number>(94);
@@ -1202,7 +1214,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
 
     // Canvas pan & column drag handlers
     const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-      if (e.button !== 0) return;
+      if (packed || e.button !== 0) return;
       if ((e.target as HTMLElement).closest('[data-flow-node="true"]')) return;
       e.currentTarget.setPointerCapture(e.pointerId);
       dragRef.current = {
@@ -1216,7 +1228,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
     };
 
     const handleNodeDragStart = (e: React.PointerEvent<HTMLElement>, node: AyahFlowNode) => {
-      if (e.button !== 0) return;
+      if (packed || e.button !== 0) return;
       if ((e.target as HTMLElement).closest('button, input, textarea, select')) return;
       e.stopPropagation();
       viewportRef.current?.setPointerCapture(e.pointerId);
@@ -1264,6 +1276,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
     };
 
     const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+      if (packed) return;
       if ((e.target as HTMLElement).closest('[data-flow-scroll="true"]')) return;
       e.preventDefault();
       const vp = viewportRef.current;
@@ -1545,18 +1558,18 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
             if ((e.target as HTMLElement).closest('[data-flow-node="true"]')) return;
             fitTreeToViewport();
           }}
-          style={{ touchAction: 'none' }}
+          style={{ touchAction: packed ? 'pan-y' : 'none' }}
           className={`relative w-full h-full ${
-            isPanning ? 'cursor-grabbing' : 'cursor-grab'
+            packed ? 'overflow-y-auto overflow-x-hidden' : isPanning ? 'cursor-grabbing' : 'cursor-grab'
           }`}
         >
           {/* Transformed World Plane */}
           <div
-            style={{
+            style={packed ? undefined : {
               transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
               transformOrigin: '0 0',
             }}
-            className="absolute top-0 left-0 will-change-transform"
+            className={packed ? 'flex flex-col items-center px-3 pt-28 pb-28' : 'absolute top-0 left-0 will-change-transform'}
           >
             {/* Optional Branching Connectors between Parent & Child Group Columns */}
             <svg
@@ -1564,7 +1577,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
               width="1"
               height="1"
             >
-              {connectors.map((c) => (
+              {!packed && connectors.map((c) => (
                 <path
                   key={c.id}
                   d={c.d}
@@ -1585,7 +1598,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
             </svg>
 
             {/* Vertical Group Flow Columns */}
-            {nodes.map((node) => {
+            {(packed ? getOrderedFlowNodes() : nodes).map((node, order) => {
               const groupNumber = nodes.filter((n) => n.kind === 'group').indexOf(node) + 1;
               const isDragging = draggingNodeId === node.id;
               const isNodePlaying = activePlayback?.entry.nodeId === node.id;
@@ -1593,13 +1606,32 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                 activePlayback?.scope === 'group' && activePlayback.scopeNodeId === node.id;
               const isLooped = Boolean(loopedGroupIds[node.id]);
 
+              if (packed && !opened[node.id]) {
+                return (
+                  <div
+                    key={node.id}
+                    data-flow-node="true"
+                    className="relative w-full max-w-[360px] shrink-0 -mb-9 last:mb-0"
+                    style={{ zIndex: order + 1 }}
+                  >
+                    <FlowPackedFile
+                      name={groupLabel(node.title, groupNumber)}
+                      count={node.items.length}
+                      isDark={isDark}
+                      playing={isNodePlaying}
+                      onOpen={() => openPackedFile(node.id)}
+                    />
+                  </div>
+                );
+              }
+
               return (
                 <div
                   key={node.id}
                   data-flow-node="true"
                   data-flow-node-id={node.id}
                   ref={(el) => registerNodeEl(node.id, el)}
-                  style={{
+                  style={packed ? { width: '100%', maxWidth: CARD_WIDTH, zIndex: order + 1 } : {
                     width: CARD_WIDTH,
                     transform: `translate3d(${node.x}px, ${node.y}px, 0)`,
                   }}
@@ -1623,8 +1655,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       // ignore bad payloads
                     }
                   }}
-                  className={`group/col absolute top-0 left-0 flex flex-col items-center rounded-2xl transition-shadow ${
-                    isDragging ? 'z-30' : 'z-10'
+                  className={`group/col flex flex-col items-center rounded-2xl transition-shadow ${
+                    packed ? 'relative shrink-0 mb-4 scroll-mt-28' : `absolute top-0 left-0 ${isDragging ? 'z-30' : 'z-10'}`
                   } ${dropTargetNodeId === node.id ? 'ring-2 ring-[#964112] dark:ring-[#C5A572] ring-offset-4 ring-offset-transparent' : ''}`}
                 >
                   {/* ======================================================= */}
@@ -1889,12 +1921,13 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   )}
 
                   {/* stem into the gathered group */}
-                  <div className={`w-[2px] h-[30px] transition-colors ${isGroupScopePlaying ? 'bg-[#5B85CF] dark:bg-[#7CA0DE]' : 'bg-[#3A3A3A] dark:bg-[#8C857A]'}`} />
+                  <div className={`${packed ? 'hidden ' : ''}w-[2px] h-[30px] transition-colors ${isGroupScopePlaying ? 'bg-[#5B85CF] dark:bg-[#7CA0DE]' : 'bg-[#3A3A3A] dark:bg-[#8C857A]'}`} />
                   </>}
 
                   {/* ======================================================= */}
                   {/* The cards gathered: dark folder (5) + frosted glass (6) */}
                   {/* ======================================================= */}
+                  <div className={`w-full ${packed ? 'order-first mb-3' : ''}`}>
                   <FlowGatheredStack
                     isDark={isDark}
                     active={isNodePlaying || isDragging}
@@ -2003,6 +2036,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       </div>
                     </div>
                   </FlowGatheredStack>
+                  </div>
                   {/* Quiet Active Recitation Caption below Pill (only visible while playing) */}
                   {isNodePlaying && activePlayback && (
                     <div

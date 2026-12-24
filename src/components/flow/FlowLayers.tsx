@@ -324,3 +324,48 @@ export const FlowGatheredStack: React.FC<{
     </div>
   );
 };
+
+/** Phone: a closed file packed behind the next one — only its tab and name show; a tap opens it. */
+export const FlowPackedFile: React.FC<{
+  name: string;
+  count: number;
+  isDark?: boolean;
+  playing?: boolean;
+  onOpen: () => void;
+}> = ({ name, count, isDark, playing, onOpen }) => {
+  const [ref, size] = useSize<HTMLButtonElement>();
+  const H = 92;
+  const W = size.w;
+  const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onOpen}
+      aria-expanded={false}
+      title={`فتح ملف ${name}`}
+      className="relative block w-full cursor-pointer"
+      style={{ height: H }}
+    >
+      {W > 0 && (
+        <svg
+          className="pointer-events-none absolute inset-0 overflow-visible"
+          width={W}
+          height={H}
+          viewBox={`0 0 ${W} ${H}`}
+          aria-hidden="true"
+          style={{ filter: 'drop-shadow(0 -3px 8px rgba(22,21,19,0.16))', transform: 'scaleX(-1)' }}
+        >
+          <path
+            d={folderPath(W, H, { ...FRONT, tabW: Math.max(96, Math.round(W * 0.3)) })}
+            fill={playing ? '#85A5DB' : isDark ? '#2A2723' : '#FFFFFF'}
+          />
+        </svg>
+      )}
+      <span className="absolute left-4 right-4 flex items-center justify-between gap-3" style={{ top: FRONT.tabH, height: 36 }}>
+        <span className="truncate text-[17px] font-alexandria font-semibold text-[#1A1917] dark:text-[#F3EFE7]">{name}</span>
+        <span className="shrink-0 text-[11px] font-alexandria text-[#686259] dark:text-[#A69E91]">{toAr(count)} بطاقة</span>
+      </span>
+    </button>
+  );
+};
