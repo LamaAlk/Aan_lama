@@ -182,7 +182,7 @@ export const PlanSheet: React.FC<PlanProps & { onClose: () => void }> = (props) 
                   const over = day > p.days;
                   const total = planPageCount(p);
                   const today = (p.log[dayKey()] ?? []).length;
-                  const all = Object.values(p.log).reduce((sum, pages) => sum + pages.length, 0);
+                  const all = (Object.values(p.log) as number[][]).reduce((sum, pages) => sum + pages.length, 0);
                   return (
                     <Row
                       key={p.id}
