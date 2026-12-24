@@ -676,27 +676,29 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
         </button>
       </div>
 
-      {/* Mobile Compact Summary Strip (< 768px) with Collapsible Arrow */}
-      <div className="md:hidden w-full border-b border-[#E5DEC9] mono:border-neutral-200 dark:border-[#2E2922] relative z-30">
-        {!isWide && <div ref={onControlsSlot} className="flex justify-center pt-1.5" />}
-        {!isCollapsed ? (
-          <>
-          {/* inside «آن» the plan button sits in the app's top bar */}
-          {window.parent === window && (
-            <div className="flex justify-center pt-1">
-              <button type="button" onClick={onOpenPlans} className="rounded-lg bg-[#15803D] text-white text-[11px] font-semibold px-3 py-1 cursor-pointer">تسجيل خطة</button>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => setIsCollapsed(true)}
-            aria-label="إخفاء شريط الإحصائيات"
-            title="إخفاء الإحصائيات"
-            className="absolute top-0 left-0 z-10 w-6 h-5 inline-flex items-center justify-center text-[#7A6F5D] cursor-pointer"
-          >
-            <ChevronUp className="w-3.5 h-3.5" />
-          </button>
-          <div className="grid grid-cols-3 gap-1.5 px-2 pt-1.5 text-center tabular-nums">
+      {/* Phone (< 768px): the three circles are a side bar on the right edge, over the page,
+          so the mushaf keeps the whole height */}
+      <div className="md:hidden w-full relative z-30">
+        {!isWide && <div ref={onControlsSlot} className="flex justify-center" />}
+        {/* inside «آن» the plan button sits in the app's top bar */}
+        {window.parent === window && (
+          <div className="flex justify-center pt-1">
+            <button type="button" onClick={onOpenPlans} className="rounded-lg bg-[#15803D] text-white text-[11px] font-semibold px-3 py-1 cursor-pointer">تسجيل خطة</button>
+          </div>
+        )}
+      </div>
+      <div dir="ltr" className="md:hidden fixed right-0 top-1/2 -translate-y-1/2 z-30 flex items-center">
+        <button
+          type="button"
+          onClick={() => setIsCollapsed((v) => !v)}
+          aria-expanded={!isCollapsed}
+          aria-label={isCollapsed ? 'إظهار الشريط الجانبي' : 'إخفاء الشريط الجانبي'}
+          className="w-5 h-14 rounded-l-xl bg-white dark:bg-[#23201B] text-[#1C1917] dark:text-[#F2ECE0] shadow-[-4px_0_10px_-4px_rgba(0,0,0,0.25)] inline-flex items-center justify-center cursor-pointer"
+        >
+          {isCollapsed ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+        </button>
+        {!isCollapsed && (
+          <div dir="rtl" className="w-[86px] rounded-l-2xl bg-white/95 dark:bg-[#23201B]/95 shadow-[-6px_0_18px_-8px_rgba(0,0,0,0.3)] py-2 flex flex-col items-center gap-2.5 text-center tabular-nums">
             {[
               {
                 title: 'الوقت', progress: remainingTimeFraction,
@@ -717,30 +719,14 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
                 note: surahWordsTotal > 0 ? `من ${formatNumberArabic(surahWordsTotal)}` : '',
               },
             ].map((c) => (
-              <div key={c.title} className="leading-tight min-w-0 flex flex-col items-center">
-                <DonutRing progress={c.progress} size={70} strokeWidth={5} accentColor={primaryRingColor} trackColorClass={ringTrackClass}>
-                  <span className="text-[13px] font-bold text-[#1C1917] dark:text-[#F2ECE0] leading-none">{c.value}</span>
+              <div key={c.title} className="leading-tight flex flex-col items-center">
+                <DonutRing progress={c.progress} size={66} strokeWidth={5} accentColor={primaryRingColor} trackColorClass={ringTrackClass}>
+                  <span className={`${c.value.length > 6 ? 'text-[10px]' : 'text-[13px]'} font-bold text-[#1C1917] dark:text-[#F2ECE0] leading-none whitespace-nowrap`}>{c.value}</span>
                   <span className="text-[8px] text-neutral-500 leading-none mt-1">{c.unit}</span>
                 </DonutRing>
                 <div className="text-[9.5px] font-semibold text-[#1C1917] dark:text-[#F2ECE0] mt-0.5">{c.title}</div>
-                <div className="text-[8.5px] text-neutral-500 truncate max-w-full">{c.note}</div>
               </div>
             ))}
-          </div>
-          <div className="h-1" />
-          </>
-        ) : (
-          <div className="flex justify-center py-0.5">
-            <button
-              type="button"
-              onClick={() => setIsCollapsed(false)}
-              aria-label="إظهار شريط الإحصائيات"
-              title="إظهار الإحصائيات"
-              className="px-3 h-5 rounded-b-md text-[10px] text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484] hover:text-[#14532D] dark:hover:text-[#4ADE80] inline-flex items-center gap-1 cursor-pointer"
-            >
-              <ChevronDown className="w-3 h-3" />
-              <span>الإحصائيات</span>
-            </button>
           </div>
         )}
       </div>
