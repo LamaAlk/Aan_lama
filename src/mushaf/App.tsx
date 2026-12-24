@@ -65,7 +65,7 @@ function readEmbeddedSection(): EmbeddedSection {
 }
 import { KaleemMode, KaleemView } from './components/KaleemView';
 import { SABHAH_PRESETS } from './data/adhkar';
-import { Bookmark, Flashlight, Heart, Info, Moon, Sun, X } from 'lucide-react';
+import { Bookmark, Flashlight, Heart, Info, Moon, Sun, X, Target } from 'lucide-react';
 
 const STATS_STORAGE_KEY = 'mushaf_reading_stats_v1';
 const FAVORITES_STORAGE_KEY = 'mushaf_favorites_v1';
@@ -854,13 +854,14 @@ export default function App() {
       else if (d.cmd === 'smaller') setFontSize((s) => Math.max(16, s - 2));
       else if (d.cmd === 'bookmark') setIsBookmarkPopoverOpen(true);
       else if (d.cmd === 'favorites') setIsFavoritesDrawerOpen(true);
+      else if (d.cmd === 'goals') setGoalModalState({ open: true, mode: activeGoalId ? 'append' : 'create', goalId: activeGoalId });
       else if (d.cmd === 'info') setIsInfoPopoverOpen((v) => !v);
       else if (d.cmd === 'light') setTheme((t) => (t === 'dark' ? 'mono' : 'dark'));
       else if (d.cmd === 'state') window.parent?.postMessage({ type: 'aan:mushaf-state', double: isDouble }, window.location.origin);
     };
     window.addEventListener('message', onCmd);
     return () => window.removeEventListener('message', onCmd);
-  }, [isDouble]);
+  }, [isDouble, activeGoalId]);
   useEffect(() => {
     window.parent?.postMessage({ type: 'aan:mushaf-state', double: isDouble }, window.location.origin);
   }, [isDouble]);
@@ -1292,14 +1293,24 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setIsFavoritesDrawerOpen(true)}
-            aria-label="المفضلة"
-            title="المفضلة"
+            onClick={() =>
+              isPhoneWidth()
+                ? setGoalModalState({ open: true, mode: activeGoalId ? 'append' : 'create', goalId: activeGoalId })
+                : setIsFavoritesDrawerOpen(true)
+            }
+            aria-label={isPhoneWidth() ? 'الأهداف' : 'المفضلة'}
+            title={isPhoneWidth() ? 'الأهداف' : 'المفضلة'}
             className={`${offPhone} h-8 px-2.5 sm:px-3 rounded-lg bg-[#14532D] hover:bg-[#104424] mono:bg-black mono:hover:bg-neutral-800 dark:bg-[#2E7D4F] dark:hover:bg-[#36925C] text-[#FCF9F2] mono:text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums`}
           >
-            <Heart className="w-3.5 h-3.5" />
-            {!controlsSlot && <span className="hidden sm:inline">المفضلة</span>}
-            {favorites.length > 0 && <span>({toArabicDigits(favorites.length)})</span>}
+            {isPhoneWidth() ? (
+              <Target className="w-3.5 h-3.5" />
+            ) : (
+              <>
+                <Heart className="w-3.5 h-3.5" />
+                {!controlsSlot && <span className="hidden sm:inline">المفضلة</span>}
+                {favorites.length > 0 && <span>({toArabicDigits(favorites.length)})</span>}
+              </>
+            )}
           </button>
         </div>
   );
@@ -1351,6 +1362,7 @@ export default function App() {
             remainingSurahWords={remainingSurahWords}
             remainingSurahLetters={remainingSurahLetters}
             surahWordsTotal={surahWordsTotal}
+            onOpenFavorites={() => setIsFavoritesDrawerOpen(true)}
             khatmaProps={{
               khatma: khatma.current,
               onStart: khatma.start,

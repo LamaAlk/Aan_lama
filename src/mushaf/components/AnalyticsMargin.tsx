@@ -12,6 +12,7 @@ import {
   ChevronRight,
   ChevronUp,
   FolderPlus,
+  Heart,
   Pause,
   Play,
   Plus,
@@ -195,6 +196,7 @@ interface AnalyticsMarginProps {
   remainingSurahLetters: number;
   surahWordsTotal: number;
   khatmaProps: KhatmaCardProps;
+  onOpenFavorites: () => void;
   wordsPerMinute: number;
   sessionWordsRead: number;
   totalSessionSeconds: number;
@@ -226,6 +228,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
   remainingSurahLetters,
   surahWordsTotal,
   khatmaProps,
+  onOpenFavorites,
   wordsPerMinute,
   sessionWordsRead,
   totalSessionSeconds,
@@ -717,11 +720,11 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
             <div className="flex items-center gap-1.5 min-w-0">
               <button
                 type="button"
-                onClick={() => (activeGoal ? onOpenAppendGoal(activeGoal.id) : onOpenNewGoal())}
-                className="px-2 py-0.5 rounded border border-[#DCD2BF] mono:border-neutral-300 dark:border-[#3A342B] bg-[#F7F2E7] mono:bg-white dark:bg-[#23201B] text-[#14532D] mono:text-black dark:text-[#4ADE80] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                onClick={onOpenFavorites}
+                className="px-2 py-0.5 rounded bg-neutral-100 mono:bg-white dark:bg-[#23201B] text-[#14532D] mono:text-black dark:text-[#4ADE80] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
-                <Target className="w-3 h-3" />
-                <span className="max-w-[90px] truncate">{activeGoal ? activeGoal.title : 'الأهداف'}</span>
+                <Heart className="w-3 h-3" />
+                <span>المفضلة</span>
               </button>
             </div>
             <div className="flex items-center gap-2 shrink-0">
