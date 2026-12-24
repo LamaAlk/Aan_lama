@@ -70,7 +70,10 @@ const TimesChart: React.FC = () => {
   return (
     <svg viewBox="0 0 410 410" className="block" style={{ width: 420 }} direction="ltr">
       <rect x="4" y="4" width="402" height="402" fill="none" stroke="#062330" strokeWidth="2" />
-      {[R, R * 0.7, R * 0.51].map((r) => <circle key={r} cx={C} cy={C} r={r} fill="none" stroke="#062330" strokeWidth="2" />)}
+      {/* حلقة داكنة لكل ساعة، وبينها ثلاث حلقات فاتحة لكل ربع ساعة */}
+      {Array.from({ length: 8 }, (_, i) => i + 1).map((q) => (
+        <circle key={q} cx={C} cy={C} r={(R * q) / 8} fill="none" stroke={q % 4 ? '#d6d6d6' : '#062330'} strokeWidth={q % 4 ? 1.2 : 2} />
+      ))}
       <path d={`M${C} 10V${C - 14}M${C} ${C + 18}V400M10 ${C}H${C - 14}M${C + 14} ${C}H400`} stroke="#555" strokeWidth="1.5" />
       <g fontSize="19" fill="#111">
         <text x={C} y={C + 7} textAnchor="middle">0</text>
