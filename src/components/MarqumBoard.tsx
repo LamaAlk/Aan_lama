@@ -8,6 +8,7 @@ import { QuranBookFan } from './QuranBookFan';
 
 /* لوحة مرقوم على تصميم لمى — تُرسم بمقاس التصميم (1616) وتصغَّر لعرض الشاشة */
 const WIDTH = 1616;
+const TOP_H = 750, CHART_H = 406, TIMES_W = 645, TIMES_H = 520;
 const DEFAULT_GOAL = 40;
 const PART_STARTS = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
 const DAY_NAMES = ['الأحد', 'الأثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -58,13 +59,13 @@ function dotColor(v: number, goal: number): string {
 
 const LineChart: React.FC<{ width: number; points: { label: string; value: number }[]; goal: number }> = ({ width, points, goal }) => {
   const top = Math.ceil(Math.max(70, goal, ...points.map((p) => p.value)) / 10) * 10;
-  const left = 58, right = width - 34, bottom = 338, head = 68;
+  const left = 58, right = width - 34, bottom = 298, head = 22;
   const y = (v: number) => bottom - (v / top) * (bottom - head);
   const step = (right - left) / points.length;
   const x = (i: number) => left + step * (i + 0.5);
   const ticks = Array.from({ length: 8 }, (_, i) => Math.round((top / 7) * i));
   return (
-    <svg viewBox={`0 0 ${width} 406`} className="block w-full" direction="ltr">
+    <svg viewBox={`0 0 ${width} 356`} className="block w-full" direction="ltr">
       {ticks.map((t) => (
         <g key={t}>
           <line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke="#eeeeee" strokeWidth="2" />
@@ -129,14 +130,28 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   }));
   const pct = (n: number) => ((n * 100) / 604).toFixed(1);
 
+  /* الجوال: تصميمها كما هو (عمود يُمرَّر). اللابتوب والآيباد: نفس البطاقات بنفس نسبها، مرتبة في شاشة واحدة */
   const box = useRef<HTMLDivElement | null>(null);
   const inner = useRef<HTMLDivElement | null>(null);
-  const [size, setSize] = useState({ scale: 0.6, height: 0 });
+  const [view, setView] = useState({ wide: true, scale: 0.5, side: 513, gap: 20, x: 0, height: 0 });
   useEffect(() => {
     const b = box.current!, i = inner.current!;
     const measure = () => {
-      const scale = b.clientWidth / WIDTH;
-      setSize({ scale, height: i.offsetHeight * scale });
+      const w = b.clientWidth, h = b.clientHeight;
+      if (!w || !h) return;
+      if (window.innerWidth < 768 || w < h) {
+        const scale = w / WIDTH;
+        const next = { wide: false, scale, side: TIMES_W, gap: 10 / scale, x: 0, height: i.offsetHeight * scale };
+        setView((v) => (v.wide === next.wide && Math.abs(v.scale - scale) < 0.001 && Math.abs(v.height - next.height) < 1 ? v : next));
+        return;
+      }
+      const gap = Math.round(10 / (h / (TOP_H + CHART_H + 20)));
+      const tall = TOP_H + gap + CHART_H;
+      const side = Math.round(Math.min(800, Math.max(420, (tall * w) / h - WIDTH - gap)));
+      const full = WIDTH + gap + side;
+      const scale = Math.min(w / full, h / tall);
+      const next = { wide: true, scale, side, gap, x: (w - full * scale) / 2, height: tall * scale };
+      setView((v) => (v.wide && Math.abs(v.scale - scale) < 0.001 && v.side === side && Math.abs(v.x - next.x) < 1 ? v : next));
     };
     const ro = new ResizeObserver(measure);
     ro.observe(b);
@@ -146,13 +161,9 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   }, []);
 
   const card = 'bg-white text-[#222] relative';
-  return (
-    <div className="flex-1 min-h-0 overflow-y-auto mt-[52px] px-[10px] pb-[10px]">
-      <div ref={box} className="relative w-full overflow-hidden" style={{ height: size.height }}>
-        <div ref={inner} dir="rtl" className="absolute top-0 left-0 flex flex-col gap-4" style={{ width: WIDTH, transform: `scale(${size.scale})`, transformOrigin: '0 0' }}>
-          {/* المصحف والأجزاء */}
-          <div className={`${card} flex items-start gap-8 px-[30px] py-[30px]`}>
-            <div className="w-[446px] shrink-0 mr-[120px] pt-4">
+  const topCard = (
+          <div className={`${card} flex items-center gap-8 px-[30px] overflow-hidden`} style={{ height: TOP_H }}>
+            <div className="w-[446px] shrink-0 mr-[120px]">
               <div className="text-[22px] text-[#666] mb-3">الأجزاء</div>
               <div className="grid grid-cols-7 gap-1.5">
                 {PART_STARTS.map((start: number, k: number) => {
@@ -178,14 +189,14 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
                 <span className="text-[#666]">ص{604 - done}</span>
               </div>
             </div>
-            <div className="flex-1 min-w-0" data-zoom-skip="">
+            <div className="w-[760px] shrink-0 mx-auto" data-zoom-skip="">
               <QuranBookFan completedPages={done} />
             </div>
           </div>
-
-          {/* الشهري والأسبوعي */}
-          <div className="flex gap-4">
-            <div className={`${card} flex-[956] min-w-0 pt-3`} data-zoom-skip="">
+  );
+  const chartCards = (
+          <div className="flex shrink-0" style={{ height: CHART_H, gap: view.gap }}>
+            <div className={`${card} flex-[956] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
               <div className="flex items-center justify-between px-9 text-[18px]">
                 <span className="font-bold">معدل القراءة الشهري</span>
                 {[['#2e9e5b', 'يساوي الهدف'], ['#d94f28', 'أقل من الهدف'], ['#d4a017', 'أعلى من الهدف']].map(([c, t]) => (
@@ -194,7 +205,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
               </div>
               <LineChart width={956} points={series(30)} goal={goal} />
             </div>
-            <div className={`${card} flex-[645] min-w-0 pt-3`} data-zoom-skip="">
+            <div className={`${card} flex-[645] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
               <div className="flex items-center justify-between px-6 text-[18px]">
                 <span className="font-bold">معدل القراءة الأسبوعي</span>
                 <label className="flex items-center gap-2">
@@ -211,10 +222,12 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
               <LineChart width={645} points={series(7)} goal={goal} />
             </div>
           </div>
-
-          {/* الأوقات الزمنية، وبجانبها خطة اليوم وإنجازه */}
-          <div className="flex gap-4 h-[520px]">
-            <div className={`${card} w-[645px] shrink-0 p-3`}>
+  );
+  const sideScale = view.side / TIMES_W;
+  const timesCard = (
+    <div className="shrink-0 overflow-hidden" style={{ width: view.side, height: TIMES_H * sideScale }}>
+      <div style={{ transform: `scale(${sideScale})`, transformOrigin: 'top right' }} className="w-fit">
+            <div className={`${card} p-3`} style={{ width: TIMES_W, height: TIMES_H }}>
               <div className="text-[18px] font-bold">معدلات الأوقات الزمنية</div>
               <div className="flex items-center justify-center gap-10 mt-4">
                 <ul className="space-y-[24px] text-[17px] text-[#333]">
@@ -225,11 +238,38 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
                 <TimesChart state={state} />
               </div>
             </div>
-            <div className={`${card} flex-1 min-w-0 flex gap-3 p-3 overflow-hidden`} data-zoom-skip="">
-              <div className="w-[320px] shrink-0 overflow-y-auto"><MarqumFlowFiles state={state} khatmah={khatmah} /></div>
-              <div className="flex-1 min-w-0 min-h-0 flex [&>*]:!w-full [&>*]:!pt-0"><DayPlanPanel state={state} onUpdateState={onUpdateState} /></div>
-            </div>
+      </div>
+    </div>
+  );
+  const plan = <div className="flex-1 min-w-0 min-h-0 flex [&>*]:!w-full [&>*]:!pt-0"><DayPlanPanel state={state} onUpdateState={onUpdateState} /></div>;
+  const flows = <MarqumFlowFiles state={state} khatmah={khatmah} />;
+
+  return (
+    <div ref={box} className={`flex-1 min-h-0 relative mt-[52px] mx-[10px] mb-[10px] ${view.wide ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'}`}>
+      <div className="relative w-full overflow-hidden" style={{ height: view.wide ? '100%' : view.height }}>
+        <div ref={inner} dir="rtl" className="absolute top-0 flex"
+          style={{ left: view.x, width: view.wide ? WIDTH + view.gap + view.side : WIDTH, gap: view.gap, flexDirection: view.wide ? 'row' : 'column', transform: `scale(${view.scale})`, transformOrigin: '0 0' }}>
+          <div className="flex flex-col shrink-0" style={{ width: WIDTH, gap: view.gap }}>
+            {topCard}
+            {chartCards}
           </div>
+          {view.wide ? (
+            <div className="flex flex-col shrink-0" style={{ width: view.side, height: TOP_H + view.gap + CHART_H, gap: view.gap }}>
+              {timesCard}
+              <div className={`${card} flex-1 min-h-0 flex flex-col gap-3 p-3 overflow-hidden`} data-zoom-skip="">
+                <div className="max-h-[45%] overflow-y-auto shrink-0">{flows}</div>
+                {plan}
+              </div>
+            </div>
+          ) : (
+            <div className="flex shrink-0" style={{ height: TIMES_H, gap: view.gap }}>
+              {timesCard}
+              <div className={`${card} flex-1 min-w-0 flex gap-3 p-3 overflow-hidden`} data-zoom-skip="">
+                <div className="w-[320px] shrink-0 overflow-y-auto">{flows}</div>
+                {plan}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

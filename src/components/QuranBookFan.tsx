@@ -303,7 +303,7 @@ return { setProgress, destroy: () => observer.disconnect() };
 
 /* عرض الرسم قبل التكبير، والمساحة التي تُعرض منه */
 const WIDTH = 736;
-const CROP = { x: 78, width: 604 };
+const CROP = { x: 34, width: 660 };
 
 export const QuranBookFan: React.FC<{ completedPages: number }> = ({ completedPages }) => {
   const frame = useRef(null);
