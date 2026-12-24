@@ -301,8 +301,12 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
   const estimatedRemainingSurahSeconds =
     remainingSurahPages * avgSecondsPerPage + remainingCurrentPageSecs;
 
-  // Ring 2 progress: current page dwell relative to average page reading duration
-  const pagePaceProgress = Math.min(1, currentPageDwellSeconds / Math.max(1, avgSecondsPerPage));
+  // Ring 2: how much of the surah's estimated reading time is still left
+  const remainingTimeFraction = Math.max(
+    0,
+    Math.min(1, estimatedRemainingSurahSeconds / Math.max(1, totalSurahPages * avgSecondsPerPage))
+  );
+  const remainingTimePct = toArabicDigits(Math.round(remainingTimeFraction * 100));
   const avgRateDisplay = formatClockArabic(avgSecondsPerPage);
 
   const primaryRingColor = isMono ? '#171717' : '#14532D';
@@ -592,7 +596,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
             </h3>
 
             <DonutRing
-              progress={pagePaceProgress}
+              progress={remainingTimeFraction}
               size={78}
               strokeWidth={6}
               accentColor={secondaryRingColor}
@@ -602,9 +606,12 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
                 {avgRateDisplay}
               </span>
               <span className="text-[8px] text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484] leading-none mt-0.5">
-                معدل الصفحة
+                متوسط المكوث
               </span>
             </DonutRing>
+            <span className="mt-1 text-[10px] font-semibold text-[#8A6A3B] mono:text-neutral-700 dark:text-[#C4A46D] tabular-nums leading-tight">
+              باقي {remainingTimePct}٪ من الوقت
+            </span>
 
             <div className="mt-1 w-full space-y-0.5 text-[9.5px] leading-tight">
               <div className="flex items-center justify-between text-[#6E6352] mono:text-neutral-500 dark:text-[#9E9484] tabular-nums">
@@ -671,13 +678,25 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
           <div className="grid grid-cols-3 gap-1.5 px-2 pt-1.5 text-center tabular-nums">
             {[
               ['المتبقي من السورة', remainingSurahPages === 0 ? 'الصفحة الأخيرة' : `${toArabicDigits(remainingSurahPages)} صفحة`, `${formatNumberArabic(remainingSurahWords)} كلمة`],
-              ['معدل الصفحة', avgRateDisplay, `المكوث ${formatClockArabic(currentPageDwellSeconds)}`],
+              ['متوسط المكوث', avgRateDisplay, `المكوث ${formatClockArabic(currentPageDwellSeconds)}`],
               ['معدل الكلمات', toArabicDigits(wordsPerMinute), 'كلمة / دقيقة'],
             ].map(([title, value, note]) => (
-              <div key={title} className="quran-stat rounded-xl bg-neutral-100 dark:bg-[#23201B] py-1 px-1 leading-tight min-w-0">
-                <div className="text-[9px] text-neutral-500 truncate">{title}</div>
-                <div className="text-[13px] font-bold text-[#1C1917] dark:text-[#F2ECE0] truncate">{value}</div>
-                <div className="text-[8.5px] text-neutral-500 truncate">{note}</div>
+              <div key={title} className="quran-stat rounded-xl bg-neutral-100 dark:bg-[#23201B] py-1 px-1 leading-tight min-w-0 flex flex-col items-center justify-center">
+                {title === 'متوسط المكوث' ? (
+                  <>
+                    <DonutRing progress={remainingTimeFraction} size={62} strokeWidth={4} accentColor={primaryRingColor} trackColorClass={ringTrackClass}>
+                      <span className="text-[12px] font-bold text-[#1C1917] dark:text-[#F2ECE0] leading-none">{value}</span>
+                      <span className="text-[7px] text-neutral-500 leading-none mt-0.5 whitespace-nowrap">متوسط المكوث</span>
+                    </DonutRing>
+                    <div className="text-[9.5px] font-semibold text-[#1C1917] dark:text-[#F2ECE0] truncate mt-0.5">باقي {remainingTimePct}٪</div>
+                  </>
+                ) : (
+                  <>
+                    <div className="text-[9px] text-neutral-500 truncate max-w-full">{title}</div>
+                    <div className="text-[13px] font-bold text-[#1C1917] dark:text-[#F2ECE0] truncate max-w-full">{value}</div>
+                  </>
+                )}
+                <div className="text-[8.5px] text-neutral-500 truncate max-w-full">{note}</div>
               </div>
             ))}
           </div>
