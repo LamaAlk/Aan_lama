@@ -45,6 +45,7 @@ import { BookmarkPopover, MushafBookmark } from './components/BookmarkPopover';
 import { GoalModal } from './components/GoalModal';
 import { useKhatma } from './utils/khatma';
 import { useDailyPlans } from './utils/plans';
+import { PlanSheet } from './components/PlanMenu';
 import { PageFlipOverlay, PageFlipOverlayHandle } from './components/PageFlipOverlay';
 
 /** Lama (Dec 2026): «آن» opens this mushaf inside its own top bar — only القرآن and كليم come from
@@ -275,6 +276,7 @@ export default function App() {
   }>({ open: false, mode: 'create', goalId: null });
   const [isBookmarkPopoverOpen, setIsBookmarkPopoverOpen] = useState(false);
   const [isFavoritesDrawerOpen, setIsFavoritesDrawerOpen] = useState(false);
+  const [isPlanSheetOpen, setIsPlanSheetOpen] = useState(false);
   const [isInfoPopoverOpen, setIsInfoPopoverOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -855,6 +857,7 @@ export default function App() {
       else if (d.cmd === 'smaller') setFontSize((s) => Math.max(16, s - 2));
       else if (d.cmd === 'bookmark') setIsBookmarkPopoverOpen(true);
       else if (d.cmd === 'favorites') setIsFavoritesDrawerOpen(true);
+      else if (d.cmd === 'plans') setIsPlanSheetOpen((v) => !v);
       else if (d.cmd === 'goals') setGoalModalState({ open: true, mode: activeGoalId ? 'append' : 'create', goalId: activeGoalId });
       else if (d.cmd === 'info') setIsInfoPopoverOpen((v) => !v);
       else if (d.cmd === 'light') setTheme((t) => (t === 'dark' ? 'mono' : 'dark'));
@@ -1365,15 +1368,7 @@ export default function App() {
             remainingSurahWords={remainingSurahWords}
             remainingSurahLetters={remainingSurahLetters}
             surahWordsTotal={surahWordsTotal}
-            planProps={{
-              khatma: khatma.current,
-              onStartKhatma: khatma.start,
-              onCancelKhatma: khatma.cancel,
-              plans: daily.plans,
-              onAddPlan: daily.add,
-              onRemovePlan: daily.remove,
-              onJump: (page) => jumpToPage(page),
-            }}
+            onOpenPlans={() => setIsPlanSheetOpen(true)}
             wordsPerMinute={wordsPerMinute}
             sessionWordsRead={sessionWordsRead}
             totalSessionSeconds={totalSessionSeconds}
@@ -1740,6 +1735,19 @@ export default function App() {
       />
 
       {/* Subtle Confirmation Toast */}
+      {isPlanSheetOpen && (
+        <PlanSheet
+          khatma={khatma.current}
+          onStartKhatma={khatma.start}
+          onCancelKhatma={khatma.cancel}
+          plans={daily.plans}
+          onAddPlan={daily.add}
+          onRemovePlan={daily.remove}
+          onJump={(page) => jumpToPage(page)}
+          onClose={() => setIsPlanSheetOpen(false)}
+        />
+      )}
+
       {toastMessage && (
         <div
           role="status"

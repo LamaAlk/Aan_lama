@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ChevronDown, Plus } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { getSurahByNumber, SURAHS, toArabicDigits, TOTAL_MUSHAF_PAGES } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
 import { Khatma, KhatmaDirection, nextKhatmaPage } from '../utils/khatma';
-import { completedDays, DailyPlan, dayKey, dayOfPlan, nextPlanPage, planPageCount } from '../utils/plans';
+import { DailyPlan, dayKey, dayOfPlan, nextPlanPage, planPageCount } from '../utils/plans';
 
 export interface PlanProps {
   khatma: Khatma | null;
@@ -94,68 +95,22 @@ const AddGoalForm: React.FC<{ onAdd: PlanProps['onAddPlan']; onClose: () => void
   );
 };
 
-/** The «تسجيل خطة» drop-down. `floating` lays it over the page; otherwise it opens in place. */
-export const PlanMenu: React.FC<PlanProps & { floating?: boolean }> = (props) => {
-  const { khatma, plans, floating } = props;
-  const [view, setView] = useState<'closed' | 'menu' | 'khatma' | 'add'>('closed');
-  const khatmaRunning = khatma !== null && khatma.finishedAt === null;
-
-  const startKhatma = (direction: KhatmaDirection) => {
-    setView('closed');
-    props.onStartKhatma(direction);
-    props.onJump(direction === 'start' ? 1 : TOTAL_MUSHAF_PAGES);
-  };
-  const startBaqarah = () => {
-    const s = getSurahByNumber(2);
-    setView('closed');
-    props.onAddPlan({ title: BAQARAH, startPage: s.startPage, endPage: s.endPage, days: 30 });
-    props.onJump(s.startPage);
-  };
-
-  return (
-    <div className="relative text-right">
-      <button
-        type="button"
-        aria-expanded={view !== 'closed'}
-        onClick={() => setView(view === 'closed' ? 'menu' : 'closed')}
-        className={`${solid} inline-flex items-center gap-1`}
-      >
-        تسجيل خطة
-        <ChevronDown className="w-3 h-3" />
-      </button>
-      {view !== 'closed' && (
-        <div className={`${floating ? 'absolute right-0 top-full mt-1 w-64 z-50' : 'mt-1 w-full'} rounded-xl overflow-hidden bg-white dark:bg-[#1E1B17] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.35)]`}>
-          {view === 'menu' && (
-            <>
-              <button type="button" className={item} disabled={khatmaRunning} onClick={() => setView('khatma')}>الختمة</button>
-              <button type="button" className={item} disabled={plans.some((p) => p.title === BAQARAH && dayOfPlan(p) <= p.days)} onClick={startBaqarah}>{BAQARAH}</button>
-              <button type="button" className={`${item} flex items-center gap-1`} onClick={() => setView('add')}><Plus className="w-3 h-3" />إضافة هدف</button>
-            </>
-          )}
-          {view === 'khatma' && (
-            <>
-              <button type="button" className={item} onClick={() => startKhatma('start')}>الختمة من البداية</button>
-              <button type="button" className={item} onClick={() => startKhatma('end')}>الختمة من النهاية</button>
-              <button type="button" className={`${item} !text-neutral-500`} onClick={() => setView('menu')}>رجوع</button>
-            </>
-          )}
-          {view === 'add' && <AddGoalForm onAdd={props.onAddPlan} onClose={() => setView('closed')} />}
-        </div>
-      )}
-    </div>
-  );
+const percent = (ratio: number) => {
+  const v = Math.min(100, ratio * 100);
+  return v > 0 && v < 1 ? '<١٪' : `${toArabicDigits(Math.floor(v))}٪`;
 };
 
 const Row: React.FC<{ title: string; note: string; ratio: number; page: number | null; onJump: (p: number) => void; onCancel: () => void }> = ({ title, note, ratio, page, onJump, onCancel }) => {
   const [confirming, setConfirming] = useState(false);
   return (
-    <div className="tabular-nums">
-      <div className="flex items-center justify-between gap-1.5">
+    <div className="px-3 py-1.5 tabular-nums">
+      <div className="flex items-center justify-between gap-2">
         <div className="min-w-0 leading-tight">
-          <div className="text-[10.5px] font-bold text-[#1C1917] dark:text-[#F2ECE0] truncate">{title}</div>
-          <div className="text-[8.5px] text-neutral-500 truncate">{note}</div>
+          <div className="text-[11.5px] font-bold truncate">{title}</div>
+          <div className="text-[9px] text-neutral-500 truncate">{note}</div>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="text-[13px] font-bold text-[#15803D] dark:text-[#4ADE80]">{percent(ratio)}</span>
           {page !== null && <button type="button" className={`${solid} !text-[10px] !px-2 !py-0.5`} onClick={() => onJump(page)}>متابعة</button>}
           <button
             type="button"
@@ -167,47 +122,98 @@ const Row: React.FC<{ title: string; note: string; ratio: number; page: number |
           </button>
         </div>
       </div>
-      <div className="mt-0.5 w-full h-[3px] rounded-full bg-neutral-200 dark:bg-[#2D2821] overflow-hidden">
+      <div className="mt-1 w-full h-[3px] rounded-full bg-neutral-200 dark:bg-[#2D2821] overflow-hidden">
         <div className="h-full bg-[#15803D] dark:bg-[#4ADE80]" style={{ width: `${Math.min(100, ratio * 100)}%` }} />
       </div>
     </div>
   );
 };
 
-/** The registered plans and how far each has got; nothing when there are none. */
-export const PlanList: React.FC<PlanProps> = (props) => {
-  const { khatma, plans } = props;
-  if (!khatma && plans.length === 0) return null;
-  return (
-    <div className="w-full max-h-[76px] overflow-y-auto space-y-1 text-right">
-      {khatma && (
-        <Row
-          title={`الختمة ${toArabicDigits(khatma.number)}`}
-          note={khatma.finishedAt !== null ? 'تمت الختمة' : `${toArabicDigits(khatma.done)} من ${toArabicDigits(TOTAL_MUSHAF_PAGES)} · ${khatma.direction === 'start' ? 'من البداية' : 'من النهاية'}`}
-          ratio={khatma.done / TOTAL_MUSHAF_PAGES}
-          page={khatma.finishedAt !== null ? null : nextKhatmaPage(khatma)}
-          onJump={props.onJump}
-          onCancel={props.onCancelKhatma}
-        />
-      )}
-      {plans.map((p) => {
-        const day = dayOfPlan(p);
-        const over = day > p.days;
-        const read = (p.log[dayKey()] ?? []).length;
-        return (
-          <Row
-            key={p.id}
-            title={p.title}
-            note={over
-              ? `انتهت المدة · أيام مكتملة ${toArabicDigits(completedDays(p))} من ${toArabicDigits(p.days)}`
-              : `اليوم ${toArabicDigits(day)} من ${toArabicDigits(p.days)} · ${read >= planPageCount(p) ? 'تم ورد اليوم' : `قرأتِ ${toArabicDigits(read)} من ${toArabicDigits(planPageCount(p))} صفحة`}`}
-            ratio={read / planPageCount(p)}
-            page={over ? null : nextPlanPage(p)}
-            onJump={props.onJump}
-            onCancel={() => props.onRemovePlan(p.id)}
-          />
-        );
-      })}
-    </div>
+/** «تسجيل خطة»: the saved plans, each with how much of it is done, then the ways to add one. */
+export const PlanSheet: React.FC<PlanProps & { onClose: () => void }> = (props) => {
+  const { khatma, plans, onClose } = props;
+  const [view, setView] = useState<'menu' | 'khatma' | 'add'>('menu');
+  const khatmaRunning = khatma !== null && khatma.finishedAt === null;
+
+  const jump = (page: number) => {
+    onClose();
+    props.onJump(page);
+  };
+  const startKhatma = (direction: KhatmaDirection) => {
+    props.onStartKhatma(direction);
+    jump(direction === 'start' ? 1 : TOTAL_MUSHAF_PAGES);
+  };
+  const startBaqarah = () => {
+    const s = getSurahByNumber(2);
+    props.onAddPlan({ title: BAQARAH, startPage: s.startPage, endPage: s.endPage, days: 30 });
+    jump(s.startPage);
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-[80] bg-black/30" onClick={onClose}>
+      <div
+        dir="rtl"
+        role="dialog"
+        aria-label="تسجيل خطة"
+        onClick={(e) => e.stopPropagation()}
+        className="absolute top-2 left-2 right-2 mx-auto max-w-sm max-h-[85%] overflow-y-auto rounded-2xl bg-white dark:bg-[#1E1B17] text-[#1C1917] dark:text-[#F2ECE0] shadow-2xl text-right"
+      >
+        <div className="flex items-center justify-between px-3 pt-2">
+          <span className="text-[13px] font-bold">تسجيل خطة</span>
+          <button type="button" aria-label="إغلاق" className="w-6 h-6 inline-flex items-center justify-center cursor-pointer" onClick={onClose}><X className="w-4 h-4" /></button>
+        </div>
+        {view === 'menu' && (
+          <>
+            {(khatma || plans.length > 0) && (
+              <div className="pb-1">
+                <div className="px-3 pt-1 text-[9.5px] text-neutral-500">الخطط المحفوظة</div>
+                {khatma && (
+                  <Row
+                    title={`الختمة ${toArabicDigits(khatma.number)}`}
+                    note={khatma.finishedAt !== null ? 'تمت الختمة' : `${toArabicDigits(khatma.done)} من ${toArabicDigits(TOTAL_MUSHAF_PAGES)} · ${khatma.direction === 'start' ? 'من البداية' : 'من النهاية'}`}
+                    ratio={khatma.done / TOTAL_MUSHAF_PAGES}
+                    page={khatma.finishedAt !== null ? null : nextKhatmaPage(khatma)}
+                    onJump={jump}
+                    onCancel={props.onCancelKhatma}
+                  />
+                )}
+                {plans.map((p) => {
+                  const day = dayOfPlan(p);
+                  const over = day > p.days;
+                  const total = planPageCount(p);
+                  const today = (p.log[dayKey()] ?? []).length;
+                  const all = Object.values(p.log).reduce((sum, pages) => sum + pages.length, 0);
+                  return (
+                    <Row
+                      key={p.id}
+                      title={p.title}
+                      note={over ? 'انتهت المدة' : `اليوم ${toArabicDigits(day)} من ${toArabicDigits(p.days)} · ${today >= total ? 'تم ورد اليوم' : `ورد اليوم ${toArabicDigits(today)} من ${toArabicDigits(total)} صفحة`}`}
+                      ratio={all / (total * p.days)}
+                      page={over ? null : nextPlanPage(p) ?? p.startPage}
+                      onJump={jump}
+                      onCancel={() => props.onRemovePlan(p.id)}
+                    />
+                  );
+                })}
+              </div>
+            )}
+            <div className="border-t border-neutral-200 dark:border-[#2E2922]">
+              <button type="button" className={item} disabled={khatmaRunning} onClick={() => setView('khatma')}>الختمة</button>
+              <button type="button" className={item} disabled={plans.some((p) => p.title === BAQARAH && dayOfPlan(p) <= p.days)} onClick={startBaqarah}>{BAQARAH}</button>
+              <button type="button" className={`${item} flex items-center gap-1`} onClick={() => setView('add')}><Plus className="w-3 h-3" />إضافة هدف</button>
+            </div>
+          </>
+        )}
+        {view === 'khatma' && (
+          <>
+            <button type="button" className={item} onClick={() => startKhatma('start')}>الختمة من البداية</button>
+            <button type="button" className={item} onClick={() => startKhatma('end')}>الختمة من النهاية</button>
+            <button type="button" className={`${item} !text-neutral-500`} onClick={() => setView('menu')}>رجوع</button>
+          </>
+        )}
+        {view === 'add' && <AddGoalForm onAdd={props.onAddPlan} onClose={() => setView('menu')} />}
+      </div>
+    </div>,
+    document.body
   );
 };

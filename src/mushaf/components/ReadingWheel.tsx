@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ReadingMode } from '../types/quran';
 import { Hand, RotateCcw } from 'lucide-react';
 
@@ -31,6 +32,7 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
 }) => {
   const [wheelOffsetPx, setWheelOffsetPx] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   const dragRef = useRef<{
     active: boolean;
@@ -148,7 +150,7 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
         {/* Compact Pill Bezel Housing (Reversed RTL flow): [ + (left/forward) | Knurled Drum | − (right/back) ] */}
         <div
           dir="ltr"
-          className="relative h-6 px-1 rounded-full border border-[#D4CEC2] mono:border-neutral-300 dark:border-[#3A352D] flex items-center gap-1 shadow-[0_3px_8px_-4px_rgba(0,0,0,0.28),inset_0_1px_1px_rgba(255,255,255,0.85)] dark:shadow-[0_4px_10px_-4px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]"
+          className="relative h-[30px] px-1 rounded-full border border-[#D4CEC2] mono:border-neutral-300 dark:border-[#3A352D] flex items-center gap-1 shadow-[0_3px_8px_-4px_rgba(0,0,0,0.28),inset_0_1px_1px_rgba(255,255,255,0.85)] dark:shadow-[0_4px_10px_-4px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]"
           style={{
             background:
               'linear-gradient(180deg, #FBFBF8 0%, #EFECE4 55%, #E3DFD5 100%)',
@@ -197,7 +199,7 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
                 stepWithMode(-2);
               }
             }}
-            className={`relative z-10 w-[86px] sm:w-[104px] h-[16px] rounded-[3px] overflow-hidden touch-none border border-[#2A2825]/85 dark:border-black transition-shadow ${
+            className={`relative z-10 w-[172px] sm:w-[208px] h-[22px] rounded-[3px] overflow-hidden touch-none border border-[#2A2825]/85 dark:border-black transition-shadow ${
               isDragging
                 ? 'cursor-grabbing ring-1 ring-[#14532D]/30 mono:ring-black/25 dark:ring-[#4ADE80]/30'
                 : 'cursor-grab'
@@ -273,13 +275,23 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
           aria-pressed={isTraceActive}
           aria-label="التمرير بالإصبع"
           title={isTraceActive ? 'التمرير بالإصبع مفعّل' : 'تفعيل التمرير بالإصبع'}
-          className={`w-6 h-6 rounded-full border flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-[0_3px_8px_-4px_rgba(0,0,0,0.28)] ${
+          className={`w-[30px] h-[30px] rounded-full border flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-[0_3px_8px_-4px_rgba(0,0,0,0.28)] ${
             isTraceActive
               ? 'border-[#15803D] dark:border-[#4ADE80] bg-[#15803D] dark:bg-[#2E7D4F] text-white ring-1 ring-[#15803D]/25 dark:ring-[#4ADE80]/25'
               : 'border-[#D4CEC2] mono:border-neutral-300 dark:border-[#3A352D] bg-gradient-to-b from-[#FBFBF8] to-[#E6E2D8] mono:from-white mono:to-neutral-200 dark:from-[#2C2822] dark:to-[#1B1814] text-[#6E6352] mono:text-neutral-600 dark:text-[#9E9484] hover:border-[#14532D] mono:hover:border-black'
           }`}
         >
           <Hand className="w-3 h-3" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setIsHelpOpen(true)}
+          aria-label="شرح طريقتي التمرير"
+          title="شرح طريقتي التمرير"
+          className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-[#2C2822] text-[12px] font-bold leading-none flex items-center justify-center cursor-pointer shrink-0"
+        >
+          !
         </button>
 
         {/* Quiet icon-only rewind to top button when actively tracing */}
@@ -296,10 +308,36 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
         )}
       </div>
 
-      {/* Caption directly underneath the wheel & finger-trace circle */}
-      <p className="text-[8.5px] leading-none text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484] whitespace-nowrap truncate max-w-[165px] sm:max-w-none">
-        *التمرير بالاصبع / التمرير بالعجلة لدعم التركيز البصري والدقة الاحصائية
-      </p>
+      {isHelpOpen && createPortal(
+        <div className="fixed inset-0 z-[90] bg-black/40 flex items-center justify-center p-4" onClick={(e) => { e.stopPropagation(); setIsHelpOpen(false); }}>
+          <div dir="rtl" role="dialog" aria-label="طريقتا التمرير" onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[300px] rounded-2xl bg-white dark:bg-[#1E1B17] text-[#1C1917] dark:text-[#F2ECE0] p-3 text-center shadow-2xl">
+            <div className="text-[12px] font-bold mb-2">طريقتان لدعم التركيز ودقة الإحصاء</div>
+            <svg viewBox="0 0 240 90" className="w-full" aria-hidden="true">
+              {/* finger: words with a line growing under them */}
+              <g fill="currentColor" opacity="0.25">
+                <rect x="196" y="28" width="34" height="9" rx="4.5" /><rect x="164" y="28" width="26" height="9" rx="4.5" /><rect x="128" y="28" width="30" height="9" rx="4.5" />
+              </g>
+              <path d="M230 45H160" stroke="#15803D" strokeWidth="3" strokeLinecap="round" />
+              <circle cx="158" cy="62" r="11" fill="#15803D" />
+              <circle cx="158" cy="62" r="18" fill="none" stroke="#15803D" strokeWidth="1.5" opacity="0.35" />
+              <path d="M222 66H188m7-6-7 6 7 6" fill="none" stroke="#15803D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              {/* wheel: ridged drum with its red mark */}
+              <rect x="10" y="32" width="96" height="30" rx="15" fill="currentColor" opacity="0.1" />
+              <rect x="22" y="37" width="72" height="20" rx="3" fill="#3f3b35" />
+              {Array.from({ length: 13 }, (_, i) => <rect key={i} x={28 + i * 5} y="38" width="1.5" height="18" fill="#fff" opacity="0.45" />)}
+              <rect x="66" y="37" width="3" height="20" fill="#DC2626" />
+              <path d="M78 76H38m7-6-7 6 7 6" fill="none" stroke="#15803D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <div className="grid grid-cols-2 gap-2 mt-1 text-[10.5px] leading-snug">
+              <p><b>الإصبع</b><br />اضغطي الزر الأخضر ثم مرّري إصبعك تحت الكلمات</p>
+              <p><b>العجلة</b><br />اسحبيها أو اضغطي + و − لتتقدمي كلمتين</p>
+            </div>
+            <button type="button" className="mt-2 rounded-lg bg-[#15803D] text-white text-[11px] font-semibold px-4 py-1 cursor-pointer" onClick={() => setIsHelpOpen(false)}>فهمت</button>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 };

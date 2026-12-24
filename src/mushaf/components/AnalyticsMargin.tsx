@@ -18,7 +18,6 @@ import {
   RotateCcw,
   Target,
 } from 'lucide-react';
-import { PlanList, PlanMenu, PlanProps } from './PlanMenu';
 
 function formatNumberArabic(value: number): string {
   const safe = Math.max(0, Math.round(value));
@@ -194,7 +193,7 @@ interface AnalyticsMarginProps {
   remainingSurahWords: number;
   remainingSurahLetters: number;
   surahWordsTotal: number;
-  planProps: PlanProps;
+  onOpenPlans: () => void;
   wordsPerMinute: number;
   sessionWordsRead: number;
   totalSessionSeconds: number;
@@ -225,7 +224,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
   remainingSurahWords,
   remainingSurahLetters,
   surahWordsTotal,
-  planProps,
+  onOpenPlans,
   wordsPerMinute,
   sessionWordsRead,
   totalSessionSeconds,
@@ -634,10 +633,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
             </div>
           </section>
 
-          <div>
-            <PlanMenu {...planProps} />
-            <PlanList {...planProps} />
-          </div>
+          <button type="button" onClick={onOpenPlans} className="self-center rounded-lg bg-[#15803D] text-white text-[11px] font-semibold px-3 py-1 cursor-pointer">تسجيل خطة</button>
 
           {/* CHART 3 (Below the Donuts): Words & Time Velocity Chart */}
           <WordsVelocityChart
@@ -685,18 +681,21 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
         {!isWide && <div ref={onControlsSlot} className="flex justify-center pt-1.5" />}
         {!isCollapsed ? (
           <>
-          <div className="px-3 pt-1 flex items-center justify-between gap-2">
-            <PlanMenu {...planProps} floating />
-            <button
-              type="button"
-              onClick={() => setIsCollapsed(true)}
-              aria-label="إخفاء شريط الإحصائيات"
-              title="إخفاء الإحصائيات"
-              className="w-6 h-6 rounded inline-flex items-center justify-center text-[#7A6F5D] hover:bg-[#EFE7D5] dark:hover:bg-[#26221C] cursor-pointer"
-            >
-              <ChevronUp className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          {/* inside «آن» the plan button sits in the app's top bar */}
+          {window.parent === window && (
+            <div className="flex justify-center pt-1">
+              <button type="button" onClick={onOpenPlans} className="rounded-lg bg-[#15803D] text-white text-[11px] font-semibold px-3 py-1 cursor-pointer">تسجيل خطة</button>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsCollapsed(true)}
+            aria-label="إخفاء شريط الإحصائيات"
+            title="إخفاء الإحصائيات"
+            className="absolute top-0 left-0 z-10 w-6 h-5 inline-flex items-center justify-center text-[#7A6F5D] cursor-pointer"
+          >
+            <ChevronUp className="w-3.5 h-3.5" />
+          </button>
           <div className="grid grid-cols-3 gap-1.5 px-2 pt-1.5 text-center tabular-nums">
             {[
               {
@@ -728,9 +727,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
               </div>
             ))}
           </div>
-          <div className="px-3.5 py-1">
-            <PlanList {...planProps} />
-          </div>
+          <div className="h-1" />
           </>
         ) : (
           <div className="flex justify-center py-0.5">

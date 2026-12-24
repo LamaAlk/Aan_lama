@@ -391,7 +391,7 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
 @media (max-width: 767px) {
   .app-shell-row { flex-direction: column-reverse; padding-bottom: 56px; }
   aside[aria-label="الشريط الجانبي"] {
-    flex-direction: row; width: auto; min-width: 0; max-width: none; height: 44px;
+    flex-direction: row; width: auto; min-width: 0; max-width: none; height: 50px;
     margin: 4px 8px 0; padding: 2px 8px; border-radius: 22px; gap: 4px;
   }
   aside[aria-label="الشريط الجانبي"] div:not([role="menu"]):not([role="menu"] *) { flex-direction: row; }
@@ -400,7 +400,7 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
   aside[aria-label="الشريط الجانبي"] > span[aria-hidden="true"] { width: 1px; height: 22px; margin: 0 2px; }
   aside[aria-label="الشريط الجانبي"] > .rail-scroll { overflow-x: auto; overflow-y: hidden; min-width: 0; height: 100%; }
   aside[aria-label="الشريط الجانبي"] [role="menu"] {
-    position: fixed; top: 50px; left: 0; max-height: 70dvh; overflow-y: auto;
+    position: fixed; top: 56px; left: 0; max-height: 70dvh; overflow-y: auto;
   }
   .raqim-topbar.frost-dark {
     top: auto; bottom: 0; left: 0; right: 0; max-width: none; border-radius: 0 !important; justify-content: safe center;
@@ -411,6 +411,9 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
   aside[aria-label="الشريط الجانبي"] { gap: 1px; padding: 2px 6px; }
   aside[aria-label="الشريط الجانبي"] > div button { zoom: .82; }
   aside[aria-label="الشريط الجانبي"] > span[aria-hidden="true"] { margin: 0; }
+  /* Lama: no dashes between the tools on the phone, and no manual-entry «+» */
+  aside[aria-label="الشريط الجانبي"] span.h-px,
+  aside[aria-label="الشريط الجانبي"] button[aria-label="تسجيل قراءة يدوية"] { display: none; }
   .raqim-topbar.frost-dark > img { display: none; }
   .raqim-topbar.frost-dark { justify-content: space-evenly; padding: 0 2px; }
   .raqim-topbar.frost-dark > * { margin-inline-start: 0 !important; zoom: .72; }
