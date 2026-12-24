@@ -12,14 +12,13 @@ import {
   ChevronRight,
   ChevronUp,
   FolderPlus,
-  Heart,
   Pause,
   Play,
   Plus,
   RotateCcw,
   Target,
 } from 'lucide-react';
-import { KhatmaCard, KhatmaCardProps } from './KhatmaCard';
+import { PlanList, PlanMenu, PlanProps } from './PlanMenu';
 
 function formatNumberArabic(value: number): string {
   const safe = Math.max(0, Math.round(value));
@@ -195,8 +194,7 @@ interface AnalyticsMarginProps {
   remainingSurahWords: number;
   remainingSurahLetters: number;
   surahWordsTotal: number;
-  khatmaProps: KhatmaCardProps;
-  onOpenFavorites: () => void;
+  planProps: PlanProps;
   wordsPerMinute: number;
   sessionWordsRead: number;
   totalSessionSeconds: number;
@@ -227,8 +225,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
   remainingSurahWords,
   remainingSurahLetters,
   surahWordsTotal,
-  khatmaProps,
-  onOpenFavorites,
+  planProps,
   wordsPerMinute,
   sessionWordsRead,
   totalSessionSeconds,
@@ -637,7 +634,10 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
             </div>
           </section>
 
-          <KhatmaCard {...khatmaProps} />
+          <div>
+            <PlanMenu {...planProps} />
+            <PlanList {...planProps} />
+          </div>
 
           {/* CHART 3 (Below the Donuts): Words & Time Velocity Chart */}
           <WordsVelocityChart
@@ -681,10 +681,22 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
       </div>
 
       {/* Mobile Compact Summary Strip (< 768px) with Collapsible Arrow */}
-      <div className="md:hidden w-full border-b border-[#E5DEC9] mono:border-neutral-200 dark:border-[#2E2922] relative z-10">
+      <div className="md:hidden w-full border-b border-[#E5DEC9] mono:border-neutral-200 dark:border-[#2E2922] relative z-30">
         {!isWide && <div ref={onControlsSlot} className="flex justify-center pt-1.5" />}
         {!isCollapsed ? (
           <>
+          <div className="px-3 pt-1 flex items-center justify-between gap-2">
+            <PlanMenu {...planProps} floating />
+            <button
+              type="button"
+              onClick={() => setIsCollapsed(true)}
+              aria-label="إخفاء شريط الإحصائيات"
+              title="إخفاء الإحصائيات"
+              className="w-6 h-6 rounded inline-flex items-center justify-center text-[#7A6F5D] hover:bg-[#EFE7D5] dark:hover:bg-[#26221C] cursor-pointer"
+            >
+              <ChevronUp className="w-3.5 h-3.5" />
+            </button>
+          </div>
           <div className="grid grid-cols-3 gap-1.5 px-2 pt-1.5 text-center tabular-nums">
             {[
               {
@@ -713,31 +725,8 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
               </div>
             ))}
           </div>
-          <div className="px-3.5 pt-1.5">
-            <KhatmaCard {...khatmaProps} />
-          </div>
-          <div className="px-3.5 py-1 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[#6E6352] mono:text-neutral-500 dark:text-[#9E9484] tabular-nums">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <button
-                type="button"
-                onClick={onOpenFavorites}
-                className="px-2 py-0.5 rounded bg-neutral-100 mono:bg-white dark:bg-[#23201B] text-[#14532D] mono:text-black dark:text-[#4ADE80] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                <Heart className="w-3 h-3" />
-                <span>المفضلة</span>
-              </button>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsCollapsed(true)}
-                aria-label="إخفاء شريط الإحصائيات"
-                title="إخفاء الإحصائيات"
-                className="w-6 h-6 rounded inline-flex items-center justify-center text-[#7A6F5D] hover:bg-[#EFE7D5] dark:hover:bg-[#26221C] cursor-pointer"
-              >
-                <ChevronUp className="w-3.5 h-3.5" />
-              </button>
-            </div>
+          <div className="px-3.5 py-1">
+            <PlanList {...planProps} />
           </div>
           </>
         ) : (

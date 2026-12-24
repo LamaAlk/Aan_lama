@@ -44,6 +44,7 @@ import { FavoritesDrawer } from './components/SideDrawers';
 import { BookmarkPopover, MushafBookmark } from './components/BookmarkPopover';
 import { GoalModal } from './components/GoalModal';
 import { useKhatma } from './utils/khatma';
+import { useDailyPlans } from './utils/plans';
 import { PageFlipOverlay, PageFlipOverlayHandle } from './components/PageFlipOverlay';
 
 /** Lama (Dec 2026): «آن» opens this mushaf inside its own top bar — only القرآن and كليم come from
@@ -1157,6 +1158,8 @@ export default function App() {
 
   const khatma = useKhatma(rightPageNumber, leftPageNumber, !isTimerPaused && activeSection === 'quran');
 
+  const daily = useDailyPlans(rightPageNumber, leftPageNumber, !isTimerPaused && activeSection === 'quran');
+
   const wordsPerMinute = useMemo(() => {
     if (sessionWordsRead === 0) return 0;
     const elapsed = Math.max(6, totalSessionSeconds);
@@ -1362,12 +1365,14 @@ export default function App() {
             remainingSurahWords={remainingSurahWords}
             remainingSurahLetters={remainingSurahLetters}
             surahWordsTotal={surahWordsTotal}
-            onOpenFavorites={() => setIsFavoritesDrawerOpen(true)}
-            khatmaProps={{
+            planProps={{
               khatma: khatma.current,
-              onStart: khatma.start,
-              onContinue: (page) => jumpToPage(page),
-              onCancel: khatma.cancel,
+              onStartKhatma: khatma.start,
+              onCancelKhatma: khatma.cancel,
+              plans: daily.plans,
+              onAddPlan: daily.add,
+              onRemovePlan: daily.remove,
+              onJump: (page) => jumpToPage(page),
             }}
             wordsPerMinute={wordsPerMinute}
             sessionWordsRead={sessionWordsRead}
