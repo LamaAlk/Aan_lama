@@ -18,7 +18,6 @@ const CSS = `#quran-completion-white-gradient{font-family:system-ui,-apple-syste
 #quran-completion-white-gradient .tick{width:16px;height:2px;display:inline-block}
 #quran-completion-white-gradient input[type=range]{flex:1;min-width:45px;accent-color:var(--green);direction:ltr}
 #quran-completion-white-gradient .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(max-width:420px){#quran-completion-white-gradient .qcard{padding:14px 9px 12px}#quran-completion-white-gradient .preview{padding:5px}#quran-completion-white-gradient .book-stage{height:433px}#quran-completion-white-gradient .header h2{font-size:16px}#quran-completion-white-gradient .num{font-size:19px}#quran-completion-white-gradient .legends{gap:8px 12px}}
 #quran-completion-white-gradient .completion-chart{margin:0 4px 16px;padding:0}
 #quran-completion-white-gradient .chart-labels{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:8px}
 #quran-completion-white-gradient .chart-label{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px;font-size:12px;color:#63716a;line-height:1.4}
@@ -34,7 +33,6 @@ const CSS = `#quran-completion-white-gradient{font-family:system-ui,-apple-syste
 #quran-completion-white-gradient .parts-index-label{font-size:12px;color:#65746b;margin-bottom:7px}
 #quran-completion-white-gradient .parts-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:var(--part-gap,4px);direction:rtl}
 #quran-completion-white-gradient .part-cell{font-size:11px;color:#64736b;aspect-ratio:1;min-width:0;display:grid;place-items:center;border-radius:3px;background:#e7ebe9;line-height:1}
-@media(max-width:480px){#quran-completion-white-gradient .parts-grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:var(--part-gap,4px)}}
 #quran-completion-white-gradient .book-narrow .chart-label strong{font-size:14px}
 #quran-completion-white-gradient .book-narrow .chart-labels{gap:7px}
 #quran-completion-white-gradient .page-unit{font-size:11px;font-weight:400}`;
@@ -371,19 +369,34 @@ const observer=new ResizeObserver(draw);observer.observe(svg);setProgress(initia
 return { setProgress, destroy: () => observer.disconnect() };
 }
 
+/* مقاس ملفها: بطاقة 710 + حاشية 13 من كل جهة */
+const DESIGN_WIDTH = 736;
+
 export const QuranCompletion3D: React.FC<{ completedPages: number; className?: string }> = ({ completedPages, className }) => {
+  const frame = useRef(null);
   const host = useRef(null);
   const api = useRef(null);
   useEffect(() => {
     const root = host.current;
     root.innerHTML = `<style>${CSS}</style>${MARKUP}`;
     api.current = mount(root, completedPages);
-    return () => { api.current.destroy(); root.innerHTML = ''; };
+    // يترسم دائمًا بمقاس الملف ثم يصغَّر كقطعة واحدة حتى لا يتغير شكله
+    const fit = () => {
+      const s = Math.min(1, frame.current.clientWidth / DESIGN_WIDTH);
+      root.style.transform = `scale(${s})`;
+      frame.current.style.height = `${root.offsetHeight * s}px`;
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(frame.current);
+    observer.observe(root);
+    fit();
+    return () => { observer.disconnect(); api.current.destroy(); root.innerHTML = ''; };
   }, []);
   useEffect(() => { api.current?.setProgress(completedPages); }, [completedPages]);
   return (
-    <div className={className} data-zoom-skip="">
-      <div id="quran-completion-white-gradient" dir="rtl" ref={host} />
+    <div ref={frame} className={className} data-zoom-skip="" style={{ position: 'relative', overflow: 'hidden', width: '100%' }}>
+      <div id="quran-completion-white-gradient" dir="rtl" ref={host}
+        style={{ position: 'absolute', top: 0, left: 0, width: DESIGN_WIDTH, transformOrigin: '0 0' }} />
     </div>
   );
 };
