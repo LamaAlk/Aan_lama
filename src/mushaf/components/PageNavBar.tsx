@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { getPrimarySurahForPage, toArabicDigits, TOTAL_MUSHAF_PAGES } from '../data/surahs';
 import { ReadingTheme } from '../types/quran';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface PageNavBarProps {
   pageNumber: number;
@@ -14,7 +13,6 @@ interface PageNavBarProps {
 export const PageNavBar: React.FC<PageNavBarProps> = ({
   pageNumber,
   secondPageNumber = null,
-  step = 1,
   theme,
   onJumpToPage,
 }) => {
@@ -25,7 +23,6 @@ export const PageNavBar: React.FC<PageNavBarProps> = ({
   const displayPage = scrubPage ?? pageNumber;
   const previewSurah = getPrimarySurahForPage(displayPage);
   const progressPercent = ((displayPage - 1) / (TOTAL_MUSHAF_PAGES - 1)) * 100;
-  const maxSelectablePage = isDouble ? TOTAL_MUSHAF_PAGES - 1 : TOTAL_MUSHAF_PAGES;
 
   const commitPageInput = () => {
     if (editingPageInput === null) return;
@@ -48,19 +45,8 @@ export const PageNavBar: React.FC<PageNavBarProps> = ({
       aria-label="شريط التنقل بين صفحات المصحف"
       className="h-full flex-1 min-w-0 flex items-center gap-2 sm:gap-3"
     >
-      {/* Previous Page (RTL: Right arrow goes back toward page 1) */}
-      <button
-        type="button"
-        onClick={() => pageNumber > 1 && onJumpToPage(Math.max(1, pageNumber - step), 'prev')}
-        disabled={pageNumber <= 1}
-        aria-label={isDouble ? 'الصفحتان السابقتان' : 'الصفحة السابقة'}
-        className="w-7 h-7 flex items-center justify-center rounded-md border border-[#E0D7C6] mono:border-neutral-300 dark:border-[#2F2A23] bg-[#FCF9F2] mono:bg-white dark:bg-[#1F1C18] text-[#3D372E] mono:text-neutral-800 dark:text-[#DFD7C8] hover:border-[#14532D] mono:hover:border-black hover:text-[#14532D] mono:hover:text-black dark:hover:border-[#4ADE80] dark:hover:text-[#4ADE80] disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
-      >
-        <ChevronRight className="w-3.5 h-3.5" />
-      </button>
-
       {/* Flexible Scrubber Track */}
-      <div className="relative flex-1 flex flex-col justify-center min-w-0">
+      <div className="relative flex-1 flex items-center gap-2 min-w-0">
         {/* Floating scrub preview bubble while dragging */}
         {scrubPage !== null && (
           <div className="pointer-events-none absolute -top-11 left-1/2 -translate-x-1/2 z-50 px-3 py-1 rounded-lg bg-[#1C1917] mono:bg-black dark:bg-[#F2ECE0] text-[#FCF9F2] dark:text-[#1C1917] text-[11px] font-medium shadow-lg whitespace-nowrap tabular-nums">
@@ -69,11 +55,7 @@ export const PageNavBar: React.FC<PageNavBarProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between text-[10.5px] leading-none text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484] mb-1.5 tabular-nums">
-          <span className="font-medium text-[#2E2922] mono:text-black dark:text-[#EAE4D8] truncate">
-            {previewSurah.name}
-          </span>
-
+        <div className="flex items-center shrink-0 text-[10px] leading-none text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484] tabular-nums">
           <div className="flex items-center gap-1 shrink-0">
             <span>{isDouble && scrubPage === null ? 'صفحتان' : 'صفحة'}</span>
             {editingPageInput !== null ? (
@@ -131,23 +113,10 @@ export const PageNavBar: React.FC<PageNavBarProps> = ({
             height: '3.5px',
             borderRadius: '999px',
           }}
-          className="mushaf-slider w-full"
+          className="mushaf-slider flex-1 min-w-0"
         />
       </div>
 
-      {/* Next Page (RTL: Left arrow advances toward page 604) */}
-      <button
-        type="button"
-        onClick={() =>
-          pageNumber < maxSelectablePage &&
-          onJumpToPage(Math.min(maxSelectablePage, pageNumber + step), 'next')
-        }
-        disabled={pageNumber >= maxSelectablePage}
-        aria-label={isDouble ? 'الصفحتان التاليتان' : 'الصفحة التالية'}
-        className="w-7 h-7 flex items-center justify-center rounded-md border border-[#E0D7C6] mono:border-neutral-300 dark:border-[#2F2A23] bg-[#FCF9F2] mono:bg-white dark:bg-[#1F1C18] text-[#3D372E] mono:text-neutral-800 dark:text-[#DFD7C8] hover:border-[#14532D] mono:hover:border-black hover:text-[#14532D] mono:hover:text-black dark:hover:border-[#4ADE80] dark:hover:text-[#4ADE80] disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
-      >
-        <ChevronLeft className="w-3.5 h-3.5" />
-      </button>
     </div>
   );
 };

@@ -1552,7 +1552,7 @@ export default function App() {
                   className="h-5 w-px bg-[#DFD6C5] mono:bg-neutral-200 dark:bg-[#2F2A22] shrink-0"
                 />
 
-                <div className="contents max-md:order-first max-md:flex max-md:w-full max-md:h-[36px]">
+                <div className="contents max-md:order-first max-md:flex max-md:w-full max-md:h-[18px]">
                 <PageNavBar
                   pageNumber={rightPageNumber}
                   secondPageNumber={leftPageNumber}
