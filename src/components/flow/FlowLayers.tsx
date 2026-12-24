@@ -238,8 +238,9 @@ export const FlowGatheredStack: React.FC<{
   isDark?: boolean;
   active?: boolean;
   onPointerDown?: (e: React.PointerEvent<HTMLDivElement>) => void;
+  className?: string;
   children: React.ReactNode;
-}> = ({ cards, isDark, active, onPointerDown, children }) => {
+}> = ({ cards, isDark, active, onPointerDown, className = 'cursor-grab active:cursor-grabbing', children }) => {
   const [ref, size] = useSize<HTMLDivElement>();
   // Lama: the black tab counts the cards (not their repetitions); the tabs under it count the Quran cards and the duas
   const quran = cards.filter((c) => c.kind === 'ayah' || c.kind === 'ayat' || c.kind === 'surah').length;
@@ -254,13 +255,13 @@ export const FlowGatheredStack: React.FC<{
   const shown = layers.length ? layers : [''];
   const cover = cards.find((c) => c.kind === 'surah' && c.surahName);
   const W = size.w;
-  const H = 196;
+  const H = GATHERED_H;
   const folderTabW = Math.max(110, Math.round(W * 0.265));
   return (
     <div
       ref={ref}
       onPointerDown={onPointerDown}
-      className="relative w-full cursor-grab active:cursor-grabbing select-none"
+      className={`relative w-full select-none ${className}`}
       style={{ height: H }}
     >
       {/* 5 — dark folder at the back */}
@@ -325,47 +326,47 @@ export const FlowGatheredStack: React.FC<{
   );
 };
 
-/** Phone: a closed file packed behind the next one — only its tab and name show; a tap opens it. */
+/** Phone: how tall a gathered file's drawing is, and how much of each one shows above the next. */
+export const GATHERED_H = 196;
+export const PACKED_STEP = 112;
+/** The shadow that separates a file from the one behind it. */
+export const PACKED_SHADOW = 'drop-shadow(0 -5px 9px rgba(22,21,19,0.24))';
+
+/**
+ * Phone: a closed file packed behind the next one. It is the very same drawing as the open file
+ * (same shapes, same size — never redrawn or squeezed); only the next file covers its lower part,
+ * so its name sits on the strip of glass that stays in view. A tap opens it.
+ */
 export const FlowPackedFile: React.FC<{
   name: string;
-  count: number;
+  cards: GatheredCard[];
   isDark?: boolean;
   playing?: boolean;
   onOpen: () => void;
-}> = ({ name, count, isDark, playing, onOpen }) => {
-  const [ref, size] = useSize<HTMLButtonElement>();
-  const H = 92;
-  const W = size.w;
+}> = ({ name, cards, isDark, playing, onOpen }) => {
   const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
   return (
-    <button
-      ref={ref}
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
       aria-expanded={false}
       title={`فتح ملف ${name}`}
-      className="relative block w-full cursor-pointer"
-      style={{ height: H }}
+      className="relative w-full"
+      style={{ filter: PACKED_SHADOW }}
     >
-      {W > 0 && (
-        <svg
-          className="pointer-events-none absolute inset-0 overflow-visible"
-          width={W}
-          height={H}
-          viewBox={`0 0 ${W} ${H}`}
-          aria-hidden="true"
-          style={{ filter: 'drop-shadow(0 -3px 8px rgba(22,21,19,0.16))', transform: 'scaleX(-1)' }}
-        >
-          <path
-            d={folderPath(W, H, { ...FRONT, tabW: Math.max(96, Math.round(W * 0.3)) })}
-            fill={playing ? '#85A5DB' : isDark ? '#2A2723' : '#FFFFFF'}
-          />
-        </svg>
-      )}
-      <span className="absolute left-4 right-4 flex items-center justify-between gap-3" style={{ top: FRONT.tabH, height: 36 }}>
-        <span className="truncate text-[17px] font-alexandria font-semibold text-[#1A1917] dark:text-[#F3EFE7]">{name}</span>
-        <span className="shrink-0 text-[11px] font-alexandria text-[#686259] dark:text-[#A69E91]">{toAr(count)} بطاقة</span>
-      </span>
-    </button>
+      <FlowGatheredStack cards={cards} isDark={isDark} active={playing} className="cursor-pointer">
+        <span className="absolute top-0 left-5 right-5 flex items-center justify-between gap-3" style={{ height: 44 }}>
+          <span className="truncate text-[17px] font-alexandria font-semibold text-[#1A1917] dark:text-[#F3EFE7]">{name}</span>
+          <span className="shrink-0 text-[11px] font-alexandria text-[#686259] dark:text-[#A69E91]">{toAr(cards.length)} بطاقة</span>
+        </span>
+      </FlowGatheredStack>
+    </div>
   );
 };

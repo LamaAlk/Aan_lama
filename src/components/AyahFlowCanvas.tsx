@@ -39,7 +39,7 @@ import { SURAHS_META } from '../utils/quranData';
 import { DuaRefsMark, VerseCheckMark } from './FlowMarks';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
-import { FlowGatheredStack, FlowPackedFile, FlowKind, FlowLayeredCard, SurahBookCover, greyCornerOf } from './flow/FlowLayers';
+import { FlowGatheredStack, FlowPackedFile, FlowKind, FlowLayeredCard, SurahBookCover, greyCornerOf, GATHERED_H, PACKED_STEP, PACKED_SHADOW, type GatheredCard } from './flow/FlowLayers';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
 import { createHisnNode, HISN_NODE_ID, hisnSeeded, markHisnSeeded } from '../data/hisnPath';
@@ -65,6 +65,19 @@ export interface DraggedVerse {
   surahName: string;
   text: string;
 }
+
+/** The cards of a file, as its gathered drawing needs them. */
+const gatheredCards = (node: AyahFlowNode): GatheredCard[] =>
+  node.items.map((it) => {
+      const meta = SURAHS_META.find((m) => m.number === it.surahNumber);
+      const k: FlowKind =
+        it.kind === 'note' ? 'note'
+        : it.kind === 'dua' ? 'dua'
+        : it.ayahNumber === 1 && meta && (it.ayahEnd ?? 1) === meta.versesCount ? 'surah'
+        : it.ayahEnd != null && it.ayahEnd !== it.ayahNumber ? 'ayat'
+        : 'ayah';
+      return { kind: k, count: it.repetitions || 1, surahName: k === 'surah' && (it.ayahEnd ?? 1) > 15 ? it.surahName : undefined };
+  });
 
 export interface AyahFlowCanvasHandle {
   /** Adds a verse to a group (the last group when none is given). */
@@ -1616,12 +1629,12 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   <div
                     key={node.id}
                     data-flow-node="true"
-                    className="relative w-full max-w-[360px] shrink-0 -mb-9 last:mb-0"
-                    style={{ zIndex: order + 1 }}
+                    className="relative w-full max-w-[360px] shrink-0 last:!mb-0"
+                    style={{ zIndex: order + 1, marginBottom: PACKED_STEP - GATHERED_H }}
                   >
                     <FlowPackedFile
                       name={groupLabel(node.title, groupNumber)}
-                      count={node.items.length}
+                      cards={gatheredCards(node)}
                       isDark={isDark}
                       playing={isNodePlaying}
                       onOpen={() => openPackedFile(node.id)}
@@ -1932,7 +1945,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   {/* ======================================================= */}
                   {/* The cards gathered: dark folder (5) + frosted glass (6) */}
                   {/* ======================================================= */}
-                  <div className={`w-full ${packed ? 'order-first mb-3' : ''}`}>
+                  <div className={`w-full ${packed ? 'order-first mb-3' : ''}`} style={packed ? { filter: PACKED_SHADOW } : undefined}>
                   <FlowGatheredStack
                     isDark={isDark}
                     active={isNodePlaying || isDragging}
@@ -1940,16 +1953,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       if ((e.target as HTMLElement).closest('button,input')) return;
                       handleNodeDragStart(e, node);
                     }}
-                    cards={node.items.map((it) => {
-                      const meta = SURAHS_META.find((m) => m.number === it.surahNumber);
-                      const k: FlowKind =
-                        it.kind === 'note' ? 'note'
-                        : it.kind === 'dua' ? 'dua'
-                        : it.ayahNumber === 1 && meta && (it.ayahEnd ?? 1) === meta.versesCount ? 'surah'
-                        : it.ayahEnd != null && it.ayahEnd !== it.ayahNumber ? 'ayat'
-                        : 'ayah';
-                      return { kind: k, count: it.repetitions || 1, surahName: k === 'surah' && (it.ayahEnd ?? 1) > 15 ? it.surahName : undefined };
-                    })}
+                    cards={gatheredCards(node)}
                   >
                     {/* group actions */}
                     <div dir="ltr" className="absolute top-2 left-3 right-3 flex items-center justify-between">
