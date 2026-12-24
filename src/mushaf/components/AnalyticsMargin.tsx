@@ -18,6 +18,7 @@ import {
   RotateCcw,
   Target,
 } from 'lucide-react';
+import { KhatmaCard, KhatmaCardProps } from './KhatmaCard';
 
 function formatNumberArabic(value: number): string {
   const safe = Math.max(0, Math.round(value));
@@ -192,6 +193,8 @@ interface AnalyticsMarginProps {
   visitedPagesCount: number;
   remainingSurahWords: number;
   remainingSurahLetters: number;
+  surahWordsTotal: number;
+  khatmaProps: KhatmaCardProps;
   wordsPerMinute: number;
   sessionWordsRead: number;
   totalSessionSeconds: number;
@@ -221,6 +224,8 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
   visitedPagesCount,
   remainingSurahWords,
   remainingSurahLetters,
+  surahWordsTotal,
+  khatmaProps,
   wordsPerMinute,
   sessionWordsRead,
   totalSessionSeconds,
@@ -629,6 +634,8 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
             </div>
           </section>
 
+          <KhatmaCard {...khatmaProps} />
+
           {/* CHART 3 (Below the Donuts): Words & Time Velocity Chart */}
           <WordsVelocityChart
             buckets={wordRateBuckets}
@@ -677,28 +684,34 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
           <>
           <div className="grid grid-cols-3 gap-1.5 px-2 pt-1.5 text-center tabular-nums">
             {[
-              ['المتبقي من السورة', remainingSurahPages === 0 ? 'الصفحة الأخيرة' : `${toArabicDigits(remainingSurahPages)} صفحة`, `${formatNumberArabic(remainingSurahWords)} كلمة`],
-              ['متوسط المكوث', avgRateDisplay, `المكوث ${formatClockArabic(currentPageDwellSeconds)}`],
-              ['معدل الكلمات', toArabicDigits(wordsPerMinute), 'كلمة / دقيقة'],
-            ].map(([title, value, note]) => (
-              <div key={title} className="quran-stat rounded-xl bg-neutral-100 dark:bg-[#23201B] py-1 px-1 leading-tight min-w-0 flex flex-col items-center justify-center">
-                {title === 'متوسط المكوث' ? (
-                  <>
-                    <DonutRing progress={remainingTimeFraction} size={62} strokeWidth={4} accentColor={primaryRingColor} trackColorClass={ringTrackClass}>
-                      <span className="text-[12px] font-bold text-[#1C1917] dark:text-[#F2ECE0] leading-none">{value}</span>
-                      <span className="text-[7px] text-neutral-500 leading-none mt-0.5 whitespace-nowrap">متوسط المكوث</span>
-                    </DonutRing>
-                    <div className="text-[9.5px] font-semibold text-[#1C1917] dark:text-[#F2ECE0] truncate mt-0.5">باقي {remainingTimePct}٪</div>
-                  </>
-                ) : (
-                  <>
-                    <div className="text-[9px] text-neutral-500 truncate max-w-full">{title}</div>
-                    <div className="text-[13px] font-bold text-[#1C1917] dark:text-[#F2ECE0] truncate max-w-full">{value}</div>
-                  </>
-                )}
-                <div className="text-[8.5px] text-neutral-500 truncate max-w-full">{note}</div>
+              {
+                title: 'الوقت', progress: remainingTimeFraction,
+                value: formatClockArabic(estimatedRemainingSurahSeconds), unit: 'باقي',
+                note: `متوسط الصفحة ${avgRateDisplay}`,
+              },
+              {
+                title: 'الصفحات', progress: remainingSurahPages / totalSurahPages,
+                value: toArabicDigits(remainingSurahPages), unit: 'صفحة',
+                note: remainingSurahPages === 0 ? 'الصفحة الأخيرة' : `من ${toArabicDigits(totalSurahPages)}`,
+              },
+              {
+                title: 'الكلمات', progress: surahWordsTotal > 0 ? remainingSurahWords / surahWordsTotal : 0,
+                value: formatNumberArabic(remainingSurahWords), unit: 'كلمة',
+                note: surahWordsTotal > 0 ? `من ${formatNumberArabic(surahWordsTotal)}` : '',
+              },
+            ].map((c) => (
+              <div key={c.title} className="leading-tight min-w-0 flex flex-col items-center">
+                <DonutRing progress={c.progress} size={70} strokeWidth={5} accentColor={primaryRingColor} trackColorClass={ringTrackClass}>
+                  <span className="text-[13px] font-bold text-[#1C1917] dark:text-[#F2ECE0] leading-none">{c.value}</span>
+                  <span className="text-[8px] text-neutral-500 leading-none mt-1">{c.unit}</span>
+                </DonutRing>
+                <div className="text-[9.5px] font-semibold text-[#1C1917] dark:text-[#F2ECE0] mt-0.5">{c.title}</div>
+                <div className="text-[8.5px] text-neutral-500 truncate max-w-full">{c.note}</div>
               </div>
             ))}
+          </div>
+          <div className="px-3.5 pt-1.5">
+            <KhatmaCard {...khatmaProps} />
           </div>
           <div className="px-3.5 py-1 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[#6E6352] mono:text-neutral-500 dark:text-[#9E9484] tabular-nums">
             <div className="flex items-center gap-1.5 min-w-0">
