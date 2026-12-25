@@ -335,7 +335,7 @@ export const FlowGatheredStack: React.FC<{
 
 /** Phone: how tall a gathered file's drawing is, and how much of each one shows above the next. */
 export const GATHERED_H = 196;
-export const PACKED_STEP = 158;
+export const PACKED_STEP = 96;
 /** Stacked by scrolling: the edge (with the name) each file keeps in view behind the next. */
 export const PACKED_EDGE = 50;
 export const PACKED_TOP = 112;

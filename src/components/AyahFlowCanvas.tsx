@@ -362,31 +362,66 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       mq.addEventListener('change', sync);
       return () => mq.removeEventListener('change', sync);
     }, []);
-    // the files slide behind one another as the list scrolls: a covered file steps back a little
+    // The files slide behind one another as the list scrolls (a covered file steps back a little),
+    // and they part around the finger; a tapped file rises while the others drop away.
     const stackFrame = useRef(0);
-    const handleStackScroll = () => {
-      if (!packed) return;
+    const stackFinger = useRef<number | null>(null);
+    const openingFile = useRef(false);
+    const packedFiles = () => Array.from(viewportRef.current?.querySelectorAll('[data-packed-file]') || []) as HTMLElement[];
+    const moveStack = () => {
+      if (!packed || openingFile.current) return;
       cancelAnimationFrame(stackFrame.current);
       stackFrame.current = requestAnimationFrame(() => {
-        const files = Array.from(viewportRef.current?.querySelectorAll('[data-packed-file]') || []) as HTMLElement[];
+        const vp = viewportRef.current;
+        if (!vp || openingFile.current) return;
+        const box = vp.getBoundingClientRect().top - vp.scrollTop;
+        const files = packedFiles();
         files.forEach((el, i) => {
           const next = files[i + 1];
           const gap = next ? next.offsetTop - el.offsetTop : PACKED_STEP;
           const covered = Math.min(1, Math.max(0, (PACKED_STEP - gap) / (PACKED_STEP - PACKED_EDGE)));
+          const away = stackFinger.current == null ? 0 : 20 * Math.tanh((box + el.offsetTop - stackFinger.current + 20) / 55);
           const inner = el.firstElementChild as HTMLElement | null;
-          if (inner) inner.style.transform = covered ? `scale(${1 - covered * 0.06})` : '';
+          if (inner) inner.style.transform = `translateY(${away.toFixed(1)}px) scale(${(1 - covered * 0.06).toFixed(4)})`;
         });
       });
     };
-    const openPackedFile = (id: string) => {
-      setOpened({ [id]: true });
-      // scroll the list only (scrollIntoView would drag the whole page with it)
-      requestAnimationFrame(() => {
-        const vp = viewportRef.current;
-        const el = nodeElemsRef.current.get(id);
-        if (vp && el) vp.scrollTo({ top: vp.scrollTop + el.getBoundingClientRect().top - vp.getBoundingClientRect().top - 112, behavior: 'smooth' });
-      });
+    const setStackFinger = (y: number | null) => {
+      if (!packed) return;
+      stackFinger.current = y;
+      moveStack();
     };
+    const openPackedFile = (id: string) => {
+      if (openingFile.current) return;
+      const vp = viewportRef.current;
+      const show = () => {
+        openingFile.current = false;
+        stackFinger.current = null;
+        setOpened({ [id]: true });
+        requestAnimationFrame(() => { if (viewportRef.current) viewportRef.current.scrollTop = 0; });
+      };
+      if (!vp || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { show(); return; }
+      openingFile.current = true;
+      cancelAnimationFrame(stackFrame.current);
+      const top = vp.getBoundingClientRect().top;
+      packedFiles().forEach((el, i) => {
+        const inner = el.firstElementChild as HTMLElement | null;
+        if (!inner) return;
+        const mine = el.dataset.packedFile === id;
+        inner.style.transition = `transform 460ms cubic-bezier(.3,.9,.3,1) ${mine ? 0 : Math.min(i, 8) * 14}ms`;
+        inner.style.transform = mine
+          ? `translateY(${top + PACKED_TOP - el.getBoundingClientRect().top}px)`
+          : `translateY(${vp.clientHeight + 80}px)`;
+      });
+      window.setTimeout(show, 480);
+    };
+    const anyFileOpen = packed && nodes.some((n) => opened[n.id]);
+    // a file added, copied or deleted while one is open: back to the stack, where it can be seen
+    const fileCount = useRef(nodes.length);
+    useEffect(() => {
+      if (packed && fileCount.current !== nodes.length) setOpened({});
+      fileCount.current = nodes.length;
+    }, [nodes.length, packed]);
     const [duaDraft,setDuaDraft]=useState('');
     const [pickerSearch, setPickerSearch] = useState('');
     const [pickerSurah, setPickerSurah] = useState<number>(94);
@@ -1588,7 +1623,13 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           onPointerUp={handleCanvasPointerUp}
           onPointerCancel={handleCanvasPointerUp}
           onWheel={handleWheel}
-          onScroll={handleStackScroll}
+          onScroll={moveStack}
+          onTouchStart={(e) => setStackFinger(e.touches[0].clientY)}
+          onTouchMove={(e) => setStackFinger(e.touches[0].clientY)}
+          onTouchEnd={() => setStackFinger(null)}
+          onTouchCancel={() => setStackFinger(null)}
+          onMouseMove={(e) => setStackFinger(e.clientY)}
+          onMouseLeave={() => setStackFinger(null)}
           onDoubleClick={(e) => {
             if ((e.target as HTMLElement).closest('[data-flow-node="true"]')) return;
             fitTreeToViewport();
@@ -1642,13 +1683,14 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
               const isLooped = Boolean(loopedGroupIds[node.id]);
 
               if (packed && !opened[node.id]) {
+                if (anyFileOpen) return null;
                 return (
                   <div
                     key={node.id}
                     data-flow-node="true"
-                    data-packed-file="true"
-                    className="sticky w-full max-w-[360px] shrink-0 last:!mb-0 [&>*]:origin-top"
-                    style={{ zIndex: order + 1, top: PACKED_TOP + Math.min(order, 6) * PACKED_EDGE, marginBottom: PACKED_STEP - GATHERED_H }}
+                    data-packed-file={node.id}
+                    className="sticky w-full max-w-[360px] shrink-0 last:!mb-0 [&>*]:origin-top [&>*]:transition-transform [&>*]:duration-300 [&>*]:ease-out"
+                    style={{ ['--rise' as string]: `${Math.min(order, 8) * 35}ms`, zIndex: order + 1, top: PACKED_TOP + Math.min(order, 6) * PACKED_EDGE, marginBottom: PACKED_STEP - GATHERED_H }}
                   >
                     <FlowPackedFile
                       name={groupLabel(node.title, groupNumber)}
@@ -1849,6 +1891,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                           )}
                           <div
                             data-flow-card={`${node.id}|${idx}`}
+                            data-out={packed ? 'true' : undefined}
                             onPointerDown={(e) => startCardDrag(e, node.id, idx)}
                             style={{ touchAction: cardDrag ? 'none' : undefined }}
                             className={`group/card relative w-full raqim-flow-card cursor-grab active:cursor-grabbing transition-opacity ${

@@ -472,3 +472,11 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
 
 /* قائمة البروفايل: خلفية داكنة ثابتة حتى يُقرأ نصها فوق الصفحات البيضاء */
 aside[aria-label="الشريط الجانبي"] .raqim-popup-glass.raqim-profile-menu{background:rgba(26,25,23,.95)!important}
+
+/* ذكر فلو على الجوال: الملفات تصعد من الأسفل، وبطاقات الملف المفتوح تخرج منه */
+@keyframes flow-file-rise { from { translate: 0 70vh; } }
+@keyframes flow-card-out { from { translate: 0 -120px; scale: 0.9; opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  [data-packed-file] > * { animation: flow-file-rise 520ms cubic-bezier(.2,.9,.25,1) var(--rise, 0ms) backwards; }
+  [data-out] { animation: flow-card-out 460ms cubic-bezier(.2,.9,.25,1) backwards; }
+}
