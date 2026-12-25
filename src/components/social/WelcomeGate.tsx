@@ -2,7 +2,7 @@
  * The first thing آن shows to someone not signed in: Lama's light screen (aan-login, 1512 × 2268)
  * with live controls on its drawn fields — code, password, «الدخول بواسطة Gmail», «أنشئ حساب»;
  * the marks at the top and the strip's names (مرقوم · محفوظ) explore without an account.
- * After signing in, her three introduction pages follow (AanTour): the map, ذكر Flow, كليم.
+ * After signing in, her three introduction pages follow (AanSlides): the map, ذكر Flow, كليم.
  */
 import React, { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
@@ -13,7 +13,7 @@ import { markNextAccountFresh, useCloudSession } from '../../cloud/CloudSession'
 import { generateRandomUserCode, normalizeCode } from '../../utils/userCodeAuth';
 import { ForgotPasswordPanel } from './AccountModal';
 import loginUrl from '../../assets/brand/aan-login.webp';
-import { AAN_LAST_PAGE, AanPills, AanStage, AanTour, abox, preloadTour } from './AanTour';
+import { AAN_LAST_PAGE, AanPills, AanSlides, AanStage, abox, preloadTour } from './AanTour';
 
 const GREEN = '#1E5A2A';
 
@@ -96,18 +96,9 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
     <button type="button" className="rounded bg-[#1E5A2A] p-3 text-white" onClick={() => { setTip(false); if (pendingPage.current) window.dispatchEvent(new CustomEvent('raqim:go', { detail: pendingPage.current })); }}>متابعة إلى آن</button>
   </div>;
 
-  if (tour !== null && tour >= 2) {
-    return <>
-      <AanTour page={tour} onPage={(p) => { setTurning(false); setTour(p === 1 && signedIn ? 2 : p === 1 ? null : p); }} onClose={closeTour} />
-      {newGoogleCode && tour === 2 && <div dir="rtl" className="fixed left-1/2 top-3 z-[85] -translate-x-1/2 rounded-2xl bg-white px-5 py-3 text-right shadow-xl">
-        <p className="font-bold" style={{ color: GREEN }}>حسابك جاهز، وهذا كودك:</p>
-        <p dir="ltr" className="font-mono text-xl font-bold tracking-[.3em]" style={{ color: GREEN }}>{newGoogleCode}</p>
-        <p className="text-xs text-[#7A3A12]">تدخلين ببريد Gmail، والكود يعرّف بك عند صديقاتك.</p>
-      </div>}
-    </>;
-  }
-
-  if (!session.configured || !session.authReady || session.user || session.guest) return null;
+  // a new account stays on this page until its code has been shown
+  const showLogin = session.configured && session.authReady && !session.guest && (!session.user || !!reservedCode);
+  if (tour === null && !showLogin) return null;
 
   const explore = (page?: Page) => {
     pendingPage.current = page;
@@ -168,7 +159,7 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
   const field = 'absolute border-0 bg-transparent text-center text-[#1A1917] focus:outline-none';
   const panelField = 'w-full rounded-full border-0 bg-white px-[3cqw] text-right text-[#1A1917] placeholder:text-[#8f8f8f] focus:outline-none focus:ring-2 focus:ring-black/10';
 
-  return <AanStage bg="#F2F2F2" label="الدخول إلى آن">
+  const login = <AanStage bg="#F2F2F2" label="الدخول إلى آن">
     <img src={loginUrl} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full" />
 
     {/* the marks at the top and «آن»: explore without an account */}
@@ -218,7 +209,7 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
         <div className="flex flex-wrap items-center" style={{ gap: '1.2cqw' }}>
           {gmail.trim() && <button type="button" onClick={() => void linkGoogleEmail(gmail.trim()).catch((err) => setCreateError(errText(err)))}
             className="cursor-pointer rounded-full bg-white px-[2.2cqw] py-[1cqw]">ربط {gmail.trim()}</button>}
-          <button type="button" onClick={() => setTour(2)} className="cursor-pointer rounded-full bg-[#1E5A2A] px-[2.6cqw] py-[1cqw] font-semibold text-white">متابعة</button>
+          <button type="button" onClick={() => { setReservedCode(null); setTour(2); }} className="cursor-pointer rounded-full bg-[#1E5A2A] px-[2.6cqw] py-[1cqw] font-semibold text-white">متابعة</button>
         </div>
       </> : <>
         <p className="font-semibold text-[#5c5c5c]" style={fs(2.2)}>أنشئ حساب</p>
@@ -263,4 +254,14 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
 
     <AanPills top={2115} onPage={(p) => { if (p > 1) setTour(p); }} />
   </AanStage>;
+
+  return <>
+    <AanSlides key={showLogin ? 'login' : 'in'} pages={showLogin ? [1, 2, 3, 4] : [2, 3, 4]} page={tour ?? 1} first={login}
+      onPage={(p) => setTour(p > 1 ? p : showLogin ? null : 2)} onClose={closeTour} onTouch={() => setTurning(false)} />
+    {newGoogleCode && tour === 2 && <div dir="rtl" className="fixed left-1/2 top-3 z-[85] -translate-x-1/2 rounded-2xl bg-white px-5 py-3 text-right shadow-xl">
+      <p className="font-bold" style={{ color: GREEN }}>حسابك جاهز، وهذا كودك:</p>
+      <p dir="ltr" className="font-mono text-xl font-bold tracking-[.3em]" style={{ color: GREEN }}>{newGoogleCode}</p>
+      <p className="text-xs text-[#7A3A12]">تدخلين ببريد Gmail، والكود يعرّف بك عند صديقاتك.</p>
+    </div>}
+  </>;
 };
