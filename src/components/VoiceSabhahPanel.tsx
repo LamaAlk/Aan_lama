@@ -17,6 +17,7 @@ import {
   VoiceprintID,
   VoiceSegmentRecord,
 } from '../mushaf/utils/kaleemAudio';
+import { MisbahaRing, TreeStage } from './MisbahaRing';
 import { KaleemCalibration } from './KaleemCalibration';
 import { CriteriaCounts, VoiceWaveformTimeline } from './VoiceWaveformTimeline';
 import {
@@ -28,7 +29,6 @@ import {
 } from 'lucide-react';
 
 const VOICEPRINTS_STORAGE_KEY = 'kaleem_voice_sabhah_prints_v1';
-const BEAD_COUNT = 33;
 const CALIBRATION_REPS = 5;
 /** Lama: the adhkar are shown without harakat — the dialect changes them. */
 const noMarks = (t: string) => t.replace(/[\u064B-\u065F\u0670]/g, '');
@@ -55,6 +55,8 @@ interface VoiceSabhahPanelProps {
   phrase: string;
   target: number;
   count: number;
+  /** ما تنمو به شجرة الذكر */
+  tree: number;
   totalDailyTasbih: number;
   onSelect: (d: GroupedDhikr) => void;
   onTarget: (n: number) => void;
@@ -79,6 +81,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   phrase: activePhraseText,
   target,
   count,
+  tree,
   totalDailyTasbih,
   onSelect,
   onTarget,
@@ -785,7 +788,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     });
   };
 
-  const activeBeadIndex = count % BEAD_COUNT;
   const isEnrollingFlow = mode === 'enrolling' || mode === 'calibrating_noise';
   const isActiveCapture = mode === 'enrolling' || mode === 'listening';
 
@@ -871,83 +873,11 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           <div className="w-full md:flex-1 md:min-h-0 flex flex-col md:flex-row items-stretch gap-4">
           {/* Lama: the sabhah, and under it the one button that starts the voice sabhah */}
           <div className="shrink-0 w-full md:w-[290px] md:min-h-0 flex flex-col items-center gap-2">
-          {/* 33-Bead Tactile Circular Rosary Ring */}
-          <button
-            type="button"
-            onClick={handleSabhahRingTap}
-            aria-label="تسبيح أو إعلان نهاية الذكر"
-            className="group relative shrink-0 w-[186px] h-[186px] sm:w-[202px] sm:h-[202px] rounded-full flex items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D] active:scale-[0.98] transition-transform"
-          >
-            <svg
-              viewBox="0 0 260 260"
-              className="absolute inset-0 w-full h-full"
-              aria-hidden="true"
-            >
-              <circle
-                cx="130"
-                cy="130"
-                r="108"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                className="text-[#D5CBB7] mono:text-neutral-300 dark:text-[#353028]"
-              />
-              {Array.from({ length: BEAD_COUNT }, (_, i) => {
-                const angle = (i / BEAD_COUNT) * Math.PI * 2 - Math.PI / 2;
-                const cx = 130 + Math.cos(angle) * 108;
-                const cy = 130 + Math.sin(angle) * 108;
-                const isLit = i < activeBeadIndex;
-                const isCurrent = i === activeBeadIndex && count > 0;
-                return (
-                  <circle
-                    key={i}
-                    cx={cx}
-                    cy={cy}
-                    r={isCurrent ? 7.2 : isLit ? 5.8 : 4.8}
-                    className={
-                      isCurrent
-                        ? 'fill-[#22E584] mono:fill-black transition-all duration-150'
-                        : isLit
-                        ? 'fill-[#15803D] mono:fill-neutral-700 dark:fill-[#4ADE80] transition-all duration-150'
-                        : 'fill-[#DDD4C1] mono:fill-neutral-300 dark:fill-[#332E27] transition-all duration-150'
-                    }
-                  />
-                );
-              })}
-            </svg>
-
-            <div
-              className={`relative z-10 w-[124px] h-[124px] rounded-full border bg-[#FCF9F2] mono:bg-white dark:bg-[#1E1B17] shadow-[0_10px_24px_-12px_rgba(28,22,14,0.28)] transition-all duration-150 flex flex-col items-center justify-center ${
-                matchPulse
-                  ? 'scale-105 border-[#22E584] ring-4 ring-[#22E584]/20'
-                  : isEnrollingFlow
-                  ? 'border-[#EF4444]/80 ring-2 ring-[#EF4444]/20'
-                  : 'border-[#DFD6C5] mono:border-neutral-200 dark:border-[#342F27] group-hover:border-[#14532D]'
-              }`}
-            >
-              <span className="text-3xl font-bold tabular-nums text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
-                {toArabicDigits(count)}
-              </span>
-              <span className="text-[0.6562rem] text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484] tabular-nums mt-0.5">
-                {isEnrollingFlow
-                  ? `اختبار ${toArabicDigits(calibrationSegments.length)} / ${toArabicDigits(
-                      CALIBRATION_REPS
-                    )}`
-                  : target > 0
-                  ? `الهدف ${toArabicDigits(target)}`
-                  : 'عدّ مفتوح'}
-              </span>
-              {isEnrollingFlow ? (
-                <span className="text-[0.5625rem] font-semibold text-[#DC2626] dark:text-[#F87171] mt-0.5">
-                  الضغط بنهاية الذكر
-                </span>
-              ) : cycles > 0 ? (
-                <span className="text-[0.5938rem] text-[#14532D] dark:text-[#4ADE80] tabular-nums mt-0.5">
-                  الدورات: {toArabicDigits(cycles)}
-                </span>
-              ) : null}
-            </div>
-          </button>
+          <MisbahaRing label="تسبيح أو إعلان نهاية الذكر" count={count} goal={target} tree={tree} onTap={handleSabhahRingTap}
+            tone={matchPulse ? 'green' : isEnrollingFlow ? 'red' : undefined}
+            note={isEnrollingFlow ? `تدريب ${toArabicDigits(calibrationSegments.length)} / ${toArabicDigits(CALIBRATION_REPS)} · الضغط بنهاية الذكر` : cycles > 0 ? `/ ${target} · ${cycles} دورة` : undefined}
+            className="w-[min(70vw,38dvh)] aspect-square md:w-[min(270px,38dvh)]" />
+          <TreeStage tree={tree} />
 
           <button
             type="button"

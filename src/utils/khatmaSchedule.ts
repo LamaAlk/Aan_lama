@@ -42,7 +42,7 @@ export function withKhatmaPlan(prev: AppState, deadline: string): AppState {
 export function withoutReadings(prev: AppState): AppState {
   return {
     ...prev, page: 1, logs: {}, sessions: [], dayPlans: {}, libraryDhikrCounts: {}, savedBookmark: undefined,
-    misbahas: (prev.misbahas || []).map((m) => ({ ...m, count: 0 })),
+    misbahas: (prev.misbahas || []).map((m) => ({ ...m, count: 0, tree: 0 })),
     projects: (prev.projects || []).map((p) => ({ ...p, tasks: p.tasks.map((t) => ({ ...t, completedCount: 0, isDone: false })) })),
   };
 }

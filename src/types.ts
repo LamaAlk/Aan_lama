@@ -3,6 +3,8 @@ export interface MisbahaItem {
   title: string;
   count: number;
   goal: number;
+  /** ما سُبّح به كله، تنمو به شجرة الذكر؛ لا يصفّره زر التصفير */
+  tree?: number;
   dur?: number;
   period?: 'daily' | 'weekly' | string; // يومي أو أسبوعي
   planRef?: string; // مرجع الخطة

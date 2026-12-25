@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { motion } from 'motion/react';
 import { RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { MisbahaItem, AppState, SessionRecord } from '../types';
 import { soundPlayer } from '../utils/storage';
 import { PageRail } from './PageRail';
 import { SectionIcon } from './RaqimNavPill';
 import { DhikrGroups, DhikrHeading } from './DhikrGroups';
+import { MisbahaRing, TreeStage } from './MisbahaRing';
 import { VoiceSabhahPanel } from './VoiceSabhahPanel';
 import { addVoiceDhikr, voiceToday } from '../utils/voiceDhikr';
 import { sameDhikr, type GroupedDhikr } from '../data/dhikrGroups';
@@ -14,6 +14,9 @@ interface MisbahaViewProps {
   state: AppState;
   onUpdateState: (updater: (prev: AppState) => AppState) => void;
 }
+
+/** عدد شجرة الذكر؛ وما سُبّح قبل وجود الشجرة يُحسب لها */
+const treeOf = (m: MisbahaItem) => m.tree ?? m.count;
 
 /** رمز المسبحة نفسه وفوقه مايك */
 const VoiceMisbahaIcon = () => (
@@ -30,7 +33,6 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
   /** المسبحة العادية، أو نفسها بالصوت (الأيقونة التي فوقها مايك) */
   const [voiceMode, setVoiceMode] = useState(false);
   const [voiceTotal, setVoiceTotal] = useState(voiceToday);
-  const [pulseKey, setPulseKey] = useState<number>(0);
 
   const sessionStartTimeRef = useRef<number | null>(null);
   const sessionStartCountRef = useRef<number>(0);
@@ -125,7 +127,6 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
         soundPlayer.playBeadClick();
       }
     }
-    setPulseKey((k) => k + 1);
 
     onUpdateState((prev) => {
       const existing = prev.misbahas || [];
@@ -133,7 +134,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
       if (existing.length === 0) {
         return {
           ...prev,
-          misbahas: [{ ...activeMis, count: 1, dur: 1 }],
+          misbahas: [{ ...activeMis, count: 1, tree: 1, dur: 1 }],
           activeMisId: activeMis.id,
           recentMisbahaIds: nextRecent,
         };
@@ -141,7 +142,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
       return {
         ...prev,
         misbahas: existing.map((m) =>
-          m.id === activeMis.id ? { ...m, count: m.count + 1, dur: (m.dur || 0) + 1 } : m
+          m.id === activeMis.id ? { ...m, count: m.count + 1, tree: treeOf(m) + 1, dur: (m.dur || 0) + 1 } : m
         ),
         recentMisbahaIds: nextRecent,
       };
@@ -154,7 +155,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
     onUpdateState((prev) => ({
       ...prev,
       misbahas: (prev.misbahas || []).map((m) =>
-        m.id === activeMis.id ? { ...m, count: 0 } : m
+        m.id === activeMis.id ? { ...m, count: 0, tree: treeOf(m) } : m
       ),
     }));
   };
@@ -200,7 +201,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
     onUpdateState((prev) => ({
       ...prev,
       misbahas: (prev.misbahas?.length ? prev.misbahas : [activeMis]).map((m) =>
-        m.id === activeMis.id ? { ...m, count: Math.max(0, m.count + delta) } : m
+        m.id === activeMis.id ? { ...m, count: Math.max(0, m.count + delta), tree: Math.max(0, treeOf(m) + delta) } : m
       ),
     }));
   };
@@ -211,116 +212,22 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
   };
 
   const goal = Math.max(1, activeMis.goal || 100);
-  const progressRatio = Math.min(1, (activeMis.count % goal || (activeMis.count > 0 && activeMis.count % goal === 0 ? goal : 0)) / goal);
   const completedRounds = Math.floor(activeMis.count / goal);
-
-  // 33 2D beads arranged cleanly on a classic circular ring
-  const totalBeads = 33;
-  const ringBeadCycle = goal <= 33 ? Math.min(33, goal) : 33;
-  const activeBeadsFilled =
-    activeMis.count === 0
-      ? 0
-      : activeMis.count % ringBeadCycle === 0
-      ? ringBeadCycle
-      : activeMis.count % ringBeadCycle;
-
-  const isDarkMode = state.theme === 'dark';
 
   return (
     <div className="relative flex flex-row w-full h-full overflow-hidden select-none bg-[#F6F4EF] dark:bg-[#141311] text-[#1A1917] dark:text-[#F3EFE7] transition-colors">
       {voiceMode ? (
-        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} totalDailyTasbih={voiceTotal}
+        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} tree={treeOf(activeMis)} totalDailyTasbih={voiceTotal}
           onSelect={handleSelectGrouped} onTarget={handleSetGoal} onCount={handleVoiceCount} />
       ) : (
       <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden px-2.5 md:px-4 pt-3 md:pt-[56px] pb-3 items-center max-w-lg mx-auto">
           <div className="flex-1 w-full flex flex-col items-center min-h-0 gap-2">
             <DhikrHeading text={activeMis.title} target={goal} onTarget={handleSetGoal} />
 
-            {/* Lightweight 2D Interactive SVG Bead Ring + Central Tap Counter */}
-            <motion.button
-              type="button"
-              onClick={handleIncrement}
-              whileTap={{ scale: 0.97 }}
-              transition={{ type: 'spring', stiffness: 460, damping: 28 }}
-              className="relative shrink-0 w-52 h-52 sm:w-60 sm:h-60 rounded-full flex items-center justify-center cursor-pointer focus:outline-none"
-              aria-label="تسبيح"
-            >
-              <svg viewBox="0 0 260 260" className="w-full h-full overflow-visible">
-                <circle
-                  cx="130"
-                  cy="130"
-                  r="108"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeOpacity="0.14"
-                  strokeWidth="1.5"
-                />
-
-                {Array.from({ length: totalBeads }).map((_, idx) => {
-                  const angle = (idx / totalBeads) * Math.PI * 2 - Math.PI / 2;
-                  const bx = 130 + Math.cos(angle) * 108;
-                  const by = 130 + Math.sin(angle) * 108;
-                  const isFilled = idx < activeBeadsFilled;
-                  const isHead = idx === 0;
-                  return (
-                    <circle
-                      key={idx}
-                      cx={bx}
-                      cy={by}
-                      r={isHead ? 7.2 : isFilled ? 6 : 4.8}
-                      fill={
-                        isFilled
-                          ? isDarkMode
-                            ? '#C5A572'
-                            : '#1A1917'
-                          : isHead
-                          ? '#8B6F47'
-                          : 'currentColor'
-                      }
-                      fillOpacity={isFilled || isHead ? 1 : 0.16}
-                    />
-                  );
-                })}
-
-                <circle
-                  cx="130"
-                  cy="130"
-                  r="82"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeOpacity="0.08"
-                  strokeWidth="5"
-                />
-                <circle
-                  cx="130"
-                  cy="130"
-                  r="82"
-                  fill="none"
-                  stroke={isDarkMode ? '#C5A572' : '#8B6F47'}
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  strokeDasharray={2 * Math.PI * 82}
-                  strokeDashoffset={2 * Math.PI * 82 * (1 - progressRatio)}
-                  transform="rotate(-90 130 130)"
-                  style={{ transition: 'stroke-dashoffset 140ms ease-out' }}
-                />
-              </svg>
-
-              <div className="absolute inset-[38px] sm:inset-[44px] rounded-full bg-[#FFFFFF] dark:bg-[#191816] shadow-xs border border-[#E5E1D8] dark:border-[#2C2A26] flex flex-col items-center justify-center gap-1">
-                <motion.span
-                  key={pulseKey}
-                  initial={{ scale: 1.06 }}
-                  animate={{ scale: 1 }}
-                  transition={{ duration: 0.12 }}
-                  className="text-4xl sm:text-5xl font-bold font-mono tabular-nums text-[#1A1917] dark:text-[#F3EFE7]"
-                >
-                  {activeMis.count}
-                </motion.span>
-                <span className="text-xs font-mono tabular-nums text-[#6E675C] dark:text-[#A59D90]">
-                  / {goal}{completedRounds > 0 && ` · ${completedRounds} دورة`}
-                </span>
-              </div>
-            </motion.button>
+            <MisbahaRing label="تسبيح" count={activeMis.count} goal={goal} tree={treeOf(activeMis)} onTap={handleIncrement}
+              note={completedRounds > 0 ? `/ ${goal} · ${completedRounds} دورة` : undefined}
+              className="w-[min(76vw,42dvh)] aspect-square md:w-[min(340px,46dvh)]" />
+            <TreeStage tree={treeOf(activeMis)} />
 
             <div className="flex-1 min-h-0 w-full overflow-y-auto overscroll-contain">
               <DhikrGroups activeText={activeMis.title} onSelect={handleSelectGrouped} />
