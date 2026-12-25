@@ -27,15 +27,19 @@ function dotColor(v: number, goal: number): string {
 
 type Point = { label: string; value: number };
 const Plot: React.FC<{ points: Point[]; goal: number; x0: number; x1: number; y70: number; y0: number; r: number; font: number }> = ({ points, goal, x0, x1, y70, y0, r, font }) => {
-  const top = Math.ceil(Math.max(70, goal, ...points.map((p) => p.value)) / 10) * 10;
-  const y = (v: number) => y0 - (v / top) * (y0 - y70);
+  // المحور من أقل قيمة مسجلة إلى أعلى قيمة مسجلة (مع خط الهدف)، بلا فراغ أسفل أو أعلى
+  const all = [goal, ...points.map((p) => p.value)];
+  const low = Math.min(...all), top = Math.max(...all, low + 1);
+  const every = Math.max(1, Math.ceil((top - low) / 60)) * 10;
+  const ticks = [low, ...Array.from({ length: Math.ceil(top / every) + 1 }, (_, i) => i * every).filter((t) => t - low > every * 0.35 && top - t > every * 0.35), top];
+  const y = (v: number) => y0 - ((v - low) / (top - low)) * (y0 - y70);
   const step = (x1 - x0) / points.length;
   const x = (i: number) => x0 + step * (i + 0.5);
   return (
     <g>
-      {Array.from({ length: 8 }, (_, i) => Math.round((top / 7) * i)).map((t) => (
+      {ticks.map((t) => (
         <g key={t}>
-          <line x1={x0} x2={x1} y1={y(t)} y2={y(t)} stroke={t ? '#e6e6e6' : '#c4c4c4'} strokeWidth="1.5" />
+          <line x1={x0} x2={x1} y1={y(t)} y2={y(t)} stroke={t === low ? '#c4c4c4' : '#e6e6e6'} strokeWidth="1.5" />
           <text x={x0 - 12} y={y(t) + 5} textAnchor="end" fontSize="14" fill="#555">{t}</text>
         </g>
       ))}
