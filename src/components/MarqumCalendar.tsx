@@ -8,7 +8,7 @@ import { localDateString } from '../utils/quranLog';
 const WEEK = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
-export const MarqumCalendar: React.FC<{ state: AppState; goal: number }> = ({ state, goal }) => {
+export const MarqumCalendar: React.FC<{ state: AppState; goal: number; big?: boolean }> = ({ state, goal, big }) => {
   const now = new Date();
   const today = localDateString(now);
   const [month, setMonth] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
@@ -50,9 +50,9 @@ export const MarqumCalendar: React.FC<{ state: AppState; goal: number }> = ({ st
           const strength = n ? 0.25 + 0.75 * Math.min(1, n / goal) : 0;
           return (
             <button key={key} type="button" onClick={() => setPicked(key)} aria-label={`${i + 1} ${MONTHS[m]}، ${n} صفحة، ${tasks} مهمة`}
-              className="relative grid place-items-center text-[34px] leading-none"
-              style={{ background: n ? `rgba(70,189,95,${strength})` : key === picked ? '#dedede' : '#f2f2f2', color: strength > 0.6 ? '#fff' : '#333', fontWeight: key === picked ? 700 : 400 }}>
-              {key === today ? <span className="grid place-items-center w-[56px] h-[56px] rounded-full bg-[#1a1a1a] text-white font-bold">{i + 1}</span> : i + 1}
+              className="relative grid place-items-center leading-none"
+              style={{ fontSize: big ? 46 : 34, background: n ? `rgba(70,189,95,${strength})` : key === picked ? '#dedede' : '#f2f2f2', color: strength > 0.6 ? '#fff' : '#333', fontWeight: key === picked ? 700 : 400 }}>
+              {key === today ? <span className="grid place-items-center w-[1.65em] h-[1.65em] rounded-full bg-[#1a1a1a] text-white font-bold">{i + 1}</span> : i + 1}
               {tasks > 0 && <i className="absolute bottom-1.5 w-2 h-2 rounded-full bg-[#1a1a1a]" />}
             </button>
           );

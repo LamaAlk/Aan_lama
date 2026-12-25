@@ -4,11 +4,11 @@ import { computeKhatmahAnalytics } from '../utils/khatmahAnalytics';
 import { MarqumCalendar } from './MarqumCalendar';
 import { MarqumFlowFiles } from './MarqumFlowFiles';
 import { QuranBookFan } from './QuranBookFan';
-import { ReadingTimePattern } from './ReadingTimePattern';
+import { ReadingTimePattern, SESSIONS } from './ReadingTimePattern';
 
 /* لوحة مرقوم على تصميم لمى (1624 عرضًا). كل بطاقة بمقاسها في التصميم، وتُنقل كقطعة واحدة بين الجوال واللابتوب. */
 const PAGE_W = 1624;
-const TOP = { w: 1543, h: 704 }, CHARTS = { w: 825, h: 788 }, PATTERN = { w: 710, h: 788 }, CAL_H = 547;
+const TOP = { w: 1543, h: 704 }, CHARTS = { w: 620, h: 788 }, PATTERN = { w: 915, h: 788 }, CAL_H = 547;
 const DEFAULT_GOAL = 40;
 const GREEN = '#22b35e';
 const PART_STARTS = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
@@ -76,14 +76,41 @@ function solve(w: number, h: number): View {
   return { w: W, h: H, s, x: (w - W * s) / 2, calH, top: { x: side + g, y: 0 }, cal: { x: side + g, y: TOP.h + g }, charts: { x: 0, y: 0, k: kc }, pattern: { x: 0, y: CHARTS.h * kc + g, k: kp } };
 }
 
+/* الوقتان المفضلان: أكثر فترتين (كل فترة ٣ ساعات) جلساتٍ، ومتوسط مدة القراءة في كل منهما */
+const hour12 = (h: number) => `${h % 12 || 12}`;
+const FAVOURITES = Array.from({ length: 8 }, (_, i) => {
+  const list = SESSIONS.filter(([, h]) => Math.floor(h / 3) === i);
+  return { name: `${hour12(i * 3)} – ${hour12(i * 3 + 3)} ${i < 4 ? 'ص' : 'م'}`, count: list.length, avg: Math.round(list.reduce((t, r) => t + r[2], 0) / (list.length || 1)) };
+}).sort((a, b) => b.count - a.count).slice(0, 2);
+
+const MiniTable: React.FC<{ title: string; top: number; rows: [string, string][] }> = ({ title, top, rows }) => (
+  <table className="absolute text-center" style={{ left: 18, top, width: 212, borderCollapse: 'separate', borderSpacing: '0 5px', tableLayout: 'fixed' }}>
+    <thead><tr><th className="bg-[#dff5e7] text-[18px] leading-[24px] font-bold py-[9px] px-1">{title}</th></tr></thead>
+    <tbody>{rows.map(([value, note]) => (
+      <tr key={value + note}><td className="bg-[#f2f2f2] py-[8px]"><b className="block text-[25px] leading-[32px]">{value}</b><span className="block text-[15px] leading-[20px] text-[#666]">{note}</span></td></tr>
+    ))}</tbody>
+  </table>
+);
+
 const PHONE: View = {
   w: PAGE_W, h: 2218, s: 1, x: 0, calH: CAL_H,
-  top: { x: 43, y: 95 }, charts: { x: 761, y: 833, k: 1 }, pattern: { x: 43, y: 833, k: 1 }, cal: { x: 43, y: 1628 },
+  top: { x: 43, y: 95 }, charts: { x: 966, y: 833, k: 1 }, pattern: { x: 43, y: 833, k: 1 }, cal: { x: 43, y: 1628 },
 };
+
+/* قاعدة لمى: على الجوال اللوحة كاملة في شاشة واحدة بلا تمرير، والتقريب بالنقر على البطاقة.
+   h ما تحت الزرين؛ وما يزيد من ارتفاع الشاشة يأخذه التقويم. */
+function phoneView(w: number, h: number): View {
+  const least = PHONE.h, s = h ? Math.min(w / PAGE_W, (h + (95 * w) / PAGE_W) / least) : w / PAGE_W;
+  const calH = h ? Math.max(CAL_H, (h + (95 * w) / PAGE_W) / s - PHONE.cal.y - 43) : CAL_H;
+  return { ...PHONE, s, calH, h: PHONE.cal.y + calH + 43, x: (w - PAGE_W * s) / 2 };
+}
 
 const Piece: React.FC<{ x: number; y: number; w: number; h: number; k?: number; zoom?: boolean; children: React.ReactNode }> = ({ x, y, w, h, k = 1, zoom, children }) => (
   <div className="absolute" style={{ left: x, top: y, width: w, height: h, transform: k === 1 ? undefined : `scale(${k})`, transformOrigin: '0 0' }}>
-    <div dir="rtl" className="relative w-full h-full overflow-hidden bg-white text-[#222] rounded-[3px]" {...(zoom ? {} : { 'data-zoom-skip': '' })}>{children}</div>
+    <div dir="rtl" className="relative w-full h-full overflow-hidden bg-white text-[#222] rounded-[3px]" {...(zoom ? {} : { 'data-zoom-skip': '' })}>
+      {/* section لا div: قاعدة عامة تلوّن كل div مباشر داخل data-zoom-skip بالأبيض */}
+      <section className="absolute inset-0">{children}</section>
+    </div>
   </div>
 );
 
@@ -109,7 +136,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   }, []);
   const { phone } = size;
   const ready = size.w > 0 && size.h > 0;
-  const view: View = phone ? { ...PHONE, s: size.w / PAGE_W } : ready ? solve(size.w, size.h) : PHONE;
+  const view: View = phone ? phoneView(size.w, size.h) : ready ? solve(size.w, size.h) : PHONE;
 
   const tabs = ([['khatmah', 'الختمة'], ['dhikr', 'الذكر']] as const).map(([id, name]) => ({ id, name, on: tab === id }));
   const tabStyle = (on: boolean): React.CSSProperties => ({ border: `2px solid ${GREEN}`, background: on ? '#dff5e7' : 'transparent', fontWeight: on ? 700 : 400 });
@@ -148,19 +175,19 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
 
   const chartsCard = (
     <>
-      <svg viewBox="0 0 825 788" className="absolute inset-0 w-full h-full" direction="ltr">
+      <svg viewBox="0 0 620 788" className="absolute inset-0 w-full h-full" direction="ltr">
         <g direction="rtl" textAnchor="start" fill="#111">
-          <text x="778" y="42" fontSize="23">مؤشر القراءة الأسبوعي</text>
-          <text x="196" y="38" fontSize="14" fontWeight="500">الهدف اليومي</text>
-          <text x="108" y="38" fontSize="14" fill="#555">ص</text>
-          <text x="774" y="416" fontSize="21">مؤشر القراءة الشهري</text>
-          <text x="204" y="365" fontSize="15" fill="#777" textAnchor="middle">بيانات توضيحية</text>
-          {([[480, '#2e9e5b', 'يساوي'], [342, '#df5526', 'أقل من'], [204, '#d4a017', 'أعلى من']] as const).map(([x, c, t]) => (
+          <text x="590" y="42" fontSize="23">مؤشر القراءة الأسبوعي</text>
+          <text x="150" y="38" fontSize="14" fontWeight="500">الهدف اليومي</text>
+          <text x="66" y="38" fontSize="14" fill="#555">ص</text>
+          <text x="590" y="416" fontSize="21">مؤشر القراءة الشهري</text>
+          <text x="310" y="365" fontSize="15" fill="#777" textAnchor="middle">بيانات توضيحية</text>
+          {([[352, '#2e9e5b', 'يساوي'], [246, '#df5526', 'أقل من'], [140, '#d4a017', 'أعلى من']] as const).map(([x, c, t]) => (
             <g key={t} fontSize="15"><circle cx={x} cy="412" r="6" fill={c} /><text x={x - 11} y="410" fill="#555">{t}</text><text x={x - 11} y="425" fill="#555">الهدف</text></g>
           ))}
         </g>
-        <Plot points={MOCK_MONTH.slice(-7)} goal={goal} x0={77} x1={781} y70={102} y0={301} r={7} font={13} />
-        <Plot points={MOCK_MONTH} goal={goal} x0={65} x1={771} y70={440} y0={697} r={5} font={11} />
+        <Plot points={MOCK_MONTH.slice(-7)} goal={goal} x0={58} x1={592} y70={102} y0={301} r={7} font={13} />
+        <Plot points={MOCK_MONTH} goal={goal} x0={58} x1={592} y70={440} y0={697} r={4.5} font={10} />
       </svg>
       <input type="number" inputMode="numeric" min={1} max={604} aria-label="الهدف اليومي بالصفحات" value={state.dailyPagesGoal ?? DEFAULT_GOAL}
         onChange={(e) => {
@@ -168,16 +195,20 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
           onUpdateState((prev) => ({ ...prev, dailyPagesGoal: n || undefined }));
         }}
         className="absolute bg-transparent focus:bg-[#f2f2f2] outline-none text-center text-[20px] text-[#444] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-        style={{ left: 54, top: 16, width: 42, height: 34, padding: 0, border: 0 }} />
+        style={{ left: 12, top: 16, width: 42, height: 34, padding: 0, border: 0 }} />
     </>
   );
 
   const board = (
     <div dir="ltr" className="absolute top-0" style={{ left: view.x, width: view.w, height: view.h, transform: `scale(${view.s})`, transformOrigin: '0 0' }}>
-      <Piece {...view.top} {...TOP}>{topCard}</Piece>
-      <Piece {...view.charts} {...CHARTS} zoom={phone}>{chartsCard}</Piece>
-      <Piece {...view.pattern} {...PATTERN} zoom={phone}><ReadingTimePattern /></Piece>
-      <Piece {...view.cal} w={TOP.w} h={view.calH}><MarqumCalendar state={state} goal={goal} /></Piece>
+      <Piece {...view.top} {...TOP} zoom={phone}>{topCard}</Piece>
+      <Piece {...view.charts} {...CHARTS} zoom>{chartsCard}</Piece>
+      <Piece {...view.pattern} {...PATTERN} zoom>
+        <div className="absolute top-0 right-0" style={{ width: 700, height: 788 }}><ReadingTimePattern /></div>
+        <MiniTable title="ساعة القراءة المفضلة" top={180} rows={FAVOURITES.map((f) => [f.name, `${f.count} جلسات`])} />
+        <MiniTable title="متوسط مدة القراءة المفضلة" top={420} rows={FAVOURITES.map((f) => [`${f.avg} دقيقة`, `من ${f.name}`])} />
+      </Piece>
+      <Piece {...view.cal} w={TOP.w} h={view.calH} zoom={phone}><MarqumCalendar state={state} goal={goal} big={phone} /></Piece>
     </div>
   );
 
@@ -192,15 +223,15 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   return (
     <div className="mq-phone relative flex-1 min-h-0 min-w-0 flex flex-col">
       {phone ? (
-        <div className="relative shrink-0 z-[1]" style={{ height: 95 * view.s }} data-zoom-skip="">
-          <div dir="ltr" className="absolute top-0 left-0" style={{ width: PAGE_W, height: 95, transform: `scale(${view.s})`, transformOrigin: '0 0' }}>
+        <div className="relative shrink-0 z-[1]" style={{ height: 95 * (size.w || 360) / PAGE_W }} data-zoom-skip="">
+          <section dir="ltr" className="absolute top-0 left-0" style={{ width: PAGE_W, height: 95, transform: `scale(${(size.w || 360) / PAGE_W})`, transformOrigin: '0 0' }}>
             {tabs.map(({ id, name, on }, i) => (
               <button key={id} type="button" aria-pressed={on} onClick={() => setTab(id)}
                 className="absolute grid place-items-center" style={{ left: i ? 921 : 1247, top: -20, width: 294, height: 132, padding: 0 }}>
                 <span className="grid place-items-center w-full rounded-[8px] text-[22px] text-[#222]" style={{ height: 46, ...tabStyle(on) }}>{name}</span>
               </button>
             ))}
-          </div>
+          </section>
         </div>
       ) : (
         <div dir="rtl" className="absolute flex gap-[10px]" style={{ top: 10, right: 300 }} data-zoom-skip="">
@@ -210,9 +241,9 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
           ))}
         </div>
       )}
-      <div ref={box} className={`relative flex-1 min-h-0 ${phone ? 'overflow-y-auto overflow-x-hidden' : 'mt-[52px] mx-[10px] mb-[10px] overflow-hidden'}`}>
-        {tab === 'dhikr' ? <div className={phone ? 'px-[10px]' : 'h-full'}>{dhikr}</div> : ready && (
-          <div className="relative w-full" style={{ height: phone ? (view.h - 95) * view.s : '100%', top: phone ? -95 * view.s : 0 }}>{board}</div>
+      <div ref={box} className={`relative flex-1 min-h-0 ${phone ? 'overflow-hidden' : 'mt-[52px] mx-[10px] mb-[10px] overflow-hidden'}`}>
+        {tab === 'dhikr' ? <div className={phone ? 'px-[10px] h-full pb-[10px]' : 'h-full'}>{dhikr}</div> : ready && (
+          <div className="relative w-full" style={{ height: '100%', top: phone ? -95 * view.s : 0 }}>{board}</div>
         )}
       </div>
     </div>

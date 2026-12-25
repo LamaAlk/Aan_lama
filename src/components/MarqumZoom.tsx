@@ -24,6 +24,9 @@ export function MarqumZoom({ children, className = '' }: { children: React.React
     const r = card.getBoundingClientRect();
     const parentScale = r.width / card.offsetWidth || 1;
     const k = Math.min((box.width * 0.86) / r.width, (box.height * 0.82) / r.height, 3.5);
+    // على الجوال البطاقة العريضة لا تكبر وهي واقفة، فتُدار بعرض الشاشة لتُقرأ والجوال مائل
+    const turned = Math.min((box.width * 0.94) / r.height, (box.height * 0.88) / r.width, 3.5);
+    const turn = box.width < 768 && k < 1.2 && turned > k * 1.3;
     const dx = (box.left + box.width / 2 - (r.left + r.width / 2)) / parentScale;
     const dy = (box.top + box.height / 2 - (r.top + r.height / 2)) / parentScale;
     const undo: Array<() => void> = [];
@@ -52,7 +55,7 @@ export function MarqumZoom({ children, className = '' }: { children: React.React
       }
     }
     card.setAttribute('data-zoom-on', '');
-    set(card, { transform: `translate(${dx}px, ${dy}px) scale(${k})`, position: getComputedStyle(card).position === 'static' ? 'relative' : '', zIndex: '30' });
+    set(card, { transform: `translate(${dx}px, ${dy}px) scale(${turn ? turned : k})${turn ? ' rotate(90deg)' : ''}`, position: getComputedStyle(card).position === 'static' ? 'relative' : '', zIndex: '30' });
     zoomed.current = {
       card,
       restore: () => {
