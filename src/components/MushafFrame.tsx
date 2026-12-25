@@ -87,7 +87,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
     <PageRail label="أقسام كليم">
       <div className="flex flex-col items-center gap-1.5 py-1.5">
         {KALEEM_MODES.map(({ id, label, icon }) => (
-          <button key={id} type="button" aria-label={label} aria-pressed={kaleemMode === id} data-tip={label} data-tip-pos="right"
+          <button key={id} type="button" aria-label={label} aria-pressed={kaleemMode === id} title={label}
             onClick={() => { setKaleemMode(id); sendMode(id); }}
             className={`w-7 h-7 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${kaleemMode === id ? '!bg-[#1A1917] !text-white' : 'text-[#1A1917]'}`}>
             {icon}

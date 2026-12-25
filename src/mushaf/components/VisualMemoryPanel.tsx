@@ -62,7 +62,7 @@ export function VisualMemoryPanel() {
                             role={covered ? 'button' : undefined}
                             aria-label={hidden ? 'كلمة مخفية، النقر يظهرها' : undefined}
                             onClick={covered ? () => setShown((s) => ({ ...s, [id]: !s[id] })) : undefined}
-                            className={`rounded-md px-0.5 transition-colors ${covered ? 'cursor-pointer' : ''}`}
+                            className={`inline-block leading-[1.7] rounded-md px-0.5 transition-colors ${covered ? 'cursor-pointer' : ''}`}
                             style={hidden ? { color: 'transparent', backgroundColor: `${color}40` } : { color }}
                           >
                             {word}

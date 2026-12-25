@@ -32,7 +32,7 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
 }) => {
 
   return (
-    <div className="flex-1 min-h-0 w-full overflow-hidden flex flex-col bg-[#EFE9DC] mono:bg-[#F3F3F3] dark:bg-[#11100D]">
+    <div className="flex-1 min-h-0 w-full overflow-hidden flex flex-col md:pt-[46px] bg-[#F1F1F1] dark:bg-[#11100D]">
       {/* the sections' buttons are in «آن»'s left rail (MushafFrame) */}
       {mode === 'memory' ? (
         <VoiceMemoryPanel />
