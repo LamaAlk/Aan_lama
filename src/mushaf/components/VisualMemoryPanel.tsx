@@ -13,8 +13,12 @@ import { toArabicDigits } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
 import { loadPassage, PASSAGE_KEY, PassagePicker } from './VoiceMemoryPanel';
 
-/** ألوان RGB و CMY الصريحة */
-const COLORS = ['#FF0000', '#00FF00', '#0000FF', '#00FFFF', '#FF00FF', '#FFFF00'];
+/** الهايلايت: ألوان RGB و CMY الصريحة */
+const MARKS = ['#FF0000', '#00FF00', '#0000FF', '#00FFFF', '#FF00FF', '#FFFF00'];
+/** تلوين الخط: مثلها، لكن السماوي أغمق والبرتقالي بدل الأصفر ليظهرا على الورق */
+const INKS = ['#FF0000', '#00FF00', '#0000FF', '#008B8B', '#FF00FF', '#FF8000'];
+/** الخط فوق الهايلايت أسود، وأبيض على الأزرق */
+const onMark = (mark: string) => (mark === '#0000FF' ? '#FFFFFF' : '#000000');
 type Level = 'all' | 'half' | 'colors';
 const LEVELS: Array<[Level, string]> = [['all', 'الآيات بألوانها'], ['half', 'نصف الكلمات'], ['colors', 'الألوان فقط']];
 
@@ -97,11 +101,17 @@ export function VisualMemoryPanel() {
     if (!box) return;
     box.style.maskImage = '';
     box.style.webkitMaskImage = '';
-    if (!sequencing || !el) return;
+    if (!sequencing) { if (level !== 'all') box.scrollTop = 0; return; }
+    if (!el) return;
     const a = el.getBoundingClientRect();
     const b = box.getBoundingClientRect();
     const max = box.scrollHeight - box.clientHeight;
-    const target = Math.min(max, Math.max(0, box.scrollTop + a.top + a.height / 2 - b.top - b.height * 0.4));
+    // الآية الأطول من الشاشة تُعرض من أولها وتنزل على مرات قراءتها
+    const long = a.height > b.height * 0.7;
+    const offset = long
+      ? a.top - b.top - b.height * 0.1 + Math.max(0, a.height - b.height * 0.8) * ((count - 1) / (REPEATS - 1))
+      : a.top + a.height / 2 - b.top - b.height * 0.4;
+    const target = Math.min(max, Math.max(0, box.scrollTop + offset));
     box.scrollTo({ top: target, behavior: 'smooth' });
 
     // يظهر مع الآية ثلاثة أسطر فوقها وثلاثة تحتها، أسطرًا كاملة فقط: لا يُقص حرف من القرآن
@@ -132,7 +142,7 @@ export function VisualMemoryPanel() {
     const mask = `linear-gradient(to bottom, transparent ${from}, #000 ${from}, #000 ${to}, transparent ${to})`;
     box.style.maskImage = mask;
     box.style.webkitMaskImage = mask;
-  }, [sequencing, focus, size, run]);
+  }, [sequencing, focus, size, run, paint, count]);
 
   useEffect(() => {
     let gone = false;
@@ -153,7 +163,7 @@ export function VisualMemoryPanel() {
     <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col gap-2 p-2 overflow-hidden bg-[#F1F1F1] dark:bg-[#11100D]">
       <div className="shrink-0 rounded-md bg-white dark:bg-[#171512] py-2 px-2 flex flex-col items-center gap-2">
         <h1 className="text-base font-bold">الذاكرة البصرية</h1>
-        {level === 'all' && (
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
           <div className="flex gap-1.5">
             {PAINTS.map(([id, label]) => (
               <button key={id} type="button" aria-pressed={paint === id}
@@ -163,8 +173,6 @@ export function VisualMemoryPanel() {
               </button>
             ))}
           </div>
-        )}
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
           <PassagePicker passage={passage} onChange={setPassage} />
           <label className="flex items-center gap-1.5 text-[11px] text-[#8C8C8C]">
             حجم الخط
@@ -202,7 +210,8 @@ export function VisualMemoryPanel() {
                   </p>
                 )}
                 {ayahs.map((a, i) => {
-                  const color = COLORS[i % COLORS.length];
+                  const marking = paint === 'highlight';
+                  const color = (marking ? MARKS : INKS)[i % MARKS.length];
                   const focused = sequencing && focus === i;
                   const words = wordsOf(a).map((word, k) => {
                     const id = `${a.number}-${k}`;
@@ -215,7 +224,8 @@ export function VisualMemoryPanel() {
                           aria-label={hidden ? 'كلمة مخفية، النقر يظهرها' : undefined}
                           onClick={covered ? () => setShown((s) => ({ ...s, [id]: !s[id] })) : undefined}
                           className={`inline-block leading-[1.7] rounded-md px-0.5 ${covered ? 'cursor-pointer transition-colors' : ''}`}
-                          style={hidden ? { color: 'transparent', backgroundColor: `${color}40` } : level === 'all' ? undefined : { color }}
+                          style={hidden ? { color: 'transparent', backgroundColor: marking ? color : `${color}40` }
+                            : level === 'all' ? undefined : marking ? { color: onMark(color), backgroundColor: color } : { color }}
                         >
                           {word}
                         </span>{' '}
@@ -223,19 +233,18 @@ export function VisualMemoryPanel() {
                     );
                   });
                   // في «الآيات بألوانها»: أسود، ولا يتلون ولا ينفصل إلا وقت التركيز عليه
-                  const marked = focused && paint === 'highlight';
-                  const ink = level !== 'all' || (focused && !marked) ? { color } : undefined;
-                  // الهايلايت: الخط أسود (وأبيض على الأزرق) والخلفية بلون الآية
+                  const marked = focused && marking;
+                  const ink = level === 'all' && focused && !marking ? { color } : undefined;
                   const mark: React.CSSProperties | undefined = marked
-                    ? { backgroundColor: color, color: color === '#0000FF' ? '#FFFFFF' : '#000000', boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }
+                    ? { backgroundColor: color, color: onMark(color), boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }
                     : undefined;
                   return (
                     <span key={a.number} data-focus={focused ? '' : undefined}
                       className={`${focused ? 'block my-4' : ''} ${level === 'all' && !focused ? 'text-black dark:text-[#F5F1E8]' : ''}`}
-                      style={level === 'all' ? ink : undefined}>
+                      style={ink ? { ...ink, fontSize: '2em' } : undefined}>
                       <span className={marked ? 'px-2 py-1 rounded-sm' : undefined} style={mark}>
                         {words}
-                        <span className="inline-block leading-[1.7] px-0.5" style={level === 'all' ? undefined : ink}>﴿{toArabicDigits(a.numberInSurah)}﴾</span>
+                        <span className="inline-block leading-[1.7] px-0.5 rounded-md" style={level === 'all' ? undefined : marking ? { color: onMark(color), backgroundColor: color } : { color }}>﴿{toArabicDigits(a.numberInSurah)}﴾</span>
                       </span>{' '}
                     </span>
                   );
