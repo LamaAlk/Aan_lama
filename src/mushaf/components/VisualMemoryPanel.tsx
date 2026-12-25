@@ -84,7 +84,7 @@ const SizeField: React.FC<{ label: string; value: number; max: number; onChange:
   );
 };
 
-export function VisualMemoryPanel({ level }: { level: VisualLevel }) {
+export const VisualMemoryPanel: React.FC<{ level: VisualLevel }> = ({ level }) => {
   const [passage, setPassage] = useState(loadPassage);
   const [ayahs, setAyahs] = useState<AyahItem[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -464,4 +464,4 @@ export function VisualMemoryPanel({ level }: { level: VisualLevel }) {
       </main>
     </div>
   );
-}
+};
