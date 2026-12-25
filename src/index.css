@@ -353,7 +353,7 @@ img {
 /* Library: the grey-and-white look is for the buttons (top bar, side rail) and the Quran only (Lama, Dec 2026) —
    ذكر فلو, السبحة and كليم keep their colours. */
 [data-library-monochrome="true"] .raqim-topbar,
-[data-library-monochrome="true"] aside[aria-label="الشريط الجانبي"] {
+[data-library-monochrome="true"] aside[aria-label="الشريط الجانبي"]:not(:has(.aan-alert-dot)) {
   filter: grayscale(1);
 }
 @keyframes raqim-book-flip{to{transform:rotate(-180deg)}}
