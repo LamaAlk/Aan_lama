@@ -3,14 +3,15 @@
  * النقر على كلمة مخفية يظهرها، والنقر عليها مرة ثانية يخفيها.
  * في «الآيات بألوانها»: النص كله أسود ويصعد من الأسفل إلى الأعلى، والآية التي عليها التركيز تنفصل وحدها
  * بلونها فوق منتصف الشاشة بقليل، ثم ترجع سوداء مع ما حولها.
- * الأصل أن الانتقال بعد قراءة المستخدم للآية ثلاث مرات ومطابقة مخارجه؛ وللاستعراض الآن مؤقت:
- * ثانية لكل مرة، والعداد على الجنب.
+ * «بصوتي»: لا تنتقل الآية إلا بعد سماعها كاملة ثلاث مرات (مطابقة الكلمات بالتعرف الصوتي، لا المخارج).
+ * وبدون الميكروفون استعراض بمؤقت: ثانية لكل مرة، والعداد على الجنب.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, RotateCcw } from 'lucide-react';
+import { Loader2, Mic, RotateCcw } from 'lucide-react';
 import { AyahItem } from '../types/quran';
 import { toArabicDigits } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
+import { countRecitations } from '../utils/recite';
 import { loadPassage, PASSAGE_KEY, PassagePicker } from './VoiceMemoryPanel';
 
 /** الهايلايت: ألوان RGB و CMY الصريحة */
@@ -69,13 +70,19 @@ export function VisualMemoryPanel() {
     setSize(n);
     try { localStorage.setItem(SIZE_KEY, String(n)); } catch { /* private window */ }
   };
+  /** الانتقال بقراءة المستخدم بدل المؤقت */
+  const [voice, setVoice] = useState(false);
+  const [micError, setMicError] = useState('');
+  /** نسبة ما سُمع من القراءة الجارية، لتنزل معها الآية الطويلة */
+  const [progress, setProgress] = useState(0);
+  const skipRef = useRef<() => void>(() => {});
   const boxRef = useRef<HTMLDivElement>(null);
   const sequencing = level === 'all' && status === 'ready';
   /** البسملة أولًا (الفاتحة تبدأ بها نصًّا، والتوبة بلا بسملة) */
   const opening = passage.surah !== 9 && !(passage.surah === 1 && passage.from === 1);
 
   useEffect(() => {
-    if (!sequencing) return;
+    if (!sequencing || voice) return;
     let step = opening ? -1 : 0;
     let times = 1;
     setFocus(step);
@@ -92,7 +99,78 @@ export function VisualMemoryPanel() {
       setCount(times);
     }, REPEAT_MS);
     return () => window.clearInterval(timer);
-  }, [sequencing, ayahs, run]);
+  }, [sequencing, ayahs, run, voice]);
+
+  // بصوتي: يسمع التلاوة، وبعد ثلاث قراءات كاملة ينتقل للآية التالية
+  useEffect(() => {
+    if (!sequencing || !voice) return;
+    const w = window as unknown as Record<string, any>;
+    const Speech = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Speech) {
+      setMicError('هذا المتصفح لا يدعم التعرف الصوتي.');
+      setVoice(false);
+      return;
+    }
+    let step = opening ? -1 : 0;
+    let done = false;
+    /** الكلمات النهائية عبر كل الجلسات، وما استُهلك منها للآيات السابقة */
+    const heard: string[] = [];
+    let offset = 0;
+    let latest: string[] = [];
+    setFocus(step);
+    setCount(0);
+    setProgress(0);
+    const rec = new Speech();
+    rec.lang = 'ar-SA';
+    rec.continuous = true;
+    rec.interimResults = true;
+    const stop = () => {
+      done = true;
+      try { rec.stop(); } catch { /* already stopped */ }
+    };
+    const advance = (from: number) => {
+      offset = from;
+      step += 1;
+      setFocus(step);
+      setCount(0);
+      setProgress(0);
+      if (step >= ayahs.length) stop();
+    };
+    skipRef.current = () => { if (!done) advance(latest.length); };
+    rec.onresult = (event: any) => {
+      if (done) return;
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const text = event.results[i][0]?.transcript ?? '';
+        if (event.results[i].isFinal) heard.push(...text.split(/\s+/).filter(Boolean));
+        else interim += ` ${text}`;
+      }
+      latest = [...heard, ...interim.split(/\s+/).filter(Boolean)];
+      const target = step < 0 ? BASMALAH : ayahs[step]?.text;
+      if (!target) return;
+      const r = countRecitations(latest.slice(offset), target, REPEATS);
+      if (r.passes >= REPEATS) {
+        advance(offset + r.used);
+        return;
+      }
+      setCount(r.passes);
+      setProgress((r.passes + r.at / target.split(/\s+/).length) / REPEATS);
+    };
+    rec.onerror = (e: any) => {
+      if (e.error === 'no-speech' || e.error === 'aborted') return;
+      setMicError(e.error === 'not-allowed' || e.error === 'service-not-allowed'
+        ? 'يلزم السماح بالميكروفون.' : 'انقطع التعرف الصوتي، يلزم التحقق من الاتصال.');
+      done = true;
+      setVoice(false);
+    };
+    // المتصفح ينهي الجلسة بعد السكوت؛ نكمل الاستماع
+    rec.onend = () => {
+      if (done) return;
+      try { rec.start(); } catch { setVoice(false); }
+    };
+    try { rec.start(); } catch { setMicError('تعذّر تشغيل الميكروفون.'); setVoice(false); }
+    return stop;
+  }, [sequencing, ayahs, run, voice]);
 
   // يصعد النص حتى تقف الآية الحالية فوق منتصف الشاشة بقليل
   useEffect(() => {
@@ -109,7 +187,7 @@ export function VisualMemoryPanel() {
     // الآية الأطول من الشاشة تُعرض من أولها وتنزل على مرات قراءتها
     const long = a.height > b.height * 0.7;
     const offset = long
-      ? a.top - b.top - b.height * 0.1 + Math.max(0, a.height - b.height * 0.8) * ((count - 1) / (REPEATS - 1))
+      ? a.top - b.top - b.height * 0.1 + Math.max(0, a.height - b.height * 0.8) * (voice ? progress : (count - 1) / (REPEATS - 1))
       : a.top + a.height / 2 - b.top - b.height * 0.4;
     const target = Math.min(max, Math.max(0, box.scrollTop + offset));
     box.scrollTo({ top: target, behavior: 'smooth' });
@@ -142,7 +220,7 @@ export function VisualMemoryPanel() {
     const mask = `linear-gradient(to bottom, transparent ${from}, #000 ${from}, #000 ${to}, transparent ${to})`;
     box.style.maskImage = mask;
     box.style.webkitMaskImage = mask;
-  }, [sequencing, focus, size, run, paint, count]);
+  }, [sequencing, focus, size, run, paint, count, voice, progress]);
 
   useEffect(() => {
     let gone = false;
@@ -173,6 +251,11 @@ export function VisualMemoryPanel() {
               </button>
             ))}
           </div>
+          <button type="button" aria-pressed={voice} onClick={() => { setMicError(''); setVoice((v) => !v); }}
+            className={`h-8 px-4 rounded-md text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${voice ? 'bg-[#2F6F6A] text-white' : 'bg-[#F1F1F1] dark:bg-[#23201B]'}`}>
+            <Mic className="w-4 h-4" />
+            بصوتي
+          </button>
           <PassagePicker passage={passage} onChange={setPassage} />
           <label className="flex items-center gap-1.5 text-[11px] text-[#8C8C8C]">
             حجم الخط
@@ -186,6 +269,7 @@ export function VisualMemoryPanel() {
               className="w-16 h-8 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] text-center text-[13px] text-[#111] dark:text-[#F5F1E8] outline-none" />
           </label>
         </div>
+        {micError && <p role="alert" className="text-[12px] text-[#B91C1C]">{micError}</p>}
       </div>
 
       <main className="relative flex-1 min-h-0 rounded-md mushaf-paper overflow-hidden px-10 sm:px-14 py-4 flex flex-col">
@@ -195,6 +279,9 @@ export function VisualMemoryPanel() {
             className="absolute left-3 top-[40%] -translate-y-1/2 flex flex-col items-center leading-none tabular-nums">
             <span className="text-2xl font-bold">{toArabicDigits(count)}</span>
             <span className="text-[11px] text-[#8C8C8C] mt-1">من {toArabicDigits(REPEATS)}</span>
+            {voice && (
+              <button type="button" onClick={() => skipRef.current()} className="mt-3 text-[11px] text-[#2F6F6A] cursor-pointer">تخطي</button>
+            )}
           </div>
         )}
         <div ref={boxRef} className={`flex-1 min-h-0 overflow-y-auto ${level === 'all' ? '' : 'flex'}`}>
