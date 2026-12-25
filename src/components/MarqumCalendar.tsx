@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { AppState } from '../types';
 import { localDateString } from '../utils/quranLog';
+import { practiceMinute, practiceOn } from '../utils/practiceSchedule';
 import { HOLIDAY_KINDS, holidaysOn, nextHoliday, type Holiday } from '../utils/saudiHolidays';
 
 const WEEK = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -93,6 +94,8 @@ export const MarqumCalendar: React.FC<{ state: AppState; big?: boolean }> = ({ s
 
   const dayDoings = open ? doings.get(open.key) || [] : [];
   const dayHolidays = open ? holidaysOn(open.key) : [];
+  const practice = state.kaleemSchedule;
+  const dayPractice = open && practice && practiceOn(practice, open.key) ? practice : null;
   const dayTasks = open ? state.dayPlans?.[open.key] || [] : [];
 
   return (
@@ -116,7 +119,7 @@ export const MarqumCalendar: React.FC<{ state: AppState; big?: boolean }> = ({ s
         {Array.from({ length: count }, (_, i) => {
           const key = localDateString(new Date(y, m, i + 1, 12));
           const list = doings.get(key) || [], off = holidaysOn(key);
-          const tasks = state.dayPlans?.[key]?.length || 0;
+          const tasks = (state.dayPlans?.[key]?.length || 0) + (practiceOn(practice, key) ? 1 : 0);
           return (
             <button key={key} type="button" onClick={(e) => openDay(e, key)}
               aria-label={`${i + 1} ${MONTHS[m]}، ${list.length} قراءة وذكر، ${tasks} مهمة${off.map((h) => `، إجازة ${label(h)}`).join('')}`}
@@ -161,6 +164,9 @@ export const MarqumCalendar: React.FC<{ state: AppState; big?: boolean }> = ({ s
                 </>}
               </div>
             ))}
+            {dayPractice && (
+              <p className="flex gap-[16px] mt-2"><b className="shrink-0">{minuteClock(practiceMinute(dayPractice))}</b><span className="truncate">تمرين كليم · {dayPractice.passage}</span></p>
+            )}
             {dayTasks.length > 0 && <>
               <p className="mt-2"><b>خطة اليوم</b></p>
               <div className={big ? '' : 'grid grid-cols-2 gap-x-[40px]'}>

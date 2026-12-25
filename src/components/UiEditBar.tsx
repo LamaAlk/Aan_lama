@@ -46,7 +46,7 @@ export const UiEditBar: React.FC = () => {
       style={{ maxWidth: 'calc(100vw - 24px)' }}
     >
       <b className="text-xs">وضع تحرير الأدوات</b>
-      <span className="opacity-75">انقري الزاوية العليا اليسرى لأي زر أو لوحة أو أداة</span>
+      <span className="opacity-75">النقر على الزاوية العليا اليسرى لأي زر أو لوحة أو أداة</span>
       <span className="flex items-center gap-1"><Dot c="#fff" ring="#8E8A84" /> للجميع</span>
       <span className="flex items-center gap-1"><Dot c="#D93A2B" /> للأدمن فقط ({counts.red})</span>
       <span className="flex items-center gap-1"><Dot c="#8E8A84" /> ممنوع على الزائر ({counts.grey})</span>

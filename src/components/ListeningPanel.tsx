@@ -90,7 +90,7 @@ export function ListeningPanel({ state, onUpdateState, onClose }: {
         playing === r.id ? 'border-[#165645] bg-[#165645]/5' : 'border-[#E5E1D8] dark:border-[#2C2A26] bg-white dark:bg-[#191816]'
       } ${drag && ordered === drag.from ? 'opacity-40' : ''} ${drag && ordered === drag.over && drag.over !== drag.from ? 'ring-2 ring-[#5B85CF]' : ''}`}>
       {ordered != null && (
-        <span onPointerDown={e => startDrag(e, ordered)} aria-label={'اسحبي لترتيب ' + r.nameAr} title="اسحبي للترتيب"
+        <span onPointerDown={e => startDrag(e, ordered)} aria-label={'السحب لترتيب ' + r.nameAr} title="السحب للترتيب"
           className="p-1 text-[#A39E95] cursor-grab active:cursor-grabbing touch-none"><GripVertical size={14} /></span>
       )}
       <button type="button" onClick={() => void playSample(r)} aria-label={(playing === r.id ? 'إيقاف ' : 'عيّنة من صوت ') + r.nameAr}
@@ -133,11 +133,11 @@ export function ListeningPanel({ state, onUpdateState, onClose }: {
           </div>
           {favoriteSpecs.length
             ? <ul className="space-y-1">{favoriteSpecs.map((r, i) => row(r, i))}</ul>
-            : <p className="text-[11px] text-[#686259] dark:text-[#A69E91]">اضغطي القلب بجوار القارئ لإضافته، ثم رتّبيهم بالسحب.</p>}
+            : <p className="text-[11px] text-[#686259] dark:text-[#A69E91]">الضغط على القلب بجوار القارئ لإضافته، ثم الترتيب بالسحب.</p>}
         </section>
         <section className="space-y-1.5">
           <h3 className="text-xs font-bold">كل القرّاء</h3>
-          <p className="text-[10px] text-[#8A857C]">اضغطي على القارئ لسماع عيّنة من صوته.</p>
+          <p className="text-[10px] text-[#8A857C]">الضغط على القارئ لسماع عيّنة من صوته.</p>
           <ul className="space-y-1">{ALL_FLOW_RECITERS.filter(r => !favorites.includes(r.id)).map(r => row(r))}</ul>
         </section>
       </div>

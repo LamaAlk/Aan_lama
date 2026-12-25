@@ -326,8 +326,8 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
               <path d="M78 76H38m7-6-7 6 7 6" fill="none" stroke="#15803D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <div className="grid grid-cols-2 items-end gap-2 mt-1 text-[10.5px] leading-snug">
-              <p><span className="flex justify-center mb-1"><FingerReadIcon h={84} /></span><b>الإصبع</b><br />اضغطي هذا الرمز حتى يصير أخضر ثم مرّري إصبعك تحت الكلمات</p>
-              <p><b>العجلة</b><br />اسحبيها أو اضغطي + و − لتتقدمي كلمتين</p>
+              <p><span className="flex justify-center mb-1"><FingerReadIcon h={84} /></span><b>الإصبع</b><br />الضغط على هذا الرمز حتى يصير أخضر، ثم تمرير الإصبع تحت الكلمات</p>
+              <p><b>العجلة</b><br />السحب، أو الضغط على + و − للتقدم كلمتين</p>
             </div>
             <button type="button" className="mt-2 rounded-lg bg-[#15803D] text-white text-[11px] font-semibold px-4 py-1 cursor-pointer" onClick={() => setIsHelpOpen(false)}>فهمت</button>
           </div>

@@ -26,6 +26,7 @@ import { ActiveTab, AppState, InputsSubTab, OutputsSubTab } from '../types';
 import type { ViewPerspective } from './Header';
 import type { StatsViewSection } from './StatsView';
 import { useCloudSession } from '../cloud/CloudSession';
+import { duePractice } from '../utils/practiceSchedule';
 import { setUiEdit } from '../ui/uiRules';
 import { UiEditBar } from './UiEditBar';
 import { FlagGlyph } from './social/ui';
@@ -151,6 +152,12 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
   isImmersive,
 }) => {
   const session = useCloudSession();
+  // الوقت الحالي كل نصف دقيقة، لموعد التمرين
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(t);
+  }, []);
   const [showSettingsMenu, setShowSettingsMenu] = useState<boolean>(false);
   const [showProfileMenu, setShowProfileMenu] = useState<boolean>(false);
   const [slotEl, setSlotEl] = useState<HTMLDivElement | null>(null);
@@ -208,6 +215,28 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
     ? 'الحساب — احجز كودك أو ادخل به'
     : 'الحساب';
 
+  // التنبيهات: موعد تمرين كليم إذا حلّ، وتنبيهات الحساب. تظهر تحت الاسم مباشرة، والنقطة الحمراء على الدائرة
+  const practice = state.kaleemSchedule;
+  const due = duePractice(practice, now);
+  const hasAlert = due !== null || (signedIn && session.unreadCount > 0);
+  const alerts = (
+    <>
+      {due !== null && practice && (
+        <MenuItem icon={<i className="block w-2 h-2 rounded-full bg-[#E11D2A]" />} label={`موعد تمرين كليم · ${practice.passage}`}
+          onClick={() => {
+            onUpdateState((prev) => (prev.kaleemSchedule ? { ...prev, kaleemSchedule: { ...prev.kaleemSchedule, seenAt: due } } : prev));
+            setShowProfileMenu(false);
+            onSelectInputs('kaleem');
+          }} />
+      )}
+      {signedIn && (
+        <MenuItem icon={session.unreadCount ? <i className="block w-2 h-2 rounded-full bg-[#E11D2A]" /> : <Bell className="w-3.5 h-3.5" />}
+          label={session.unreadCount ? `التنبيهات (${session.unreadCount} جديد)` : 'التنبيهات'}
+          onClick={() => { setShowProfileMenu(false); onOpenNotifications(); }} />
+      )}
+    </>
+  );
+
   const marqumSectionItems: Array<{ id: StatsViewSection; label: string; icon: React.ReactNode }> = [
     { id: 'charts', label: 'الرسوم البيانية', icon: <BarChart3 className="w-3 h-3" /> },
     { id: 'plans', label: 'تحليل الخطط', icon: <Target className="w-3 h-3" /> },
@@ -243,11 +272,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
             className="raqim-avatar relative w-9 h-9 rounded-full !bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311] flex items-center justify-center text-[11px] leading-none font-bold font-alexandria whitespace-nowrap cursor-pointer hover:opacity-90 transition-opacity shrink-0"
           >
             <span className="max-w-full overflow-hidden px-0.5">{signedIn ? initial : '؟'}</span>
-            {signedIn && session.unreadCount > 0 && (
-              <span className="absolute -top-1 -left-1 min-w-[13px] h-[13px] px-[3px] rounded-full bg-[#B42318] text-white text-[8px] font-bold leading-[13px] text-center">
-                {session.unreadCount > 9 ? '9+' : session.unreadCount}
-              </span>
-            )}
+            {hasAlert && <span role="status" aria-label="تنبيه جديد" className="absolute top-0 left-0 w-[10px] h-[10px] rounded-full bg-[#E11D2A]" />}
           </button>
           {showProfileMenu && (
             <>
@@ -259,6 +284,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
                       <p className="text-sm font-bold font-alexandria truncate">{userName}</p>
                       <p dir="ltr" className="text-xs font-mono tracking-[0.2em] text-right">{userCode}</p>
                     </div>
+                    {alerts}
                     <MenuItem icon={<UserRound className="w-3.5 h-3.5" />} label="الملف الشخصي" onClick={() => account('account')} />
                     <MenuItem icon={<QrCode className="w-3.5 h-3.5" />} label="الحصول على الكود" onClick={() => account('code')} />
                     <MenuItem icon={<Users className="w-3.5 h-3.5" />} label={`قائمة الأصدقاء (${session.friends.length})`} onClick={() => account('friends')} />
@@ -266,11 +292,11 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
                     <MenuItem icon={<Shield className="w-3.5 h-3.5" />} label="الصلاحيات" onClick={() => account('privacy')} />
                   </>
                 ) : (
-                  <MenuItem icon={<UserRound className="w-3.5 h-3.5" />} label="الدخول أو الحصول على كود" onClick={() => account('account')} />
-                )}
-                {signedIn && (
-                  <MenuItem icon={<Bell className="w-3.5 h-3.5" />} label={session.unreadCount ? `التنبيهات (${session.unreadCount} جديد)` : 'التنبيهات'}
-                    onClick={() => { setShowProfileMenu(false); onOpenNotifications(); }} />
+                  <>
+                    {userName && <p className="px-2.5 pt-1.5 pb-2 text-right text-sm font-bold font-alexandria truncate">{userName}</p>}
+                    {alerts}
+                    <MenuItem icon={<UserRound className="w-3.5 h-3.5" />} label="الدخول أو الحصول على كود" onClick={() => account('account')} />
+                  </>
                 )}
                 {signedIn && (
                   <MenuItem icon={<FlagGlyph className="w-3.5 h-3.5" />} label="المجتمع (القاعات والأعلام)" onClick={() => { setShowProfileMenu(false); onOpenHalls(); }} />

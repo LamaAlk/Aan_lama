@@ -225,7 +225,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
 
   const board = (
     <div dir="ltr" className="absolute top-0" style={{ left: view.x, width: view.w, height: view.h, transform: `scale(${view.s})`, transformOrigin: '0 0' }}>
-      <Piece {...view.top} {...TOP} zoom={phone} tall="908,1640">{topCard}</Piece>
+      <Piece {...view.top} {...TOP} zoom={phone} tall="950,1685">{topCard}</Piece>
       <Piece {...view.charts} {...CHARTS} zoom>{chartsCard}</Piece>
       <Piece {...view.pattern} {...PATTERN} zoom>
         <div className="absolute top-0 right-0" style={{ width: 700, height: 788 }}><ReadingTimePattern /></div>

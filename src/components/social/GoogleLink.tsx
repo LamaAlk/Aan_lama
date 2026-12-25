@@ -12,11 +12,11 @@ export function GoogleEmailLink() {
   return <div className="flex flex-col gap-2 text-xs">
     <strong className="text-sm">الدخول ببريد Gmail</strong>
     {email ? <>
-      <p>مربوط بـ <span dir="ltr" className="font-bold">{email}</span>. تقدرين تدخلين به بدل الكود وكلمة المرور.</p>
+      <p>مربوط بـ <span dir="ltr" className="font-bold">{email}</span>. الدخول به متاح بدل الكود وكلمة المرور.</p>
       <button type="button" disabled={busy} className="self-start rounded-lg border px-3 py-1.5" onClick={async () => { setBusy(true); setMsg(''); try { await unlinkGoogleEmail(); setEmail(''); setMsg('أُلغي الربط.'); } catch { setMsg('تعذّر إلغاء الربط.'); } finally { setBusy(false); } }}>إلغاء الربط</button>
     </> : <>
       <p>اربطي بريد Gmail بحسابك، فيبقى نفس الكود ونفس بياناتك وتدخلين بضغطة. البريد لا يظهر للأصدقاء.</p>
-      <button type="button" disabled={busy} className="flex items-center justify-center gap-2 rounded-lg border bg-white px-3 py-2 font-bold text-[#1a1917]" onClick={async () => { setBusy(true); setMsg(''); try { await linkGoogleEmail(); } catch (e) { setMsg(e instanceof Error && /admin|المشرفة/.test(e.message) ? e.message : 'تعذّر الربط. تأكدي أن الدخول بـ Google مفعّل في إعدادات آن.'); setBusy(false); } }}><G /> ربط بريد Gmail</button>
+      <button type="button" disabled={busy} className="flex items-center justify-center gap-2 rounded-lg border bg-white px-3 py-2 font-bold text-[#1a1917]" onClick={async () => { setBusy(true); setMsg(''); try { await linkGoogleEmail(); } catch (e) { setMsg(e instanceof Error && /admin|المشرفة/.test(e.message) ? e.message : 'تعذّر الربط. يلزم أن يكون الدخول بـ Google مفعّلًا في إعدادات آن.'); setBusy(false); } }}><G /> ربط بريد Gmail</button>
     </>}
     {msg && <span role="status">{msg}</span>}
   </div>;
@@ -26,7 +26,7 @@ export function GoogleEmailLink() {
 export function GoogleSignInButton({ onError, className = '' }: { onError?: (msg: string) => void; className?: string }) {
   const [busy, setBusy] = useState(false);
   return <button type="button" disabled={busy} className={'flex items-center justify-center gap-2 rounded-full border bg-white px-4 py-2 text-xs font-bold text-[#1a1917] ' + className}
-    onClick={async () => { setBusy(true); try { await loginWithGoogleEmail(); } catch { onError?.('تعذّر الدخول بـ Gmail. ادخلي بالكود أول مرة واربطي بريدك من الحساب.'); setBusy(false); } }}>
+    onClick={async () => { setBusy(true); try { await loginWithGoogleEmail(); } catch { onError?.('تعذّر الدخول بـ Gmail. يلزم الدخول بالكود أول مرة ثم ربط البريد من الحساب.'); setBusy(false); } }}>
     <G /> {busy ? 'لحظة…' : 'الدخول ببريد Gmail المرتبط'}
   </button>;
 }

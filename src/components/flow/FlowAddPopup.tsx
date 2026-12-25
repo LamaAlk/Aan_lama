@@ -130,14 +130,14 @@ export function FlowAddPopup({
         <div className="p-2.5 space-y-1.5">
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان الملف" aria-label="عنوان ملف ذكر فلو"
             className="w-full rounded-full bg-white dark:bg-[#24211D] px-3 py-1.5 text-xs font-bold focus:outline-none" />
-          <div className="text-[11px] text-[#8A857C]">المحدد ({toAr(picked.length)}) — اسحبي للترتيب</div>
+          <div className="text-[11px] text-[#8A857C]">المحدد ({toAr(picked.length)}) — السحب للترتيب</div>
         </div>
         <ol className="flex-1 min-h-0 overflow-y-auto px-2 space-y-1">
-          {picked.length === 0 && <li className="py-6 text-center text-[11px] text-[#A39E95]">اضغطي + على أي بطاقة لتحديدها</li>}
+          {picked.length === 0 && <li className="py-6 text-center text-[11px] text-[#A39E95]">الضغط على + في أي بطاقة لتحديدها</li>}
           {picked.map((p, i) => (
             <li key={p.key} data-pick-index={i}
               className={`flex items-center gap-1 rounded-xl bg-white dark:bg-[#24211D] pl-1 pr-0.5 py-1 ${drag && i === drag.from ? 'opacity-40' : ''} ${drag && i === drag.over && drag.over !== drag.from ? 'ring-2 ring-[#5B85CF]' : ''}`}>
-              <span onPointerDown={(e) => startDrag(e, i)} aria-label={'اسحبي لترتيب ' + p.label} className="p-0.5 text-[#B5B0A7] cursor-grab active:cursor-grabbing touch-none"><GripVertical size={13} /></span>
+              <span onPointerDown={(e) => startDrag(e, i)} aria-label={'السحب لترتيب ' + p.label} className="p-0.5 text-[#B5B0A7] cursor-grab active:cursor-grabbing touch-none"><GripVertical size={13} /></span>
               <span className="text-[10px] text-[#A39E95] tabular-nums">{toAr(i + 1)}</span>
               <span className="flex-1 min-w-0 text-[11px] truncate" title={p.item.text || p.label}>{p.label}</span>
               <Reps value={p.item.repetitions || 1} onChange={(n) => setReps(p.key, n)} />
@@ -180,7 +180,7 @@ export function FlowAddPopup({
               </div>
               {mode === 'text' ? (
                 <>
-                  <textarea value={text} onChange={(e) => setText(e.target.value)} rows={7} placeholder="اكتبي الذكر أو الدعاء أو الملاحظة"
+                  <textarea value={text} onChange={(e) => setText(e.target.value)} rows={7} placeholder="كتابة الذكر أو الدعاء أو الملاحظة"
                     className="w-full rounded-xl bg-[#F6F5F2] dark:bg-[#24211D] p-3 text-sm leading-8 focus:outline-none" />
                   <div className="flex gap-1">
                     {KINDS.map(([k, label]) => (

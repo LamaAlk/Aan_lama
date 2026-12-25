@@ -116,7 +116,7 @@ export const BooksPage: React.FC = () => {
             </button>
           </div>
         ))}
-        {!books.length && !busy && <p className="bk-status">استوردي ملف PDF أو أنشئي دفتراً</p>}
+        {!books.length && !busy && <p className="bk-status">استيراد ملف PDF أو إنشاء دفتر</p>}
       </div>
     </div>
   );

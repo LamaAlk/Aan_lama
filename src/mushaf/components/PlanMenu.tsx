@@ -39,7 +39,7 @@ const AddGoalForm: React.FC<{ onAdd: PlanProps['onAddPlan']; onClose: () => void
 
   const save = async () => {
     const count = parseInt(days, 10);
-    if (!(count >= 1)) return setError('حددي المدة بالأيام');
+    if (!(count >= 1)) return setError('تحديد المدة بالأيام');
     let title = `سورة ${surah.name.replace(/^سورة\s+/, '')}`;
     let startPage = surah.startPage;
     let endPage = surah.endPage;
@@ -57,7 +57,7 @@ const AddGoalForm: React.FC<{ onAdd: PlanProps['onAddPlan']; onClose: () => void
         endPage = ayahs[ayahs.length - 1].page;
       } catch {
         setBusy(false);
-        return setError('تعذّر تحميل الآيات، تأكدي من الاتصال');
+        return setError('تعذّر تحميل الآيات، يلزم التحقق من الاتصال');
       }
       title += ` (${toArabicDigits(a)}–${toArabicDigits(b)})`;
     }

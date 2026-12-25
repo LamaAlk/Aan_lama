@@ -23,6 +23,7 @@ import type { StatsViewSection } from './components/StatsView';
 import { SyncModal } from './components/SyncModal';
 import { CloudSessionProvider } from './cloud/CloudSession';
 import { AccountModal, type AccountTarget } from './components/social/AccountModal';
+import { AanBridgeHost } from './components/AanBridgeHost';
 import { NotificationsModal } from './components/social/NotificationsModal';
 import { HallsModal } from './components/social/HallsModal';
 import { VisitProfile } from './components/social/VisitProfile';
@@ -649,6 +650,8 @@ export default function App() {
         onUpdateState={handleUpdateState}
         onSignedOut={handleSignedOut}
       />
+
+      <AanBridgeHost state={state} onUpdateState={handleUpdateState} />
 
       <NotificationsModal isOpen={showNotifications} onClose={() => setShowNotifications(false)} />
 

@@ -104,11 +104,11 @@ export function VoiceMemoryPanel() {
     el.onerror = () => {
       state.current.failures += 1;
       setNotice('تعذّر تشغيل هذا الصوت، أتخطاه.');
-      if (state.current.failures >= 3) { stop(); setNotice('تعذّر تشغيل الصوت، تأكدي من الاتصال.'); } else next();
+      if (state.current.failures >= 3) { stop(); setNotice('تعذّر تشغيل الصوت، يلزم التحقق من الاتصال.'); } else next();
     };
     el.src = `https://cdn.islamic.network/quran/audio/${rate}/${id}/${list[ayah].number}.mp3`;
     el.play().catch((e) => {
-      if (e?.name === 'NotAllowedError') { stop(); setNotice('اضغطي تشغيل للسماح بالصوت.'); }
+      if (e?.name === 'NotAllowedError') { stop(); setNotice('يلزم الضغط على تشغيل للسماح بالصوت.'); }
     });
   };
 
@@ -195,7 +195,7 @@ export function VoiceMemoryPanel() {
         <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-9 pt-4 pb-20 flex">
           <div className="max-w-3xl w-full m-auto">
             {status === 'loading' && <Loader2 className="w-6 h-6 animate-spin mx-auto" />}
-            {status === 'error' && <p className="text-center text-sm text-[#B91C1C]">تعذّر تحميل الآيات، تأكدي من الاتصال.</p>}
+            {status === 'error' && <p className="text-center text-sm text-[#B91C1C]">تعذّر تحميل الآيات، يلزم التحقق من الاتصال.</p>}
             {status === 'ready' && (
               <div dir="rtl" className="font-quran text-[26px] sm:text-[31px] leading-[2.4] text-center select-none">
                 {ayahs.map((a, i) => (
@@ -266,7 +266,7 @@ export function VoiceMemoryPanel() {
       {picking && (
         <div dir="rtl" role="dialog" aria-modal="true" aria-label="اختيار القرّاء" onClick={() => setPicking(false)} className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[420px] max-h-full overflow-y-auto rounded-md bg-white dark:bg-[#1B1916] p-4 flex flex-col gap-3 shadow-2xl">
-            <h2 className="text-base font-bold text-center">اختاري قارئاً أو أكثر</h2>
+            <h2 className="text-base font-bold text-center">اختيار قارئاً أو أكثر</h2>
             <div className="grid grid-cols-2 gap-1.5">
               {VOICES.map(([id, name]) => {
                 const on = prefs.voices.includes(id);

@@ -19,7 +19,7 @@ import {
 } from '../utils/kaleemAudio';
 import { KaleemCalibration, loadVoiceThreshold } from './KaleemCalibration';
 import { loadPassage, PASSAGE_KEY } from './VoiceMemoryPanel';
-import { loadSchedule, loadSupervisor, SchedulePopup, SupervisorPopup, whatsappLink } from './KaleemExtras';
+import { loadSupervisor, SchedulePopup, SupervisorPopup, useAanBridge } from './KaleemExtras';
 import {
   AlertCircle,
   BookOpen,
@@ -238,8 +238,12 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   waitRef.current = waitSec;
   const [correctionSound, setCorrectionSound] = useState(true);
   const playRef = useRef<(n: number) => void>(() => {});
-  const [supervisor, setSupervisor] = useState(loadSupervisor);
-  const [schedule, setSchedule] = useState(loadSchedule);
+  const bridge = useAanBridge();
+  const [supervisorUid, setSupervisorUid] = useState(loadSupervisor);
+  // only someone added in this account can be the supervisor
+  const supervisor = bridge?.friends.find((f) => f.uid === supervisorUid) ?? null;
+  const schedule = bridge?.schedule ?? null;
+  const [sendingReport, setSendingReport] = useState(false);
   const [popup, setPopup] = useState<'' | 'supervisor' | 'schedule'>('');
   const lastSpokenRef = useRef('');
   const [showCalibration, setShowCalibration] = useState(() => loadVoiceThreshold() === Infinity);
@@ -387,7 +391,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         }
       } catch {
         if (!cancelled) {
-          setLoadError('تعذّر تحميل الآيات، حاول مرة أخرى.');
+          setLoadError('تعذّر تحميل الآيات. تلزم إعادة المحاولة.');
         }
       } finally {
         if (!cancelled) setIsLoadingText(false);
@@ -671,7 +675,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SpeechRec) {
       setSpeechSupported(false);
-      setMicError('متصفحك لا يدعم التعرف الصوتي المباشر؛ يمكنك التدرّب بالنقر على الكلمات أو القارئ المساعد.');
+      setMicError('المتصفح لا يدعم التعرف الصوتي المباشر؛ التدرّب متاح بالنقر على الكلمات أو بالقارئ المساعد.');
       return;
     }
 
@@ -712,7 +716,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         setMicError('يرجى السماح بصلاحية الميكروفون لبدء تحويل التلاوة الصوتية إلى نص.');
         stopListening();
       } else if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
-        setMicError('حدث انقطاع مؤقت في التقاط الصوت، يمكنك المتابعة.');
+        setMicError('حدث انقطاع مؤقت في التقاط الصوت، والمتابعة ممكنة.');
       }
     };
 
@@ -738,7 +742,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
       rec.start();
       startMicSoundMeter();
     } catch {
-      setMicError('تعذّر تشغيل الميكروفون الآن، حاول مرة أخرى.');
+      setMicError('تعذّر تشغيل الميكروفون الآن. تلزم إعادة المحاولة.');
       stopListening();
     }
   }, [processSpokenWord, startMicSoundMeter, stopDemoAudio, stopHelperAudio, stopListening, stopSoundMeter]);
@@ -888,6 +892,19 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   const flashShareNotice = (msg: string) => {
     setShareFeedback(msg);
     window.setTimeout(() => setShareFeedback(null), 2600);
+  };
+
+  const handleSendToSupervisor = async (rep: RecitationReport) => {
+    if (!bridge || !supervisor) return;
+    setSendingReport(true);
+    try {
+      await bridge.sendReport(supervisor.uid, buildShareText(rep));
+      flashShareNotice(`وصل التقرير إلى تنبيهات ${supervisor.name}`);
+    } catch {
+      flashShareNotice('تعذّر إرسال التقرير. تلزم إعادة المحاولة بعد التحقق من الاتصال.');
+    } finally {
+      setSendingReport(false);
+    }
   };
 
   const handleCopyReport = async (rep: RecitationReport) => {
@@ -1140,8 +1157,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                                 }}
                                 title={
                                   status === 'stop' || status === 'stumble'
-                                    ? 'انقر لتشغيل القارئ المساعد وتصحيح هذه الآية'
-                                    : 'انقر للتقدّم في التلاوة'
+                                    ? 'النقر يشغّل القارئ المساعد لتصحيح هذه الآية'
+                                    : 'النقر للتقدّم في التلاوة'
                                 }
                                 className={`inline mx-[3px] transition-all duration-200 cursor-pointer ${colorClass}`}
                               >
@@ -1157,7 +1174,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                             <button
                               type="button"
                               onClick={() => playHelperAyah(ayah.number)}
-                              title={`الآية ${toArabicDigits(ayah.numberInSurah)} — انقر لتشغيل القارئ المساعد`}
+                              title={`الآية ${toArabicDigits(ayah.numberInSurah)} — النقر لتشغيل القارئ المساعد`}
                               className={`inline-flex items-center justify-center mx-2 my-1 text-[21px] align-middle cursor-pointer transition-all ${
                                 isPlayingThisAyah
                                   ? 'text-[#14532D] dark:text-[#4ADE80] font-bold scale-110'
@@ -1234,8 +1251,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         </button>
       </div>
 
-      {popup === 'supervisor' && <SupervisorPopup current={supervisor} onSave={setSupervisor} onClose={() => setPopup('')} />}
-      {popup === 'schedule' && <SchedulePopup current={schedule} passage={passageLabel} onSave={setSchedule} onClose={() => setPopup('')} />}
+      {popup === 'supervisor' && <SupervisorPopup bridge={bridge} current={supervisor} onSave={setSupervisorUid} onClose={() => setPopup('')} />}
+      {popup === 'schedule' && <SchedulePopup bridge={bridge} passage={passageLabel} onClose={() => setPopup('')} />}
 
       {showCalibration && (
         <KaleemCalibration
@@ -1357,7 +1374,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => playHelperAyah(item.globalAyahNumber)}
-                            title="استمع لتصحيح القارئ المساعد"
+                            title="سماع تصحيح القارئ المساعد"
                             className="h-7 px-2 rounded-md bg-[#14532D]/12 dark:bg-[#4ADE80]/15 text-[#14532D] dark:text-[#4ADE80] text-[10.5px] font-medium inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Volume2 className="w-3 h-3" />
@@ -1395,10 +1412,11 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                 {supervisor && (
                   <button
                     type="button"
-                    onClick={() => window.open(whatsappLink(supervisor, buildShareText(activeReport)), '_blank', 'noopener')}
+                    disabled={sendingReport}
+                    onClick={() => void handleSendToSupervisor(activeReport)}
                     className="h-8 px-3 rounded-lg bg-[#2F6F6A] text-white text-xs font-semibold cursor-pointer"
                   >
-                    إرسال للمشرف
+                    {sendingReport ? 'جارٍ الإرسال…' : `إرسال إلى ${supervisor.name}`}
                   </button>
                 )}
                 <button

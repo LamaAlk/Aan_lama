@@ -167,7 +167,7 @@ export const FlowLayeredCard: React.FC<{
         count={count}
         active={countActive}
         onClick={onCountClick}
-        title="اضغطي لتعديل عدد مرات التكرار"
+        title="الضغط لتعديل عدد مرات التكرار"
         className="z-[1]"
         style={{ top: BADGE_TOP, right: 8 }}
       />

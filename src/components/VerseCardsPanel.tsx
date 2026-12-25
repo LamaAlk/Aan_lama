@@ -42,7 +42,7 @@ export const VerseCardsPanel: React.FC<Props> = ({ verses, onAdd, onOpenClassicV
   const [failed, setFailed] = useState(false);
   const [saveStatus,setSaveStatus]=useState('');
   const [favoritesOnly,setFavoritesOnly]=useState(false);
-  const save=async(v:DraggedVerse)=>{try{setSaveStatus('');await onSaveVerse?.(v);setSaveStatus('حُفظت الآية في محفوظ، دون إضافتها للمسار.')}catch{setSaveStatus('تعذر جلب نص الآية من المصحف. حاولي مرة أخرى.')}};
+  const save=async(v:DraggedVerse)=>{try{setSaveStatus('');await onSaveVerse?.(v);setSaveStatus('حُفظت الآية في محفوظ، دون إضافتها للمسار.')}catch{setSaveStatus('تعذر جلب نص الآية من المصحف. تلزم إعادة المحاولة.')}};
   const normalized=(t:string)=>t.replace(/[ً-ٰٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/^سورة\s*/,'').trim();
   const surahs=SURAHS_META.filter(m=>favoritesOnly?favoriteSurahs.includes(m.number):!!q.trim()&&normalized(m.name).includes(normalized(q)));
   // «إلى آية»: when a number is written, the card adds the run from its verse to that one
@@ -184,7 +184,7 @@ export const VerseCardsPanel: React.FC<Props> = ({ verses, onAdd, onOpenClassicV
             <div className="text-[10.5px] font-alexandria font-bold text-[#686259] dark:text-[#A69E91] border-t border-[#E5E1D8] dark:border-[#2C2A26] pt-2">
               من القرآن {searching && <span className="font-normal text-[#8A8275]">… يبحث</span>}
             </div>
-            {failed && <div className="text-[11px] text-[#9A2626]">ما قدرت أوصل للبحث في القرآن الحين، تأكدي من الاتصال.</div>}
+            {failed && <div className="text-[11px] text-[#9A2626]">تعذّر الوصول إلى البحث في القرآن، يلزم التحقق من الاتصال.</div>}
             {!searching && !failed && hits.length === 0 && <div className="text-[11px] text-[#8A8275]">ما لقيت آية بهذي الكلمات.</div>}
             {hits.map((h) => {
               const key = `${h.surahNumber}:${h.ayahNumber}`;

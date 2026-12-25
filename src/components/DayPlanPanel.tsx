@@ -192,18 +192,18 @@ export function DayPlanPanel({ state, onUpdateState }: {
                 </div>
                 {!t.source && (
                   <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => patch(t.id, { done: !t.done })} aria-pressed={!!t.done}
-                    title={t.done ? 'أنجزتها — اضغطي للتراجع' : 'أنجزتها'}
+                    title={t.done ? 'أنجزتها — الضغط للتراجع' : 'أنجزتها'}
                     className={`shrink-0 w-5 h-5 mt-0.5 grid place-items-center rounded-full cursor-pointer ${t.done ? 'bg-[#2B2B2B] text-white dark:bg-[#E4E4E4] dark:text-[#1A1A1A]' : 'bg-[#E4E4E4] dark:bg-[#404040] text-[#8A8A8A]'}`}>
                     <Check size={11} />
                   </button>
                 )}
               </div>
-              <div onPointerDown={(e) => dragTask(e, t, 'end')} aria-label="تغيير وقت النهاية" title="اسحبي لتغيير النهاية"
+              <div onPointerDown={(e) => dragTask(e, t, 'end')} aria-label="تغيير وقت النهاية" title="السحب لتغيير النهاية"
                 className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize" />
             </div>
           );
         })}
-        {tasks.length === 0 && <p className="absolute inset-x-12 top-1/3 text-center text-[11px] text-[#8A8A8A] pointer-events-none">اسحبي إلى هنا من محفوظ بالأسفل، أو أضيفي مهمة بـ«+»</p>}
+        {tasks.length === 0 && <p className="absolute inset-x-12 top-1/3 text-center text-[11px] text-[#8A8A8A] pointer-events-none">السحب إلى هنا من محفوظ بالأسفل، أو إضافة مهمة بـ«+»</p>}
       </div>
 
       {/* editing one task */}
@@ -237,14 +237,14 @@ export function DayPlanPanel({ state, onUpdateState }: {
 
       {/* محفوظ: drag onto the timeline (or tap to add at the next free time) */}
       <div className="rounded-[16px] bg-[#F1F1F1] dark:bg-[#232323] p-2 space-y-1.5">
-        <div className="text-[11px] font-bold text-[#5A5A5A] dark:text-[#ABABAB]">من محفوظ — اسحبي إلى الخط الزمني</div>
+        <div className="text-[11px] font-bold text-[#5A5A5A] dark:text-[#ABABAB]">من محفوظ — السحب إلى الخط الزمني</div>
         <div className="flex gap-1 overflow-x-auto pb-0.5">
           <span onPointerDown={(e) => dragSource(e, 'قراءة القرآن', { type: 'quran' })} className={chip}><BookOpen size={11} className="inline ml-1" />القرآن</span>
           {flowFiles.map((n) => (
             <span key={n.id} onPointerDown={(e) => dragSource(e, n.title || 'ملف ذكر فلو', { type: 'flow', nodeId: n.id })} className={chip}>{n.title || 'ملف ذكر فلو'}</span>
           ))}
         </div>
-        <input value={surahQ} onChange={(e) => setSurahQ(e.target.value)} placeholder="سورة… (اكتبي اسمها)" aria-label="بحث عن سورة"
+        <input value={surahQ} onChange={(e) => setSurahQ(e.target.value)} placeholder="سورة… (كتابة الاسم)" aria-label="بحث عن سورة"
           className="w-full rounded-full bg-[#FFFFFF] dark:bg-[#2E2E2E] px-3 py-1 text-[11px] focus:outline-none" />
         {surahHits.length > 0 && (
           <div className="flex gap-1 overflow-x-auto">

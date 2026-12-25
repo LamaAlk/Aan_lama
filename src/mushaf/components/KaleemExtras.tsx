@@ -1,35 +1,35 @@
 /** كليم's two bottom-bar popups: the supervisor who receives the report, and the practice schedule. */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { AAN_BRIDGE_EVENT, readAanBridge, type AanBridge, type AanPerson } from '../../utils/aanBridge';
+import type { PracticeSchedule } from '../../utils/practiceSchedule';
 
-const SUPERVISOR_KEY = 'kaleem_supervisor_v1';
-const SCHEDULE_KEY = 'kaleem_schedule_v1';
-export type Supervisor = { name: string; phone: string };
-export type Schedule = { at: string; repeat: 'once' | 'daily' | 'weekly' };
+const SUPERVISOR_KEY = 'kaleem_supervisor_v2';
 
-function load<T>(key: string): T | null {
+/** «آن» around this page: the added people, the inside sending and the practice time. */
+export function useAanBridge(): AanBridge | null {
+  const [bridge, setBridge] = useState(readAanBridge);
+  useEffect(() => {
+    const read = () => setBridge(readAanBridge());
+    read();
+    let host: Window;
+    try {
+      host = window.parent;
+      host.addEventListener(AAN_BRIDGE_EVENT, read);
+    } catch {
+      return;
+    }
+    return () => host.removeEventListener(AAN_BRIDGE_EVENT, read);
+  }, []);
+  return bridge;
+}
+
+export function loadSupervisor(): string {
   try {
-    return JSON.parse(localStorage.getItem(key) || 'null');
+    return localStorage.getItem(SUPERVISOR_KEY) || '';
   } catch {
-    return null;
+    return '';
   }
 }
-function keep(key: string, value: unknown) {
-  try {
-    if (value) localStorage.setItem(key, JSON.stringify(value));
-    else localStorage.removeItem(key);
-  } catch {
-    // private window: kept for this visit only
-  }
-}
-export const loadSupervisor = () => load<Supervisor>(SUPERVISOR_KEY);
-export const loadSchedule = () => load<Schedule>(SCHEDULE_KEY);
-
-/** Arabic digits and a local 05… number become what wa.me expects. */
-function waNumber(raw: string): string {
-  const d = raw.replace(/[٠-٩]/g, (c) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/\D/g, '').replace(/^00/, '');
-  return /^05\d{8}$/.test(d) ? `966${d.slice(1)}` : d;
-}
-export const whatsappLink = (s: Supervisor, text: string) => `https://wa.me/${s.phone}?text=${encodeURIComponent(text)}`;
 
 const field = 'w-full h-10 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] px-3 text-sm text-right';
 const main = 'w-full h-10 rounded-md bg-[#2F6F6A] text-white text-sm font-semibold cursor-pointer disabled:opacity-40';
@@ -46,65 +46,75 @@ function Popup({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
-export function SupervisorPopup({ current, onClose, onSave }: { current: Supervisor | null; onClose: () => void; onSave: (s: Supervisor | null) => void }) {
-  const [name, setName] = useState(current?.name ?? '');
-  const [phone, setPhone] = useState(current?.phone ?? '');
-  const number = waNumber(phone);
-  const done = (s: Supervisor | null) => { keep(SUPERVISOR_KEY, s); onSave(s); onClose(); };
+/** المشرف واحد من المضافين في الحساب، والتقرير يصله في تنبيهاته داخل «آن». */
+export function SupervisorPopup({ bridge, current, onClose, onSave }: { bridge: AanBridge | null; current: AanPerson | null; onClose: () => void; onSave: (uid: string) => void }) {
+  const done = (uid: string) => {
+    try {
+      if (uid) localStorage.setItem(SUPERVISOR_KEY, uid);
+      else localStorage.removeItem(SUPERVISOR_KEY);
+    } catch {
+      // private window: kept for this visit only
+    }
+    onSave(uid);
+    onClose();
+  };
+  const people = bridge?.friends ?? [];
   return (
     <Popup title="تعيين مشرف" onClose={onClose}>
-      <input className={field} placeholder="اسم المشرف" value={name} onChange={(e) => setName(e.target.value)} />
-      <input className={field} placeholder="رقم الواتساب 05…" inputMode="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} />
-      <p className="text-xs text-[#767B78] text-center leading-5">يُرسل له التقرير بالواتساب من نافذة التقرير.</p>
-      <button type="button" className={main} disabled={!name.trim() || number.length < 9} onClick={() => done({ name: name.trim(), phone: number })}>حفظ</button>
-      {current && <button type="button" className="text-xs text-[#B91C1C] cursor-pointer" onClick={() => done(null)}>إزالة المشرف</button>}
+      {!bridge?.signedIn ? (
+        <p className="text-sm text-center leading-7">يلزم تسجيل الدخول لاختيار مشرف من المضافين.</p>
+      ) : people.length === 0 ? (
+        <p className="text-sm text-center leading-7">لا يوجد مضافون بعد. الإضافة بالكود من قائمة البروفايل، «إضافة صديق».</p>
+      ) : (
+        <>
+          <div className="flex flex-col gap-2 max-h-[260px] overflow-y-auto">
+            {people.map((p) => {
+              const on = p.uid === current?.uid;
+              return (
+                <button key={p.uid} type="button" aria-pressed={on} onClick={() => done(p.uid)}
+                  className={`w-full h-11 shrink-0 rounded-md px-3 flex items-center justify-between text-sm cursor-pointer ${on ? 'bg-[#2F6F6A] text-white font-semibold' : 'bg-[#F1F1F1] dark:bg-[#23201B]'}`}>
+                  <span className="truncate">{p.name}</span>
+                  <span dir="ltr" className="font-mono text-xs opacity-70">{p.code}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-[#767B78] text-center leading-5">يصل التقرير داخل آن، في تنبيهات المشرف.</p>
+        </>
+      )}
+      {current && <button type="button" className="text-xs text-[#B91C1C] cursor-pointer" onClick={() => done('')}>إزالة المشرف</button>}
     </Popup>
   );
 }
 
-/** A calendar file: the phone's own calendar does the reminding, even when the site is closed. */
-function calendarFile(s: Schedule, passage: string) {
-  const stamp = (d: Date) => {
-    const p = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}T${p(d.getHours())}${p(d.getMinutes())}00`;
-  };
-  const start = new Date(s.at);
-  const rule = s.repeat === 'once' ? [] : [`RRULE:FREQ=${s.repeat === 'daily' ? 'DAILY' : 'WEEKLY'}`];
-  const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//aan//kaleem//AR', 'BEGIN:VEVENT', `UID:kaleem-${Date.now()}@aan`,
-    `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(new Date(start.getTime() + 15 * 60000))}`, ...rule,
-    `SUMMARY:تمرين كليم — ${passage}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:تمرين كليم', 'TRIGGER:PT0M', 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'kaleem-practice.ics';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+const two = (n: number) => String(n).padStart(2, '0');
 
-export function SchedulePopup({ current, passage, onClose, onSave }: { current: Schedule | null; passage: string; onClose: () => void; onSave: (s: Schedule | null) => void }) {
-  const [at, setAt] = useState(current?.at ?? '');
-  const [repeat, setRepeat] = useState<Schedule['repeat']>(current?.repeat ?? 'daily');
-  const save = () => {
-    const s: Schedule = { at, repeat };
-    keep(SCHEDULE_KEY, s);
-    onSave(s);
-    calendarFile(s, passage);
-    onClose();
-  };
+/** الموعد يضاف إلى تقويم مرقوم، وتنبيهه في قائمة البروفايل. لا ملفات ولا تقويم الجهاز. */
+export function SchedulePopup({ bridge, passage, onClose }: { bridge: AanBridge | null; passage: string; onClose: () => void }) {
+  const current = bridge?.schedule ?? null;
+  const [at, setAt] = useState(() => {
+    if (current) return current.at;
+    const d = new Date(Date.now() + 3600000);
+    return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:00`;
+  });
+  const [repeat, setRepeat] = useState<PracticeSchedule['repeat']>(current?.repeat ?? 'daily');
+  const [day, time] = [at.slice(0, 10), at.slice(11, 16)];
   return (
     <Popup title="جدولة التمرين" onClose={onClose}>
-      <input type="datetime-local" className={field} value={at} onChange={(e) => setAt(e.target.value)} />
-      <select className={field} value={repeat} onChange={(e) => setRepeat(e.target.value as Schedule['repeat'])}>
-        <option value="once">مرة واحدة</option>
-        <option value="daily">كل يوم</option>
-        <option value="weekly">كل أسبوع</option>
-      </select>
-      <p className="text-xs text-[#767B78] text-center leading-5">ينزل ملف موعد، افتحيه ليضاف إلى تقويم جهازك وينبهك.</p>
-      <button type="button" className={main} disabled={!at} onClick={save}>إضافة إلى التقويم</button>
-      {current && <button type="button" className="text-xs text-[#B91C1C] cursor-pointer" onClick={() => { keep(SCHEDULE_KEY, null); onSave(null); onClose(); }}>إلغاء الجدولة</button>}
+      <label className="flex items-center gap-3 text-sm"><span className="w-12 shrink-0">اليوم</span>
+        <input type="date" dir="ltr" className={field} value={day} onChange={(e) => setAt(`${e.target.value}T${time}`)} /></label>
+      <label className="flex items-center gap-3 text-sm"><span className="w-12 shrink-0">الوقت</span>
+        <input type="time" dir="ltr" className={field} value={time} onChange={(e) => setAt(`${day}T${e.target.value}`)} /></label>
+      <label className="flex items-center gap-3 text-sm"><span className="w-12 shrink-0">التكرار</span>
+        <select className={field} value={repeat} onChange={(e) => setRepeat(e.target.value as PracticeSchedule['repeat'])}>
+          <option value="once">مرة واحدة</option>
+          <option value="daily">كل يوم</option>
+          <option value="weekly">كل أسبوع</option>
+        </select></label>
+      <p className="text-xs text-[#767B78] text-center leading-5">يظهر الموعد في تقويم مرقوم، وتنبيهه في قائمة البروفايل.</p>
+      <button type="button" className={main} disabled={!bridge || !day || !time}
+        onClick={() => { bridge?.setSchedule({ at: `${day}T${time}`, repeat, passage, createdAt: Date.now() }); onClose(); }}>إضافة إلى الداشبورد</button>
+      {current && <button type="button" className="text-xs text-[#B91C1C] cursor-pointer" onClick={() => { bridge?.setSchedule(null); onClose(); }}>إلغاء الجدولة</button>}
     </Popup>
   );
 }

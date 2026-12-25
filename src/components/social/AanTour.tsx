@@ -140,7 +140,7 @@ export const AanSlides: React.FC<{
             <img src={PAGES[p]} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full" />
           </div>
           <button type="button" onClick={onClose} className="absolute cursor-pointer text-[#9b9b9b] hover:text-[#4a4a4a]" style={{ ...abox(70, 70, 330, 140), fontSize: '2.1cqw' }}>
-            {p >= AAN_LAST_PAGE ? 'ادخلي آن' : 'تخطّي'}
+            {p >= AAN_LAST_PAGE ? 'الدخول إلى آن' : 'تخطّي'}
           </button>
           <AanPills onPage={(n) => { onTouch(); onPage(n); }} />
         </AanStage>}

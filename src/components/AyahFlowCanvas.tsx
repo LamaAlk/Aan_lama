@@ -1531,7 +1531,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         const item:AyahFlowItem={id:makeId('fi'),surahNumber:meta.number,ayahNumber:1,ayahEnd:meta.versesCount,surahName:meta.name,text,repetitions:1,verified:true};
         onChangeFlowState(prev=>({...prev,nodes:prev.nodes.map(n=>n.id===target?{...n,items:[...n.items,item]}:n),playback:{...prev.playback,rotateReciterPerAyah:true,rotateReciterPerRep:false}}));
         setPickerTarget(null);flashNotice('أضيفت السورة كاملة بالتسلسل، كل آية بقارئ مختلف');
-      }catch{flashNotice('تعذر جلب السورة كاملة. حاولي مرة أخرى.');}finally{setAddingSurah(false)}
+      }catch{flashNotice('تعذر جلب السورة كاملة. تلزم إعادة المحاولة.');}finally{setAddingSurah(false)}
     };
     const toggleGroupLoop = (nodeId: string) => {
       setLoopedGroupIds((prev) => {
@@ -1824,7 +1824,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       const editActions = (
                         <div className="flex items-center justify-end gap-0.5 opacity-60 group-hover/card:opacity-100 transition-opacity">
                           <button type="button" onClick={() => patchItem(node.id, item.id, { doneOn: doneToday ? undefined : todayKey() })}
-                            title={doneToday ? 'قُرئت اليوم — اضغطي للتراجع' : 'تمت القراءة'} aria-pressed={doneToday}
+                            title={doneToday ? 'قُرئت اليوم — الضغط للتراجع' : 'تمت القراءة'} aria-pressed={doneToday}
                             className={`h-5 px-1 rounded flex items-center justify-center gap-0.5 text-[10px] cursor-pointer ${doneToday ? 'text-[#165645] dark:text-[#7FB99F]' : 'text-[#8A857C] hover:text-[#161513] dark:hover:text-[#F3EFE7]'}`}>
                             <Check className="w-2.5 h-2.5" />{doneToday && 'تمت'}
                           </button>
@@ -2063,7 +2063,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                           setEditingTitleNodeId(node.id);
                           setEditingTitleDraft(groupLabel(node.title, groupNumber));
                         }}
-                        title="اضغطي لتعديل اسم المجموعة"
+                        title="الضغط لتعديل اسم المجموعة"
                         className="text-center truncate max-w-[250px] text-[18px] font-alexandria font-semibold text-[#1A1917] dark:text-[#F3EFE7] hover:opacity-75 transition-opacity cursor-text"
                       >
                         {groupLabel(node.title, groupNumber)}

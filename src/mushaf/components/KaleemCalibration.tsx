@@ -1,5 +1,9 @@
-/** التهيئة: a minute of silence to learn the background noise, then a short surah to learn her voice. */
+/**
+ * التهيئة: ١) تسجيل صامت دقيقةً لحفظ صوت الخلفية. ٢) قراءة سورة الناس: تحفظ مستوى الصوت، وتقيس كم كلمة تعرّف عليها.
+ * نصوصها بصيغة عملية، بلا مخاطبة مذكر أو مؤنث.
+ */
 import React, { useEffect, useRef, useState } from 'react';
+import { arabicWordSimilarity } from '../utils/kaleemAudio';
 
 export const CALIBRATION_KEY = 'kaleem_calibration_v1';
 const NOISE_SECONDS = 60;
@@ -13,7 +17,28 @@ export function loadVoiceThreshold(): number {
   }
 }
 
-type Step = 'intro' | 'noise' | 'voice';
+type Step = 'intro' | 'noise' | 'voice' | 'result';
+
+const NAS = [
+  'قُلْ أَعُوذُ بِرَبِّ النَّاسِ', 'مَلِكِ النَّاسِ', 'إِلَٰهِ النَّاسِ', 'مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ',
+  'الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ', 'مِنَ الْجِنَّةِ وَالنَّاسِ',
+].map((a) => a.split(' '));
+const NAS_WORDS = NAS.flat();
+
+/** كلمات السورة التي وردت بترتيبها في المسموع (أطول تطابق مرتّب، فلا تضر البسملة ولا الإعادة). */
+function matchedWords(heard: string): Set<number> {
+  const said = heard.split(/\s+/).filter(Boolean), n = NAS_WORDS.length, m = said.length;
+  const same = NAS_WORDS.map((w) => said.map((x) => arabicWordSimilarity(x, w) >= 0.6));
+  const best = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
+    best[i][j] = same[i][j] ? best[i + 1][j + 1] + 1 : Math.max(best[i + 1][j], best[i][j + 1]);
+  }
+  const found = new Set<number>();
+  for (let i = 0, j = 0; i < n && j < m;) {
+    if (same[i][j]) { found.add(i); i++; j++; } else if (best[i + 1][j] >= best[i][j + 1]) i++; else j++;
+  }
+  return found;
+}
 
 export function KaleemCalibration({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState<Step>('intro');
@@ -23,6 +48,42 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
   const phase = useRef<Step>('intro');
   const noise = useRef<number[]>([]);
   const voice = useRef<number[]>([]);
+  const listener = useRef<any>(null);
+  const [canHear, setCanHear] = useState(true);
+  const [heard, setHeard] = useState('');
+  const matched = matchedWords(heard);
+  const percent = Math.round((matched.size * 100) / NAS_WORDS.length);
+
+  const stopListening = () => {
+    const l = listener.current;
+    listener.current = null;
+    if (l) try { l.onend = null; l.stop(); } catch { /* already stopped */ }
+  };
+  const listen = () => {
+    stopListening();
+    setHeard('');
+    const w = window as unknown as Record<string, any>;
+    const Rec = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Rec) { setCanHear(false); return; }
+    const rec = new Rec();
+    rec.lang = 'ar-SA';
+    rec.continuous = true;
+    rec.interimResults = true;
+    let before = '', now = '';
+    rec.onresult = (e: any) => {
+      now = Array.from(e.results as ArrayLike<any>).map((x: any) => x[0]?.transcript ?? '').join(' ');
+      setHeard(`${before} ${now}`);
+    };
+    // the browser closes the session after a pause: go on from what was heard
+    rec.onend = () => {
+      if (listener.current !== rec) return;
+      before = `${before} ${now}`; now = '';
+      window.setTimeout(() => { if (listener.current === rec) try { rec.start(); } catch { /* the level is still measured */ } }, 250);
+    };
+    rec.onerror = (e: any) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { listener.current = null; setCanHear(false); } };
+    listener.current = rec;
+    try { rec.start(); } catch { setCanHear(false); }
+  };
 
   const stopMic = () => {
     const m = mic.current;
@@ -32,7 +93,7 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
     m.ctx.close().catch(() => {});
     mic.current = null;
   };
-  useEffect(() => stopMic, []);
+  useEffect(() => () => { stopMic(); stopListening(); }, []);
 
   const go = (s: Step) => { phase.current = s; setStep(s); };
 
@@ -58,13 +119,13 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
           noise.current.push(rms);
           const remaining = NOISE_SECONDS - Math.floor((Date.now() - began) / 1000);
           setLeft(Math.max(0, remaining));
-          if (remaining <= 0) go('voice');
+          if (remaining <= 0) { go('voice'); listen(); }
         } else if (phase.current === 'voice') voice.current.push(rms);
       }, 100);
       mic.current = { stream, ctx, timer };
       go('noise');
     } catch {
-      setError('اسمحي للمتصفح باستخدام الميكروفون ثم أعيدي المحاولة.');
+      setError('إذن الميكروفون مطلوب لبدء التهيئة. يمكن تفعيله من إعدادات المتصفح ثم إعادة المحاولة.');
     }
   };
 
@@ -73,7 +134,7 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
     const n = mean(noise.current);
     const loud = voice.current.filter((v) => v > Math.max(0.004, n * 1.8));
     if (loud.length < 10) {
-      setError('ما سمعت صوتك بوضوح، اقرئي بصوت أعلى ثم اضغطي «انتهيت».');
+      setError('الصوت غير واضح. المطلوب إعادة القراءة بصوت أعلى ثم «إنهاء القراءة».');
       return;
     }
     const v = mean(loud);
@@ -82,21 +143,55 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
     } catch {
       // private window: the calibration lasts for this visit only
     }
-    stopMic();
-    onClose();
+    setError('');
+    stopListening();
+    go('result');
   };
+  const again = () => { voice.current = []; setError(''); go('voice'); listen(); };
+  const close = () => { stopMic(); stopListening(); onClose(); };
+  const button = 'w-full h-10 rounded-md bg-[#2F6F6A] text-white text-sm font-semibold cursor-pointer';
 
   return (
     <div dir="rtl" role="dialog" aria-modal="true" aria-label="التهيئة" className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-5">
       <div className="w-full max-w-[340px] rounded-md bg-white dark:bg-[#1B1916] text-[#1C1917] dark:text-[#F5EFE2] p-5 flex flex-col items-center gap-3 text-center shadow-2xl">
         <h2 className="text-base font-bold">التهيئة</h2>
-        {step === 'intro' && <p className="text-sm leading-7">قدّمي تسجيلاً لمدة دقيقة وأنتِ صامتة لتمييز صوت الخلفية، ثم اقرئي سورة الناس أو الفلق.</p>}
-        {step === 'noise' && (<><p className="text-sm">ابقَي صامتة…</p><div className="text-4xl font-bold tabular-nums text-[#2F6F6A]">{left.toLocaleString('ar-EG')}</div></>)}
-        {step === 'voice' && <p className="text-sm leading-7">الآن اقرئي سورة الناس أو الفلق بصوتك المعتاد.</p>}
+        {step === 'intro' && (
+          <ol className="text-sm leading-7 text-right list-decimal ps-5">
+            <li>تسجيل صامت لمدة دقيقة لحفظ صوت الخلفية</li>
+            <li>تجربة قراءة سورة الناس وقياس مدى المواءمة</li>
+          </ol>
+        )}
+        {step === 'noise' && (<><p className="text-sm leading-7">١ من ٢ · تسجيل صامت لحفظ صوت الخلفية</p><div className="text-4xl font-bold tabular-nums text-[#2F6F6A]">{left.toLocaleString('ar-EG')}</div></>)}
+        {(step === 'voice' || step === 'result') && (
+          <>
+            <p className="text-sm leading-7">{step === 'voice' ? '٢ من ٢ · قراءة سورة الناس بالصوت المعتاد' : 'نتيجة المواءمة'}</p>
+            <p className="font-quran text-xl leading-[2.1]">
+              {NAS.map((ayah, a) => (
+                <React.Fragment key={a}>
+                  {ayah.map((word, k) => {
+                    const at = NAS.slice(0, a).reduce((t, x) => t + x.length, 0) + k;
+                    const color = matched.has(at) ? 'text-[#15803D] dark:text-[#4ADE80]' : step === 'result' && canHear ? 'text-[#EA580C]' : '';
+                    return <span key={k} className={color}>{word} </span>;
+                  })}
+                  <span className="text-[#A8A29E]">﴿{(a + 1).toLocaleString('ar-EG')}﴾ </span>
+                </React.Fragment>
+              ))}
+            </p>
+          </>
+        )}
+        {step === 'result' && (canHear && matched.size > 0 ? (
+          <>
+            <div className="text-4xl font-bold tabular-nums text-[#2F6F6A]">{percent.toLocaleString('ar-EG')}٪</div>
+            <p className="text-xs text-[#767B78] leading-5">تم التعرف على {matched.size.toLocaleString('ar-EG')} من {NAS_WORDS.length.toLocaleString('ar-EG')} كلمة، وحُفظ مستوى الصوت والخلفية.</p>
+          </>
+        ) : (
+          <p className="text-xs text-[#767B78] leading-5">حُفظ مستوى الصوت والخلفية. لم يتمكن المتصفح من تحويل القراءة إلى كلمات لقياس المواءمة.</p>
+        ))}
         {error && <p className="text-xs text-[#B91C1C]">{error}</p>}
-        {step === 'intro' && <button type="button" onClick={start} className="w-full h-10 rounded-md bg-[#2F6F6A] text-white text-sm font-semibold cursor-pointer">بدء التهيئة</button>}
-        {step === 'voice' && <button type="button" onClick={finish} className="w-full h-10 rounded-md bg-[#2F6F6A] text-white text-sm font-semibold cursor-pointer">انتهيت</button>}
-        <button type="button" onClick={() => { stopMic(); onClose(); }} className="text-xs text-[#767B78] cursor-pointer">تخطي</button>
+        {step === 'intro' && <button type="button" onClick={start} className={button}>بدء التهيئة</button>}
+        {step === 'voice' && <button type="button" onClick={finish} className={button}>إنهاء القراءة</button>}
+        {step === 'result' && <button type="button" onClick={close} className={button}>اعتماد</button>}
+        <button type="button" onClick={step === 'result' ? again : close} className="text-xs text-[#767B78] cursor-pointer">{step === 'result' ? 'إعادة القراءة' : 'تخطي'}</button>
       </div>
     </div>
   );

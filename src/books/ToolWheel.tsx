@@ -102,7 +102,7 @@ export const ToolWheel: React.FC<Props> = (p) => {
           <Icon d={ICONS.size} />
         </button>
       )}
-      <button type="button" className="bk-w bk-centre" style={at(0, 0)} aria-label="حرّك لوحة الأدوات، أو اضغط لطيّها" title="اسحبي للتحريك · اضغطي للطي"
+      <button type="button" className="bk-w bk-centre" style={at(0, 0)} aria-label="حرّك لوحة الأدوات، أو اضغط لطيّها" title="السحب للتحريك · الضغط للطي"
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = [e.clientX - offset[0], e.clientY - offset[1]]; e.currentTarget.dataset.moved = ''; }}
         onPointerMove={(e) => {
           if (!drag.current) return;

@@ -112,7 +112,7 @@ export interface FriendRecord {
   addedAt: number;
 }
 
-export type InboxType = 'sticker_gift' | 'friend_added' | 'plan_follow' | 'plan_post' | 'reset_request';
+export type InboxType = 'sticker_gift' | 'friend_added' | 'plan_follow' | 'plan_post' | 'reset_request' | 'kaleem_report';
 
 export interface InboxItem {
   id: string;
@@ -174,9 +174,12 @@ const toFriend = (r: any): FriendRecord => ({
   name: r.name,
   addedAt: new Date(r.added_at).getTime(),
 });
+/** A كليم report travels as a 'friend_added' row with this mark: that row is what the database already lets
+ *  someone send only to a person they added, which is exactly who a supervisor may be. The text is in post_title. */
+const REPORT_MARK = 'kaleem_report';
 const toInbox = (r: any): InboxItem => ({
   id: r.id,
-  type: r.type,
+  type: r.type === 'friend_added' && r.plan_name === REPORT_MARK ? 'kaleem_report' : r.type,
   fromUid: r.from_uid,
   fromCode: shownCode(r.from_code),
   fromName: r.from_name,
@@ -336,7 +339,7 @@ export async function loginWithCode(code: string, password: string): Promise<voi
 const returnToApp = () => window.location.origin + window.location.pathname;
 export async function linkGoogleEmail(hint?: string): Promise<void> {
   const { data, error } = await sb().auth.getUser();
-  if (error || !data.user) throw new CloudError('auth', 'سجلي الدخول بالكود أولاً.');
+  if (error || !data.user) throw new CloudError('auth', 'يلزم الدخول بالكود أولاً.');
   if (isAdminUser({ uid: data.user.id, email: data.user.email || '' } as CloudUser)) throw new CloudError('admin', 'ربط حساب المشرفة غير متاح.');
   const res = await sb().auth.linkIdentity({ provider: 'google', options: { redirectTo: returnToApp(), queryParams: hint ? { prompt: 'select_account', login_hint: hint } : { prompt: 'select_account' } } });
   if (res.error) throw new CloudError('google', res.error.message);
@@ -544,6 +547,10 @@ async function sendInbox(
         post_title: item.postTitle ?? null,
       })
   );
+}
+
+export async function sendKaleemReport(me: CloudProfile, toUid: string, text: string): Promise<void> {
+  await sendInbox(toUid, me, { type: 'friend_added', planName: REPORT_MARK, postTitle: text.slice(0, 6000) });
 }
 
 export async function listInbox(uid: string): Promise<InboxItem[]> {
@@ -873,4 +880,4 @@ export async function compressImageDataUrl(
   }
 }
 
-export async function flowImportToken():Promise<string>{const {data,error}=await sb().auth.getSession();if(error||!data.session)throw Error('سجلي الدخول بالكود لاستيراد الصور، أو الصقي النص يدوياً.');return data.session.access_token;}
+export async function flowImportToken():Promise<string>{const {data,error}=await sb().auth.getSession();if(error||!data.session)throw Error('يلزم الدخول بالكود لاستيراد الصور، أو لصق النص يدوياً.');return data.session.access_token;}

@@ -1,6 +1,6 @@
 /** Notifications: sticker gifts (with who sent them), new friends, follows, new posts. */
 import React, { useEffect, useState } from 'react';
-import { Bell, Check, Eye, KeyRound, Trash2, UserPlus, X } from 'lucide-react';
+import { AudioLines, Bell, Check, Eye, KeyRound, Trash2, UserPlus, X } from 'lucide-react';
 import { answerPasswordReset, deleteInboxItem, markInboxRead } from '../../cloud/cloud';
 import { useCloudSession } from '../../cloud/CloudSession';
 import { Btn, Card, FlagGlyph, Modal, NameWithCode, Notice, formatAgo } from './ui';
@@ -63,7 +63,9 @@ export const NotificationsModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   />
                 ) : (
                   <span className="w-9 h-9 rounded-xl bg-[#EFECE5] dark:bg-[#24211D] flex items-center justify-center shrink-0 text-[#964112] dark:text-[#C5A572]">
-                    {item.type === 'friend_added' ? (
+                    {item.type === 'kaleem_report' ? (
+                      <AudioLines className="w-4 h-4" />
+                    ) : item.type === 'friend_added' ? (
                       <UserPlus className="w-4 h-4" />
                     ) : item.type === 'reset_request' ? (
                       <KeyRound className="w-4 h-4" />
@@ -78,6 +80,12 @@ export const NotificationsModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   <NameWithCode name={item.fromName} code={item.fromCode} onClick={() => visit(item.fromUid)} />
                   <div className="text-xs leading-relaxed">
                     {item.type === 'sticker_gift' && 'أهداك ملصقًا'}
+                    {item.type === 'kaleem_report' && (
+                      <details>
+                        <summary className="cursor-pointer">تقرير تلاوة من كليم · عرض التقرير</summary>
+                        <p className="mt-1 whitespace-pre-line leading-6">{item.postTitle}</p>
+                      </details>
+                    )}
                     {item.type === 'friend_added' && 'أضافك إلى أصدقائه'}
                     {item.type === 'plan_follow' && <>بدأ يتابع خطتك «{item.planName}»</>}
                     {item.type === 'plan_post' && (

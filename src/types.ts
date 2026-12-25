@@ -459,6 +459,8 @@ export interface AppState {
   mapMemories?: MapMemory[];
   /** «خطة اليوم» in مرقوم, by day (YYYY-MM-DD) */
   dayPlans?: Record<string, DayTask[]>;
+  /** موعد تمرين كليم */
+  kaleemSchedule?: import('./utils/practiceSchedule').PracticeSchedule;
   /** هدف «عدد الصفحات كل يوم» في مرقوم */
   dailyPagesGoal?: number;
   mushafPlans?: MushafPlan[];
