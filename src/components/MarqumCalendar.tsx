@@ -138,7 +138,7 @@ export const MarqumCalendar: React.FC<{ state: AppState; big?: boolean }> = ({ s
       </div>
 
       {open && (
-        <section role="dialog" aria-label={`تفاصيل ${dayName(open.key)}`} className="absolute inset-0 z-10 flex flex-col text-[#222]"
+        <section role="region" aria-label={`تفاصيل ${dayName(open.key)}`} className="absolute inset-0 z-10 flex flex-col text-[#222]"
           style={{ background: dayHolidays.length ? HOLIDAY : '#f2f2f2', padding: big ? '34px 46px' : '20px 34px', fontSize: big ? 50 : 28, lineHeight: 1.45,
             transformOrigin: open.origin, transform: grown ? 'none' : 'scale(.14)', opacity: grown ? 1 : 0.3, transition: 'transform .28s cubic-bezier(.25,.8,.25,1), opacity .2s' }}>
           <div className="flex items-center justify-between shrink-0">

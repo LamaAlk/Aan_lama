@@ -471,4 +471,4 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
 }
 
 /* قائمة البروفايل: خلفية داكنة ثابتة حتى يُقرأ نصها فوق الصفحات البيضاء */
-.raqim-profile-menu{background:rgba(26,25,23,.95)!important}
+aside[aria-label="الشريط الجانبي"] .raqim-popup-glass.raqim-profile-menu{background:rgba(26,25,23,.95)!important}
