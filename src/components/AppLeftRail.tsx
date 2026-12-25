@@ -238,12 +238,12 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
           <button
             type="button"
             onClick={() => setShowProfileMenu((v) => !v)}
-            data-tip={accountTip}
+            data-tip={showProfileMenu ? undefined : accountTip}
             data-tip-pos="right"
             aria-label={`الحساب: ${accountTip}`}
             aria-haspopup="menu"
             aria-expanded={showProfileMenu}
-            className="raqim-avatar relative w-9 h-9 rounded-full bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311] flex items-center justify-center text-[11px] leading-none font-bold font-alexandria whitespace-nowrap cursor-pointer hover:opacity-90 transition-opacity shrink-0"
+            className="raqim-avatar relative w-9 h-9 rounded-full !bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311] flex items-center justify-center text-[11px] leading-none font-bold font-alexandria whitespace-nowrap cursor-pointer hover:opacity-90 transition-opacity shrink-0"
           >
             <span className="max-w-full overflow-hidden px-0.5">{signedIn ? initial : '؟'}</span>
             {signedIn && session.unreadCount > 0 && (
@@ -255,7 +255,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
           {showProfileMenu && (
             <>
               <div dir="rtl" role="menu"
-                className="raqim-popup-glass absolute top-0 left-[calc(100%+10px)] z-50 w-52 rounded-xl bg-[#FAF9F6] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] shadow-2xl p-1.5 text-[#1A1917] dark:text-[#F3EFE7]">
+                className="raqim-popup-glass raqim-profile-menu absolute top-0 left-[calc(100%+10px)] z-50 w-52 rounded-xl bg-[#FAF9F6] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] shadow-2xl p-1.5 text-[#1A1917] dark:text-[#F3EFE7]">
                 {signedIn ? (
                   <>
                     <div className="px-2.5 pt-1.5 pb-2 text-right">

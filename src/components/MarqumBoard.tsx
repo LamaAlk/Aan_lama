@@ -212,7 +212,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
         <MiniTable title="ساعة القراءة المفضلة" top={180} rows={FAVOURITES.map((f) => [f.name, `${f.count} جلسات`])} />
         <MiniTable title="متوسط مدة القراءة المفضلة" top={420} rows={FAVOURITES.map((f) => [`${f.avg} دقيقة`, `من ${f.name}`])} />
       </Piece>
-      <Piece {...view.cal} w={TOP.w} h={view.calH}><MarqumCalendar state={state} goal={goal} big={phone} /></Piece>
+      <Piece {...view.cal} w={TOP.w} h={view.calH}><MarqumCalendar state={state} big={phone} /></Piece>
     </div>
   );
 

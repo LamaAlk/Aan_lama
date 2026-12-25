@@ -12,9 +12,6 @@ import { ActiveTab, InputsSubTab, OutputsSubTab } from '../types';
 // Lama (Dec 2026): her own lettering for every word of the bar
 import nameMahfouz from '../assets/brand/nav/name-mahfouz.png';
 import nameMarqum from '../assets/brand/nav/name-marqum.png';
-import markMahfouz from '../assets/brand/nav/mark-mahfouz.png';
-import markMarqum from '../assets/brand/nav/mark-marqum.png';
-import markSoon from '../assets/brand/nav/mark-soon.png';
 import wDhikrFlow from '../assets/brand/nav/w-dhikrflow.png';
 import wQuran from '../assets/brand/nav/w-quran.png';
 import wMisbaha from '../assets/brand/nav/w-misbaha.png';
@@ -54,10 +51,11 @@ const NAMES: Record<Page, { src?: string; ratio?: number; label: string }> = {
   soon: { label: 'قريباً' },
 };
 
-const MARKS: Array<{ id: Page; src: string; ratio: number; label: string }> = [
-  { id: 'library', src: markMahfouz, ratio: 81 / 96, label: 'محفوظ' },
-  { id: 'marqum', src: markMarqum, ratio: 55 / 96, label: 'مرقوم' },
-  { id: 'soon', src: markSoon, ratio: 121 / 96, label: 'قريباً' },
+/** Her own drawing (Dec 2026) of the three page marks, all on one 840×300 sheet; x and w are each mark's part of it. */
+const MARKS: Array<{ id: Page; x: number; w: number; label: string; bars: React.ReactNode }> = [
+  { id: 'library', x: 580, w: 224, label: 'محفوظ', bars: <><rect x="580" y="50" width="40" height="200" rx="8" /><rect x="645" y="50" width="40" height="200" rx="8" /><rect x="710" y="50" width="40" height="200" rx="8" transform="rotate(-16 710 50)" /></> },
+  { id: 'marqum', x: 335, w: 170, label: 'مرقوم', bars: <><rect x="335" y="50" width="40" height="200" rx="8" /><rect x="400" y="95" width="40" height="155" rx="8" /><rect x="465" y="140" width="40" height="110" rx="8" /></> },
+  { id: 'soon', x: 60, w: 200, label: 'قريباً', bars: <><rect x="60" y="55" width="200" height="40" rx="8" /><rect x="60" y="130" width="200" height="40" rx="8" /><rect x="60" y="205" width="200" height="40" rx="8" /></> },
 ];
 
 /** Lama (Dec 2026): القرآن is her surah ornament with ١ inside; السبحة and المكتبة are icons. */
@@ -153,7 +151,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
             title={m.label}
             className={`${btn} h-[34px] px-1 text-[#3A3A3A] dark:text-[#EAE4DA]`}
           >
-            <Art src={m.src} ratio={m.ratio} h={MARK_H} />
+            <svg viewBox={`${m.x} 38 ${m.w} 213`} height={MARK_H} width={(MARK_H * m.w) / 213} fill="currentColor" aria-hidden="true">{m.bars}</svg>
             {page === m.id && (
               <span aria-hidden="true" className="absolute bottom-0 inset-x-0 h-[2px] rounded-[1px] bg-[#13501B] dark:bg-[#8FC79D]" />
             )}

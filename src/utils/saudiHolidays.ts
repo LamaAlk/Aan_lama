@@ -5,10 +5,10 @@
 export type HolidayKind = 'official' | 'school' | 'university';
 export type Holiday = { kind: HolidayKind; name: string; from: string; to: string; expected?: boolean };
 
-export const HOLIDAY_KINDS: Record<HolidayKind, { name: string; color: string }> = {
-  official: { name: 'رسمية', color: '#d0453a' },
-  school: { name: 'المدارس', color: '#0070C0' },
-  university: { name: 'الجامعة', color: '#8a5cc0' },
+export const HOLIDAY_KINDS: Record<HolidayKind, string> = {
+  official: 'رسمية',
+  school: 'المدارس',
+  university: 'الجامعة',
 };
 
 const LIST: Holiday[] = [
