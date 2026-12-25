@@ -23,7 +23,7 @@ export default function FlowImageImport({onImport}:{onImport:(title:string,items
  const read=async(file:File)=>{
   setBusy(true);setStatus('');setConfirmed(false);
   try{
-   if(!file.type.startsWith('image/'))throw Error('اختيار صورة.');
+   if(!file.type.startsWith('image/'))throw Error('يلزم اختيار صورة.');
    const token=await flowImportToken();
    const data=await compressPicture(file,2200);
    const res=await fetch('/api/flow/import-image',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({imageBase64:data.split(',')[1],mimeType:'image/jpeg'})});

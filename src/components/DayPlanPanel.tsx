@@ -192,7 +192,7 @@ export function DayPlanPanel({ state, onUpdateState }: {
                 </div>
                 {!t.source && (
                   <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => patch(t.id, { done: !t.done })} aria-pressed={!!t.done}
-                    title={t.done ? 'أنجزتها — الضغط للتراجع' : 'أنجزتها'}
+                    title={t.done ? 'تم الإنجاز — الضغط للتراجع' : 'تم الإنجاز'}
                     className={`shrink-0 w-5 h-5 mt-0.5 grid place-items-center rounded-full cursor-pointer ${t.done ? 'bg-[#2B2B2B] text-white dark:bg-[#E4E4E4] dark:text-[#1A1A1A]' : 'bg-[#E4E4E4] dark:bg-[#404040] text-[#8A8A8A]'}`}>
                     <Check size={11} />
                   </button>

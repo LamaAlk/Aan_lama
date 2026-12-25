@@ -7,7 +7,7 @@ import { Check, Loader2, Pause, Play, RotateCcw } from 'lucide-react';
 import { AyahItem } from '../types/quran';
 import { SURAHS, toArabicDigits } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
-import { loadSchedule, SchedulePopup } from './KaleemExtras';
+import { SchedulePopup, useAanBridge } from './KaleemExtras';
 
 /** id, name, and the bitrate the sound server really has for him. */
 const VOICES: Array<[string, string, number]> = [
@@ -62,7 +62,8 @@ export function VoiceMemoryPanel() {
   const [at, setAt] = useState({ ayah: 0, round: 0 });
   const [picking, setPicking] = useState(false);
   const [scheduling, setScheduling] = useState(false);
-  const [schedule, setSchedule] = useState(loadSchedule);
+  const bridge = useAanBridge();
+  const schedule = bridge?.schedule ?? null;
   const [notice, setNotice] = useState('');
 
   // one audio element for the whole session: a phone lets it keep playing after the first tap
@@ -266,7 +267,7 @@ export function VoiceMemoryPanel() {
       {picking && (
         <div dir="rtl" role="dialog" aria-modal="true" aria-label="اختيار القرّاء" onClick={() => setPicking(false)} className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[420px] max-h-full overflow-y-auto rounded-md bg-white dark:bg-[#1B1916] p-4 flex flex-col gap-3 shadow-2xl">
-            <h2 className="text-base font-bold text-center">اختيار قارئاً أو أكثر</h2>
+            <h2 className="text-base font-bold text-center">اختيار قارئ أو أكثر</h2>
             <div className="grid grid-cols-2 gap-1.5">
               {VOICES.map(([id, name]) => {
                 const on = prefs.voices.includes(id);
@@ -283,7 +284,7 @@ export function VoiceMemoryPanel() {
         </div>
       )}
       {scheduling && (
-        <SchedulePopup current={schedule} passage={`${meta.name} ${passage.from}–${passage.to}`} onSave={setSchedule} onClose={() => setScheduling(false)} />
+        <SchedulePopup bridge={bridge} passage={`${meta.name} ${passage.from}–${passage.to}`} onClose={() => setScheduling(false)} />
       )}
     </div>
   );
