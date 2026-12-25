@@ -1,7 +1,10 @@
 /**
  * الذاكرة البصرية: لكل آية لونها، والكلمات تختفي على مراحل ويبقى مكانها بلون آيتها.
  * النقر على كلمة مخفية يظهرها، والنقر عليها مرة ثانية يخفيها.
- * في «الآيات بألوانها»: كل آية تتسلسل وحدها في سطر فوق منتصف الشاشة بقليل، ثم تنزل بالأسود مع ما سبقها.
+ * في «الآيات بألوانها»: النص كله أسود ويصعد من الأسفل إلى الأعلى، والآية التي عليها التركيز تنفصل وحدها
+ * بلونها فوق منتصف الشاشة بقليل، ثم ترجع سوداء مع ما حولها.
+ * الأصل أن الانتقال بعد قراءة المستخدم للآية ثلاث مرات ومطابقة مخارجه؛ وللاستعراض الآن مؤقت:
+ * ثانية لكل مرة، والعداد على الجنب.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, RotateCcw } from 'lucide-react';
@@ -15,12 +18,21 @@ const COLORS = ['#FF0000', '#00FF00', '#0000FF', '#00FFFF', '#FF00FF', '#FFFF00'
 type Level = 'all' | 'half' | 'colors';
 const LEVELS: Array<[Level, string]> = [['all', 'الآيات بألوانها'], ['half', 'نصف الكلمات'], ['colors', 'الألوان فقط']];
 
-/** لكل آية ثانيتان: تسلسل كلماتها، ثم وقفة، ثم نزولها */
-const WRITE_MS = 1100;
-const HOLD_MS = 300;
-const DROP_MS = 600;
+/** مرات القراءة لكل آية، ومدة المرة في مؤقت الاستعراض */
+const REPEATS = 3;
+const REPEAT_MS = 1000;
 const BASMALAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const SIZE_KEY = 'aan-visual-font-size';
+/** طريقة إبراز الآية: لون الخط، أو هايلايت فاقع خلفه */
+type Paint = 'text' | 'highlight';
+const PAINTS: Array<[Paint, string]> = [['text', 'تلوين الخط'], ['highlight', 'هايلايت']];
+const PAINT_KEY = 'aan-visual-paint';
+const loadPaint = (): Paint => {
+  try {
+    if (localStorage.getItem(PAINT_KEY) === 'highlight') return 'highlight';
+  } catch { /* private window */ }
+  return 'text';
+};
 const MIN_SIZE = 16;
 const MAX_SIZE = 72;
 const clampSize = (n: number) => Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(n)));
@@ -41,10 +53,11 @@ export function VisualMemoryPanel() {
   /** الكلمات التي أُظهرت بالنقر */
   const [shown, setShown] = useState<Record<string, boolean>>({});
 
-  /** تسلسل الآيات: ما نزل منها، والآية المنفردة وعدد كلماتها الظاهرة */
-  const [landed, setLanded] = useState(0);
-  const [current, setCurrent] = useState<{ i: number; n: number } | null>(null);
+  /** الآية التي عليها التركيز (‎-1 البسملة)، وبعد آخر آية لا تركيز */
+  const [focus, setFocus] = useState(0);
   const [run, setRun] = useState(0);
+  const [count, setCount] = useState(1);
+  const [paint, setPaint] = useState<Paint>(loadPaint);
   const [size, setSize] = useState(loadSize);
   /** ما يُكتب في خانة الحجم قبل اعتماده */
   const [draft, setDraft] = useState(() => String(size));
@@ -52,68 +65,50 @@ export function VisualMemoryPanel() {
     setSize(n);
     try { localStorage.setItem(SIZE_KEY, String(n)); } catch { /* private window */ }
   };
-  const stageRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const sequencing = level === 'all' && status === 'ready';
-  const playing = sequencing && landed < ayahs.length;
-  /** البسملة أولًا بالأسود (الفاتحة تبدأ بها نصًّا، والتوبة بلا بسملة)، وموضعها في التسلسل ‎-1 */
+  /** البسملة أولًا (الفاتحة تبدأ بها نصًّا، والتوبة بلا بسملة) */
   const opening = passage.surah !== 9 && !(passage.surah === 1 && passage.from === 1);
-  const stageWords = (i: number) => (i < 0 ? BASMALAH.split(' ') : [...wordsOf(ayahs[i]), `﴿${toArabicDigits(ayahs[i].numberInSurah)}﴾`]);
 
   useEffect(() => {
-    setLanded(opening ? -1 : 0);
-    setCurrent(null);
     if (!sequencing) return;
-    let gone = false;
-    let timer = 0;
-    let drops: Animation[] = [];
-    const wait = (ms: number) => new Promise<void>((done) => { timer = window.setTimeout(done, ms); });
-    (async () => {
-      for (let i = opening ? -1 : 0; i < ayahs.length; i++) {
-        const count = stageWords(i).length;
-        for (let n = 1; n <= count; n++) {
-          setCurrent({ i, n });
-          await wait(WRITE_MS / count);
-          if (gone) return;
-        }
-        await wait(HOLD_MS);
-        if (gone) return;
-        const stage = stageRef.current;
-        const list = listRef.current;
-        const box = list?.parentElement;
-        if (!stage || !list || !box) return;
-        const from = Array.from(stage.querySelectorAll('[data-w]')) as HTMLElement[];
-        const to = Array.from(list.querySelectorAll(`[data-a="${i}"]`)) as HTMLElement[];
-        const first = to[0]?.getBoundingClientRect();
-        const last = to[to.length - 1]?.getBoundingClientRect();
-        const view = box.getBoundingClientRect();
-        // في المقاطع الطويلة: يُمرَّر موضع الآية إلى الظاهر قبل نزولها
-        if (first && last && last.bottom > view.bottom) box.scrollTop += Math.min(last.bottom - view.bottom + 8, first.top - view.top);
-        drops = from.map((el, k) => {
-          const a = el.getBoundingClientRect();
-          const b = to[k].getBoundingClientRect();
-          const x = b.left + b.width / 2 - (a.left + a.width / 2);
-          const y = b.top + b.height / 2 - (a.top + a.height / 2);
-          return el.animate(
-            [
-              { transform: 'none', color: getComputedStyle(el).color },
-              { transform: `translate(${x}px, ${y}px) scale(${b.height / a.height})`, color: getComputedStyle(to[k]).color },
-            ],
-            { duration: DROP_MS, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' },
-          );
-        });
-        await Promise.all(drops.map((d) => d.finished)).catch(() => {});
-        if (gone) return;
-        setLanded(i + 1);
-        setCurrent(null);
+    let step = opening ? -1 : 0;
+    let times = 1;
+    setFocus(step);
+    setCount(times);
+    const timer = window.setInterval(() => {
+      if (times < REPEATS) {
+        times += 1;
+      } else {
+        times = 1;
+        step += 1;
+        setFocus(step);
+        if (step >= ayahs.length) window.clearInterval(timer);
       }
-    })();
-    return () => {
-      gone = true;
-      window.clearTimeout(timer);
-      drops.forEach((d) => d.cancel());
-    };
+      setCount(times);
+    }, REPEAT_MS);
+    return () => window.clearInterval(timer);
   }, [sequencing, ayahs, run]);
+
+  // يصعد النص حتى تقف الآية الحالية فوق منتصف الشاشة بقليل
+  useEffect(() => {
+    const box = boxRef.current;
+    const el = box?.querySelector<HTMLElement>('[data-focus]');
+    if (!box) return;
+    box.style.maskImage = '';
+    box.style.webkitMaskImage = '';
+    if (!sequencing || !el) return;
+    const a = el.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    box.scrollTo({ top: box.scrollTop + a.top + a.height / 2 - b.top - b.height * 0.4, behavior: 'smooth' });
+    // يظهر مع الآية ثلاثة أسطر فوقها وثلاثة تحتها فقط (16 هامش الآية المنفصلة)
+    const half = a.height / 2 + 16 + size * 2.4 * 3;
+    const top = `${b.height * 0.4 - half}px`;
+    const bottom = `${b.height * 0.4 + half}px`;
+    const mask = `linear-gradient(to bottom, transparent ${top}, #000 ${top}, #000 ${bottom}, transparent ${bottom})`;
+    box.style.maskImage = mask;
+    box.style.webkitMaskImage = mask;
+  }, [sequencing, focus, size, run]);
 
   useEffect(() => {
     let gone = false;
@@ -132,7 +127,19 @@ export function VisualMemoryPanel() {
 
   return (
     <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col gap-2 p-2 overflow-hidden bg-[#F1F1F1] dark:bg-[#11100D]">
-      <div className="shrink-0 rounded-md bg-white dark:bg-[#171512] py-2 px-2 flex justify-center">
+      <div className="shrink-0 rounded-md bg-white dark:bg-[#171512] py-2 px-2 flex flex-col items-center gap-2">
+        <h1 className="text-base font-bold">الذاكرة البصرية</h1>
+        {level === 'all' && (
+          <div className="flex gap-1.5">
+            {PAINTS.map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={paint === id}
+                onClick={() => { setPaint(id); try { localStorage.setItem(PAINT_KEY, id); } catch { /* private window */ } }}
+                className={`h-8 px-4 rounded-md text-[13px] font-semibold cursor-pointer ${paint === id ? 'bg-[#2F6F6A] text-white' : 'bg-[#F1F1F1] dark:bg-[#23201B]'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
           <PassagePicker passage={passage} onChange={setPassage} />
           <label className="flex items-center gap-1.5 text-[11px] text-[#8C8C8C]">
@@ -149,69 +156,70 @@ export function VisualMemoryPanel() {
         </div>
       </div>
 
-      <main className="relative flex-1 min-h-0 rounded-md mushaf-paper overflow-hidden px-4 sm:px-9 py-4 flex flex-col">
-        {/* سطر الآية المنفردة: فوق منتصف الشاشة بقليل */}
-        {sequencing && (
-          <div ref={stageRef} className={`relative z-10 shrink-0 flex items-end justify-center transition-[height] duration-700 ${playing ? 'h-[46%]' : 'h-0'}`}>
-            {current && (current.i < 0 || ayahs[current.i]) && (
-              <div key={`${run}-${current.i}`} className="max-w-3xl w-full font-quran leading-[1.9] text-center select-none" style={{ fontSize: stageWords(current.i).length > 30 ? size * 0.75 : size }}>
-                {stageWords(current.i).map((word, k) => (
-                  <React.Fragment key={k}>
-                    <span data-w className={`inline-block px-0.5 transition-opacity duration-300 ${current.i < 0 ? 'text-black dark:text-[#F5F1E8]' : ''} ${k < current.n ? 'opacity-100' : 'opacity-0'}`} style={current.i < 0 ? undefined : { color: COLORS[current.i % COLORS.length] }}>
-                      {word}
-                    </span>{' '}
-                  </React.Fragment>
-                ))}
-              </div>
-            )}
+      <main className="relative flex-1 min-h-0 rounded-md mushaf-paper overflow-hidden px-10 sm:px-14 py-4 flex flex-col">
+        {/* العداد: على جنب الآية التي عليها التركيز */}
+        {sequencing && focus < ayahs.length && (
+          <div aria-label={`المرة ${toArabicDigits(count)} من ${toArabicDigits(REPEATS)}`}
+            className="absolute left-3 top-[40%] -translate-y-1/2 flex flex-col items-center leading-none tabular-nums">
+            <span className="text-2xl font-bold">{toArabicDigits(count)}</span>
+            <span className="text-[11px] text-[#8C8C8C] mt-1">من {toArabicDigits(REPEATS)}</span>
           </div>
         )}
-
-        <div className="flex-1 min-h-0 overflow-y-auto flex">
-          <div ref={listRef} className="max-w-3xl w-full m-auto">
+        <div ref={boxRef} className={`flex-1 min-h-0 overflow-y-auto ${level === 'all' ? '' : 'flex'}`}>
+          {sequencing && <div className="h-[40%]" />}
+          <div className={`max-w-3xl w-full ${level === 'all' ? 'mx-auto' : 'm-auto'}`}>
             {status === 'loading' && <Loader2 className="w-6 h-6 animate-spin mx-auto" />}
             {status === 'error' && <p className="text-center text-sm text-[#B91C1C]">تعذّر تحميل الآيات، يلزم التحقق من الاتصال.</p>}
             {status === 'ready' && (
               <div className="font-quran leading-[2.4] text-center select-none" style={{ fontSize: size }}>
                 {opening && (
-                  <p className={`text-black dark:text-[#F5F1E8] ${level === 'all' && landed < 0 ? 'invisible' : ''}`}>
-                    {BASMALAH.split(' ').map((word, k) => (
-                      <React.Fragment key={k}><span data-a={-1} className="inline-block leading-[1.7] px-0.5">{word}</span>{' '}</React.Fragment>
-                    ))}
+                  <p data-focus={sequencing && focus === -1 ? '' : undefined} className={`text-black dark:text-[#F5F1E8] ${sequencing && focus === -1 ? 'my-4' : ''}`}>
+                    {BASMALAH}
                   </p>
                 )}
                 {ayahs.map((a, i) => {
                   const color = COLORS[i % COLORS.length];
-                  // في التسلسل: الآية لا تظهر هنا إلا بعد نزولها، وتكون بالأسود
-                  const ink = level === 'all' ? `text-black dark:text-[#F5F1E8] ${i < landed ? '' : 'invisible'}` : '';
+                  const focused = sequencing && focus === i;
+                  const words = wordsOf(a).map((word, k) => {
+                    const id = `${a.number}-${k}`;
+                    const covered = level === 'colors' || (level === 'half' && k % 2 === 1);
+                    const hidden = covered && !shown[id];
+                    return (
+                      <React.Fragment key={id}>
+                        <span
+                          role={covered ? 'button' : undefined}
+                          aria-label={hidden ? 'كلمة مخفية، النقر يظهرها' : undefined}
+                          onClick={covered ? () => setShown((s) => ({ ...s, [id]: !s[id] })) : undefined}
+                          className={`inline-block leading-[1.7] rounded-md px-0.5 ${covered ? 'cursor-pointer transition-colors' : ''}`}
+                          style={hidden ? { color: 'transparent', backgroundColor: `${color}40` } : level === 'all' ? undefined : { color }}
+                        >
+                          {word}
+                        </span>{' '}
+                      </React.Fragment>
+                    );
+                  });
+                  // في «الآيات بألوانها»: أسود، ولا يتلون ولا ينفصل إلا وقت التركيز عليه
+                  const marked = focused && paint === 'highlight';
+                  const ink = level !== 'all' || (focused && !marked) ? { color } : undefined;
+                  // الهايلايت: الخط أسود (وأبيض على الأزرق) والخلفية بلون الآية
+                  const mark: React.CSSProperties | undefined = marked
+                    ? { backgroundColor: color, color: color === '#0000FF' ? '#FFFFFF' : '#000000', boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }
+                    : undefined;
                   return (
-                    <React.Fragment key={a.number}>
-                      {wordsOf(a).map((word, k) => {
-                        const id = `${a.number}-${k}`;
-                        const covered = level === 'colors' || (level === 'half' && k % 2 === 1);
-                        const hidden = covered && !shown[id];
-                        return (
-                          <React.Fragment key={id}>
-                            <span
-                              data-a={i}
-                              role={covered ? 'button' : undefined}
-                              aria-label={hidden ? 'كلمة مخفية، النقر يظهرها' : undefined}
-                              onClick={covered ? () => setShown((s) => ({ ...s, [id]: !s[id] })) : undefined}
-                              className={`inline-block leading-[1.7] rounded-md px-0.5 ${ink} ${covered ? 'cursor-pointer transition-colors' : ''}`}
-                              style={hidden ? { color: 'transparent', backgroundColor: `${color}40` } : level === 'all' ? undefined : { color }}
-                            >
-                              {word}
-                            </span>{' '}
-                          </React.Fragment>
-                        );
-                      })}
-                      <span data-a={i} className={`inline-block leading-[1.7] px-0.5 ${ink}`} style={level === 'all' ? undefined : { color }}>﴿{toArabicDigits(a.numberInSurah)}﴾</span>{' '}
-                    </React.Fragment>
+                    <span key={a.number} data-focus={focused ? '' : undefined}
+                      className={`${focused ? 'block my-4' : ''} ${level === 'all' && !focused ? 'text-black dark:text-[#F5F1E8]' : ''}`}
+                      style={level === 'all' ? ink : undefined}>
+                      <span className={marked ? 'px-2 py-1 rounded-sm' : undefined} style={mark}>
+                        {words}
+                        <span className="inline-block leading-[1.7] px-0.5" style={level === 'all' ? undefined : ink}>﴿{toArabicDigits(a.numberInSurah)}﴾</span>
+                      </span>{' '}
+                    </span>
                   );
                 })}
               </div>
             )}
           </div>
+          {sequencing && <div className="h-[60%]" />}
         </div>
       </main>
 
