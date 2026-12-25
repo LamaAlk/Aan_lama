@@ -53,6 +53,46 @@ const save = (key: string, value: unknown) => {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private window */ }
 };
 
+const tag = 'text-[11px] text-[#767B78] whitespace-nowrap';
+const pick = 'h-8 min-w-0 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] text-[12px] px-1 sm:px-1.5 cursor-pointer';
+export type Passage = { surah: number; from: number; to: number };
+
+/** السورة، من وإلى */
+export const PassagePicker: React.FC<{ passage: Passage; onChange: (p: Passage) => void }> = ({ passage, onChange }) => {
+  const meta = SURAHS.find((s) => s.number === passage.surah) ?? SURAHS[0];
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className={tag}>السورة</span>
+      <select
+        aria-label="السورة"
+        value={passage.surah}
+        onChange={(e) => {
+          const n = Number(e.target.value);
+          onChange({ surah: n, from: 1, to: (SURAHS.find((s) => s.number === n) ?? SURAHS[0]).ayahCount });
+        }}
+        className={`${pick} max-w-[140px]`}
+      >
+        {SURAHS.map((s) => (<option key={s.number} value={s.number}>{s.name}</option>))}
+      </select>
+      {(['from', 'to'] as const).map((key) => (
+        <label key={key} className="flex items-center gap-1">
+          <span className={tag}>{key === 'from' ? 'من' : 'إلى'}</span>
+          <select
+            value={passage[key]}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              onChange(key === 'from' ? { ...passage, from: v, to: Math.max(v, passage.to) } : { ...passage, to: v, from: Math.min(v, passage.from) });
+            }}
+            className={`${pick} tabular-nums`}
+          >
+            {Array.from({ length: meta.ayahCount }, (_, i) => (<option key={i} value={i + 1}>{toArabicDigits(i + 1)}</option>))}
+          </select>
+        </label>
+      ))}
+    </div>
+  );
+};
+
 export function VoiceMemoryPanel() {
   const [passage, setPassage] = useState(loadPassage);
   const [prefs, setPrefs] = useState(loadPrefs);
@@ -146,43 +186,13 @@ export function VoiceMemoryPanel() {
   };
 
   const bar = 'shrink-0 rounded-md bg-white dark:bg-[#171512]';
-  const tag = 'text-[11px] text-[#767B78] whitespace-nowrap';
-  const pick = 'h-8 min-w-0 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] text-[12px] px-1 sm:px-1.5 cursor-pointer';
   const toggle = (on: boolean) => `h-full rounded-md text-[13px] font-semibold cursor-pointer ${on ? 'bg-[#2F6F6A] text-white' : 'bg-[#F1F1F1] dark:bg-[#23201B]'}`;
 
   return (
     <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col gap-2 p-2 overflow-hidden bg-[#F1F1F1] dark:bg-[#11100D]">
       {/* السورة، من–إلى، صوت القرّاء */}
       <div className={`${bar} py-2 px-2 flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-4 gap-y-1.5`}>
-        <div className="flex items-center gap-1.5">
-          <span className={tag}>السورة</span>
-          <select
-            aria-label="السورة"
-            value={passage.surah}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              setPassage({ surah: n, from: 1, to: (SURAHS.find((s) => s.number === n) ?? SURAHS[0]).ayahCount });
-            }}
-            className={`${pick} max-w-[140px]`}
-          >
-            {SURAHS.map((s) => (<option key={s.number} value={s.number}>{s.name}</option>))}
-          </select>
-          {(['from', 'to'] as const).map((key) => (
-            <label key={key} className="flex items-center gap-1">
-              <span className={tag}>{key === 'from' ? 'من' : 'إلى'}</span>
-              <select
-                value={passage[key]}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  setPassage(key === 'from' ? { ...passage, from: v, to: Math.max(v, passage.to) } : { ...passage, to: v, from: Math.min(v, passage.from) });
-                }}
-                className={`${pick} tabular-nums`}
-              >
-                {Array.from({ length: meta.ayahCount }, (_, i) => (<option key={i} value={i + 1}>{toArabicDigits(i + 1)}</option>))}
-              </select>
-            </label>
-          ))}
-        </div>
+        <PassagePicker passage={passage} onChange={setPassage} />
         <div className="flex items-center gap-1.5">
           <span className={tag}>صوت القرّاء</span>
           <button type="button" onClick={() => setPicking(true)} className={`${pick} px-3 font-semibold`}>

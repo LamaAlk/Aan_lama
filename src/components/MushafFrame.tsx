@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookMarked, RectangleVertical, Columns2, Target } from 'lucide-react';
+import { BookMarked, Columns2, Fingerprint, Headphones, Mic, RectangleVertical, Target } from 'lucide-react';
 import { PageRail } from './PageRail';
 
 /**
@@ -10,6 +10,26 @@ import { PageRail } from './PageRail';
  */
 declare const __BUILD_ID__: string;
 export type MushafSection = 'quran' | 'kaleem';
+
+/** أقسام كليم، أزرارها في الشريط الأيسر */
+type KaleemMode = 'memory' | 'visual' | 'recitation' | 'voice_sabhah';
+
+/** الذاكرة البصرية: عين قزحيتها أجزاء متدرجة */
+const VisualMemoryIcon: React.FC = () => (
+  <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="currentColor" aria-hidden="true">
+    <path d="M1.8 12C5 7.4 8.4 5 12 5s7 2.4 10.2 7C19 16.6 15.6 19 12 19s-7-2.4-10.2-7z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+    <path d="M12 12V7.4a4.6 4.6 0 0 1 4.6 4.6z" />
+    <path d="M12 12h4.6a4.6 4.6 0 0 1-4.6 4.6z" opacity=".4" />
+    <path d="M12 12v4.6A4.6 4.6 0 0 1 7.4 12z" opacity=".75" />
+    <path d="M12 12H7.4A4.6 4.6 0 0 1 12 7.4z" opacity=".22" />
+  </svg>
+);
+const KALEEM_MODES: Array<{ id: KaleemMode; label: string; icon: React.ReactNode }> = [
+  { id: 'memory', label: 'الذاكرة الصوتية', icon: <Headphones className="w-4 h-4" /> },
+  { id: 'visual', label: 'الذاكرة البصرية', icon: <VisualMemoryIcon /> },
+  { id: 'recitation', label: 'التلاوة', icon: <Mic className="w-4 h-4" /> },
+  { id: 'voice_sabhah', label: 'المسبحة الصوتية', icon: <Fingerprint className="w-4 h-4" /> },
+];
 
 interface MushafFrameProps {
   section: MushafSection;
@@ -61,6 +81,21 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
       {icon}
     </button>
   );
+  const [kaleemMode, setKaleemMode] = useState<KaleemMode>('recitation');
+  const sendMode = (mode: KaleemMode) => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-mode', mode }, window.location.origin);
+  const kaleemTools = active && section === 'kaleem' && (
+    <PageRail label="أقسام كليم">
+      <div className="flex flex-col items-center gap-1.5 py-1.5">
+        {KALEEM_MODES.map(({ id, label, icon }) => (
+          <button key={id} type="button" aria-label={label} aria-pressed={kaleemMode === id} data-tip={label} data-tip-pos="right"
+            onClick={() => { setKaleemMode(id); sendMode(id); }}
+            className={`w-7 h-7 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${kaleemMode === id ? '!bg-[#1A1917] !text-white' : 'text-[#1A1917]'}`}>
+            {icon}
+          </button>
+        ))}
+      </div>
+    </PageRail>
+  );
   const phoneTools = phone && active && section === 'quran' && (
     <PageRail label="أدوات المصحف">
       <div className="flex items-center gap-0.5">
@@ -99,10 +134,12 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   return (
     <>
     {phoneTools}
+    {kaleemTools}
     <iframe
       ref={frameRef}
       title="المصحف وكليم"
       src={initialSrc.current}
+      onLoad={() => sendMode(kaleemMode)}
       allow="microphone; autoplay; clipboard-write"
       data-mushaf-section={section}
       className="w-full h-full border-0 block"

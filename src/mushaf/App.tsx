@@ -205,7 +205,7 @@ export default function App() {
     target: SABHAH_PRESETS[0].target,
     source: SABHAH_PRESETS[0].source,
   });
-  const [kaleemMode] = useState<KaleemMode>('recitation');
+  const [kaleemMode, setKaleemMode] = useState<KaleemMode>('recitation');
 
   const isDouble = layoutMode === 'double';
   const rightPageNumber =
@@ -837,8 +837,10 @@ export default function App() {
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
-      const d = e.data as { type?: string; section?: string; page?: number } | null;
-      if (d?.type === 'aan:mushaf-section' && (d.section === 'quran' || d.section === 'kaleem')) {
+      const d = e.data as { type?: string; section?: string; page?: number; mode?: string } | null;
+      if (d?.type === 'aan:kaleem-mode' && (d.mode === 'memory' || d.mode === 'visual' || d.mode === 'recitation' || d.mode === 'voice_sabhah')) {
+        setKaleemMode(d.mode);
+      } else if (d?.type === 'aan:mushaf-section' && (d.section === 'quran' || d.section === 'kaleem')) {
         setActiveSection(d.section);
       } else if (d?.type === 'aan:mushaf-page' && typeof d.page === 'number') {
         handleOpenQuranFromSection(d.page);
@@ -1341,7 +1343,7 @@ export default function App() {
         {activeSection === 'kaleem' ? (
           <KaleemView
             currentQuranPage={rightPageNumber}
-            initialMode={kaleemMode}
+            mode={kaleemMode}
             activeSabhahText={activeSabhahPhrase.text}
             activeSabhahTarget={activeSabhahPhrase.target}
             totalDailyTasbih={totalDailyTasbih}
