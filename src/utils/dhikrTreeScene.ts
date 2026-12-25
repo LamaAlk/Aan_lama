@@ -58,20 +58,20 @@ function growSkeleton(rnd: () => number): Branch[] {
     const k = i / (N1 - 1), at = i === N1 - 1 ? 1 : 0.4 + 0.58 * k;
     const b1 = add({
       parent: trunk, at, dir: side(tangent(trunk, at), i * 2.399 + rnd() * 0.4, i === N1 - 1 ? 0.12 : 1.12 - 0.5 * k + rnd() * 0.12),
-      bend: new V(0, 0.2 + rnd() * 0.12, 0), len: 1.32 - 0.38 * k + rnd() * 0.14, rad: 0.062 - 0.018 * k, birth: 0.1 + 0.4 * k, span: 0.42, depth: 1,
+      bend: new V(0, 0.2 + rnd() * 0.12, 0), len: (i === N1 - 1 ? 0.62 : 1.24 - 0.36 * k) + rnd() * 0.12, rad: 0.062 - 0.018 * k, birth: 0.09 + 0.36 * k, span: 0.5, depth: 1,
     });
     const n2 = 5;
     for (let j = 0; j < n2; j++) {
       const a2 = j === n2 - 1 ? 1 : 0.36 + 0.6 * (j / (n2 - 1));
       const b2 = add({
         parent: b1, at: a2, dir: side(tangent(b1, a2), j * 2.399 + rnd() * 1.2, j === n2 - 1 ? 0.15 : 0.7 + rnd() * 0.3),
-        bend: new V((rnd() - 0.5) * 0.2, 0.12 + rnd() * 0.16, (rnd() - 0.5) * 0.2), len: 0.62 - 0.16 * a2 + rnd() * 0.12, rad: 0.026, birth: b1.birth + 0.1 + 0.1 * a2, span: 0.32, depth: 2,
+        bend: new V((rnd() - 0.5) * 0.2, 0.12 + rnd() * 0.16, (rnd() - 0.5) * 0.2), len: 0.62 - 0.16 * a2 + rnd() * 0.12, rad: 0.026, birth: b1.birth + 0.06 + 0.08 * a2, span: 0.32, depth: 2,
       });
       for (let q = 0; q < 3; q++) {
         const a3 = q === 2 ? 1 : 0.45 + 0.3 * q;
         add({
           parent: b2, at: a3, dir: side(tangent(b2, a3), q * 2.4 + rnd() * 2, q === 2 ? 0.2 : 0.75 + rnd() * 0.35),
-          bend: new V((rnd() - 0.5) * 0.3, rnd() * 0.12 - 0.06, (rnd() - 0.5) * 0.3), len: 0.27 + rnd() * 0.12, rad: 0.012, birth: b2.birth + 0.08 + 0.05 * q, span: 0.24, depth: 3,
+          bend: new V((rnd() - 0.5) * 0.3, rnd() * 0.12 - 0.06, (rnd() - 0.5) * 0.3), len: 0.27 + rnd() * 0.12, rad: 0.012, birth: b2.birth + 0.05 + 0.04 * q, span: 0.24, depth: 3,
         });
       }
     }
@@ -177,12 +177,12 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     leaves.push({ on: trunk, at: 0.42 + 0.06 * i, off: new V(), turn: aim(new V(Math.cos(a), 0.75, Math.sin(a))), size: 0.24, birth: 0.035 + 0.02 * i, gone: 0.46 + 0.02 * i });
   }
   branches.forEach((b) => {
-    const n = [0, 5, 12, 15][b.depth];
+    const n = [0, 10, 14, 16][b.depth];
     for (let i = 0; i < n; i++) {
       const at = b.depth === 3 ? (i + 1) / n : 0.35 + 0.65 * ((i + 1) / n);
       leaves.push({
         on: b, at, off: any().multiplyScalar(b.depth === 3 ? 0.07 : 0.03), turn: aim(b.dir.clone().multiplyScalar(0.5).add(any().multiplyScalar(1.05)).add(new V(0, 0.15, 0))),
-        size: 0.13 + rnd() * 0.075, birth: Math.min(0.93, b.birth + 0.05 + 0.1 * at + rnd() * 0.2), gone: 9,
+        size: 0.15 + rnd() * 0.08, birth: Math.min(0.93, b.birth + 0.02 + 0.05 * at + rnd() ** 2 * 0.24), gone: 9,
       });
     }
   });
@@ -208,7 +208,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
 
   // ---- مواضع الأزهار والثمار: أطراف الأغصان، كل موضع هو الأبعد عن سابقيه
   const evalAt = (g: number) => branches.forEach((b) => {
-    b.size = b.parent ? easeOut((g - b.birth) / b.span) : 0.075 + 0.925 * smooth((g - b.birth) / b.span) ** 0.82;
+    b.size = b.parent ? easeOut((g - b.birth) / b.span) * (0.34 + 0.66 * smooth(g / 0.85)) : 0.075 + 0.925 * smooth((g - b.birth) / b.span) ** 0.72;
     if (b.parent) pointOn(b.parent, b.at, b.from); else b.from.set(0, 0, 0);
   });
   evalAt(1);
@@ -254,7 +254,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   scene.add(ground);
 
   // ---- الفراشات
-  const wing = new THREE.CircleGeometry(0.075, 12); wing.scale(1, 1.25, 1); wing.translate(0.075, 0.02, 0); wing.rotateX(-Math.PI / 2);
+  const wing = new THREE.CircleGeometry(0.05, 12); wing.scale(1, 1.3, 1); wing.translate(0.05, 0.012, 0); wing.rotateX(-Math.PI / 2);
   const flies = ['#f2a03d', '#7aa7e8', '#f4d35e', '#e07a9b'].map((c, i) => {
     const m = new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.7 });
     const g = new THREE.Group(), l = new THREE.Mesh(wing, m), r = new THREE.Mesh(wing, m), rs = new THREE.Group();
@@ -284,9 +284,9 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
 
   // ---- حساب الشكل عند عدد ما
   const p0 = new V(), tan = new V(), nx = new V(), nz = new V(), n = new V(), M = new THREE.Matrix4(), S = new V(), Q = new THREE.Quaternion(), E = new THREE.Euler();
-  const young = new THREE.Color('#7fae4a'), old = new THREE.Color('#6b4a30'), pale = new THREE.Color('#8d6a48'), c1 = new THREE.Color();
+  const young = new THREE.Color('#7fae4a'), old = new THREE.Color('#93704f'), pale = new THREE.Color('#a07c58'), c1 = new THREE.Color();
   const RIPE = [new THREE.Color('#8fae3c'), new THREE.Color('#e3b23a'), new THREE.Color('#dd6a2c'), new THREE.Color('#b81f2e')];
-  let frame = 1;
+  let frame = 1, low = 0.2;
   const shape = (count: number) => {
     const g = clamp01(count / TREE_FULL), fruitN = Math.max(0, count - TREE_FULL) / 100;
     evalAt(g);
@@ -294,8 +294,8 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     let v = 0;
     const girth = 0.12 + 0.88 * g ** 0.9;
     for (const b of branches) {
-      const rings = RINGS[b.depth], m = SIDES[b.depth], rad = b.rad * girth * (b.parent ? Math.min(1, b.size * 1.2) : 1);
-      const wood = b.parent ? clamp01(b.size * 1.3 - 0.25) : smooth((g - 0.12) / 0.3);
+      const rings = RINGS[b.depth], m = SIDES[b.depth], rad = b.rad * girth * (b.parent ? Math.min(1, 0.3 + b.size) : 1);
+      const wood = b.parent ? clamp01(b.size * 1.7 - 0.25) : smooth((g - 0.12) / 0.3);
       for (let r = 0; r < rings; r++) {
         const t = r / (rings - 1);
         pointOn(b, t, p0);
@@ -324,7 +324,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       const k = easeOut((g - l.birth) / 0.11) * (1 - smooth((g - l.gone) / 0.1)) * (l.birth === 0 ? smooth(g / 0.02) : 1);
       const s = l.on.parent && l.on.size <= 0 ? 0 : l.size * k * (l.on.parent ? 1 : sprout);
       pointOn(l.on, l.at, p0).addScaledVector(l.off, l.on.size);
-      leafMesh.setMatrixAt(i, M.compose(p0, l.turn, S.setScalar(Math.max(s, 1e-5))));
+      leafMesh.setMatrixAt(i, M.compose(p0, l.turn, S.setScalar(Math.max(s * (l.on.parent ? 0.72 + 0.28 * g : 1), 1e-5))));
     });
     leafMesh.instanceMatrix.needsUpdate = true;
     // أزهار تنقلب ثمارًا
@@ -336,7 +336,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     blossomMesh.instanceMatrix.needsUpdate = true;
     Q.identity();
     for (let i = 0; i < FRUITS; i++) {
-      const k = clamp01(fruitN - i), age = clamp01((fruitN - i - 0.4) / 7) * 3, a = Math.min(2, Math.floor(age));
+      const k = clamp01(fruitN - i), age = Math.max(clamp01((fruitN - i - 0.4) / 7), smooth((fruitN - 82) / 8)) * 3, a = Math.min(2, Math.floor(age));
       pointOn(picked[i].b, 1, p0).y -= 0.02;
       const s = k <= 0 ? 1e-5 : 0.03 + 0.062 * easeOut(k);
       fruitMesh.setMatrixAt(i, M.compose(p0, Q, S.setScalar(s)));
@@ -356,7 +356,8 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     seed.visible = g < 0.03;
     seed.position.set(0.0, 0.075 - 0.09 * smooth(g / 0.02), 0);
     ground.scale.setScalar(0.42 + 0.58 * smooth(g / 0.75));
-    frame = 1.02 + 2.7 * smooth(g / 0.92) ** 0.8;
+    frame = 1.02 + 2.62 * smooth(g / 0.92) ** 0.8;
+    low = (0.21 - 0.08 * smooth(g)) * frame;
     renderer.shadowMap.needsUpdate = true;
   };
 
@@ -410,11 +411,11 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       g.visible = shown / TREE_FULL >= from;
       if (!g.visible) return;
       const t = wind.value * 0.32 + i * 1.9, flap = 0.35 + 0.75 * Math.abs(Math.sin(wind.value * 7 + i));
-      g.position.set(Math.cos(t) * (1.25 + 0.25 * Math.sin(t * 2.3)), 1.05 + 0.4 * i + 0.25 * Math.sin(t * 3.1), Math.sin(t) * (1.25 + 0.2 * Math.cos(t * 1.7)));
+      g.position.set(Math.cos(t) * (1.5 + 0.12 * Math.sin(t * 2.3)), 0.75 + 0.45 * i + 0.25 * Math.sin(t * 3.1), Math.sin(t) * (1.5 + 0.12 * Math.cos(t * 1.7)));
       g.rotation.y = -t + Math.PI;
       l.rotation.z = flap; r.rotation.z = flap;
     });
-    const dist = (frame * 0.56) / Math.tan((camera.fov * Math.PI) / 360), y = frame * 0.44;
+    const dist = (frame * 0.56) / Math.tan((camera.fov * Math.PI) / 360), y = frame * 0.56 - low;
     camera.position.set(Math.sin(turn) * dist, y + dist * 0.16, Math.cos(turn) * dist);
     camera.lookAt(0, y, 0);
     renderer.render(scene, camera);
