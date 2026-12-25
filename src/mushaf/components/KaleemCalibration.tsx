@@ -3,10 +3,14 @@
  * نصوصها بصيغة عملية، بلا مخاطبة مذكر أو مؤنث.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
 import { arabicWordSimilarity } from '../utils/kaleemAudio';
 
 export const CALIBRATION_KEY = 'kaleem_calibration_v1';
 const NOISE_SECONDS = 60;
+/** التلوين يسبق المتصفح: مع سماع الصوت تتلوّن الكلمة التالية بلون فاتح، ثم تغمق حين يتعرّف عليها */
+const WORD_MS = 420;
+const MAX_LEAD = 3;
 
 export function loadVoiceThreshold(): number {
   try {
@@ -52,16 +56,30 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
   const [canHear, setCanHear] = useState(true);
   const [heard, setHeard] = useState('');
   const matched = matchedWords(heard);
+  const [ahead, setAhead] = useState(0);
+  const heardUpTo = matched.size ? Math.max(...matched) + 1 : 0;
+  const upTo = useRef(0);
+  const voiced = useRef(0);
+  const began = useRef(0);
+  useEffect(() => {
+    if (heardUpTo === upTo.current) return;
+    // ما قُرئ أثناء انتظار المتصفح يبقى متقدمًا
+    voiced.current = Math.max(0, voiced.current - (heardUpTo - upTo.current) * WORD_MS);
+    upTo.current = heardUpTo;
+  }, [heardUpTo]);
   const percent = Math.round((matched.size * 100) / NAS_WORDS.length);
 
   const stopListening = () => {
     const l = listener.current;
     listener.current = null;
-    if (l) try { l.onend = null; l.stop(); } catch { /* already stopped */ }
+    if (l) try { l.onend = null; l.onresult = null; l.abort(); } catch { /* already stopped */ }
   };
   const listen = () => {
     stopListening();
     setHeard('');
+    setAhead(0);
+    voiced.current = 0;
+    upTo.current = 0;
     const w = window as unknown as Record<string, any>;
     const Rec = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!Rec) { setCanHear(false); return; }
@@ -69,16 +87,20 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
     rec.lang = 'ar-SA';
     rec.continuous = true;
     rec.interimResults = true;
+    rec.maxAlternatives = 3;
     let before = '', now = '';
     rec.onresult = (e: any) => {
-      now = Array.from(e.results as ArrayLike<any>).map((x: any) => x[0]?.transcript ?? '').join(' ');
+      now = Array.from(e.results as ArrayLike<any>).map((x: any) => {
+        const options = Array.from(x as ArrayLike<any>).map((o: any) => String(o?.transcript ?? ''));
+        return options.reduce((a, b) => (matchedWords(b).size > matchedWords(a).size ? b : a), options[0] ?? '');
+      }).join(' ');
       setHeard(`${before} ${now}`);
     };
     // the browser closes the session after a pause: go on from what was heard
     rec.onend = () => {
       if (listener.current !== rec) return;
       before = `${before} ${now}`; now = '';
-      window.setTimeout(() => { if (listener.current === rec) try { rec.start(); } catch { /* the level is still measured */ } }, 250);
+      window.setTimeout(() => { if (listener.current === rec) try { rec.start(); } catch { /* the level is still measured */ } }, 30);
     };
     rec.onerror = (e: any) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { listener.current = null; setCanHear(false); } };
     listener.current = rec;
@@ -109,7 +131,7 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
       const data = new Float32Array(analyser.fftSize);
       noise.current = [];
       voice.current = [];
-      const began = Date.now();
+      began.current = Date.now();
       const timer = window.setInterval(() => {
         analyser.getFloatTimeDomainData(data);
         let sum = 0;
@@ -117,10 +139,17 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
         const rms = Math.sqrt(sum / data.length);
         if (phase.current === 'noise') {
           noise.current.push(rms);
-          const remaining = NOISE_SECONDS - Math.floor((Date.now() - began) / 1000);
+          const remaining = NOISE_SECONDS - Math.floor((Date.now() - began.current) / 1000);
           setLeft(Math.max(0, remaining));
-          if (remaining <= 0) { go('voice'); listen(); }
-        } else if (phase.current === 'voice') voice.current.push(rms);
+          // يُفتح التعرف الصوتي قبل نهاية الدقيقة بثانيتين حتى لا تضيع أول كلمة
+          if (remaining <= 2 && !listener.current) listen();
+          if (remaining <= 0) { voiced.current = 0; go('voice'); }
+        } else if (phase.current === 'voice') {
+          voice.current.push(rms);
+          const quiet = noise.current.reduce((x, y) => x + y, 0) / Math.max(1, noise.current.length);
+          if (rms > Math.max(0.004, quiet * 1.8)) voiced.current = Math.min(voiced.current + 100, MAX_LEAD * WORD_MS);
+          setAhead(voiced.current > 0 ? Math.min(MAX_LEAD, Math.ceil(voiced.current / WORD_MS)) : 0);
+        }
       }, 100);
       mic.current = { stream, ctx, timer };
       go('noise');
@@ -148,13 +177,27 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
     go('result');
   };
   const again = () => { voice.current = []; setError(''); go('voice'); listen(); };
+  /** يعيد الخطوة الحالية من أولها */
+  const restart = () => {
+    if (phase.current !== 'noise') { again(); return; }
+    stopListening();
+    noise.current = [];
+    began.current = Date.now();
+    setLeft(NOISE_SECONDS);
+  };
   const close = () => { stopMic(); stopListening(); onClose(); };
   const button = 'w-full h-10 rounded-md bg-[#2F6F6A] text-white text-sm font-semibold cursor-pointer';
 
   return (
     <div dir="rtl" role="dialog" aria-modal="true" aria-label="التهيئة" className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-5">
-      <div className="w-full max-w-[340px] rounded-md bg-white dark:bg-[#1B1916] text-[#1C1917] dark:text-[#F5EFE2] p-5 flex flex-col items-center gap-3 text-center shadow-2xl">
+      <div className="relative w-full max-w-[340px] rounded-md bg-white dark:bg-[#1B1916] text-[#1C1917] dark:text-[#F5EFE2] p-5 flex flex-col items-center gap-3 text-center shadow-2xl">
         <h2 className="text-base font-bold">التهيئة</h2>
+        {step !== 'intro' && (
+          <button type="button" onClick={restart} aria-label="إعادة الخطوة من البداية" title="إعادة الخطوة من البداية"
+            className="absolute top-3 left-3 w-10 h-10 rounded-full bg-[#F1F1F1] dark:bg-[#23201B] text-[#2F6F6A] dark:text-[#8FC7BF] flex items-center justify-center cursor-pointer">
+            <RotateCcw className="w-5 h-5" />
+          </button>
+        )}
         {step === 'intro' && (
           <ol className="text-sm leading-7 text-right list-decimal ps-5">
             <li>تسجيل صامت لمدة دقيقة لحفظ صوت الخلفية</li>
@@ -170,7 +213,7 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
                 <React.Fragment key={a}>
                   {ayah.map((word, k) => {
                     const at = NAS.slice(0, a).reduce((t, x) => t + x.length, 0) + k;
-                    const color = matched.has(at) ? 'text-[#15803D] dark:text-[#4ADE80]' : step === 'result' && canHear ? 'text-[#EA580C]' : '';
+                    const color = matched.has(at) ? 'text-[#15803D] dark:text-[#4ADE80]' : step === 'voice' && at >= heardUpTo && at < heardUpTo + ahead ? 'text-[#15803D]/55 dark:text-[#4ADE80]/60' : step === 'result' && canHear ? 'text-[#EA580C]' : '';
                     return <span key={k} className={color}>{word} </span>;
                   })}
                   <span className="text-[#A8A29E]">﴿{(a + 1).toLocaleString('ar-EG')}﴾ </span>
@@ -191,7 +234,7 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
         {step === 'intro' && <button type="button" onClick={start} className={button}>بدء التهيئة</button>}
         {step === 'voice' && <button type="button" onClick={finish} className={button}>إنهاء القراءة</button>}
         {step === 'result' && <button type="button" onClick={close} className={button}>اعتماد</button>}
-        <button type="button" onClick={step === 'result' ? again : close} className="text-xs text-[#767B78] cursor-pointer">{step === 'result' ? 'إعادة القراءة' : 'تخطي'}</button>
+        {step !== 'result' && <button type="button" onClick={close} className="text-xs text-[#767B78] cursor-pointer">تخطي</button>}
       </div>
     </div>
   );

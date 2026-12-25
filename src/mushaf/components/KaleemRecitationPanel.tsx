@@ -1160,7 +1160,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                                     ? 'النقر يشغّل القارئ المساعد لتصحيح هذه الآية'
                                     : 'النقر للتقدّم في التلاوة'
                                 }
-                                className={`inline mx-[3px] transition-all duration-200 cursor-pointer ${colorClass}`}
+                                className={`inline mx-[3px] cursor-pointer ${colorClass}`}
                               >
                                 {tok.text}
                               </button>{' '}
