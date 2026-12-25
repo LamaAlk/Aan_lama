@@ -4,7 +4,6 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { EarIcon, EyeIcon, MouthIcon } from '../../components/SenseIcons';
 import { arabicWordSimilarity } from '../utils/kaleemAudio';
 
 export const CALIBRATION_KEY = 'kaleem_calibration_v1';
@@ -22,14 +21,7 @@ export function loadVoiceThreshold(): number {
   }
 }
 
-/** الشرح قبل التهيئة: قسم لكل حاسة */
-const SENSES = [
-  { Icon: EarIcon, title: 'التعزيز السمعي', text: 'سماع المقطع وتكراره بصوت قارئ أو أكثر' },
-  { Icon: EyeIcon, title: 'التعزيز البصري', text: 'التركيز على كل آية بلونها، ثم إخفاء الكلمات على مراحل' },
-  { Icon: MouthIcon, title: 'التعزيز بالتسميع', text: 'التلاوة غيبًا مع تصحيح الكلمة الناقصة، ثم تقرير الأداء' },
-];
-
-type Step = 'guide' | 'intro' | 'noise' | 'voice' | 'result';
+type Step = 'intro' | 'noise' | 'voice' | 'result';
 
 const NAS = [
   'قُلْ أَعُوذُ بِرَبِّ النَّاسِ', 'مَلِكِ النَّاسِ', 'إِلَٰهِ النَّاسِ', 'مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ',
@@ -53,11 +45,11 @@ function matchedWords(heard: string): Set<number> {
 }
 
 export function KaleemCalibration({ onClose }: { onClose: () => void }) {
-  const [step, setStep] = useState<Step>('guide');
+  const [step, setStep] = useState<Step>('intro');
   const [left, setLeft] = useState(NOISE_SECONDS);
   const [error, setError] = useState('');
   const mic = useRef<{ stream: MediaStream; ctx: AudioContext; timer: number } | null>(null);
-  const phase = useRef<Step>('guide');
+  const phase = useRef<Step>('intro');
   const noise = useRef<number[]>([]);
   const voice = useRef<number[]>([]);
   const listener = useRef<any>(null);
@@ -199,20 +191,13 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
   return (
     <div dir="rtl" role="dialog" aria-modal="true" aria-label="التهيئة" className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-5">
       <div className="relative w-full max-w-[340px] rounded-md bg-white dark:bg-[#1B1916] text-[#1C1917] dark:text-[#F5EFE2] p-5 flex flex-col items-center gap-3 text-center shadow-2xl">
-        <h2 className="text-base font-bold">{step === 'guide' ? 'ثلاث حواس للحفظ' : 'التهيئة'}</h2>
-        {step !== 'guide' && step !== 'intro' && (
+        <h2 className="text-base font-bold">التهيئة</h2>
+        {step !== 'intro' && (
           <button type="button" onClick={restart} aria-label="إعادة الخطوة من البداية" title="إعادة الخطوة من البداية"
             className="absolute top-3 left-3 w-10 h-10 rounded-full bg-[#F1F1F1] dark:bg-[#23201B] text-[#2F6F6A] dark:text-[#8FC7BF] flex items-center justify-center cursor-pointer">
             <RotateCcw className="w-5 h-5" />
           </button>
         )}
-        {step === 'guide' && SENSES.map(({ Icon, title, text }) => (
-          <div key={title} className="w-full flex items-center gap-3 text-right">
-            <span className="w-14 h-14 shrink-0 rounded-md bg-[#E3EFED] dark:bg-[#23302E] text-[#2F6F6A] dark:text-[#8FC7BF] flex items-center justify-center"><Icon className="w-8 h-8" /></span>
-            <span><b className="block text-sm">{title}</b><span className="block text-xs leading-5 text-[#767B78]">{text}</span></span>
-          </div>
-        ))}
-        {step === 'guide' && <button type="button" onClick={() => go('intro')} className={button}>التالي: التهيئة</button>}
         {step === 'intro' && (
           <ol className="text-sm leading-7 text-right list-decimal ps-5">
             <li>تسجيل صامت لمدة دقيقة لحفظ صوت الخلفية</li>

@@ -79,6 +79,21 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   const [kaleemMode, setKaleemMode] = useState<KaleemMode>('recitation');
   const [visualLevel, setVisualLevel] = useState<VisualLevel>('all');
   const sendMode = (mode: KaleemMode, level = visualLevel) => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-mode', mode, level }, window.location.origin);
+  // مقدمة كليم تفتح قسمًا بالنقر على نمطه
+  const openFromIntro = useRef<(mode: KaleemMode, level?: VisualLevel) => void>(() => {});
+  openFromIntro.current = (mode, level) => {
+    setKaleemMode(mode);
+    if (level) setVisualLevel(level);
+    sendMode(mode, level);
+  };
+  useEffect(() => {
+    const onOpen = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow || e.data?.type !== 'aan:kaleem-open') return;
+      if (KALEEM_MODES.some((m) => m.id === e.data.mode)) openFromIntro.current(e.data.mode, e.data.level === 'all' ? 'all' : undefined);
+    };
+    window.addEventListener('message', onOpen);
+    return () => window.removeEventListener('message', onOpen);
+  }, []);
   const kaleemTools = active && section === 'kaleem' && (
     <PageRail label="أقسام كليم">
       <div className="flex flex-col items-center gap-1.5 max-md:gap-0 py-1.5">

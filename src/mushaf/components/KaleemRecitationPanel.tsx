@@ -106,6 +106,7 @@ interface KaleemRecitationPanelProps {
   bookmarks: MushafBookmark[];
   onOpenQuranPage: (pageNumber: number) => void;
   onSaveAsDhikr: (payload: { title: string; text: string; source: string }) => void;
+  onShowIntro: () => void;
 }
 
 const SURAH_AN_NAS_AYAHS: AyahItem[] = [
@@ -176,6 +177,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   bookmarks,
   onOpenQuranPage,
   onSaveAsDhikr,
+  onShowIntro,
 }) => {
   // Initial prototype opens directly on Surah An-Nas (114) with only Basmalah until recited
   const [sourceMode, setSourceMode] = useState<'page' | 'surah'>('surah');
@@ -1291,6 +1293,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
 
         {notice && <p className="absolute top-2 inset-x-3 text-center text-xs text-[#B91C1C]">{notice}</p>}
 
+        {!isListening && !hasSession && <button type="button" onClick={onShowIntro} className="absolute bottom-4 left-3 text-[11px] text-[#767B78] cursor-pointer">أنماط الحفظ</button>}
         {!isListening && !hasSession && <button
           type="button"
           onClick={() => setShowCalibration(true)}

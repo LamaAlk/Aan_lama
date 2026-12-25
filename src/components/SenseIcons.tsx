@@ -25,3 +25,9 @@ export const MouthIcon: React.FC<{ className?: string }> = ({ className = 'w-[18
     <path d="M19 9.300c.6.800.9 1.700.9 2.700s-.3 1.900-.9 2.700M21.300 7.200c1 1.400 1.500 3 1.500 4.800s-.5 3.400-1.500 4.800" strokeWidth="1.600" />
   </svg>
 );
+export const TouchIcon: React.FC<{ className?: string }> = ({ className = 'w-[18px] h-[18px]' }) => (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" {...line}>
+    <path d="M9.500 13.500V7.200a1.600 1.600 0 0 1 3.200 0v4.300l4.700.9a2.200 2.200 0 0 1 1.800 2.400l-.4 3.200a4 4 0 0 1-4 3.500h-2.600a4 4 0 0 1-3-1.400l-3.600-4.200a1.500 1.500 0 0 1 2.200-2z" />
+    <path d="M6.600 8.200a4.600 4.600 0 1 1 9 0" />
+  </svg>
+);

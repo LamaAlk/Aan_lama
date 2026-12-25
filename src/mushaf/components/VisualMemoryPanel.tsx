@@ -27,7 +27,7 @@ type Advance = 'voice' | 'swipe' | 'tap' | 'listen';
 const ADVANCES: Array<[Advance, string, typeof Mic]> = [
   ['voice', 'بالصوت', Mic], ['swipe', 'بتمرير الإصبع', Hand], ['tap', 'بالنقر', MousePointerClick], ['listen', 'بالاستماع', Headphones],
 ];
-const ADVANCE_KEY = 'aan-visual-advance';
+export const ADVANCE_KEY = 'aan-visual-advance';
 const RECITER_KEY = 'aan-visual-reciter';
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 const keep = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* private window */ } };
