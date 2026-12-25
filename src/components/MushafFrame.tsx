@@ -81,7 +81,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   const sendMode = (mode: KaleemMode, level = visualLevel) => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-mode', mode, level }, window.location.origin);
   const kaleemTools = active && section === 'kaleem' && (
     <PageRail label="أقسام كليم">
-      <div className="flex flex-col items-center gap-1.5 py-1.5">
+      <div className="flex flex-col items-center gap-1.5 max-md:gap-0 py-1.5">
         {KALEEM_MODES.map(({ id, label, icon }) => (
           <React.Fragment key={id}>
           <button type="button" aria-label={label} aria-pressed={kaleemMode === id} title={label}
@@ -92,7 +92,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
           {id === 'visual' && kaleemMode === 'visual' && VISUAL_LEVELS.map(([level, a, b]) => (
             <button key={level} type="button" aria-label={b ? `${a} ${b}` : a} aria-pressed={visualLevel === level}
               onClick={() => { setVisualLevel(level); sendMode('visual', level); }}
-              className={`kaleem-level w-8 min-h-[26px] py-0.5 shrink-0 rounded-md text-[9px] leading-[11px] font-semibold cursor-pointer ${visualLevel === level ? 'md:!bg-[#2F6F6A] md:!text-white' : ''}`}>
+              className={`kaleem-level w-8 max-md:w-[27px] min-h-[26px] py-0.5 shrink-0 rounded-md text-[9px] leading-[11px] font-semibold cursor-pointer ${visualLevel === level ? 'md:!bg-[#2F6F6A] md:!text-white' : ''}`}>
               {a}{b && <><br />{b}</>}
             </button>
           ))}
