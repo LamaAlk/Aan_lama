@@ -3,13 +3,14 @@ import { MushafBookmark } from './BookmarkPopover';
 import { KaleemRecitationPanel } from './KaleemRecitationPanel';
 import { VoiceSabhahPanel } from './VoiceSabhahPanel';
 import { VoiceMemoryPanel } from './VoiceMemoryPanel';
-import { VisualMemoryPanel } from './VisualMemoryPanel';
+import { VisualMemoryPanel, type VisualLevel } from './VisualMemoryPanel';
 
 export type KaleemMode = 'memory' | 'visual' | 'recitation' | 'voice_sabhah';
 
 interface KaleemViewProps {
   currentQuranPage: number;
   mode: KaleemMode;
+  visualLevel: VisualLevel;
   activeSabhahText?: string;
   activeSabhahTarget?: number;
   totalDailyTasbih: number;
@@ -22,6 +23,7 @@ interface KaleemViewProps {
 export const KaleemView: React.FC<KaleemViewProps> = ({
   currentQuranPage,
   mode,
+  visualLevel,
   activeSabhahText,
   activeSabhahTarget,
   totalDailyTasbih,
@@ -32,12 +34,12 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
 }) => {
 
   return (
-    <div className="flex-1 min-h-0 w-full overflow-hidden flex flex-col md:pt-[46px] bg-[#F1F1F1] dark:bg-[#11100D]">
+    <div className="relative flex-1 min-h-0 w-full overflow-hidden flex flex-col md:pt-[46px] bg-[#F1F1F1] dark:bg-[#11100D]">
       {/* the sections' buttons are in «آن»'s left rail (MushafFrame) */}
       {mode === 'memory' ? (
         <VoiceMemoryPanel />
       ) : mode === 'visual' ? (
-        <VisualMemoryPanel />
+        <VisualMemoryPanel level={visualLevel} />
       ) : mode === 'recitation' ? (
         <KaleemRecitationPanel
           currentQuranPage={currentQuranPage}

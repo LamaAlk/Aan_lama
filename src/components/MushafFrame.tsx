@@ -22,6 +22,10 @@ const KALEEM_MODES: Array<{ id: KaleemMode; label: string; icon: React.ReactNode
   { id: 'voice_sabhah', label: 'المسبحة الصوتية', icon: <Fingerprint className="w-4 h-4" /> },
 ];
 
+/** العين تتوسع إلى: حفظ، واختبار نصفي، واختبار كامل */
+type VisualLevel = 'all' | 'half' | 'colors';
+const VISUAL_LEVELS: Array<[VisualLevel, string, string?]> = [['all', 'حفظ'], ['half', 'اختبار', 'نصفي'], ['colors', 'اختبار', 'كامل']];
+
 interface MushafFrameProps {
   section: MushafSection;
   /** The frame is the page on screen (it stays loaded when hidden). */
@@ -73,16 +77,26 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
     </button>
   );
   const [kaleemMode, setKaleemMode] = useState<KaleemMode>('recitation');
-  const sendMode = (mode: KaleemMode) => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-mode', mode }, window.location.origin);
+  const [visualLevel, setVisualLevel] = useState<VisualLevel>('all');
+  const sendMode = (mode: KaleemMode, level = visualLevel) => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-mode', mode, level }, window.location.origin);
   const kaleemTools = active && section === 'kaleem' && (
     <PageRail label="أقسام كليم">
       <div className="flex flex-col items-center gap-1.5 py-1.5">
         {KALEEM_MODES.map(({ id, label, icon }) => (
-          <button key={id} type="button" aria-label={label} aria-pressed={kaleemMode === id} title={label}
+          <React.Fragment key={id}>
+          <button type="button" aria-label={label} aria-pressed={kaleemMode === id} title={label}
             onClick={() => { setKaleemMode(id); sendMode(id); }}
-            className={`w-7 h-7 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${kaleemMode === id ? '!bg-[#1A1917] !text-white' : 'text-[#1A1917]'}`}>
+            className={`w-7 h-7 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${kaleemMode === id ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
             {icon}
           </button>
+          {id === 'visual' && kaleemMode === 'visual' && VISUAL_LEVELS.map(([level, a, b]) => (
+            <button key={level} type="button" aria-label={b ? `${a} ${b}` : a} aria-pressed={visualLevel === level}
+              onClick={() => { setVisualLevel(level); sendMode('visual', level); }}
+              className={`kaleem-level w-8 min-h-[26px] py-0.5 shrink-0 rounded-md text-[9px] leading-[11px] font-semibold cursor-pointer ${visualLevel === level ? 'md:!bg-[#2F6F6A] md:!text-white' : ''}`}>
+              {a}{b && <><br />{b}</>}
+            </button>
+          ))}
+          </React.Fragment>
         ))}
       </div>
     </PageRail>

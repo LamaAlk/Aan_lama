@@ -67,6 +67,7 @@ function readEmbeddedSection(): EmbeddedSection {
   }
 }
 import { KaleemMode, KaleemView } from './components/KaleemView';
+import type { VisualLevel } from './components/VisualMemoryPanel';
 import { SABHAH_PRESETS } from './data/adhkar';
 import { Bookmark, Flashlight, Heart, Info, Moon, Sun, X, Target } from 'lucide-react';
 
@@ -205,6 +206,7 @@ export default function App() {
     target: SABHAH_PRESETS[0].target,
     source: SABHAH_PRESETS[0].source,
   });
+  const [visualLevel, setVisualLevel] = useState<VisualLevel>('all');
   const [kaleemMode, setKaleemMode] = useState<KaleemMode>('recitation');
 
   const isDouble = layoutMode === 'double';
@@ -837,9 +839,10 @@ export default function App() {
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
-      const d = e.data as { type?: string; section?: string; page?: number; mode?: string } | null;
+      const d = e.data as { type?: string; section?: string; page?: number; mode?: string; level?: string } | null;
       if (d?.type === 'aan:kaleem-mode' && (d.mode === 'memory' || d.mode === 'visual' || d.mode === 'recitation' || d.mode === 'voice_sabhah')) {
         setKaleemMode(d.mode);
+        if (d.level === 'all' || d.level === 'half' || d.level === 'colors') setVisualLevel(d.level);
       } else if (d?.type === 'aan:mushaf-section' && (d.section === 'quran' || d.section === 'kaleem')) {
         setActiveSection(d.section);
       } else if (d?.type === 'aan:mushaf-page' && typeof d.page === 'number') {
@@ -1344,6 +1347,7 @@ export default function App() {
           <KaleemView
             currentQuranPage={rightPageNumber}
             mode={kaleemMode}
+            visualLevel={visualLevel}
             activeSabhahText={activeSabhahPhrase.text}
             activeSabhahTarget={activeSabhahPhrase.target}
             totalDailyTasbih={totalDailyTasbih}

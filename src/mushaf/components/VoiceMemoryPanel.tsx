@@ -10,7 +10,7 @@ import { fetchSurahAyahRange } from '../services/quranApi';
 import { SchedulePopup, useAanBridge } from './KaleemExtras';
 
 /** id, name, and the bitrate the sound server really has for him. */
-const VOICES: Array<[string, string, number]> = [
+export const VOICES: Array<[string, string, number]> = [
   ['ar.alafasy', 'مشاري العفاسي', 128],
   ['ar.husary', 'محمود خليل الحصري', 128],
   ['ar.minshawi', 'محمد صديق المنشاوي', 128],
