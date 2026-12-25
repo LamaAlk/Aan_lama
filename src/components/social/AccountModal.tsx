@@ -55,6 +55,9 @@ import { GoogleEmailLink, GoogleSignInButton } from './GoogleLink';
 import { Btn, Card, Modal, NameWithCode, Notice, PrivacyPicker, SectionTitle, Tabs, TextField } from './ui';
 
 type Section = 'account' | 'friends' | 'privacy';
+/** ما تفتح عليه النافذة من قائمة البروفايل */
+export type AccountTarget = 'account' | 'code' | 'friends' | 'add' | 'privacy' | 'logout';
+const SECTION_OF: Record<AccountTarget, Section> = { account: 'account', code: 'account', logout: 'account', friends: 'friends', add: 'friends', privacy: 'privacy' };
 
 interface AccountModalProps {
   isOpen: boolean;
@@ -63,7 +66,7 @@ interface AccountModalProps {
   onUpdateState: (updater: (prev: AppState) => AppState) => void;
   /** Wipes this device's copy after signing out. */
   onSignedOut: () => void;
-  initialSection?: Section;
+  target?: AccountTarget;
 }
 
 const errText = (err: unknown) => (err instanceof CloudError ? err.message : 'حدث خطأ غير متوقع، حاول مرة أخرى.');
@@ -74,14 +77,17 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   state,
   onUpdateState,
   onSignedOut,
-  initialSection = 'account',
+  target = 'account',
 }) => {
   const session = useCloudSession();
-  const [section, setSection] = useState<Section>(initialSection);
+  const [section, setSection] = useState<Section>(SECTION_OF[target]);
 
   useEffect(() => {
-    if (isOpen) setSection(initialSection);
-  }, [isOpen, initialSection]);
+    if (!isOpen) return;
+    setSection(SECTION_OF[target]);
+    const t = window.setTimeout(() => document.querySelector(`[data-acc="${target}"]`)?.scrollIntoView({ block: 'center' }), 120);
+    return () => window.clearTimeout(t);
+  }, [isOpen, target]);
 
   if (!isOpen) return null;
 
@@ -121,10 +127,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             items={[
               { id: 'account', label: 'حسابي', icon: <QrCode className="w-3.5 h-3.5" /> },
               { id: 'friends', label: `الأصدقاء (${session.friends.length})`, icon: <UserPlus className="w-3.5 h-3.5" /> },
-              { id: 'privacy', label: 'الخصوصية', icon: <Shield className="w-3.5 h-3.5" /> },
+              { id: 'privacy', label: 'الصلاحيات', icon: <Shield className="w-3.5 h-3.5" /> },
             ]}
           />
-          {section === 'account' && <MyAccountPanel isDark={state.theme === 'dark'} onSignedOut={onSignedOut} />}
+          {section === 'account' && <MyAccountPanel isDark={state.theme === 'dark'} onSignedOut={onSignedOut} askLogout={target === 'logout'} />}
           {section === 'friends' && <FriendsPanel onVisit={(uid) => { session.visitProfile(uid); onClose(); }} />}
           {section === 'privacy' && <PrivacyPanel state={state} onUpdateState={onUpdateState} />}
         </>
@@ -511,7 +517,7 @@ const RecoveryContactCard: React.FC = () => {
 
 // ─────────────────────────────────────────────────────────────── my account
 
-const MyAccountPanel: React.FC<{ isDark: boolean; onSignedOut: () => void }> = ({ isDark, onSignedOut }) => {
+const MyAccountPanel: React.FC<{ isDark: boolean; onSignedOut: () => void; askLogout?: boolean }> = ({ isDark, onSignedOut, askLogout = false }) => {
   const session = useCloudSession();
   const profile = session.profile!;
   const [name, setName] = useState(profile.name);
@@ -522,7 +528,7 @@ const MyAccountPanel: React.FC<{ isDark: boolean; onSignedOut: () => void }> = (
   const [showPwd, setShowPwd] = useState(false);
   const [oldPwd, setOldPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
-  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(askLogout);
 
   const save = async () => {
     setBusy(true);
@@ -610,7 +616,7 @@ const MyAccountPanel: React.FC<{ isDark: boolean; onSignedOut: () => void }> = (
         </Btn>
       </Card>
 
-      <UserBarcodeCard code={profile.code} name={profile.name} isDark={isDark} />
+      <div data-acc="code"><UserBarcodeCard code={profile.code} name={profile.name} isDark={isDark} /></div>
 
       <RecoveryContactCard />
 
@@ -638,7 +644,7 @@ const MyAccountPanel: React.FC<{ isDark: boolean; onSignedOut: () => void }> = (
             <LogOut className="w-3.5 h-3.5" /> تسجيل الخروج
           </Btn>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2" data-acc="logout">
             <Notice>
               سيُمسح نسخة بياناتك من هذا الجهاز، وتبقى محفوظة في حسابك وتعود عند دخولك بالكود والرقم السري.
             </Notice>
@@ -824,6 +830,7 @@ const FriendsPanel: React.FC<{ onVisit: (uid: string) => void }> = ({ onVisit })
         {status && <Notice ok={status.ok}>{status.text}</Notice>}
       </Card>
 
+      <div data-acc="friends" />
       <Card>
         <SectionTitle>
           <span className="inline-flex items-center gap-1">

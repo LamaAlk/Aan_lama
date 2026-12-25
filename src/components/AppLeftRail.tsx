@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   Bell,
@@ -11,14 +11,18 @@ import {
   CalendarDays,
   Database,
   Eye,
+  LogOut,
   Moon,
   Plus,
+  QrCode,
   Shield,
   SlidersHorizontal,
   Sun,
   Target,
   Type,
+  UserPlus,
   UserRound,
+  Users,
 } from 'lucide-react';
 import { ActiveTab, AppState, InputsSubTab, OutputsSubTab } from '../types';
 import type { ViewPerspective } from './Header';
@@ -29,12 +33,12 @@ import { UiEditBar } from './UiEditBar';
 import { FlagGlyph } from './social/ui';
 import { canFullscreen, isFullscreen, isInstalledApp, toggleFullscreen } from '../utils/fullscreen';
 import { isAutoFullscreenOn, isClickSoundOn, playTick, setAutoFullscreenOn, setClickSoundOn } from '../utils/uiFeedback';
+import type { AccountTarget } from './social/AccountModal';
 import { DEDICATION } from './social/WelcomeGate';
 import { RailCornerButtons } from './RailCornerButtons';
 import { Flag, MonitorSmartphone } from 'lucide-react';
 import { InstallGuide } from './InstallGuide';
 import { installGuideSeen, installPlatform } from '../utils/installApp';
-import aanLogo from '../assets/brand/aan-logo-clear.png';
 
 const BTN =
   'w-6 h-6 rounded-md bg-[#FFFFFF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#1A1917] dark:text-[#F3EFE7] hover:border-[#C5A572] flex items-center justify-center transition-colors cursor-pointer shrink-0';
@@ -107,7 +111,7 @@ interface AppLeftRailProps {
   onToggleTheme: () => void;
   onSelectInputs: (sub: InputsSubTab) => void;
   onOpenManualEntry: () => void;
-  onOpenProfileModal: () => void;
+  onOpenProfileModal: (target?: AccountTarget) => void;
   onOpenSettings: () => void;
   /** Called with the DOM node where the active page renders its own tools. */
   onSlotRef: (el: HTMLDivElement | null) => void;
@@ -172,6 +176,15 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
       document.removeEventListener('webkitfullscreenchange', onChange);
     };
   }, []);
+  // النقر خارج القائمة يغلقها
+  const profileRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!showProfileMenu) return;
+    const close = (e: PointerEvent) => { if (!profileRef.current?.contains(e.target as Node)) setShowProfileMenu(false); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [showProfileMenu]);
+  const account = (target: AccountTarget) => { setShowProfileMenu(false); onOpenProfileModal(target); };
   const slotRef = useCallback(
     (el: HTMLDivElement | null) => {
       setSlotEl(el);
@@ -219,13 +232,9 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
       {session.isAdmin && <UiEditBar />}
       <InstallGuide open={showInstallHint} onClose={() => setShowInstallHint(false)} />
       
-      {/* Lama (Dec 2026): her logo heads the page */}
-      <img src={aanLogo} alt="آن" className="relative z-10 w-8 h-8 rounded-lg shrink-0 mb-1.5" draggable={false} />
-      <span aria-hidden="true" className="relative z-10 w-6 h-px bg-white/25 mb-1.5 shrink-0" />
-
       <div className="relative z-10 flex flex-col items-center gap-0.5 w-full shrink-0">
-        {/* 1. Account: the picture opens a menu — الحساب · التنبيهات · إعدادات التطبيق · خط المحتوى */}
-        <div className="relative">
+        {/* 1. Account: the picture opens a menu — الملف والكود والأصدقاء والصلاحيات والخروج، ثم التنبيهات والإعدادات */}
+        <div className="relative mb-1" ref={profileRef}>
           <button
             type="button"
             onClick={() => setShowProfileMenu((v) => !v)}
@@ -234,9 +243,9 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
             aria-label={`الحساب: ${accountTip}`}
             aria-haspopup="menu"
             aria-expanded={showProfileMenu}
-            className="relative w-7 h-7 rounded-full bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311] flex items-center justify-center text-[7px] leading-none font-bold font-alexandria whitespace-nowrap overflow-hidden cursor-pointer hover:opacity-90 transition-opacity shrink-0"
+            className="raqim-avatar relative w-9 h-9 rounded-full bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311] flex items-center justify-center text-[11px] leading-none font-bold font-alexandria whitespace-nowrap cursor-pointer hover:opacity-90 transition-opacity shrink-0"
           >
-            {signedIn ? initial : '؟'}
+            <span className="max-w-full overflow-hidden px-0.5">{signedIn ? initial : '؟'}</span>
             {signedIn && session.unreadCount > 0 && (
               <span className="absolute -top-1 -left-1 min-w-[13px] h-[13px] px-[3px] rounded-full bg-[#B42318] text-white text-[8px] font-bold leading-[13px] text-center">
                 {session.unreadCount > 9 ? '9+' : session.unreadCount}
@@ -245,10 +254,23 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
           </button>
           {showProfileMenu && (
             <>
-              <div className="fixed inset-0 z-40" onClick={() => setShowProfileMenu(false)} aria-hidden="true" />
               <div dir="rtl" role="menu"
                 className="raqim-popup-glass absolute top-0 left-[calc(100%+10px)] z-50 w-52 rounded-xl bg-[#FAF9F6] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] shadow-2xl p-1.5 text-[#1A1917] dark:text-[#F3EFE7]">
-                <MenuItem icon={<UserRound className="w-3.5 h-3.5" />} label="الحساب" onClick={() => { setShowProfileMenu(false); onOpenProfileModal(); }} />
+                {signedIn ? (
+                  <>
+                    <div className="px-2.5 pt-1.5 pb-2 text-right">
+                      <p className="text-sm font-bold font-alexandria truncate">{userName}</p>
+                      <p dir="ltr" className="text-xs font-mono tracking-[0.2em] text-right">{userCode}</p>
+                    </div>
+                    <MenuItem icon={<UserRound className="w-3.5 h-3.5" />} label="الملف الشخصي" onClick={() => account('account')} />
+                    <MenuItem icon={<QrCode className="w-3.5 h-3.5" />} label="الحصول على الكود" onClick={() => account('code')} />
+                    <MenuItem icon={<Users className="w-3.5 h-3.5" />} label={`قائمة الأصدقاء (${session.friends.length})`} onClick={() => account('friends')} />
+                    <MenuItem icon={<UserPlus className="w-3.5 h-3.5" />} label="إضافة صديق" onClick={() => account('add')} />
+                    <MenuItem icon={<Shield className="w-3.5 h-3.5" />} label="الصلاحيات" onClick={() => account('privacy')} />
+                  </>
+                ) : (
+                  <MenuItem icon={<UserRound className="w-3.5 h-3.5" />} label="الدخول أو الحصول على كود" onClick={() => account('account')} />
+                )}
                 {signedIn && (
                   <MenuItem icon={<Bell className="w-3.5 h-3.5" />} label={session.unreadCount ? `التنبيهات (${session.unreadCount} جديد)` : 'التنبيهات'}
                     onClick={() => { setShowProfileMenu(false); onOpenNotifications(); }} />
@@ -258,6 +280,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
                 )}
                 <MenuItem icon={<SlidersHorizontal className="w-3.5 h-3.5" />} label="إعدادات التطبيق" onClick={() => { setShowProfileMenu(false); setShowSettingsMenu(true); }} />
                 <MenuItem icon={<Type className="w-3.5 h-3.5" />} label="خط المحتوى" onClick={() => { setShowProfileMenu(false); onOpenSettings(); }} />
+                {signedIn && <MenuItem icon={<LogOut className="w-3.5 h-3.5" />} label="تسجيل الخروج" onClick={() => account('logout')} />}
               </div>
             </>
           )}

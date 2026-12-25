@@ -22,7 +22,7 @@ import { OutputsPage } from './components/OutputsPage';
 import type { StatsViewSection } from './components/StatsView';
 import { SyncModal } from './components/SyncModal';
 import { CloudSessionProvider } from './cloud/CloudSession';
-import { AccountModal } from './components/social/AccountModal';
+import { AccountModal, type AccountTarget } from './components/social/AccountModal';
 import { NotificationsModal } from './components/social/NotificationsModal';
 import { HallsModal } from './components/social/HallsModal';
 import { VisitProfile } from './components/social/VisitProfile';
@@ -92,6 +92,7 @@ export default function App() {
   const [isImmersive, setIsImmersive] = useState<boolean>(false);
   const [showSyncModal, setShowSyncModal] = useState<boolean>(false);
   const [showProfileModal, setShowProfileModal] = useState<boolean>(false);
+  const [accountTarget, setAccountTarget] = useState<AccountTarget>('account');
   const [showNotifications, setShowNotifications] = useState<boolean>(false);
   const [showHalls, setShowHalls] = useState<boolean>(false);
   const [tarteelMode, setTarteelMode] = useState<TarteelMode | null>(null);
@@ -551,7 +552,7 @@ export default function App() {
               onJumpToPage={handleJumpToPage}
               onOpenArchiveModal={() => setShowArchiveModal(true)}
               onOpenManualEntry={openManualEntry}
-              onOpenProfileModal={() => setShowProfileModal(true)}
+              onOpenProfileModal={() => { setAccountTarget('account'); setShowProfileModal(true); }}
               remoteFriends={remoteFriends}
               communityProfiles={communityProfiles}
               libraryStickers={isNewUserPreview ? [] : mergedLibraryStickers}
@@ -584,7 +585,7 @@ export default function App() {
             setActiveTab('inputs');
           }}
           onOpenManualEntry={() => openManualEntry()}
-          onOpenProfileModal={() => setShowProfileModal(true)}
+          onOpenProfileModal={(target = 'account') => { setAccountTarget(target); setShowProfileModal(true); }}
           onOpenSettings={() => setShowSyncModal(true)}
           onSlotRef={setPageRailSlot}
           onOpenNotifications={() => setShowNotifications(true)}
@@ -642,6 +643,7 @@ export default function App() {
 
       <AccountModal
         isOpen={showProfileModal}
+        target={accountTarget}
         onClose={() => setShowProfileModal(false)}
         state={displayedState}
         onUpdateState={handleUpdateState}

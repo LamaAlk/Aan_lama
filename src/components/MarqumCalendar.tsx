@@ -67,7 +67,7 @@ export const MarqumCalendar: React.FC<{ state: AppState; goal: number; big?: boo
               {key === today ? <span className="grid place-items-center w-[1.65em] h-[1.65em] rounded-full bg-[#1a1a1a] text-white font-bold">{i + 1}</span> : i + 1}
               {/* شريط لكل نوع إجازة، في مكان ثابت لكل نوع */}
               {(Object.keys(HOLIDAY_KINDS) as HolidayKind[]).map((k, at) => holidays.some((h) => h.kind === k) && (
-                <i key={k} className="absolute inset-x-0" style={{ bottom: at * (big ? 14 : 7), height: big ? 12 : 6, background: HOLIDAY_KINDS[k].color }} />
+                <i key={k} className="absolute inset-y-0" style={{ right: at * (big ? 16 : 11), width: big ? 13 : 9, background: HOLIDAY_KINDS[k].color }} />
               ))}
               {tasks > 0 && <i className="absolute top-1.5 w-2 h-2 rounded-full bg-[#1a1a1a]" />}
             </button>

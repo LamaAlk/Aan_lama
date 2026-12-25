@@ -463,3 +463,9 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
 .mq-flows>section>h3{width:100%;font-size:14px}
 .mq-flows>section>div{flex:0 0 183px}
 .mq-flows>section>div>.text-\[10px\]{font-size:12px}
+
+/* دائرة البروفايل على الجوال: كبيرة، وقائمتها بحجم يُقرأ */
+@media (max-width: 767px) {
+  aside[aria-label="الشريط الجانبي"] > div .raqim-avatar { zoom: 1; width: 42px; height: 42px; font-size: 13px; }
+  aside[aria-label="الشريط الجانبي"] > div [role="menu"] button { zoom: 1; }
+}
