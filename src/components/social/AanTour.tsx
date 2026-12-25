@@ -130,7 +130,7 @@ export const AanSlides: React.FC<{
     if (to !== at) onPage(pages[to]);
   };
 
-  return <div ref={root} role="dialog" aria-modal="true" aria-label="آن" className="fixed inset-0 z-[80] overflow-hidden bg-[#CFCFCF]" style={{ touchAction: 'pan-y' }}
+  return <div ref={root} role="dialog" aria-modal="true" aria-label="آن" className="fixed inset-0 z-[80] overflow-hidden bg-[#CFCFCF]" onScroll={(e) => { const r = e.currentTarget; if (e.target === r && (r.scrollTop || r.scrollLeft)) r.scrollTo(0, 0); }} style={{ touchAction: 'pan-y', overflow: 'clip' }}
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDragStart={(e) => e.preventDefault()}
     onClickCapture={(e) => { if (swallowClick.current) { swallowClick.current = false; e.preventDefault(); e.stopPropagation(); } }}>
     <div ref={track} className="relative h-full w-full">
