@@ -492,3 +492,16 @@ aside[aria-label="الشريط الجانبي"] .raqim-popup-glass.raqim-profile
 
 /* نقطة التنبيه حمراء في كل الأقسام، حتى في محفوظ أحادي اللون */
 html .aan-alert-dot{background:#E11D2A!important;filter:none!important}
+
+/* مسبحة الشجرة: سماء دافئة وشعاع شمس من أعلى اليمين يمر خلف الشجرة وأمامها */
+.aan-sky { background: radial-gradient(circle at 78% 6%, #fffdf2 0 5%, #ffeeb4 13%, #fdf0c9 34%, #f6f3dd 62%, #eef3e2 100%); isolation: isolate; }
+.dark .aan-sky { background: radial-gradient(circle at 78% 6%, #ffeec0 0 4%, #8a6a35 15%, #4a4630 38%, #262c22 70%, #1c211b 100%); }
+.aan-rays {
+  background: conic-gradient(from 178deg at 78% 4%, transparent 0deg, rgba(255,205,90,.0) 4deg, rgba(255,205,90,.6) 9deg, transparent 14deg 19deg, rgba(255,214,120,.75) 26deg, transparent 33deg 37deg, rgba(255,205,90,.55) 42deg, transparent 47deg 52deg, rgba(255,220,130,.7) 60deg, transparent 67deg 72deg, rgba(255,205,90,.4) 77deg, transparent 83deg);
+  -webkit-mask-image: radial-gradient(circle at 78% 4%, #000 0 20%, rgba(0,0,0,.55) 60%, transparent 105%);
+  mask-image: radial-gradient(circle at 78% 4%, #000 0 20%, rgba(0,0,0,.55) 60%, transparent 105%);
+  filter: blur(3px); transform-origin: 78% 4%; animation: aan-rays 9s ease-in-out infinite alternate;
+}
+.aan-rays-front { mix-blend-mode: screen; opacity: .5; animation-duration: 13s; animation-direction: alternate-reverse; }
+@keyframes aan-rays { from { transform: rotate(-3deg); filter: blur(3px) brightness(.92); } to { transform: rotate(3deg); filter: blur(3px) brightness(1.08); } }
+@media (prefers-reduced-motion: reduce) { .aan-rays { animation: none; } }

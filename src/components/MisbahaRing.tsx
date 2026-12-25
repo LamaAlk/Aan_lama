@@ -66,7 +66,11 @@ export const MisbahaRing: React.FC<{
           stroke={tone === 'red' ? '#DC2626' : tone === 'green' ? '#22C55E' : '#7d9a4a'} strokeOpacity={done === 0 && !tone ? 0 : 1}
           strokeDasharray={line} strokeDashoffset={tone ? 0 : line * (1 - done)} style={{ transition: 'stroke-dashoffset 140ms ease-out' }} />
       </svg>
-      <span ref={box} className="pointer-events-none absolute left-[17%] top-[9%] w-[66%] h-[66%]" />
+      <span className="aan-sky pointer-events-none absolute inset-[10%] rounded-full overflow-hidden" aria-hidden="true">
+        <span className="aan-rays absolute inset-0" />
+        <span ref={box} className="absolute inset-0" />
+        <span className="aan-rays aan-rays-front absolute inset-0" />
+      </span>
       <span className="absolute inset-x-0 bottom-[9.5%] flex flex-col items-center leading-none">
         <b className="text-3xl leading-none tabular-nums text-[#1A1917] dark:text-[#F3EFE7]">{count}</b>
         <span className="mt-1 text-xs leading-4 tabular-nums text-[#6E675C] dark:text-[#A59D90]">{note ?? `/ ${goal}`}</span>

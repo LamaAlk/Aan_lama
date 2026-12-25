@@ -122,14 +122,12 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.autoUpdate = false;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 60);
   const sky = new THREE.HemisphereLight('#ffffff', '#b9c48f', 1.9);
-  const sun = new THREE.DirectionalLight('#fff0d2', 3.1);
-  sun.position.set(3.2, 6, 3.6);
+  const sun = new THREE.DirectionalLight('#ffe2a8', 3.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.normalBias = 0.03;
@@ -358,7 +356,6 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     ground.scale.setScalar(0.42 + 0.58 * smooth(g / 0.75));
     frame = 1.02 + 2.62 * smooth(g / 0.92) ** 0.8;
     low = (0.21 - 0.08 * smooth(g)) * frame;
-    renderer.shadowMap.needsUpdate = true;
   };
 
   // ---- الحركة
@@ -387,25 +384,25 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       if (target > before && Math.floor(target / 100) > Math.floor(before / 100) && Math.round(target) - shown < 0.5) { pop = 0; for (let k = 0; k < SPARKS; k++) light(k, frame); }
       shape(shown);
     }
-    if (dark() !== theme) { theme = dark(); sky.intensity = theme ? 1.25 : 1.9; sun.intensity = theme ? 2.5 : 3.1; dirty = true; }
+    if (dark() !== theme) { theme = dark(); sky.intensity = theme ? 1.25 : 1.9; sun.intensity = theme ? 2.9 : 3.6; dirty = true; }
     pop += dt;
     if (calm && !moving && pop > 3 && !dirty) return;
     dirty = false;
     if (!calm) { turn += dt * 0.16; wind.value += dt; }
     const bounce = pop < 1.1 ? 1 + 0.07 * Math.sin((pop / 1.1) * Math.PI) * (1 - pop / 1.1) * 1.6 : 1;
     tree.scale.set(1 / Math.sqrt(bounce), bounce, 1 / Math.sqrt(bounce));
-    const glow = shown >= 10000;
+    const glow = shown >= 10000, motes = calm ? 0 : glow ? 34 : 16;
     for (let k = 0; k < SPARKS; k++) {
       const s = sparkAt[k];
-      sparkLife[k] += dt * (glow && pop > 3 ? 0.3 : 0.5);
-      if (glow && !calm && sparkLife[k] > 1 && k < 26) light(k, frame);
+      sparkLife[k] += dt * (k < motes && pop > 3 ? 0.22 : 0.5);
+      if (k < motes && sparkLife[k] > 1 && pop > 1) { light(k, frame); s.v.multiplyScalar(0.55); sparkLife[k] *= 5; }
       s.p.addScaledVector(s.v, dt * (sparkLife[k] > 0 ? 1 : 0));
       sparkPos.setXYZ(k, s.p.x, s.p.y, s.p.z);
       const c = GOLD[k % 3], a = sparkLife[k] <= 0 || sparkLife[k] >= 1 ? 0 : Math.sin(sparkLife[k] * Math.PI);
       sparkCol.setXYZW(k, c.r, c.g, c.b, a);
     }
     sparkPos.needsUpdate = sparkCol.needsUpdate = true;
-    sparks.visible = glow || pop < 4;
+    sparks.visible = motes > 0 || pop < 4;
     sparks.material.size = 0.03 * frame + 0.02;
     flies.forEach(({ g, l, r, from, i }) => {
       g.visible = shown / TREE_FULL >= from;
@@ -415,7 +412,10 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       g.rotation.y = -t + Math.PI;
       l.rotation.z = flap; r.rotation.z = flap;
     });
-    const dist = (frame * 0.56) / Math.tan((camera.fov * Math.PI) / 360), y = frame * 0.56 - low;
+    // اللوحة تملأ الدائرة كلها، والشجرة في أعلاها ليبقى مكان العدد تحتها
+    const half = frame * 0.72, y = (frame * 1.12 - low) * 1.06 - half, dist = half / Math.tan((camera.fov * Math.PI) / 360);
+    // الشمس دائمًا من أعلى اليمين كما يُرى الشعاع
+    sun.position.set(Math.sin(turn + 0.95) * 4.2, 6, Math.cos(turn + 0.95) * 4.2);
     camera.position.set(Math.sin(turn) * dist, y + dist * 0.16, Math.cos(turn) * dist);
     camera.lookAt(0, y, 0);
     renderer.render(scene, camera);
