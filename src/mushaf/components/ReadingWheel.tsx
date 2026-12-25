@@ -1,7 +1,15 @@
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ReadingMode } from '../types/quran';
-import { Hand, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
+import fingerRead from '../../assets/brand/finger-read.png';
+import fingerReadSmall from '../../assets/brand/finger-read-small.png';
+
+/** Lama's drawing for reading with the finger, in the current text colour (thicker lines for the small size). */
+const FingerReadIcon: React.FC<{ h: number; small?: boolean }> = ({ h, small }) => {
+  const mask = `url(${small ? fingerReadSmall : fingerRead}) center / contain no-repeat`;
+  return <span aria-hidden="true" className="block shrink-0 bg-current" style={{ height: h, width: Math.round(h * 0.79), WebkitMask: mask, mask }} />;
+};
 
 interface ReadingWheelProps {
   activeWordIdx: number | null;
@@ -263,13 +271,13 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
           aria-pressed={isTraceActive}
           aria-label="التمرير بالإصبع"
           title={isTraceActive ? 'التمرير بالإصبع مفعّل' : 'تفعيل التمرير بالإصبع'}
-          className={`w-[24px] h-[24px] rounded-full border flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-[0_3px_8px_-4px_rgba(0,0,0,0.28)] ${
+          className={`w-[34px] h-[36px] rounded-[10px] flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
             isTraceActive
-              ? 'border-[#15803D] dark:border-[#4ADE80] bg-[#15803D] dark:bg-[#2E7D4F] text-white ring-1 ring-[#15803D]/25 dark:ring-[#4ADE80]/25'
-              : 'border-[#D4CEC2] mono:border-neutral-300 dark:border-[#3A352D] bg-gradient-to-b from-[#FBFBF8] to-[#E6E2D8] mono:from-white mono:to-neutral-200 dark:from-[#2C2822] dark:to-[#1B1814] text-[#6E6352] mono:text-neutral-600 dark:text-[#9E9484] hover:border-[#14532D] mono:hover:border-black'
+              ? 'bg-[#15803D] dark:bg-[#2E7D4F] text-white'
+              : 'text-[#1C1917] mono:text-black dark:text-[#F2ECE0] hover:text-[#15803D] dark:hover:text-[#4ADE80]'
           }`}
         >
-          <Hand className="w-3 h-3" />
+          <FingerReadIcon h={32} small />
         </button>
 
         <button
@@ -317,8 +325,8 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
               <rect x="66" y="37" width="3" height="20" fill="#DC2626" />
               <path d="M78 76H38m7-6-7 6 7 6" fill="none" stroke="#15803D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <div className="grid grid-cols-2 gap-2 mt-1 text-[10.5px] leading-snug">
-              <p><b>الإصبع</b><br />اضغطي الزر الأخضر ثم مرّري إصبعك تحت الكلمات</p>
+            <div className="grid grid-cols-2 items-end gap-2 mt-1 text-[10.5px] leading-snug">
+              <p><span className="flex justify-center mb-1"><FingerReadIcon h={84} /></span><b>الإصبع</b><br />اضغطي هذا الرمز حتى يصير أخضر ثم مرّري إصبعك تحت الكلمات</p>
               <p><b>العجلة</b><br />اسحبيها أو اضغطي + و − لتتقدمي كلمتين</p>
             </div>
             <button type="button" className="mt-2 rounded-lg bg-[#15803D] text-white text-[11px] font-semibold px-4 py-1 cursor-pointer" onClick={() => setIsHelpOpen(false)}>فهمت</button>
