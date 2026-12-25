@@ -1,35 +1,20 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Bookmark, BookmarkCheck, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { MisbahaItem, AppState, SessionRecord } from '../types';
 import { soundPlayer } from '../utils/storage';
 import { useCloudSession } from '../cloud/CloudSession';
 import { PageRail } from './PageRail';
-import { SectionIcon } from './RaqimNavPill';
 import { DhikrGroups, DhikrHeading } from './DhikrGroups';
 import { keepPlace, keptPlace } from '../utils/place';
-import { MisbahaRing, MisbahaStage, TreeBackdrop, useTreePreview } from './MisbahaRing';
+import { MisbahaRing, MisbahaStage, RingWithMic, TreeBackdrop, useTreePreview } from './MisbahaRing';
 import { VoiceSabhahPanel } from './VoiceSabhahPanel';
 import { addVoiceDhikr, voiceToday } from '../utils/voiceDhikr';
-import { sameDhikr, type GroupedDhikr } from '../data/dhikrGroups';
+import { pressesOf, sameDhikr, treeOf, type GroupedDhikr } from '../data/dhikrGroups';
 
 interface MisbahaViewProps {
   state: AppState;
   onUpdateState: (updater: (prev: AppState) => AppState) => void;
 }
-
-/** عدد شجرة الذكر؛ وما سُبّح قبل وجود الشجرة يُحسب لها */
-const treeOf = (m: MisbahaItem) => m.tree ?? m.count;
-
-/** رمز المسبحة نفسه وفوقه مايك */
-const VoiceMisbahaIcon = () => (
-  <svg viewBox="0 -14 24 38" width="21" height="33" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M12 -13a2 2 0 0 1 2 2v2.6a2 2 0 0 1-4 0V-11a2 2 0 0 1 2-2zM7.6 -8.6a4.4 4.4 0 0 0 8.8 0M12 -4.2v2" />
-    {[[12, 2.8], [16.2, 4.4], [18.4, 8.2], [17.6, 12.4], [14.4, 15], [9.6, 15], [6.4, 12.4], [5.6, 8.2], [7.8, 4.4]].map(([x, y]) => (
-      <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" fill="currentColor" stroke="none" />
-    ))}
-    <path d="M12 16v3m0 0-2 3m2-3 2 3m-2-3v3" />
-  </svg>
-);
 
 export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }) => {
   /** المسبحة العادية، أو نفسها بالصوت (الأيقونة التي فوقها مايك) */
@@ -148,7 +133,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
       return {
         ...prev,
         misbahas: existing.map((m) =>
-          m.id === activeMis.id ? { ...m, count: m.count + 1, tree: treeOf(m) + 1, dur: (m.dur || 0) + 1 } : m
+          m.id === activeMis.id ? { ...m, count: m.count + 1, tree: pressesOf(m) + 1, dur: (m.dur || 0) + 1 } : m
         ),
         recentMisbahaIds: nextRecent,
       };
@@ -161,7 +146,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
     onUpdateState((prev) => ({
       ...prev,
       misbahas: (prev.misbahas || []).map((m) =>
-        m.id === activeMis.id ? { ...m, count: 0, tree: treeOf(m) } : m
+        m.id === activeMis.id ? { ...m, count: 0, tree: pressesOf(m) } : m
       ),
     }));
   };
@@ -207,7 +192,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
     onUpdateState((prev) => ({
       ...prev,
       misbahas: (prev.misbahas?.length ? prev.misbahas : [activeMis]).map((m) =>
-        m.id === activeMis.id ? { ...m, count: Math.max(0, m.count + delta), tree: Math.max(0, treeOf(m) + delta) } : m
+        m.id === activeMis.id ? { ...m, count: Math.max(0, m.count + delta), tree: Math.max(0, pressesOf(m) + delta) } : m
       ),
     }));
   };
@@ -217,44 +202,53 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
     onUpdateState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }));
   };
 
+  const savedIds = state.savedMisbahaIds || [];
+  const saved = savedIds.map((id) => misbahas.find((m) => m.id === id)).filter((m): m is MisbahaItem => Boolean(m));
+  const isSaved = savedIds.includes(activeMis.id);
+  /** يضيف الذكر الحالي إلى المحفوظات لإكماله لاحقًا */
+  const handleSaveMis = () => onUpdateState((prev) => ({
+    ...prev,
+    misbahas: prev.misbahas?.length ? prev.misbahas : [activeMis],
+    savedMisbahaIds: [activeMis.id, ...(prev.savedMisbahaIds || []).filter((id) => id !== activeMis.id)],
+  }));
+  const handleUnsave = (id: number) => onUpdateState((prev) => ({ ...prev, savedMisbahaIds: (prev.savedMisbahaIds || []).filter((x) => x !== id) }));
+  // فتح المايك بالنقر يبدأ التجربة مباشرة
+  const startVoice = useRef(false);
+  const toggleVoice = () => { commitDhikrSession(); startVoice.current = !voiceMode; setVoiceMode(!voiceMode); };
+
   const dhikrList = (
     <DhikrGroups activeText={activeMis.title} onSelect={handleSelectGrouped} custom={state.customDhikrGroups}
-      onCustom={(customDhikrGroups) => onUpdateState((prev) => ({ ...prev, customDhikrGroups }))} />
+      onCustom={(customDhikrGroups) => onUpdateState((prev) => ({ ...prev, customDhikrGroups }))} saved={saved} onResume={handleSelectMis} onUnsave={handleUnsave} />
   );
   const goal = Math.max(1, activeMis.goal || 100);
-  const preview = useTreePreview(treeOf(activeMis));
+  const preview = useTreePreview(treeOf(activeMis), pressesOf(activeMis));
   const completedRounds = Math.floor(activeMis.count / goal);
 
   return (
     <div className="relative flex flex-row w-full h-full overflow-hidden select-none text-[#1A1917] dark:text-[#F3EFE7] transition-colors">
       <TreeBackdrop tree={preview.tree} />
       {voiceMode ? (
-        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} preview={preview} canPreview={canPreview} dhikrList={dhikrList} totalDailyTasbih={voiceTotal}
+        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} preview={preview} canPreview={canPreview} dhikrList={dhikrList} startNow={startVoice} onClose={toggleVoice} totalDailyTasbih={voiceTotal}
           onSelect={handleSelectGrouped} onTarget={handleSetGoal} onCount={handleVoiceCount} />
       ) : (
-      <div className="relative flex-1 min-w-0 h-full flex flex-col md:flex-row gap-3 md:gap-5 px-2.5 md:px-5 pt-2.5 md:pt-[56px] pb-3 overflow-y-auto md:overflow-hidden">
+      <div className="relative flex-1 min-w-0 h-full flex flex-col px-2.5 md:px-5 pt-2.5 md:pt-[56px] pb-2.5 md:pb-4">
         <MisbahaStage preview={preview} canPreview={canPreview} heading={<DhikrHeading text={activeMis.title} target={goal} onTarget={handleSetGoal} />}>
-          <MisbahaRing label="تسبيح" count={activeMis.count} goal={goal} onTap={handleIncrement}
-            note={completedRounds > 0 ? `/ ${goal} · ${completedRounds} دورة` : undefined}
-            className="w-[min(42vw,23dvh)] min-w-[140px] aspect-square md:w-[min(190px,26dvh)]" />
-        </MisbahaStage>
-        <div className="w-full shrink-0 md:order-first md:self-start md:w-[270px] md:max-h-full md:overflow-y-auto">
+          <RingWithMic voice={false} onVoice={toggleVoice}>
+            <MisbahaRing label="تسبيح" count={activeMis.count} goal={goal} onTap={handleIncrement}
+              note={completedRounds > 0 ? `/ ${goal} · ${completedRounds} دورة` : undefined}
+              className="w-[min(42vw,23dvh)] min-w-[140px] aspect-square md:w-[min(180px,24dvh)]" />
+          </RingWithMic>
           {dhikrList}
-        </div>
+        </MisbahaStage>
       </div>
       )}
 
       {/* Left Vertical Misbaha Control Rail (30px width) */}
       <PageRail label="أدوات المسبحة" className="py-1.5 px-0.5">
-        <div className="flex flex-col items-center gap-1.5 max-md:gap-0">
-          {([[false, 'المسبحة'], [true, 'المسبحة الصوتية']] as const).map(([voice, label]) => (
-            <button key={label} type="button" aria-label={label} aria-pressed={voiceMode === voice} title={label}
-              onClick={() => { if (voiceMode !== voice) { commitDhikrSession(); setVoiceMode(voice); } }}
-              className={`w-8 h-10 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${voiceMode === voice ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
-              {voice ? <VoiceMisbahaIcon /> : <SectionIcon id="misbaha" />}
-            </button>
-          ))}
-        </div>
+        <button type="button" onClick={handleSaveMis} aria-label={isSaved ? 'محفوظ في المحفوظات' : 'حفظ للإكمال لاحقًا'} aria-pressed={isSaved} title={isSaved ? 'محفوظ في المحفوظات' : 'حفظ للإكمال لاحقًا'}
+          className={`w-8 h-9 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${isSaved ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
+          {isSaved ? <BookmarkCheck className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
+        </button>
 
         <div className="flex flex-col items-center gap-1">
           <button

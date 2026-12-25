@@ -17,7 +17,7 @@ import {
   VoiceprintID,
   VoiceSegmentRecord,
 } from '../mushaf/utils/kaleemAudio';
-import { MisbahaRing, MisbahaStage, type TreePreview } from './MisbahaRing';
+import { MisbahaRing, MisbahaStage, RingWithMic, type TreePreview } from './MisbahaRing';
 import { KaleemCalibration } from './KaleemCalibration';
 import { CriteriaCounts, VoiceWaveformTimeline } from './VoiceWaveformTimeline';
 import {
@@ -58,6 +58,9 @@ interface VoiceSabhahPanelProps {
   preview: TreePreview;
   canPreview?: boolean;
   dhikrList: React.ReactNode;
+  /** فُتح بالنقر على المايك: يبدأ مباشرة */
+  startNow: React.RefObject<boolean>;
+  onClose: () => void;
   totalDailyTasbih: number;
   onSelect: (d: GroupedDhikr) => void;
   onTarget: (n: number) => void;
@@ -85,6 +88,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   preview,
   canPreview,
   dhikrList,
+  startNow,
+  onClose,
   totalDailyTasbih,
   onSelect,
   onTarget,
@@ -774,6 +779,14 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   /** الذكر له بصمة، أو تعرّف المتصفح على النطق: يبدأ العد. وإلا فتدريب الخمس مرات */
   const begin = (how: 'text' | 'taps' | null) => startMicSession(phraseModels.length > 0 || how === 'text' ? 'listening' : 'enrolling');
 
+  useEffect(() => {
+    if (!startNow.current) return;
+    startNow.current = false;
+    if (ready) void begin(ready);
+    else setShowSetup(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleDeleteVoiceprint = (id: string) => {
     if (selectedVpId === id) {
       stopAudioEngine();
@@ -814,7 +827,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       )}
       {/* the chosen dhikr on top; under it the ring with the dhikr list below it, and the sound levels beside them */}
       <main className="flex-1 min-w-0 min-h-0 px-2.5 md:px-5 pt-3 md:pt-[56px] pb-3 text-center overflow-y-auto md:overflow-hidden">
-        <div className="w-full md:h-full flex flex-col items-center gap-2">
+        <div className="w-full h-full flex flex-col items-center gap-2">
           {micError && (
             <div className="w-full p-2.5 rounded-xl border border-[#DC2626]/30 bg-[#DC2626]/8 text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
               {micError}
@@ -837,7 +850,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             </div>
           )}
 
-          <div className="w-full md:flex-1 md:min-h-0 flex flex-col md:flex-row items-stretch gap-3 md:gap-5">
+          <div className="w-full h-full shrink-0 md:h-auto md:shrink md:flex-1 md:min-h-0 flex flex-col md:flex-row items-stretch gap-3 md:gap-5">
           <MisbahaStage preview={preview} canPreview={canPreview} heading={<>
             <DhikrHeading text={activePhraseText} target={target} onTarget={onTarget}>
               {/* Lama: the dhikr coloured by her five sound levels (the lam of «الله» purple) */}
@@ -871,10 +884,12 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               </p>
             )}
           </>}>
+          <RingWithMic voice live={isActiveCapture} onVoice={onClose}>
           <MisbahaRing label="تسبيح أو إعلان نهاية الذكر" count={count} goal={target} onTap={handleSabhahRingTap}
             tone={matchPulse ? 'green' : isEnrollingFlow ? 'red' : undefined}
             note={isEnrollingFlow ? `تدريب ${toArabicDigits(calibrationSegments.length)} / ${toArabicDigits(CALIBRATION_REPS)}` : cycles > 0 ? `/ ${target} · ${cycles} دورة` : undefined}
-            className="w-[min(42vw,23dvh)] min-w-[140px] aspect-square md:w-[min(180px,25dvh)]" />
+            className="w-[min(38vw,20dvh)] min-w-[128px] aspect-square md:w-[min(170px,22dvh)]" />
+          </RingWithMic>
 
           <button
             type="button"
@@ -913,11 +928,11 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             </div>
           )}
 
+          {dhikrList}
           </MisbahaStage>
 
-          <div className="shrink-0 w-full md:order-first md:self-start md:w-[230px] md:max-h-full flex flex-col gap-2">
+          <div className="shrink-0 w-full md:order-first md:self-start md:w-[190px] md:max-h-full flex flex-col gap-2">
           <div className="w-full md:min-h-0 md:overflow-y-auto">
-            {dhikrList}
           {/* Compact Saved Voiceprint IDs */}
           {voiceprints.length > 0 && (
             <div className="pt-2 px-2 space-y-1.5">

@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { FastForward, Square } from 'lucide-react';
+import { FastForward, Mic, Square } from 'lucide-react';
 import type { DhikrTreeScene } from '../utils/dhikrTreeScene';
 import { PREVIEW_SECONDS, previewCount, treeStage } from '../utils/dhikrTree';
 
@@ -45,7 +45,7 @@ export const MisbahaRing: React.FC<{
 };
 
 /** اسم مرحلة الشجرة وما بلغته؛ يظهر الاسم الجديد بحركة عند كل مئة */
-const TreeStage: React.FC<{ tree: number }> = ({ tree }) => {
+const TreeStage: React.FC<{ tree: number; presses: number }> = ({ tree, presses }) => {
   const { name, leaves } = treeStage(tree);
   const ref = useRef<HTMLElement>(null);
   const shown = useRef(name);
@@ -58,13 +58,14 @@ const TreeStage: React.FC<{ tree: number }> = ({ tree }) => {
   return (
     <p dir="rtl" aria-live="polite" className="shrink-0 flex items-baseline justify-center gap-2 text-sm leading-5">
       <b ref={ref} className="inline-block">{name}</b>
+      <span className="tabular-nums">{presses.toLocaleString('ar-SA')} ضغطة</span>
       <span className="tabular-nums opacity-75">{leaves}</span>
     </p>
   );
 };
 
 /** معاينة المشرفة للمراحل كلها في دقيقة؛ لا تغيّر العدد المحفوظ */
-export function useTreePreview(real: number) {
+export function useTreePreview(real: number, presses: number) {
   const [preview, setPreview] = useState<number | null>(null);
   const playing = preview !== null;
   useEffect(() => {
@@ -76,7 +77,7 @@ export function useTreePreview(real: number) {
     }, 100);
     return () => window.clearInterval(id);
   }, [playing]);
-  return { tree: preview ?? real, playing, toggle: () => setPreview(playing ? null : 0) };
+  return { tree: preview ?? real, presses: preview ?? presses, playing, toggle: () => setPreview(playing ? null : 0) };
 }
 
 /** مشهد الشجرة ثلاثي الأبعاد بملء الشاشة خلف صفحة التسبيح. الشجرة تقف حيث العنصر [data-tree-slot] */
@@ -120,10 +121,10 @@ export const TreeBackdrop: React.FC<{ tree: number }> = ({ tree }) => {
 
 export type TreePreview = ReturnType<typeof useTreePreview>;
 
-/** ترتيب المسبحتين فوق المشهد: مكان الشجرة، وتحته اسم الذكر وعدده، وتحته الدائرة */
+/** ترتيب المسبحتين فوق المشهد: الشجرة تأخذ ما بقي من الارتفاع، واسم الذكر والدائرة والقائمة في أسفل الشاشة */
 export const MisbahaStage: React.FC<{ preview: TreePreview; canPreview?: boolean; heading: React.ReactNode; children: React.ReactNode }> = ({ preview, canPreview, heading, children }) => (
-  <div className="w-full md:w-auto md:flex-1 min-w-0 md:min-h-0 shrink-0 md:shrink flex flex-col items-center gap-1.5">
-    <div data-tree-slot="" className="relative w-full h-[38dvh] min-h-[210px] md:h-auto md:flex-1 md:min-h-0">
+  <div className="w-full md:w-auto h-full md:h-auto md:flex-1 min-w-0 md:min-h-0 shrink-0 md:shrink flex flex-col items-center gap-1.5">
+    <div data-tree-slot="" className="relative w-full flex-1 min-h-[150px] md:min-h-0">
       {canPreview && (
         <button type="button" onClick={preview.toggle}
           aria-label={preview.playing ? 'إيقاف المعاينة' : 'تسريع مراحل الشجرة في دقيقة'} title={preview.playing ? 'إيقاف المعاينة' : 'تسريع مراحل الشجرة في دقيقة'}
@@ -132,8 +133,19 @@ export const MisbahaStage: React.FC<{ preview: TreePreview; canPreview?: boolean
         </button>
       )}
     </div>
-    <TreeStage tree={preview.tree} />
+    <TreeStage tree={preview.tree} presses={preview.presses} />
     {heading}
     {children}
+  </div>
+);
+
+/** الدائرة، وعن يمينها مايك يفتح التسبيح بالصوت أو يغلقه */
+export const RingWithMic: React.FC<{ voice: boolean; live?: boolean; onVoice: () => void; children: React.ReactNode }> = ({ voice, live, onVoice, children }) => (
+  <div className="relative w-full flex justify-center">
+    {children}
+    <button type="button" aria-label="التسبيح بالصوت" aria-pressed={voice} title={voice ? 'إغلاق التسبيح بالصوت' : 'التسبيح بالصوت'} onClick={onVoice}
+      className={`absolute top-1/2 -translate-y-1/2 right-[max(10px,calc(50%-165px))] w-14 h-14 rounded-full flex items-center justify-center cursor-pointer transition-colors ${live ? 'bg-[#DC2626] text-white' : voice ? 'bg-[#1A1917] text-white dark:bg-[#F3EFE7] dark:text-[#1A1917]' : 'bg-white/75 dark:bg-white/15'}`}>
+      <Mic className="w-6 h-6" />
+    </button>
   </div>
 );

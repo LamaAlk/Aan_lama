@@ -523,6 +523,8 @@ export interface AppState {
   recentMisbahaIds?: number[];
   /** ما أُضيف إلى قائمة أذكار المسبحة: مجموعات جديدة، وأذكار داخل المجموعات */
   customDhikrGroups?: CustomDhikrGroup[];
+  /** أذكار حُفظت لإكمالها لاحقًا، الأحدث أولًا */
+  savedMisbahaIds?: number[];
   duaPreferences?: DuaStylePreferences;
   calendarPreferences?: CalendarStylePreferences;
   appFontScale?: number;

@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronsUpDown, Plus, RotateCcw, X } from 'lucide-react';
+import { Bookmark, ChevronsUpDown, Mic, Plus, RotateCcw, X } from 'lucide-react';
 import leafStages from '../assets/leaf-stages.jpg';
 
 const ar = (n: number) => n.toLocaleString('ar-SA');
@@ -12,14 +12,15 @@ export const MisbahaGuide: React.FC<{ onClose: () => void }> = ({ onClose }) => 
     ['المجموعات', <>النقر على «الأذكار» يفتح القائمة أو يطويها كلها. <Plus className={icon} />بجانب «الأذكار» لإضافة مجموعة، و<Plus className={icon} />بجانب كل مجموعة لإضافة ذكر داخلها. رمز <ChevronsUpDown className={icon} />يفتح الكل أو يطويه.</>],
     ['العدد', <>الخانة بجانب اسم الذكر تحدد عدد التكرار. الضغط على الدائرة يزيد تسبيحة.</>],
     ['التصفير', <><RotateCcw className={icon} />يعيد عدّاد الدائرة إلى الصفر، وتبقى الشجرة كما هي. لكل ذكر شجرته.</>],
-    ['المسبحة الصوتية', <>أيقونة المسبحة التي فوقها مايك: تسجيل صوت الخلفية دقيقة، ثم مطابقة النطق مع النص، ثم العد بالصوت.</>],
+    ['الحفظ', <><Bookmark className={icon} />في الشريط العلوي يضيف الذكر الحالي إلى «المحفوظات» لإكماله لاحقًا.</>],
+    ['التسبيح بالصوت', <><Mic className={icon} />بجانب الدائرة: تسجيل صوت الخلفية دقيقة، ثم مطابقة النطق مع النص، ثم العد بالصوت.</>],
   ];
   return createPortal(
     <div dir="rtl" role="dialog" aria-modal="true" aria-label="شرح المسبحة" onClick={onClose} className="fixed inset-0 z-[70] bg-black/45 flex items-center justify-center p-2.5">
       <div onClick={(e) => e.stopPropagation()} className="relative w-full max-w-[460px] max-h-full overflow-y-auto rounded-md bg-white dark:bg-[#1B1916] text-[#1A1917] dark:text-[#F3EFE7] p-4 space-y-3 text-right">
         <button type="button" onClick={onClose} aria-label="إغلاق" title="إغلاق" className="absolute top-2 left-2 w-10 h-10 rounded-md flex items-center justify-center cursor-pointer"><X className="w-5 h-5" /></button>
-        <h2 className="text-lg font-bold leading-8">كل تسبيحة مئة ورقة</h2>
-        <p className="text-sm leading-6">عدد أوراق الشجرة هو عدد التسبيح وبجانبه صفران. كل شجرة فيها عشرة أضعاف أوراق التي قبلها.</p>
+        <h2 className="text-lg font-bold leading-8">الشجرة تكبر بالتسبيح</h2>
+        <p className="text-sm leading-6">كل ضغطة تضيف مئة ورقة على الأقل، ومع الورق يمتد الظل. كل شجرة فيها عشرة أضعاف أوراق التي قبلها.</p>
         <div dir="ltr">
           <img src={leafStages} alt="أربع أشجار تزداد أوراقها من مئة إلى مئة ألف" className="block w-full rounded-md" />
           <div className="grid grid-cols-[17fr_23fr_28fr_32fr] pt-1.5 text-center tabular-nums">
@@ -31,7 +32,7 @@ export const MisbahaGuide: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             ))}
           </div>
         </div>
-        <p className="text-sm leading-6">بعد {ar(1000)} تسبيحة تبدأ الثمار: ثمرة مع كل مئة، حتى يكتمل الثمر عند {ar(10000)}.</p>
+        <p className="text-sm leading-6">بعد {ar(100000)} ورقة تبدأ الثمار، حتى تكتمل {ar(90)} ثمرة.</p>
         <dl className="space-y-2">
           {rows.map(([name, text]) => (
             <div key={name}><dt className="text-sm font-bold leading-6">{name}</dt><dd className="text-sm leading-6">{text}</dd></div>

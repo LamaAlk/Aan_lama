@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, CircleAlert, Plus, Trash2 } from 'lucide-react';
-import type { CustomDhikrGroup } from '../types';
-import { sameDhikr, withCustomGroups, type GroupedDhikr } from '../data/dhikrGroups';
+import type { CustomDhikrGroup, MisbahaItem } from '../types';
+import { treeStage } from '../utils/dhikrTree';
+import { sameDhikr, treeOf, withCustomGroups, type GroupedDhikr } from '../data/dhikrGroups';
 import { MisbahaGuide } from './MisbahaGuide';
 
 const OPEN_KEY = 'aan_dhikr_groups_open_v1';
@@ -24,7 +25,12 @@ export const DhikrGroups: React.FC<{
   onSelect: (d: GroupedDhikr) => void;
   custom?: CustomDhikrGroup[];
   onCustom: (next: CustomDhikrGroup[]) => void;
-}> = ({ activeText, onSelect, custom = [], onCustom }) => {
+  /** المحفوظات لإكمالها */
+  saved: MisbahaItem[];
+  onResume: (id: number) => void;
+  onUnsave: (id: number) => void;
+}> = ({ activeText, onSelect, custom = [], onCustom, saved, onResume, onUnsave }) => {
+  const [tab, setTab] = useState<'list' | 'saved'>('list');
   const [open, setOpen] = useState<string[]>(loadOpen);
   const change = (next: string[]) => {
     setOpen(next);
@@ -68,21 +74,43 @@ export const DhikrGroups: React.FC<{
   const removeDhikr = (name: string, at: number) => onCustom(custom.map((c) => (c.name === name ? { ...c, items: c.items.filter((_, i) => i !== at) } : c)));
 
   return (
-    <div dir="rtl" className={`text-right rounded-md bg-white/55 dark:bg-black/40 p-1 ${shown ? 'w-full' : 'w-fit mx-auto md:mx-0'}`}>
+    <div dir="rtl" className="relative w-full px-[20px] md:px-[30px] text-right">
       {guide && <MisbahaGuide onClose={() => setGuide(false)} />}
-      <div className="flex items-center">
-        <button type="button" aria-expanded={shown} onClick={() => setShown(!shown)} className="h-9 px-2 rounded-md flex items-center gap-2 text-sm font-bold cursor-pointer hover:bg-black/5 dark:hover:bg-white/10">
-          <ChevronDown className={`w-4 h-4 opacity-60 transition-transform duration-200 ${shown ? '' : 'rotate-90'}`} />الأذكار
+      <div className="h-12 rounded-md bg-white/75 dark:bg-black/45 flex items-center">
+        <button type="button" aria-expanded={shown} onClick={() => setShown(!shown)} className="flex-1 h-full px-4 rounded-md flex items-center gap-2 text-base font-bold cursor-pointer">
+          <ChevronDown className={`w-5 h-5 opacity-60 transition-transform duration-200 ${shown ? '' : 'rotate-180'}`} />الأذكار
         </button>
-        <button type="button" aria-label="شرح المسبحة" title="شرح المسبحة" onClick={() => setGuide(true)} className={tool}><CircleAlert className="w-[18px] h-[18px]" /></button>
-        {shown && <>
+        <button type="button" aria-label="شرح المسبحة" title="شرح المسبحة" onClick={() => setGuide(true)} className="shrink-0 w-12 h-12 rounded-md flex items-center justify-center cursor-pointer"><CircleAlert className="w-5 h-5" /></button>
+      </div>
+      {shown && <div className="absolute z-30 bottom-full inset-x-[20px] md:inset-x-[30px] mb-1.5 max-h-[min(62dvh,560px)] flex flex-col rounded-md bg-[#fbfbf8] dark:bg-[#1f211d] p-1.5">
+      <div role="tablist" aria-label="الأذكار والمحفوظات" className="shrink-0 grid grid-cols-2 gap-1.5 pb-1.5">
+        {([['list', 'القائمة'], ['saved', 'المحفوظات']] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+            className={`h-10 rounded-md text-sm font-bold cursor-pointer ${tab === id ? 'bg-[#2F6F6A] text-white' : 'bg-black/5 dark:bg-white/10'}`}>
+            {label}{id === 'saved' && saved.length > 0 ? ` (${saved.length.toLocaleString('ar-SA')})` : ''}
+          </button>
+        ))}
+      </div>
+      <div className="min-h-0 overflow-y-auto overscroll-contain">
+      {tab === 'saved' ? (saved.length === 0
+        ? <p className="px-3 py-5 text-sm leading-6 text-center">لا توجد محفوظات. زر الحفظ في الشريط العلوي يضيف الذكر الحالي هنا لإكماله لاحقًا.</p>
+        : saved.map((m) => (
+          <div key={m.id} className="flex items-center">
+            <button type="button" aria-pressed={sameDhikr(m.title, activeText)} onClick={() => { onResume(m.id); setShown(false); }}
+              className={`flex-1 min-w-0 min-h-12 px-3 py-1.5 rounded-md text-right cursor-pointer ${sameDhikr(m.title, activeText) ? 'bg-black/10 dark:bg-white/15 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}>
+              <span className="line-clamp-2 text-[0.875rem] leading-6">{m.title}</span>
+              <span className="block text-xs leading-5 font-normal tabular-nums opacity-70">{m.count.toLocaleString('ar-SA')} من {m.goal.toLocaleString('ar-SA')} · {treeStage(treeOf(m)).name}</span>
+            </button>
+            <button type="button" aria-label={`إزالة «${m.title}» من المحفوظات`} title="إزالة من المحفوظات" onClick={() => onUnsave(m.id)} className={tool}><Trash2 className="w-4 h-4 opacity-60" /></button>
+          </div>
+        ))) : <>
+      <div className="flex items-center">
+        <span className="px-2 text-sm">المجموعات</span>
         <button type="button" aria-label="إضافة مجموعة" title="إضافة مجموعة" aria-expanded={adding === ''} onClick={() => startAdding('')} className={`${tool} mr-auto`}><Plus className="w-[18px] h-[18px]" /></button>
         <button type="button" aria-label={allLabel} title={allLabel} onClick={() => change(allOpen ? [] : groups.map((g) => g.name))} className={tool}>
           {allOpen ? <ChevronsDownUp className="w-4 h-4" /> : <ChevronsUpDown className="w-4 h-4" />}
         </button>
-        </>}
       </div>
-      {shown && <>
       {adding === '' && (
         <form onSubmit={addGroup} className="flex gap-1.5 px-2 pb-2">
           <input autoFocus aria-label="اسم المجموعة" placeholder="اسم المجموعة" value={text} maxLength={40} onChange={(e) => setText(e.target.value)} className={`${field} flex-1`} />
@@ -137,6 +165,8 @@ export const DhikrGroups: React.FC<{
         );
       })}
       </>}
+      </div>
+      </div>}
     </div>
   );
 };

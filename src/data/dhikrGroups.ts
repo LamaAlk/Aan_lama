@@ -1,4 +1,4 @@
-import type { CustomDhikrGroup } from '../types';
+import type { CustomDhikrGroup, MisbahaItem } from '../types';
 
 /** أذكار المسبحتين (العادية والصوتية) في مجموعات، كما وضعتها لمى */
 export interface GroupedDhikr { title: string; text: string; target: number; note?: string }
@@ -44,3 +44,13 @@ export function withCustomGroups(custom: CustomDhikrGroup[] = []): Array<DhikrGr
     ...custom.filter((c) => !DHIKR_GROUPS.some((g) => g.name === c.name)).map((c) => ({ name: c.name, items: add(c.name, 0, c.items), own: true, builtIn: 0 })),
   ];
 }
+
+const letters = (t: string) => (plain(t).match(/[\u0621-\u064A\u0671]/g) || []).length;
+const LETTERS = DHIKR_GROUPS.flatMap((g) => g.items).map((d) => letters(d.text));
+const FEWEST = Math.min(...LETTERS), MOST = Math.max(...LETTERS);
+/** سرعة نمو الشجرة مع كل ضغطة: أقصر ذكر في القائمة 1 (100٪)، وتزيد بنسبة حروف الذكر حتى أطولها. لا تُعرض في التطبيق */
+export const dhikrSpeed = (text: string) => Math.min(MOST, Math.max(FEWEST, letters(text))) / FEWEST;
+/** كل الضغطات على هذا الذكر، لا يصفّرها زر التصفير */
+export const pressesOf = (m: MisbahaItem) => m.tree ?? m.count;
+/** ما بلغته شجرته */
+export const treeOf = (m: MisbahaItem) => pressesOf(m) * dhikrSpeed(m.title);

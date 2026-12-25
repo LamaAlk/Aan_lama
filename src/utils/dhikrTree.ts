@@ -28,7 +28,7 @@ const STAGES = ['', 'شجرة فتية', 'أفرع ممتدة', 'أفرع عال
 const ar = (n: number) => n.toLocaleString('ar-SA');
 
 export function treeStage(n: number): { name: string; leaves: string } {
-  const leaves = `${ar(Math.floor(Math.max(0, n)) * LEAVES_PER_DHIKR)} ورقة`;
+  const leaves = `${ar(Math.round(Math.max(0, n) * LEAVES_PER_DHIKR))} ورقة`;
   if (n < TREE_FULL) return { name: n < 1 ? 'بذرة' : n < 10 ? 'نبتة' : n < 100 ? 'شتلة' : STAGES[Math.floor(n / 100)], leaves };
   const fruits = Math.min(FRUITS, Math.floor((n - TREE_FULL) / 100));
   return {
