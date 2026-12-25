@@ -623,9 +623,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
         return false;
       }
 
-      if (state.soundEnabled !== false) {
-        soundPlayer.playBeadClick();
-      }
       const now = Date.now();
       const meta = resolveVerseMeta(verse);
       const newSession: SessionRecord = {
@@ -657,7 +654,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
       showVerseNotice('تم تسجيل قراءة الآية لليوم ✓');
       return true;
     },
-    [onUpdateState, showVerseNotice, state.dailyLoggedVerseIds, state.dailyLoggedVersesDate, state.soundEnabled]
+    [onUpdateState, showVerseNotice, state.dailyLoggedVerseIds, state.dailyLoggedVersesDate]
   );
 
   const handleVerseAudioAction = (verse: LibraryVerseItem, mode: VersePlayMode) => {
@@ -1091,9 +1088,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
   };
 
   const handleReciteDua = (dua: CustomDuaItem) => {
-    if (state.soundEnabled !== false) {
-      soundPlayer.playBeadClick();
-    }
     const now = Date.now();
     const todayIso = new Date().toISOString().split('T')[0];
     const newSession: SessionRecord = {
@@ -1181,13 +1175,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
     const prevCount = dhikrCounts[item.id] || 0;
     const nextCount = prevCount + delta;
 
-    if (state.soundEnabled !== false) {
-      if (prevCount < target && nextCount >= target) {
-        soundPlayer.playGoalChime();
-      } else {
-        soundPlayer.playBeadClick();
-      }
-    }
+    if (state.soundEnabled !== false && prevCount < target && nextCount >= target) soundPlayer.playGoalChime();
 
     const now = Date.now();
     const todayIso = new Date().toISOString().split('T')[0];

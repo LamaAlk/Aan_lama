@@ -3,8 +3,6 @@ import {
   BarChart3,
   Bell,
   Maximize2,
-  Volume2,
-  VolumeX,
   Minimize2,
   BookOpen,
   Bookmark,
@@ -32,7 +30,7 @@ import { setUiEdit } from '../ui/uiRules';
 import { UiEditBar } from './UiEditBar';
 import { FlagGlyph } from './social/ui';
 import { canFullscreen, isFullscreen, isInstalledApp, toggleFullscreen } from '../utils/fullscreen';
-import { isAutoFullscreenOn, isClickSoundOn, playTick, setAutoFullscreenOn, setClickSoundOn } from '../utils/uiFeedback';
+import { isAutoFullscreenOn, setAutoFullscreenOn } from '../utils/uiFeedback';
 import type { AccountTarget } from './social/AccountModal';
 import { DEDICATION } from './social/WelcomeGate';
 import { RailCornerButtons } from './RailCornerButtons';
@@ -157,7 +155,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
   const [showProfileMenu, setShowProfileMenu] = useState<boolean>(false);
   const [slotEl, setSlotEl] = useState<HTMLDivElement | null>(null);
   const [fullscreenOn, setFullscreenOn] = useState<boolean>(() => isFullscreen());
-  const [clickSound, setClickSound] = useState<boolean>(() => isClickSoundOn());
   const [autoFs, setAutoFs] = useState<boolean>(() => isAutoFullscreenOn());
   const [showInstallHint, setShowInstallHint] = useState<boolean>(false);
   // on a tablet or phone that hasn't installed RAQIM yet, the guide comes once by itself
@@ -338,15 +335,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
                     }}
                   />
                 )}
-                <MenuItem
-                  icon={clickSound ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-                  label={clickSound ? 'صوت الأزرار: مفعّل' : 'صوت الأزرار: متوقف'}
-                  onClick={() => {
-                    setClickSoundOn(!clickSound);
-                    setClickSound(!clickSound);
-                    if (!clickSound) playTick();
-                  }}
-                />
                 {!isInstalledApp() && (
                   <MenuItem
                     icon={<MonitorSmartphone className="w-3.5 h-3.5" />}
