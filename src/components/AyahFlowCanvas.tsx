@@ -368,7 +368,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       if (!packed) return;
       cancelAnimationFrame(stackFrame.current);
       stackFrame.current = requestAnimationFrame(() => {
-        const files = Array.from(viewportRef.current?.querySelectorAll<HTMLElement>('[data-packed-file]') || []);
+        const files = Array.from(viewportRef.current?.querySelectorAll('[data-packed-file]') || []) as HTMLElement[];
         files.forEach((el, i) => {
           const next = files[i + 1];
           const gap = next ? next.offsetTop - el.offsetTop : PACKED_STEP;
