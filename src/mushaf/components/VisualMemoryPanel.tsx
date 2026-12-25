@@ -100,12 +100,36 @@ export function VisualMemoryPanel() {
     if (!sequencing || !el) return;
     const a = el.getBoundingClientRect();
     const b = box.getBoundingClientRect();
-    box.scrollTo({ top: box.scrollTop + a.top + a.height / 2 - b.top - b.height * 0.4, behavior: 'smooth' });
-    // يظهر مع الآية ثلاثة أسطر فوقها وثلاثة تحتها فقط (16 هامش الآية المنفصلة)
-    const half = a.height / 2 + 16 + size * 2.4 * 3;
-    const top = `${b.height * 0.4 - half}px`;
-    const bottom = `${b.height * 0.4 + half}px`;
-    const mask = `linear-gradient(to bottom, transparent ${top}, #000 ${top}, #000 ${bottom}, transparent ${bottom})`;
+    const max = box.scrollHeight - box.clientHeight;
+    const target = Math.min(max, Math.max(0, box.scrollTop + a.top + a.height / 2 - b.top - b.height * 0.4));
+    box.scrollTo({ top: target, behavior: 'smooth' });
+
+    // يظهر مع الآية ثلاثة أسطر فوقها وثلاثة تحتها، أسطرًا كاملة فقط: لا يُقص حرف من القرآن
+    const inView = (r: DOMRect) => r.top - b.top + box.scrollTop - target;
+    const rows: Array<{ top: number; bottom: number }> = [];
+    (Array.from(box.querySelectorAll('span.inline-block, p')) as HTMLElement[]).forEach((w) => {
+      const r = w.getBoundingClientRect();
+      const top = inView(r);
+      const bottom = top + r.height;
+      const row = rows.find((x) => Math.abs(x.top + x.bottom - top - bottom) < size);
+      if (row) {
+        row.top = Math.min(row.top, top);
+        row.bottom = Math.max(row.bottom, bottom);
+      } else rows.push({ top, bottom });
+    });
+    const start = inView(a);
+    const end = start + a.height;
+    const whole = rows.filter((x) => x.top >= 0 && x.bottom <= b.height).sort((x, y) => x.top - y.top);
+    const middle = (x: { top: number; bottom: number }) => (x.top + x.bottom) / 2;
+    const shownRows = [
+      ...whole.filter((x) => middle(x) < start).slice(-3),
+      ...whole.filter((x) => middle(x) >= start && middle(x) <= end),
+      ...whole.filter((x) => middle(x) > end).slice(0, 3),
+    ];
+    if (!shownRows.length) return;
+    const from = `${shownRows[0].top}px`;
+    const to = `${shownRows[shownRows.length - 1].bottom}px`;
+    const mask = `linear-gradient(to bottom, transparent ${from}, #000 ${from}, #000 ${to}, transparent ${to})`;
     box.style.maskImage = mask;
     box.style.webkitMaskImage = mask;
   }, [sequencing, focus, size, run]);
