@@ -60,6 +60,8 @@ export interface SessionRecord {
   startPoint?: number; // نقطة البداية (رقم الصفحة أو العداد عند البدء)
   endPoint?: number;   // نقطة النهاية (رقم الصفحة أو العداد عند الانتهاء)
   planRefId?: string;  // مرجع الخطة أو المشروع المرتبط
+  /** قراءة أضيفت بيومها فقط، دون وقت أو مدة */
+  timeUnknown?: boolean;
   entrySource?: 'manual' | 'auto' | 'voice'; // مصدر الإدخال (جاهز للصوت مستقبلاً)
 }
 
@@ -403,6 +405,8 @@ export interface DayTask {
   from: number;
   to: number;
   source?: DayTaskSource;
+  /** جدول ختمة: تُعد منجزة إذا وصلت القراءة إلى هذه الصفحة */
+  toPage?: number;
   /** quick tasks: «أنجزتها» */
   done?: boolean;
   /** what the app can't measure: her own rating 0 … 100, with notes */

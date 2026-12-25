@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { AppState } from '../types';
-import { computeKhatmahAnalytics } from '../utils/khatmahAnalytics';
+import { computeKhatmahAnalytics, getPagesReadInSession } from '../utils/khatmahAnalytics';
+import { localDateString } from '../utils/quranLog';
 import { MarqumCalendar } from './MarqumCalendar';
 import { MarqumFlowFiles } from './MarqumFlowFiles';
 import { QuranBookFan } from './QuranBookFan';
@@ -9,14 +10,30 @@ import { ReadingTimePattern, SESSIONS } from './ReadingTimePattern';
 /* لوحة مرقوم على تصميم لمى (1624 عرضًا). كل بطاقة بمقاسها في التصميم، وتُنقل كقطعة واحدة بين الجوال واللابتوب. */
 const PAGE_W = 1624;
 const TOP = { w: 1543, h: 704 }, CHARTS = { w: 620, h: 788 }, PATTERN = { w: 915, h: 788 }, CAL_H = 547;
+type Point = { label: string; value: number };
 const DEFAULT_GOAL = 40;
 const GREEN = '#22b35e';
 const PART_STARTS = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
 const ar = (n: number) => n.toLocaleString('ar-SA', { useGrouping: false });
 
-/* بيانات توضيحية لشهر نوفمبر، بقيم صورتها — للعرض فقط ولا تُحفظ في بياناتها */
+/* بيانات توضيحية لشهر نوفمبر، بقيم صورتها — تظهر فقط ما دام لا يوجد قراءة مسجلة خلال الشهر */
 const MOCK_PAGES = [40,40,35,44,40,28,52,40,40,33,47,40,18,40,42,55,40,30,40,38,40,60,40,40,52,31,40,24,58,40];
 const MOCK_MONTH = MOCK_PAGES.map((value, i) => ({ label: `${ar(11)}/${ar(i + 1)}`, value }));
+
+/* صفحات كل يوم من آخر ٣٠ يومًا، أو null إذا لم تُسجَّل أي قراءة */
+function realMonth(state: AppState): Point[] | null {
+  const byDay = new Map<string, Set<number>>();
+  (state.sessions || []).forEach((s) => getPagesReadInSession(s).forEach((p) => {
+    if (!byDay.has(s.date)) byDay.set(s.date, new Set());
+    byDay.get(s.date)!.add(p);
+  }));
+  const points = Array.from({ length: 30 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - 29 + i);
+    return { label: `${ar(d.getMonth() + 1)}/${ar(d.getDate())}`, value: byDay.get(localDateString(d))?.size || 0 };
+  });
+  return points.some((p) => p.value) ? points : null;
+}
 
 /* أخضر للمساوي، ذهبي للأعلى، وبرتقالي إلى أحمر للأقل */
 function dotColor(v: number, goal: number): string {
@@ -25,7 +42,6 @@ function dotColor(v: number, goal: number): string {
   return v >= goal ? mix([46, 158, 91], [212, 160, 23], t) : mix([46, 158, 91], [217, 58, 40], t);
 }
 
-type Point = { label: string; value: number };
 const Plot: React.FC<{ points: Point[]; goal: number; x0: number; x1: number; y70: number; y0: number; r: number; font: number }> = ({ points, goal, x0, x1, y70, y0, r, font }) => {
   // المحور من أقل قيمة مسجلة إلى أعلى قيمة مسجلة (مع خط الهدف)، بلا فراغ أسفل أو أعلى
   const all = [goal, ...points.map((p) => p.value)];
@@ -123,6 +139,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   const done = khatmah.donePagesCount;
   const goal = state.dailyPagesGoal || DEFAULT_GOAL;
   const pct = (n: number) => ((n * 100) / 604).toFixed(1);
+  const real = realMonth(state), month = real || MOCK_MONTH;
   const [tab, setTab] = useState<'khatmah' | 'dhikr'>('khatmah');
 
   const box = useRef<HTMLDivElement | null>(null);
@@ -185,13 +202,13 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
           <text x="150" y="38" fontSize="14" fontWeight="500">الهدف اليومي</text>
           <text x="66" y="38" fontSize="14" fill="#555">ص</text>
           <text x="590" y="416" fontSize="21">مؤشر القراءة الشهري</text>
-          <text x="310" y="365" fontSize="15" fill="#777" textAnchor="middle">بيانات توضيحية</text>
+          {!real && <text x="310" y="365" fontSize="15" fill="#777" textAnchor="middle">بيانات توضيحية</text>}
           {([[352, '#2e9e5b', 'يساوي'], [246, '#df5526', 'أقل من'], [140, '#d4a017', 'أعلى من']] as const).map(([x, c, t]) => (
             <g key={t} fontSize="15"><circle cx={x} cy="412" r="6" fill={c} /><text x={x - 11} y="410" fill="#555">{t}</text><text x={x - 11} y="425" fill="#555">الهدف</text></g>
           ))}
         </g>
-        <Plot points={MOCK_MONTH.slice(-7)} goal={goal} x0={58} x1={592} y70={102} y0={301} r={7} font={13} />
-        <Plot points={MOCK_MONTH} goal={goal} x0={58} x1={592} y70={440} y0={697} r={4.5} font={10} />
+        <Plot points={month.slice(-7)} goal={goal} x0={58} x1={592} y70={102} y0={301} r={7} font={13} />
+        <Plot points={month} goal={goal} x0={58} x1={592} y70={440} y0={697} r={4.5} font={10} />
       </svg>
       <input type="number" inputMode="numeric" min={1} max={604} aria-label="الهدف اليومي بالصفحات" value={state.dailyPagesGoal ?? DEFAULT_GOAL}
         onChange={(e) => {

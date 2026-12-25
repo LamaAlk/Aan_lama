@@ -307,7 +307,7 @@ export function computeKhatmahAnalytics(state: AppState, nowDate: Date = new Dat
 
   // Fallback to quranSessions if logs empty
   if (loggedEntries.length === 0 && quranSessions.length > 0) {
-    quranSessions.forEach((s) => {
+    quranSessions.filter((s) => !s.timeUnknown).forEach((s) => {
       const pages = getPagesReadInSession(s);
       const letters = pages.reduce((acc, p) => acc + getPageLetterCount(p), 0) || STANDARD_PAGE_LETTERS;
       totalLoggedLetters += letters;

@@ -29,7 +29,17 @@ export function generateRandomUserCode(): string {
   }
 }
 
+/** كود لمى المميز: الوحيد من أربعة أحرف. حسابها محفوظ في القاعدة بكوده الأصلي، والتحويل بينهما هنا فقط. */
+const OWNER_CODE = 'Lama';
+const OWNER_STORED_CODE = 'K4QG4QC';
+export const isOwnerCode = (code: string) => [OWNER_CODE.toUpperCase(), OWNER_STORED_CODE].includes(normalizeCode(code || ''));
+/** ما يظهر للناس. */
+export const shownCode = (code: string) => (code === OWNER_STORED_CODE ? OWNER_CODE : code);
+/** ما يُرسل للقاعدة. */
+export const storedCode = (code: string) => (isOwnerCode(code) ? OWNER_STORED_CODE : code);
+
 export function isValidUserCode(code: string): boolean {
+  if (isOwnerCode(code)) return true;
   return new RegExp(`^[${CODE_ALPHABET}]{${USER_CODE_LENGTH}}$`).test((code || '').toUpperCase());
 }
 
@@ -71,6 +81,8 @@ export function decodeFriendPayload(raw: string): { code: string; name: string }
   } catch {
     // not JSON
   }
+
+  if (isOwnerCode(text)) return { code: normalizeCode(text), name: OWNER_CODE };
 
   // Bare 7-character code, optionally followed by a name: "K7M2Q9X" or "K7M2Q9X | الاسم"
   const codeWithName = text.match(/^([A-Za-z0-9]{7})(?:[\s|:]+(.+))?$/);

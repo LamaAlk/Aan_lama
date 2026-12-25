@@ -23,7 +23,7 @@
 import { createClient, Session, SupabaseClient } from '@supabase/supabase-js';
 import { ADMIN_EMAIL, ADMIN_LOGIN_NAME, SUPABASE_ANON_KEY, SUPABASE_URL } from '../cloudConfig';
 import { PlanSharing, PrivacyLevel } from '../types';
-import { generateRandomUserCode, isValidUserCode, normalizeCode } from '../utils/userCodeAuth';
+import { generateRandomUserCode, isValidUserCode, normalizeCode , isOwnerCode, shownCode, storedCode } from '../utils/userCodeAuth';
 
 // ─────────────────────────────────────────────────────────────── setup
 
@@ -163,14 +163,14 @@ export interface SharedPost {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const toProfile = (r: any): CloudProfile => ({
   uid: r.uid,
-  code: r.code,
+  code: shownCode(r.code),
   name: r.name,
   nowStatus: r.now_status || '',
   giftPrivacy: r.gift_privacy,
 });
 const toFriend = (r: any): FriendRecord => ({
   uid: r.friend,
-  code: r.code,
+  code: shownCode(r.code),
   name: r.name,
   addedAt: new Date(r.added_at).getTime(),
 });
@@ -178,7 +178,7 @@ const toInbox = (r: any): InboxItem => ({
   id: r.id,
   type: r.type,
   fromUid: r.from_uid,
-  fromCode: r.from_code,
+  fromCode: shownCode(r.from_code),
   fromName: r.from_name,
   createdAt: new Date(r.created_at).getTime(),
   read: Boolean(r.read),
@@ -194,7 +194,7 @@ const toInbox = (r: any): InboxItem => ({
 const toPost = (r: any): SharedPost => ({
   id: r.id,
   authorUid: r.author,
-  authorCode: r.author_code,
+  authorCode: shownCode(r.author_code),
   authorName: r.author_name,
   title: r.title || '',
   text: r.text || '',
@@ -327,7 +327,7 @@ async function createMyProfile(uid: string, code: string, name: string): Promise
 export async function loginWithCode(code: string, password: string): Promise<void> {
   const clean = normalizeCode(code);
   if (!isValidUserCode(clean)) throw new CloudError('code', 'الكود يتكون من 7 أحرف وأرقام.');
-  check(await sb().auth.signInWithPassword({ email: codeToEmail(clean), password }));
+  check(await sb().auth.signInWithPassword({ email: isOwnerCode(clean) ? ADMIN_EMAIL : codeToEmail(clean), password }));
 }
 
 // ── Google (Gmail): a verified Google identity linked to an existing code account ──
@@ -468,9 +468,9 @@ export async function updateMyProfile(
 export async function lookupCode(code: string): Promise<{ uid: string; name: string; code: string } | null> {
   const clean = normalizeCode(code);
   if (!isValidUserCode(clean)) return null;
-  const rows = check(await sb().rpc('lookup_code', { p_code: clean }));
+  const rows = check(await sb().rpc('lookup_code', { p_code: storedCode(clean) }));
   const row = Array.isArray(rows) ? rows[0] : rows;
-  return row ? { uid: row.uid, name: row.name, code: row.code } : null;
+  return row ? { uid: row.uid, name: row.name, code: shownCode(row.code) } : null;
 }
 
 // ─────────────────────────────────────────────────────────────── own data
@@ -498,7 +498,7 @@ export async function listFriends(uid: string): Promise<FriendRecord[]> {
 export async function addFriendByCode(me: CloudProfile, rawCode: string): Promise<FriendRecord> {
   const code = normalizeCode(rawCode);
   if (!isValidUserCode(code)) throw new CloudError('code', 'الكود يتكون من 7 أحرف وأرقام.');
-  if (code === me.code) throw new CloudError('self', 'هذا كودك أنت 🙂');
+  if (storedCode(code) === storedCode(me.code)) throw new CloudError('self', 'هذا كودك أنت 🙂');
   const found = await lookupCode(code);
   if (!found) throw new CloudError('not_found', 'لا يوجد حساب بهذا الكود.');
   return addFriend(me, found);
@@ -508,7 +508,7 @@ export async function addFriend(me: CloudProfile, who: { uid: string; code: stri
   const row = check(
     await sb()
       .from('friends')
-      .upsert({ owner: me.uid, friend: who.uid, code: who.code, name: who.name }, { onConflict: 'owner,friend' })
+      .upsert({ owner: me.uid, friend: who.uid, code: storedCode(who.code), name: who.name }, { onConflict: 'owner,friend' })
       .select()
       .single()
   );
@@ -534,7 +534,7 @@ async function sendInbox(
         owner: toUid,
         type: item.type,
         from_uid: me.uid,
-        from_code: me.code,
+        from_code: storedCode(me.code),
         from_name: me.name,
         image: item.imageDataUrl ?? null,
         note: item.note ?? null,
@@ -605,7 +605,7 @@ export async function followPlan(me: CloudProfile, ownerUid: string, planId: str
     await sb()
       .from('plan_followers')
       .upsert(
-        { owner: ownerUid, plan_id: planId, follower: me.uid, follower_code: me.code, follower_name: me.name },
+        { owner: ownerUid, plan_id: planId, follower: me.uid, follower_code: storedCode(me.code), follower_name: me.name },
         { onConflict: 'owner,plan_id,follower' }
       )
   );
@@ -639,7 +639,7 @@ export async function publishPost(
   const image = post.imageDataUrl ? await compressImageDataUrl(post.imageDataUrl, 1080, 0.72) : null;
   const row = {
     author: me.uid,
-    author_code: me.code,
+    author_code: storedCode(me.code),
     author_name: me.name,
     title: post.title.slice(0, 160),
     text: post.text.slice(0, 4000),
@@ -720,13 +720,13 @@ export async function deleteFlag(id: string): Promise<void> {
 export async function getRecoveryContact(): Promise<{ uid: string; code: string; name: string } | null> {
   const rows = check(await sb().rpc('my_recovery_contact'));
   const row = Array.isArray(rows) ? rows[0] : rows;
-  return row ? { uid: row.uid, code: row.code, name: row.name } : null;
+  return row ? { uid: row.uid, code: shownCode(row.code), name: row.name } : null;
 }
 
 export async function setRecoveryContact(code: string): Promise<{ uid: string; code: string; name: string } | null> {
   const clean = code ? normalizeCode(code) : '';
   if (clean && !isValidUserCode(clean)) throw new CloudError('code', 'الكود يتكون من 7 أحرف وأرقام.');
-  const res = await sb().rpc('set_recovery_contact', { p_code: clean });
+  const res = await sb().rpc('set_recovery_contact', { p_code: storedCode(clean) });
   if (res.error) {
     const m = (res.error.message || '').toLowerCase();
     if (m.includes('not found')) throw new CloudError('not_found', 'لا يوجد حساب بهذا الكود.');
@@ -735,7 +735,7 @@ export async function setRecoveryContact(code: string): Promise<{ uid: string; c
   }
   const rows = res.data;
   const row = Array.isArray(rows) ? rows[0] : rows;
-  return row ? { uid: row.uid, code: row.code, name: row.name } : null;
+  return row ? { uid: row.uid, code: shownCode(row.code), name: row.name } : null;
 }
 
 function randomToken(): string {
@@ -774,7 +774,7 @@ export async function requestPasswordReset(code: string): Promise<ResetTicket> {
   const clean = normalizeCode(code);
   if (!isValidUserCode(clean)) throw new CloudError('code', 'الكود يتكون من 7 أحرف وأرقام.');
   const token = randomToken();
-  const res = await sb().rpc('request_password_reset', { p_code: clean, p_token: token });
+  const res = await sb().rpc('request_password_reset', { p_code: storedCode(clean), p_token: token });
   if (res.error) {
     const m = res.error.message || '';
     if (m.includes('no_account')) throw new CloudError('no_account', 'لا يوجد حساب بهذا الكود.');

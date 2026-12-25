@@ -11,12 +11,13 @@ const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ماي�
 const HOLIDAY = '#e7defa', QURAN = '#6f8566', DHIKR = '#5d7085';
 const JOIN_MS = 10 * 60 * 1000; // قراءتان بينهما أقل من عشر دقائق = قراءة متصلة واحدة
 
-type Doing = { kind: 'quran' | 'dhikr'; title: string; from: number; to: number; sec: number };
+type Doing = { kind: 'quran' | 'dhikr'; title: string; from: number; to: number; sec: number; timeless?: boolean };
 
 function doingsByDay(state: AppState): Map<string, Doing[]> {
   const quran: Doing[] = [], all: Doing[] = [];
   (state.sessions || []).forEach((s) => {
     if (!s.startTime || !s.endTime) return;
+    if (s.timeUnknown) { all.push({ kind: s.type === 'quran' ? 'quran' : 'dhikr', title: s.title, from: s.startTime, to: s.startTime, sec: 0, timeless: true }); return; }
     const it: Doing = { kind: s.type === 'quran' ? 'quran' : 'dhikr', title: s.type === 'quran' ? 'قراءة قرآن' : s.title || 'ذكر', from: s.startTime, to: Math.max(s.startTime, s.endTime), sec: s.durationSeconds || Math.round((s.endTime - s.startTime) / 1000) };
     (it.kind === 'quran' ? quran : all).push(it);
   });
@@ -46,6 +47,7 @@ function doingsByDay(state: AppState): Map<string, Doing[]> {
 }
 
 const clock = (ms: number) => { const d = new Date(ms), h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'ص' : 'م'}`; };
+const minuteClock = (m: number) => { const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'ص' : 'م'}`; };
 const lasted = (sec: number) => {
   if (sec < 60) return `${Math.max(1, Math.round(sec))} ثانية`;
   const m = Math.round(sec / 60), h = Math.floor(m / 60);
@@ -152,12 +154,27 @@ export const MarqumCalendar: React.FC<{ state: AppState; big?: boolean }> = ({ s
               <div key={i} className="flex items-center gap-x-[18px] flex-wrap" style={{ paddingBlock: big ? 10 : 4 }}>
                 <Oval color={d.kind === 'quran' ? QURAN : DHIKR} w={big ? 70 : 42} h={big ? 34 : 20} />
                 <b>{d.title}</b>
-                <span>المدة {lasted(d.sec)}</span>
-                <span className="text-[#555]">البداية {clock(d.from)}</span>
-                <span className="text-[#555]">النهاية {clock(d.to)}</span>
+                {d.timeless ? <span className="text-[#555]">الوقت والمدة غير مسجلين</span> : <>
+                  <span>المدة {lasted(d.sec)}</span>
+                  <span className="text-[#555]">البداية {clock(d.from)}</span>
+                  <span className="text-[#555]">النهاية {clock(d.to)}</span>
+                </>}
               </div>
             ))}
-            {dayTasks.length > 0 && <p className="mt-2"><b>خطة اليوم: </b>{dayTasks.map((t) => t.title).join('، ')}</p>}
+            {dayTasks.length > 0 && <>
+              <p className="mt-2"><b>خطة اليوم</b></p>
+              <div className={big ? '' : 'grid grid-cols-2 gap-x-[40px]'}>
+                {[...dayTasks].sort((a, b) => a.from - b.from).map((t) => {
+                  const done = t.done || (t.toPage !== undefined && (state.page || 0) >= t.toPage);
+                  return (
+                    <p key={t.id} className="flex gap-[16px]" style={{ color: done ? QURAN : undefined }}>
+                      <span dir="rtl" className="shrink-0">{minuteClock(t.from)} – {minuteClock(t.to)}</span>
+                      <span className="truncate">{t.title}{done ? ' ✓' : ''}</span>
+                    </p>
+                  );
+                })}
+              </div>
+            </>}
           </div>
           {dayHolidays.length > 0 && (
             <div className="shrink-0 mt-2">
