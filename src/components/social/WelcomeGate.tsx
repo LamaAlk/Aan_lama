@@ -168,7 +168,7 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
     {/* the marks at the top: explore that part without an account; آن's mark: explore */}
     {([['stats', 'مرقوم', [1200, 60, 1265, 155]], ['library', 'محفوظ', [1295, 60, 1365, 155]]] as const).map(([id, label, b]) =>
       <button key={id} type="button" onClick={() => explore(id)} aria-label={`استكشاف ${label} بدون حساب`} title={label} className="absolute cursor-pointer rounded-md hover:bg-white/10" style={abox(b[0], b[1], b[2], b[3])} />)}
-    <button type="button" onClick={() => explore()} aria-label="الاستكشاف بدون حساب" title="الاستكشاف بدون حساب" className="absolute cursor-pointer rounded-md hover:bg-white/10" style={abox(1385, 60, 1450, 155)} />
+    <button type="button" onClick={() => explore()} aria-label="الاستكشاف بدون حساب" title="الاستكشاف بدون حساب" className="absolute cursor-pointer rounded-md hover:bg-white/10" style={abox(1368, 52, 1442, 160)} />
     {/* the strip's names */}
     {([['stats', 'مرقوم', [1010, 1785, 1200, 1852]], ['library', 'محفوظ', [330, 1785, 570, 1852]]] as const).map(([id, label, b]) =>
       <button key={'s' + id} type="button" onClick={() => explore(id)} aria-label={`استكشاف ${label} بدون حساب`} title={label} className="absolute cursor-pointer rounded-lg hover:bg-white/10" style={abox(b[0], b[1], b[2], b[3])} />)}
@@ -227,7 +227,7 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
             <button type="button" onClick={() => setOfferedCode(generateRandomUserCode())} aria-label="توليد كود آخر" title="كود آخر"
               className="flex cursor-pointer items-center justify-center rounded-full hover:bg-black/5" style={{ width: '4.4cqw', height: '4.4cqw' }}>
               <RefreshCw style={{ width: '2.2cqw', height: '2.2cqw' }} /></button>
-            <button type="button" onClick={() => void createAccount()} disabled={createBusy} className="cursor-pointer rounded-full font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            <button type="button" onClick={() => void createAccount()} disabled={createBusy} className="cursor-pointer whitespace-nowrap rounded-full font-semibold text-white hover:opacity-90 disabled:opacity-50"
               style={{ backgroundColor: GREEN, ...fs(1.8), height: '4.4cqw', paddingInline: '2.4cqw' }}>{createBusy ? 'لحظة…' : 'أنشئ الحساب'}</button>
           </span>
         </div>
