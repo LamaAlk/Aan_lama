@@ -240,6 +240,12 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
       </button>
     )}
 
+    {/* straight into the app, without an account and without the cards */}
+    {loginMode !== 'forgot' && !reservedCode && (
+      <button type="button" onClick={() => { setTurning(false); setTour(null); session.setGuest(true); }}
+        className="absolute flex cursor-pointer items-center justify-center rounded-full text-[#1A1917] hover:bg-black/5" style={{ ...abox(596, 1716, 916, 1800), ...fs(2.2) }}>دخول كزائر</button>
+    )}
+
     {/* her dedication, small, at the foot of the page */}
     <p className="absolute text-center text-[#6a6a6a]" style={{ ...abox(330, 1985, 1182, 2110), ...fs(1.6), lineHeight: 1.55 }}>
       «محفوظ» صدقةٌ جارية لي ولوالديّ ووالديهما، ولكم ولوالديكم ولكل من ساهم في نشره، اللهم اجعله شاهدًا لنا خالصًا لوجهك الكريم، وتقبّله منّا واجعل لنا ولوالدينا ومن نحب نصيبًا من كل خيره.
