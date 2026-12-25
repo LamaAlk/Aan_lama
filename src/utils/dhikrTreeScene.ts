@@ -257,7 +257,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     return { dir: local.clone().normalize().multiplyScalar(0.75).add(whole.clone().normalize().multiplyScalar(0.6)).add(new V(0, 0.2, 0)).normalize(), open: 0.5 * clamp01(local.length() / 0.6) + 0.4 * clamp01(whole.length() / 1.75) + 0.3 * clamp01(0.5 + local.y / 0.9) };
   };
   {
-    const outs = new Float32Array(leaves.length * 3), opens = new Float32Arrayleaves.length;
+    const outs = new Float32Array(leaves.length * 3), opens = new Float32Array(leaves.length);
     for (let i = 0; i < leaves.length; i++) {
       const o = outOf(leaves[i].on, pointOn(leaves[i].on, leaves[i].at, new V()));
       o.dir.toArray(outs, i * 3);
@@ -391,8 +391,8 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     }
     fruitMesh.instanceMatrix.needsUpdate = true;
     if (fruitMesh.instanceColor) fruitMesh.instanceColor.needsUpdate = true;
-    seed.visible = g < 0.03;
-    seed.position.set(0.0, 0.075 - 0.09 * smooth(g / 0.02), 0);
+    seed.visible = count < 1;
+    seed.position.set(0.0, 0.075 - 0.09 * smooth(count), 0);
     frame = Math.max(0.9, tall, wide * 1.5);
   };
 
