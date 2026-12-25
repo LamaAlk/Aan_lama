@@ -25,6 +25,8 @@ interface Branch {
   at: number;
   dir: THREE.Vector3;
   bend: THREE.Vector3;
+  /** تعرّج الجذع والأفرع */
+  wave: THREE.Vector3;
   len: number;
   rad: number;
   birth: number;
@@ -40,38 +42,46 @@ const ROOT_SPAN = 0.92;
 
 function pointOn(b: Branch, t: number, out: THREE.Vector3) {
   const l = b.len * b.size;
-  return out.copy(b.from).addScaledVector(b.dir, l * t).addScaledVector(b.bend, l * t * t);
+  return out.copy(b.from).addScaledVector(b.dir, l * t).addScaledVector(b.bend, l * t * t).addScaledVector(b.wave, l * Math.sin(t * 4.6));
 }
+function tangentOf(b: Branch, t: number, out: THREE.Vector3) {
+  return out.copy(b.dir).addScaledVector(b.bend, 2 * t).addScaledVector(b.wave, 4.6 * Math.cos(t * 4.6)).normalize();
+}
+
+const up3 = new V(0, 1, 0);
 
 function growSkeleton(rnd: () => number): Branch[] {
   const all: Branch[] = [];
   const add = (b: Omit<Branch, 'from' | 'size'>) => { const x = { ...b, from: new V(), size: 0 }; all.push(x); return x; };
-  const trunk = add({ parent: null, at: 0, dir: new V(0.05, 1, 0.03).normalize(), bend: new V(-0.09, 0, 0.05), len: 1.75, rad: 0.15, birth: -0.06, span: ROOT_SPAN, depth: 0 });
-  const tangent = (b: Branch, t: number) => b.dir.clone().addScaledVector(b.bend, 2 * t).normalize();
+  const none = new V();
+  const trunk = add({ parent: null, at: 0, dir: new V(0.1, 1, 0.04).normalize(), bend: new V(-0.16, 0, 0.06), wave: new V(0.1, 0, -0.05), len: 1.62, rad: 0.25, birth: -0.06, span: 0.8, depth: 0 });
+  const tangent = (b: Branch, t: number) => tangentOf(b, t, new V());
   const side = (axis: THREE.Vector3, turn: number, open: number) => {
     const u = new V(Math.cos(turn), 0, Math.sin(turn));
     u.addScaledVector(axis, -u.dot(axis)).normalize();
     return axis.clone().multiplyScalar(Math.cos(open)).addScaledVector(u, Math.sin(open)).normalize();
   };
-  const N1 = 11;
+  // تسعة أفرع طويلة؛ في طرف كل فرع تاج مستقل يتجه إلى أعلى كأنه شجرة
+  const N1 = 9;
   for (let i = 0; i < N1; i++) {
-    const k = i / (N1 - 1), at = i === N1 - 1 ? 1 : 0.4 + 0.58 * k;
+    const k = i / (N1 - 1), top = i === N1 - 1, at = top ? 1 : 0.44 + 0.52 * k, turn = i * 2.399 + 0.5, open = top ? 0.25 : 1.32 - 0.62 * k;
     const b1 = add({
-      parent: trunk, at, dir: side(tangent(trunk, at), i * 2.399 + rnd() * 0.4, i === N1 - 1 ? 0.12 : 1.12 - 0.5 * k + rnd() * 0.12),
-      bend: new V(0, 0.2 + rnd() * 0.12, 0), len: (i === N1 - 1 ? 0.62 : 1.24 - 0.36 * k) + rnd() * 0.12, rad: 0.062 - 0.018 * k, birth: 0.09 + 0.36 * k, span: 0.5, depth: 1,
+      parent: trunk, at, dir: side(up3, turn, open), bend: new V(0, top ? 0 : 0.16 + 0.1 * rnd(), 0),
+      wave: new V(Math.sin(turn) * 0.05, 0.045, -Math.cos(turn) * 0.05),
+      len: top ? 0.7 : 1.95 - 0.85 * k + rnd() * 0.12, rad: 0.095 - 0.03 * k, birth: 0.09 + 0.2 * k, span: 0.4, depth: 1,
     });
-    const n2 = 5;
+    const n2 = 8;
     for (let j = 0; j < n2; j++) {
-      const a2 = j === n2 - 1 ? 1 : 0.36 + 0.6 * (j / (n2 - 1));
+      const last = j === n2 - 1, a2 = last ? 1 : 0.7 + 0.3 * (j / (n2 - 2));
       const b2 = add({
-        parent: b1, at: a2, dir: side(tangent(b1, a2), j * 2.399 + rnd() * 1.2, j === n2 - 1 ? 0.15 : 0.7 + rnd() * 0.3),
-        bend: new V((rnd() - 0.5) * 0.2, 0.12 + rnd() * 0.16, (rnd() - 0.5) * 0.2), len: 0.62 - 0.16 * a2 + rnd() * 0.12, rad: 0.026, birth: b1.birth + 0.06 + 0.08 * a2, span: 0.32, depth: 2,
+        parent: b1, at: a2, dir: side(up3, j * 2.399 + rnd() * 0.5, last ? 0.05 : 0.5 + 0.85 * ((j * 5) % 7) / 6), bend: new V(0, 0.1 + rnd() * 0.12, 0), wave: none,
+        len: (last ? 0.5 : 0.36 + rnd() * 0.12) * (top ? 1.15 : 1), rad: 0.027, birth: b1.birth + 0.05 + 0.012 * j, span: 0.3, depth: 2,
       });
       for (let q = 0; q < 3; q++) {
-        const a3 = q === 2 ? 1 : 0.45 + 0.3 * q;
+        const a3 = q === 2 ? 1 : 0.5 + 0.28 * q;
         add({
-          parent: b2, at: a3, dir: side(tangent(b2, a3), q * 2.4 + rnd() * 2, q === 2 ? 0.2 : 0.75 + rnd() * 0.35),
-          bend: new V((rnd() - 0.5) * 0.3, rnd() * 0.12 - 0.06, (rnd() - 0.5) * 0.3), len: 0.27 + rnd() * 0.12, rad: 0.012, birth: b2.birth + 0.05 + 0.04 * q, span: 0.24, depth: 3,
+          parent: b2, at: a3, dir: side(tangent(b2, a3), q * 2.4 + rnd() * 2, q === 2 ? 0.25 : 0.85 + rnd() * 0.35), bend: new V((rnd() - 0.5) * 0.3, rnd() * 0.12, (rnd() - 0.5) * 0.3), wave: none,
+          len: 0.2 + rnd() * 0.1, rad: 0.011, birth: b2.birth + 0.05 + 0.04 * q, span: 0.24, depth: 3,
         });
       }
     }
@@ -133,7 +143,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   sun.shadow.normalBias = 0.03;
   sun.shadow.bias = -0.0006;
   sun.shadow.radius = 3;
-  Object.assign(sun.shadow.camera, { left: -2.6, right: 2.6, top: 3.4, bottom: -2.4, near: 1, far: 14 });
+  Object.assign(sun.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -2.8, near: 1, far: 14 });
   scene.add(sky, sun);
 
   const rnd = random(114);
@@ -142,7 +152,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   scene.add(tree);
 
   // ---- الجذع والأغصان: شبكة واحدة تُعاد حسابها عند النمو
-  const RINGS = [11, 6, 4, 3], SIDES = [12, 7, 5, 4];
+  const RINGS = [16, 11, 4, 3], SIDES = [14, 8, 5, 4];
   let verts = 0;
   const idx: number[] = [];
   branches.forEach((b) => {
@@ -175,7 +185,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     leaves.push({ on: trunk, at: 0.42 + 0.06 * i, off: new V(), turn: aim(new V(Math.cos(a), 0.75, Math.sin(a))), size: 0.24, birth: 0.035 + 0.02 * i, gone: 0.46 + 0.02 * i });
   }
   branches.forEach((b) => {
-    const n = [0, 10, 14, 16][b.depth];
+    const n = [0, 0, 13, 15][b.depth];
     for (let i = 0; i < n; i++) {
       const at = b.depth === 3 ? (i + 1) / n : 0.35 + 0.65 * ((i + 1) / n);
       leaves.push({
@@ -206,7 +216,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
 
   // ---- مواضع الأزهار والثمار: أطراف الأغصان، كل موضع هو الأبعد عن سابقيه
   const evalAt = (g: number) => branches.forEach((b) => {
-    b.size = b.parent ? easeOut((g - b.birth) / b.span) * (0.34 + 0.66 * smooth(g / 0.85)) : 0.075 + 0.925 * smooth((g - b.birth) / b.span) ** 0.72;
+    b.size = b.parent ? easeOut((g - b.birth) / b.span) * (b.depth === 1 ? 0.3 + 0.7 * smooth((g - 0.2) / 0.8) : 0.55 + 0.45 * smooth(g / 0.8)) : 0.075 + 0.925 * smooth((g - b.birth) / b.span) ** 0.72;
     if (b.parent) pointOn(b.parent, b.at, b.from); else b.from.set(0, 0, 0);
   });
   evalAt(1);
@@ -229,8 +239,8 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
 
   // ---- الأرض والعشب وزهور الأرض
   const ground = new THREE.Group();
-  const HILL = 7;
-  const soil = new THREE.Mesh(new THREE.SphereGeometry(HILL, 72, 40, 0, Math.PI * 2, 0, 1.2), new THREE.MeshStandardMaterial({ color: '#8cab50', roughness: 1 }));
+  const HILL = 16;
+  const soil = new THREE.Mesh(new THREE.SphereGeometry(HILL, 96, 48, 0, Math.PI * 2, 0, 0.8), new THREE.MeshStandardMaterial({ color: '#8cab50', roughness: 1 }));
   soil.position.y = -HILL - 0.01;
   soil.receiveShadow = true;
   const earth = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#7a5636', roughness: 1 }));
@@ -238,9 +248,9 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   earth.position.y = -0.02;
   earth.receiveShadow = true;
   const blade = new THREE.ConeGeometry(0.014, 0.17, 3); blade.translate(0, 0.08, 0);
-  const GRASS = 760, MEADOW = 70;
+  const GRASS = 1000, MEADOW = 90;
   const grass = new THREE.InstancedMesh(blade, sway(new THREE.MeshStandardMaterial({ roughness: 0.9 })), GRASS);
-  const spots = Array.from({ length: GRASS + MEADOW }, () => { const r = 0.36 + 2.9 * rnd() ** 0.8, a = rnd() * Math.PI * 2; return { x: Math.cos(a) * r, z: Math.sin(a) * r, y: Math.sqrt(HILL * HILL - r * r) - HILL, k: 0.6 + rnd() * 0.8, lean: (rnd() - 0.5) * 0.7, turn: rnd() * 6.3 }; });
+  const spots = Array.from({ length: GRASS + MEADOW }, () => { const r = 0.5 + 4.2 * rnd() ** 0.85, a = rnd() * Math.PI * 2; return { x: Math.cos(a) * r, z: Math.sin(a) * r, y: Math.sqrt(HILL * HILL - r * r) - HILL, k: 0.6 + rnd() * 0.8, lean: (rnd() - 0.5) * 0.7, turn: rnd() * 6.3 }; });
   for (let i = 0; i < GRASS; i++) grass.setColorAt(i, tint.set(GREENS[i % 5]));
   const meadow = new THREE.InstancedMesh(blossomGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), MEADOW);
   for (let i = 0; i < MEADOW; i++) meadow.setColorAt(i, tint.set(['#ffffff', '#ffe08a', '#d8c4ff'][i % 3]));
@@ -290,23 +300,23 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     evalAt(g);
     // أغصان
     let v = 0;
-    const girth = 0.12 + 0.88 * g ** 0.9;
+    const girth = 0.09 + 0.91 * g ** 1.35;
     for (const b of branches) {
       const rings = RINGS[b.depth], m = SIDES[b.depth], rad = b.rad * girth * (b.parent ? Math.min(1, 0.3 + b.size) : 1);
       const wood = b.parent ? clamp01(b.size * 1.7 - 0.25) : smooth((g - 0.12) / 0.3);
       for (let r = 0; r < rings; r++) {
         const t = r / (rings - 1);
         pointOn(b, t, p0);
-        tan.copy(b.dir).addScaledVector(b.bend, 2 * t).normalize();
+        tangentOf(b, t, tan);
         nx.set(1, 0, 0).addScaledVector(tan, -tan.x);
         if (nx.lengthSq() < 0.05) nx.set(0, 0, 1).addScaledVector(tan, -tan.z);
         nx.normalize();
         nz.crossVectors(tan, nx);
-        const flare = b.parent ? 1 : 1 + 1.1 * Math.max(0, 1 - t * 7) ** 2 * smooth(g * 2.2);
-        const rr = rad * (1 - (b.depth === 0 ? 0.52 : 0.68) * t) * flare;
+        const flare = b.parent ? 1 : 1 + 0.95 * Math.max(0, 1 - t * 5) ** 2 * smooth(g * 1.6);
+        const rr = rad * (1 - (b.depth === 0 ? 0.55 : 0.66) * t) * flare;
         c1.copy(young).lerp(b.depth === 0 ? old : pale, wood);
         for (let s = 0; s < m; s++, v++) {
-          const a = (s / m) * Math.PI * 2, ridge = b.depth === 0 ? 1 + 0.09 * Math.sin(a * 5 + t * 6) * g : 1;
+          const a = (s / m) * Math.PI * 2, ridge = b.depth === 0 ? 1 + (0.09 + 0.2 * Math.max(0, 1 - t * 5)) * Math.sin(a * 5 + t * 5) * g : 1 + (b.depth === 1 ? 0.06 * Math.sin(a * 3 + t * 9) : 0);
           n.copy(nx).multiplyScalar(Math.cos(a)).addScaledVector(nz, Math.sin(a));
           bPos.setXYZ(v, p0.x + n.x * rr * ridge, p0.y + n.y * rr * ridge, p0.z + n.z * rr * ridge);
           bNor.setXYZ(v, n.x, n.y, n.z);
@@ -354,7 +364,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     seed.visible = g < 0.03;
     seed.position.set(0.0, 0.075 - 0.09 * smooth(g / 0.02), 0);
     ground.scale.setScalar(0.42 + 0.58 * smooth(g / 0.75));
-    frame = 1.02 + 2.62 * smooth(g / 0.92) ** 0.8;
+    frame = 1.02 + 2.2 * smooth(g / 0.95) ** 0.8;
     low = 0.25 * frame;
   };
 
@@ -383,7 +393,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       shown += (target - shown) * (1 - Math.exp(-dt * 5));
       if (Math.abs(target - shown) <= 0.02) shown = target;
       // عند بلوغ المئة نفسها
-      if (target > before && (Math.floor(target / 100) > Math.floor(before / 100) || (before < SAPLING && target >= SAPLING)) && Math.round(target) - shown < 0.5) { pop = 0; for (let k = 0; k < SPARKS; k++) light(k, frame); }
+      if (shown > before && (Math.floor(shown / 100) > Math.floor(before / 100) || (before < SAPLING && shown >= SAPLING)) && pop > 1.2) { pop = 0; for (let k = 0; k < SPARKS; k++) light(k, frame); }
       shape(shown);
     }
     if (dark() !== theme) { theme = dark(); sky.intensity = theme ? 1.25 : 1.9; sun.intensity = theme ? 2.9 : 3.6; dirty = true; }
@@ -410,12 +420,12 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       g.visible = growth(shown) >= from;
       if (!g.visible) return;
       const t = wind.value * 0.32 + i * 1.9, flap = 0.35 + 0.75 * Math.abs(Math.sin(wind.value * 7 + i));
-      g.position.set(Math.cos(t) * (1.5 + 0.12 * Math.sin(t * 2.3)), 0.75 + 0.45 * i + 0.25 * Math.sin(t * 3.1), Math.sin(t) * (1.5 + 0.12 * Math.cos(t * 1.7)));
+      g.position.set(Math.cos(t) * (0.62 * frame + 0.12 * Math.sin(t * 2.3)), 0.75 + 0.45 * i + 0.25 * Math.sin(t * 3.1), Math.sin(t) * (0.62 * frame + 0.12 * Math.cos(t * 1.7)));
       g.rotation.y = -t + Math.PI;
       l.rotation.z = flap; r.rotation.z = flap;
     });
     // الشجرة كاملة في الحاوية مهما كان عرضها
-    const half = (frame * 0.7) / Math.min(1, camera.aspect), y = half - low, dist = half / Math.tan((camera.fov * Math.PI) / 360);
+    const half = Math.max(frame * 0.7, (frame * 0.86) / camera.aspect), y = half - low, dist = half / Math.tan((camera.fov * Math.PI) / 360);
     // الشمس دائمًا من أعلى اليمين كما يُرى الشعاع
     sun.position.set(Math.sin(turn + 0.95) * 4.2, 6, Math.cos(turn + 0.95) * 4.2);
     camera.position.set(Math.sin(turn) * dist, y + dist * 0.13, Math.cos(turn) * dist);

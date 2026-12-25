@@ -1,6 +1,7 @@
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { FastForward, Square } from 'lucide-react';
 import type { DhikrTreeScene } from '../utils/dhikrTreeScene';
-import { treeStage } from '../utils/dhikrTree';
+import { PREVIEW_SECONDS, previewCount, treeStage } from '../utils/dhikrTree';
 
 const BEADS = 33;
 
@@ -63,7 +64,21 @@ const TreeStage: React.FC<{ tree: number }> = ({ tree }) => {
 };
 
 /** حاوية الشجرة ثلاثية الأبعاد: سماء دافئة وشعاع شمس وتلة خضراء */
-const DhikrTree: React.FC<{ tree: number }> = ({ tree }) => {
+const DhikrTree: React.FC<{ tree: number; canPreview?: boolean }> = ({ tree: real, canPreview }) => {
+  // معاينة المشرفة للمراحل كلها في دقيقة؛ لا تغيّر العدد المحفوظ
+  const [preview, setPreview] = useState<number | null>(null);
+  const playing = preview !== null;
+  const tree = preview ?? real;
+  useEffect(() => {
+    if (!playing) return;
+    const began = performance.now();
+    const id = window.setInterval(() => {
+      const t = (performance.now() - began) / 1000;
+      setPreview(t >= PREVIEW_SECONDS ? null : previewCount(t));
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [playing]);
+
   const box = useRef<HTMLSpanElement>(null);
   const scene = useRef<DhikrTreeScene | null>(null);
   const treeRef = useRef(tree);
@@ -99,14 +114,21 @@ const DhikrTree: React.FC<{ tree: number }> = ({ tree }) => {
       <span ref={box} className="absolute inset-0" aria-hidden="true" />
       <span className="aan-rays aan-rays-front absolute inset-0" aria-hidden="true" />
       <TreeStage tree={tree} />
+      {canPreview && (
+        <button type="button" onClick={() => setPreview(playing ? null : 0)}
+          aria-label={playing ? 'إيقاف المعاينة' : 'تسريع مراحل الشجرة في دقيقة'} title={playing ? 'إيقاف المعاينة' : 'تسريع مراحل الشجرة في دقيقة'}
+          className="absolute top-2 left-2 w-10 h-10 rounded-md bg-white/70 text-[#1f2a12] flex items-center justify-center cursor-pointer">
+          {playing ? <Square className="w-4 h-4 fill-current" /> : <FastForward className="w-5 h-5" />}
+        </button>
+      )}
     </div>
   );
 };
 
 /** ترتيب المسبحتين: الشجرة فوق، وتحتها اسم الذكر وعدده، وتحته الدائرة */
-export const MisbahaStage: React.FC<{ tree: number; heading: React.ReactNode; children: React.ReactNode }> = ({ tree, heading, children }) => (
+export const MisbahaStage: React.FC<{ tree: number; canPreview?: boolean; heading: React.ReactNode; children: React.ReactNode }> = ({ tree, canPreview, heading, children }) => (
   <div className="w-full md:w-auto md:flex-1 min-w-0 md:min-h-0 shrink-0 md:shrink flex flex-col items-center gap-2">
-    <DhikrTree tree={tree} />
+    <DhikrTree tree={tree} canPreview={canPreview} />
     {heading}
     {children}
   </div>

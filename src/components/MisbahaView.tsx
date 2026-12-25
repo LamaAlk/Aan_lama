@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { MisbahaItem, AppState, SessionRecord } from '../types';
 import { soundPlayer } from '../utils/storage';
+import { useCloudSession } from '../cloud/CloudSession';
 import { PageRail } from './PageRail';
 import { SectionIcon } from './RaqimNavPill';
 import { DhikrGroups, DhikrHeading } from './DhikrGroups';
@@ -32,6 +33,9 @@ const VoiceMisbahaIcon = () => (
 export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }) => {
   /** المسبحة العادية، أو نفسها بالصوت (الأيقونة التي فوقها مايك) */
   const [voiceMode, setVoiceMode] = useState(false);
+  // زر تسريع مراحل الشجرة لحساب المشرفة، ولحسابها المميز بالكود Lama
+  const session = useCloudSession();
+  const canPreview = session.isAdmin || session.profile?.code?.toUpperCase() === 'LAMA' || window.location.search.includes('tree-preview');
   const [voiceTotal, setVoiceTotal] = useState(voiceToday);
 
   const sessionStartTimeRef = useRef<number | null>(null);
@@ -217,11 +221,11 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
   return (
     <div className="relative flex flex-row w-full h-full overflow-hidden select-none bg-[#F6F4EF] dark:bg-[#141311] text-[#1A1917] dark:text-[#F3EFE7] transition-colors">
       {voiceMode ? (
-        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} tree={treeOf(activeMis)} totalDailyTasbih={voiceTotal}
+        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} tree={treeOf(activeMis)} canPreview={canPreview} totalDailyTasbih={voiceTotal}
           onSelect={handleSelectGrouped} onTarget={handleSetGoal} onCount={handleVoiceCount} />
       ) : (
       <div className="flex-1 min-w-0 h-full flex flex-col md:flex-row gap-3 md:gap-5 px-2.5 md:px-5 pt-2.5 md:pt-[56px] pb-3 overflow-y-auto md:overflow-hidden">
-        <MisbahaStage tree={treeOf(activeMis)} heading={<DhikrHeading text={activeMis.title} target={goal} onTarget={handleSetGoal} />}>
+        <MisbahaStage tree={treeOf(activeMis)} canPreview={canPreview} heading={<DhikrHeading text={activeMis.title} target={goal} onTarget={handleSetGoal} />}>
           <MisbahaRing label="تسبيح" count={activeMis.count} goal={goal} onTap={handleIncrement}
             note={completedRounds > 0 ? `/ ${goal} · ${completedRounds} دورة` : undefined}
             className="w-[min(42vw,23dvh)] min-w-[140px] aspect-square md:w-[min(190px,26dvh)]" />

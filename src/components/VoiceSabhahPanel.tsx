@@ -57,6 +57,7 @@ interface VoiceSabhahPanelProps {
   count: number;
   /** ما تنمو به شجرة الذكر */
   tree: number;
+  canPreview?: boolean;
   totalDailyTasbih: number;
   onSelect: (d: GroupedDhikr) => void;
   onTarget: (n: number) => void;
@@ -82,6 +83,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   target,
   count,
   tree,
+  canPreview,
   totalDailyTasbih,
   onSelect,
   onTarget,
@@ -835,7 +837,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           )}
 
           <div className="w-full md:flex-1 md:min-h-0 flex flex-col md:flex-row items-stretch gap-3 md:gap-5">
-          <MisbahaStage tree={tree} heading={<>
+          <MisbahaStage tree={tree} canPreview={canPreview} heading={<>
             <DhikrHeading text={activePhraseText} target={target} onTarget={onTarget}>
               {/* Lama: the dhikr coloured by her five sound levels (the lam of «الله» purple) */}
               {activePhraseText.split(' ').map((word, w) => {
@@ -868,7 +870,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               </p>
             )}
           </>}>
-          <MisbahaRing label="تسبيح أو إعلان نهاية الذكر" count={count} goal={target} tree={tree} onTap={handleSabhahRingTap}
+          <MisbahaRing label="تسبيح أو إعلان نهاية الذكر" count={count} goal={target} onTap={handleSabhahRingTap}
             tone={matchPulse ? 'green' : isEnrollingFlow ? 'red' : undefined}
             note={isEnrollingFlow ? `تدريب ${toArabicDigits(calibrationSegments.length)} / ${toArabicDigits(CALIBRATION_REPS)}` : cycles > 0 ? `/ ${target} · ${cycles} دورة` : undefined}
             className="w-[min(42vw,23dvh)] min-w-[140px] aspect-square md:w-[min(180px,25dvh)]" />
