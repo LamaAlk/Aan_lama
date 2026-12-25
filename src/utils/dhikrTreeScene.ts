@@ -54,25 +54,25 @@ function growSkeleton(rnd: () => number): Branch[] {
   const all: Branch[] = [];
   const add = (b: Omit<Branch, 'from' | 'size'>) => { const x = { ...b, from: new V(), size: 0 }; all.push(x); return x; };
   const none = new V();
-  const trunk = add({ parent: null, at: 0, dir: new V(0.1, 1, 0.04).normalize(), bend: new V(-0.16, 0, 0.06), wave: new V(0.1, 0, -0.05), len: 1.62, rad: 0.25, birth: -0.06, span: 0.8, depth: 0 });
+  const trunk = add({ parent: null, at: 0, dir: new V(0.1, 1, 0.04).normalize(), bend: new V(-0.16, 0, 0.06), wave: new V(0.1, 0, -0.05), len: 1.95, rad: 0.27, birth: -0.06, span: 0.8, depth: 0 });
   const tangent = (b: Branch, t: number) => tangentOf(b, t, new V());
   const side = (axis: THREE.Vector3, turn: number, open: number) => {
     const u = new V(Math.cos(turn), 0, Math.sin(turn));
     u.addScaledVector(axis, -u.dot(axis)).normalize();
     return axis.clone().multiplyScalar(Math.cos(open)).addScaledVector(u, Math.sin(open)).normalize();
   };
-  // تسعة أفرع طويلة؛ في طرف كل فرع تاج مستقل يتجه إلى أعلى كأنه شجرة
-  const N1 = 9;
+  // ثمانية أفرع طويلة؛ في طرف كل فرع تاج مستقل يتجه إلى أعلى كأنه شجرة
+  const N1 = 8;
   for (let i = 0; i < N1; i++) {
-    const k = i / (N1 - 1), top = i === N1 - 1, at = top ? 1 : 0.44 + 0.52 * k, turn = i * 2.399 + 0.5, open = top ? 0.25 : 1.32 - 0.62 * k;
+    const k = i / (N1 - 1), top = i === N1 - 1, at = top ? 1 : 0.4 + 0.58 * k, turn = i * 2.399 + 0.5, open = top ? 0.2 : 1.4 - 0.45 * k;
     const b1 = add({
-      parent: trunk, at, dir: side(up3, turn, open), bend: new V(0, top ? 0 : 0.16 + 0.1 * rnd(), 0),
+      parent: trunk, at, dir: side(up3, turn, open), bend: new V(0, top ? 0 : 0.1 + 0.08 * rnd(), 0),
       wave: new V(Math.sin(turn) * 0.05, 0.045, -Math.cos(turn) * 0.05),
-      len: top ? 0.7 : 1.95 - 0.85 * k + rnd() * 0.12, rad: 0.095 - 0.03 * k, birth: 0.09 + 0.2 * k, span: 0.4, depth: 1,
+      len: top ? 0.62 : 2.75 - 1.15 * k + rnd() * 0.12, rad: 0.11 - 0.035 * k, birth: 0.09 + 0.2 * k, span: 0.4, depth: 1,
     });
     const n2 = 8;
     for (let j = 0; j < n2; j++) {
-      const last = j === n2 - 1, a2 = last ? 1 : 0.7 + 0.3 * (j / (n2 - 2));
+      const last = j === n2 - 1, a2 = last ? 1 : 0.86 + 0.14 * (j / (n2 - 2));
       const b2 = add({
         parent: b1, at: a2, dir: side(up3, j * 2.399 + rnd() * 0.5, last ? 0.05 : 0.5 + 0.85 * ((j * 5) % 7) / 6), bend: new V(0, 0.1 + rnd() * 0.12, 0), wave: none,
         len: (last ? 0.5 : 0.36 + rnd() * 0.12) * (top ? 1.15 : 1), rad: 0.027, birth: b1.birth + 0.05 + 0.012 * j, span: 0.3, depth: 2,
@@ -139,11 +139,11 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   const sky = new THREE.HemisphereLight('#ffffff', '#b9c48f', 1.9);
   const sun = new THREE.DirectionalLight('#ffe2a8', 3.6);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(1536, 1536);
   sun.shadow.normalBias = 0.03;
   sun.shadow.bias = -0.0006;
   sun.shadow.radius = 3;
-  Object.assign(sun.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -2.8, near: 1, far: 14 });
+  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -3.4, near: 1, far: 14 });
   scene.add(sky, sun);
 
   const rnd = random(114);
@@ -216,7 +216,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
 
   // ---- مواضع الأزهار والثمار: أطراف الأغصان، كل موضع هو الأبعد عن سابقيه
   const evalAt = (g: number) => branches.forEach((b) => {
-    b.size = b.parent ? easeOut((g - b.birth) / b.span) * (b.depth === 1 ? 0.3 + 0.7 * smooth((g - 0.2) / 0.8) : 0.55 + 0.45 * smooth(g / 0.8)) : 0.075 + 0.925 * smooth((g - b.birth) / b.span) ** 0.72;
+    b.size = b.parent ? easeOut((g - b.birth) / b.span) * (b.depth === 1 ? 0.22 + 0.18 * smooth(g / 0.5) + 0.6 * smooth((g - 0.42) / 0.58) : 0.55 + 0.45 * smooth(g / 0.8)) : 0.075 + 0.925 * smooth((g - b.birth) / b.span) ** 0.72;
     if (b.parent) pointOn(b.parent, b.at, b.from); else b.from.set(0, 0, 0);
   });
   evalAt(1);
@@ -308,6 +308,8 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
         const t = r / (rings - 1);
         pointOn(b, t, p0);
         tangentOf(b, t, tan);
+        // قاعدة الجذع مستوية على الأرض
+        if (!b.parent) { p0.y -= 0.05 * (1 - t); tan.lerp(up3, Math.max(0, 1 - t * 4)).normalize(); }
         nx.set(1, 0, 0).addScaledVector(tan, -tan.x);
         if (nx.lengthSq() < 0.05) nx.set(0, 0, 1).addScaledVector(tan, -tan.z);
         nx.normalize();
@@ -364,7 +366,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     seed.visible = g < 0.03;
     seed.position.set(0.0, 0.075 - 0.09 * smooth(g / 0.02), 0);
     ground.scale.setScalar(0.42 + 0.58 * smooth(g / 0.75));
-    frame = 1.02 + 2.2 * smooth(g / 0.95) ** 0.8;
+    frame = 1.02 + 1.5 * smooth(g / 0.6) + 1.1 * smooth((g - 0.45) / 0.55);
     low = 0.25 * frame;
   };
 
@@ -425,7 +427,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       l.rotation.z = flap; r.rotation.z = flap;
     });
     // الشجرة كاملة في الحاوية مهما كان عرضها
-    const half = Math.max(frame * 0.7, (frame * 0.86) / camera.aspect), y = half - low, dist = half / Math.tan((camera.fov * Math.PI) / 360);
+    const half = Math.max(frame * 0.7, (frame * 0.98) / camera.aspect), y = half - low, dist = half / Math.tan((camera.fov * Math.PI) / 360);
     // الشمس دائمًا من أعلى اليمين كما يُرى الشعاع
     sun.position.set(Math.sin(turn + 0.95) * 4.2, 6, Math.cos(turn + 0.95) * 4.2);
     camera.position.set(Math.sin(turn) * dist, y + dist * 0.13, Math.cos(turn) * dist);

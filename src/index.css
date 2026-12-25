@@ -502,6 +502,6 @@ html .aan-alert-dot{background:#E11D2A!important;filter:none!important}
   mask-image: radial-gradient(circle at 78% 4%, #000 0 20%, rgba(0,0,0,.55) 60%, transparent 105%);
   filter: blur(3px); transform-origin: 78% 4%; animation: aan-rays 9s ease-in-out infinite alternate;
 }
-.aan-rays-front { mix-blend-mode: screen; opacity: .5; animation-duration: 13s; animation-direction: alternate-reverse; }
+.aan-rays-front { mix-blend-mode: screen; opacity: .22; animation-duration: 13s; animation-direction: alternate-reverse; }
 @keyframes aan-rays { from { transform: rotate(-3deg); filter: blur(3px) brightness(.92); } to { transform: rotate(3deg); filter: blur(3px) brightness(1.08); } }
 @media (prefers-reduced-motion: reduce) { .aan-rays { animation: none; } }
