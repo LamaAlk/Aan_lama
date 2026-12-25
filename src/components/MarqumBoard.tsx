@@ -95,6 +95,27 @@ const TimesChart: React.FC = () => {
   );
 };
 
+/* الجوال: كل بطاقة تحتفظ بأبعادها وتأخذ عرض الشاشة كاملاً */
+const Fit: React.FC<{ w: number; h: number; children: React.ReactNode }> = ({ w, h, children }) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(0.5);
+  useEffect(() => {
+    const el = ref.current!;
+    const measure = () => { if (el.clientWidth) setScale(el.clientWidth / w); };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    measure();
+    return () => ro.disconnect();
+  }, [w]);
+  return (
+    <div ref={ref} className="relative w-full shrink-0 overflow-hidden bg-white text-[#222]" style={{ height: h * scale }} data-zoom-skip="">
+      <div dir="rtl" className="absolute top-0 right-0" style={{ width: w, height: h, transform: `scale(${scale})`, transformOrigin: '100% 0' }}>
+        {children}
+      </div>
+    </div>
+  );
+};
+
 export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: AppState) => AppState) => void }> = ({ state, onUpdateState }) => {
   const khatmah = computeKhatmahAnalytics(state);
   const done = khatmah.donePagesCount;
@@ -102,15 +123,23 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   const pct = (n: number) => ((n * 100) / 604).toFixed(1);
 
   /* الجوال: تصميمها كما هو (عمود يُمرَّر). اللابتوب والآيباد: نفس البطاقات بنفس نسبها، مرتبة في شاشة واحدة */
+  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const on = () => setPhone(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
   const box = useRef<HTMLDivElement | null>(null);
   const inner = useRef<HTMLDivElement | null>(null);
   const [view, setView] = useState({ wide: true, scale: 0.5, side: 513, gap: 20, x: 0, height: 0, extra: 0 });
   useEffect(() => {
+    if (phone) return;
     const b = box.current!, i = inner.current!;
     const measure = () => {
       const w = b.clientWidth, h = b.clientHeight;
       if (!w || !h) return;
-      if (window.innerWidth < 768 || w < h) {
+      if (w < h) {
         const scale = w / WIDTH;
         const next = { wide: false, scale, side: TIMES_W, gap: 10 / scale, x: 0, height: i.offsetHeight * scale, extra: 0 };
         setView((v) => (v.wide === next.wide && Math.abs(v.scale - scale) < 0.001 && Math.abs(v.height - next.height) < 1 ? v : next));
@@ -131,17 +160,10 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
     ro.observe(i);
     measure();
     return () => ro.disconnect();
-  }, []);
+  }, [phone]);
 
   const card = 'bg-white text-[#222] relative';
-  /* أعلى الأجزاء = أعلى الكتاب، وآخر الجدول = أسفل الكتاب، وشريط النسبة مع سطر المفتاح */
-  const topCard = (
-    <div className={`${card} overflow-hidden shrink-0`} style={{ height: TOP_H }}>
-      <div className="absolute w-[760px]" style={{ left: 240, top: -22 }} data-zoom-skip="">
-        <QuranBookFan completedPages={done} />
-      </div>
-      <div className="absolute w-[446px] flex flex-col" style={{ right: 140, top: 101, height: 363 }}>
-        <div className="text-[22px] leading-[30px] text-[#666] mb-2 shrink-0">الأجزاء</div>
+  const partsGrid = (
         <div className="flex-1 grid grid-cols-7 grid-rows-5 gap-1.5 min-h-0">
           {PART_STARTS.map((start: number, k: number) => {
             const length = (k === 29 ? 605 : PART_STARTS[k + 1]) - start;
@@ -154,8 +176,9 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
             );
           })}
         </div>
-      </div>
-      <div className="absolute w-[446px] leading-[20px]" style={{ right: 140, bottom: 50 }}>
+  );
+  const progressBar = (
+    <>
         <div className="flex justify-between text-[15px] mb-1">
           <span className="font-bold text-[#1d7a3f]">{pct(done)}%</span>
           <span className="text-[#666]">{pct(604 - done)}%</span>
@@ -167,21 +190,32 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
           <span className="font-bold text-[#1d7a3f]">ص{done}</span>
           <span className="text-[#666]">ص{604 - done}</span>
         </div>
+    </>
+  );
+  /* أعلى الأجزاء = أعلى الكتاب، وآخر الجدول = أسفل الكتاب، وشريط النسبة مع سطر المفتاح */
+  const topCard = (
+    <div className={`${card} overflow-hidden shrink-0`} style={{ height: TOP_H }}>
+      <div className="absolute w-[760px]" style={{ left: 240, top: -22 }} data-zoom-skip="">
+        <QuranBookFan completedPages={done} />
+      </div>
+      <div className="absolute w-[446px] flex flex-col" style={{ right: 140, top: 101, height: 363 }}>
+        <div className="text-[22px] leading-[30px] text-[#666] mb-2 shrink-0">الأجزاء</div>
+        {partsGrid}
+      </div>
+      <div className="absolute w-[446px] leading-[20px]" style={{ right: 140, bottom: 50 }}>
+        {progressBar}
       </div>
     </div>
   );
-  const chartCards = (
-          <div className="flex shrink-0" style={{ height: CHART_H + view.extra, gap: view.gap }}>
-            <div className={`${card} flex-[956] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
-              <div className="flex items-center justify-between px-9 text-[18px]">
+  const monthHead = (
+              <div className="flex items-center justify-between flex-wrap gap-x-3 px-9 text-[18px]">
                 <span className="font-bold">معدل القراءة الشهري <MockTag /></span>
                 {[['#2e9e5b', 'يساوي الهدف'], ['#d94f28', 'أقل من الهدف'], ['#d4a017', 'أعلى من الهدف']].map(([c, t]) => (
                   <span key={t} className="flex items-center gap-2 text-[#555]"><i className="w-4 h-4 rounded-full" style={{ background: c }} />{t}</span>
                 ))}
               </div>
-              <LineChart width={956} points={MOCK_MONTH} extra={view.extra} goal={goal} />
-            </div>
-            <div className={`${card} flex-[645] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
+  );
+  const weekHead = (
               <div className="flex items-center justify-between px-6 text-[18px]">
                 <span className="font-bold">معدل القراءة الأسبوعي <MockTag /></span>
                 <label className="flex items-center gap-2">
@@ -195,14 +229,20 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
                     className="w-[68px] h-9 bg-[#f4f4f4] rounded-md text-center text-[24px]" />
                 </label>
               </div>
+  );
+  const chartCards = (
+          <div className="flex shrink-0" style={{ height: CHART_H + view.extra, gap: view.gap }}>
+            <div className={`${card} flex-[956] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
+              {monthHead}
+              <LineChart width={956} points={MOCK_MONTH} extra={view.extra} goal={goal} />
+            </div>
+            <div className={`${card} flex-[645] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
+              {weekHead}
               <LineChart width={645} points={MOCK_MONTH.slice(-7)} extra={view.extra} goal={goal} />
             </div>
           </div>
   );
-  const sideScale = view.side / TIMES_W;
-  const timesCard = (
-    <div className="shrink-0 overflow-hidden" style={{ width: view.side, height: TIMES_H * sideScale }}>
-      <div style={{ transform: `scale(${sideScale})`, transformOrigin: 'top right' }} className="w-fit">
+  const timesInner = (
             <div className={`${card} p-3`} style={{ width: TIMES_W, height: TIMES_H }}>
               <div className="text-[18px] font-bold">معدلات الأوقات الزمنية <MockTag /></div>
               <div className="flex items-center justify-center gap-10 mt-4">
@@ -214,11 +254,43 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
                 <TimesChart />
               </div>
             </div>
+  );
+  const sideScale = view.side / TIMES_W;
+  const timesCard = (
+    <div className="shrink-0 overflow-hidden" style={{ width: view.side, height: TIMES_H * sideScale }}>
+      <div style={{ transform: `scale(${sideScale})`, transformOrigin: 'top right' }} className="w-fit">
+        {timesInner}
       </div>
     </div>
   );
   const plan = <div className="flex-1 min-w-0 min-h-0 flex [&>*]:!w-full [&>*]:!pt-0"><DayPlanPanel state={state} onUpdateState={onUpdateState} /></div>;
   const flows = <MarqumFlowFiles state={state} khatmah={khatmah} />;
+
+  if (phone) {
+    return (
+      <div className="mq-phone flex-1 min-h-0 overflow-y-auto overflow-x-hidden mt-[52px] px-[10px] pb-[10px] flex flex-col gap-[10px]">
+        <Fit w={760} h={520}>
+          <div className="absolute w-[760px] left-0" style={{ top: -55 }}><QuranBookFan completedPages={done} /></div>
+        </Fit>
+        <Fit w={486} h={470}>
+          <div className="px-5 pt-4">
+            <div className="text-[22px] leading-[30px] text-[#666] mb-2">الأجزاء</div>
+            <div className="h-[320px] flex flex-col">{partsGrid}</div>
+            <div className="mt-6 leading-[20px]">{progressBar}</div>
+          </div>
+        </Fit>
+        <Fit w={560} h={460}>
+          <div className="pt-3">{monthHead}<LineChart width={560} points={MOCK_MONTH} goal={goal} /></div>
+        </Fit>
+        <Fit w={560} h={430}>
+          <div className="pt-3">{weekHead}<LineChart width={560} points={MOCK_MONTH.slice(-7)} goal={goal} /></div>
+        </Fit>
+        <Fit w={TIMES_W} h={TIMES_H}>{timesInner}</Fit>
+        <div className="bg-white shrink-0 p-3" data-zoom-skip="">{flows}</div>
+        <div className="bg-white shrink-0 p-2 h-[520px] flex" data-zoom-skip="">{plan}</div>
+      </div>
+    );
+  }
 
   return (
     <div ref={box} className={`flex-1 min-h-0 relative mt-[52px] mx-[10px] mb-[10px] ${view.wide ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'}`}>
