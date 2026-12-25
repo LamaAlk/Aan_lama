@@ -88,7 +88,7 @@ const FAVOURITES = Array.from({ length: 8 }, (_, i) => {
 }).sort((a, b) => b.count - a.count).slice(0, 2);
 
 const MiniTable: React.FC<{ title: string; top: number; rows: [string, string][] }> = ({ title, top, rows }) => (
-  <table className="absolute text-center" style={{ left: 18, top, width: 212, borderCollapse: 'separate', borderSpacing: '0 5px', tableLayout: 'fixed' }}>
+  <table className="absolute text-center" style={{ left: 10, top, width: 208, borderCollapse: 'separate', borderSpacing: '0 5px', tableLayout: 'fixed' }}>
     <thead><tr><th className="bg-[#dff5e7] text-[18px] leading-[24px] font-bold py-[9px] px-1">{title}</th></tr></thead>
     <tbody>{rows.map(([value, note]) => (
       <tr key={value + note}><td className="bg-[#f2f2f2] py-[8px]"><b className="block text-[25px] leading-[32px]">{value}</b><span className="block text-[15px] leading-[20px] text-[#666]">{note}</span></td></tr>

@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 
 export const PATTERN_W = 832, PATTERN_H = 915;
 const CX = 478, CY = 508, R = 270, MAX_MIN = 90;
+/* الدائرة مكبّرة حول مركز جديد */
+const K = 325 / R, NX = 545, NY = 508;
 
 const DAYS = [
   ['الأحد', '#0070C0'], ['الإثنين', '#404040'], ['الثلاثاء', '#2E9E47'], ['الأربعاء', '#994D00'],
@@ -39,7 +41,8 @@ export const ReadingTimePattern: React.FC = () => {
   const [day, setDay] = useState<number | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const tip = open === null ? null : SESSIONS[open];
-  const tipAt = tip ? point(tip[1], (tip[2] / MAX_MIN) * R) : [0, 0];
+  const [px, py] = tip ? point(tip[1], (tip[2] / MAX_MIN) * R) : [CX, CY];
+  const tipAt = [NX + (px - CX) * K, NY + (py - CY) * K];
   const tipX = Math.min(965 - 250, Math.max(140, tipAt[0] - 120));
   const tipY = tipAt[1] > 320 ? tipAt[1] - 112 : tipAt[1] + 16;
 
@@ -62,11 +65,12 @@ export const ReadingTimePattern: React.FC = () => {
 
       <g fill="#111" direction="rtl" textAnchor="start">
         <text x="952" y="82" fontSize="32" fontWeight="600">مؤشر تتبع سلوك النمط الزمني للقراءة</text>
-        <text x="952" y="128" fontSize="21">وقت الجلسة و مدة الجلسة خلال أسبوع</text>
-        <text x="952" y="151" fontSize="21">كل حلقه = 15د</text>
-        <text x="952" y="176" fontSize="14" fill="#999">بيانات توضيحية</text>
+        <text x="952" y="113" fontSize="19">وقت الجلسة و مدة الجلسة خلال أسبوع</text>
+        <text x="620" y="113" fontSize="19">كل حلقه = 15د</text>
+        <text x="460" y="113" fontSize="14" fill="#999">بيانات توضيحية</text>
       </g>
 
+      <g transform={`translate(${NX} ${NY}) scale(${K}) translate(${-CX} ${-CY})`}>
       <circle cx={CX} cy={CY} r={R} fill="#dbe9ec" filter="url(#rtp-shadow)" />
       <g clipPath="url(#rtp-clip)">
         <rect x={CX - R} y={CY - R} width={R * 2} height={R * 2} fill="url(#rtp-day)" />
@@ -90,7 +94,18 @@ export const ReadingTimePattern: React.FC = () => {
         {Array.from({ length: 24 }, (_, h) => { const [x, y] = point(h, R + 33); return <text key={h} x={x} y={y + 5}>{`${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}`}</text>; })}
       </g>
 
-      {/* مقياس المدة */}
+      {SESSIONS.map(([d, hour, min], i) => {
+        const [x, y] = point(hour, (min / MAX_MIN) * R);
+        return (
+          <circle key={i} cx={x} cy={y} r="8" fill={DAYS[d][1]} stroke="#fff" strokeWidth="1.8" className="cursor-pointer"
+            opacity={day === null || day === d ? 1 : 0.14}
+            onClick={(e) => { e.stopPropagation(); setOpen(i); }} onMouseEnter={() => setOpen(i)} onMouseLeave={() => setOpen(null)} />
+        );
+      })}
+      </g>
+
+      {/* مقياس المدة: صغير جدًا في الزاوية */}
+      <g transform="translate(925 890) scale(.36) translate(-881 -868)">
       <g stroke="#3a4252" strokeWidth="2.4" fill="none">
         <path d="M881 480V498M881 527V540M881 565V572M881 597V606M881 632V646M881 671V694M881 723V825" />
         <path d="M881 465L873 482H889Z" fill="#3a4252" stroke="none" />
@@ -100,15 +115,7 @@ export const ReadingTimePattern: React.FC = () => {
         {[['1:30', 520], ['1:15', 561], ['1:00', 593], ['0:45', 627], ['0:30', 666], ['0:15', 715]].map(([t, y]) => <text key={t} x="881" y={y as number}>{t}</text>)}
         <text x="881" y="868" fontSize="32">0</text>
       </g>
-
-      {SESSIONS.map(([d, hour, min], i) => {
-        const [x, y] = point(hour, (min / MAX_MIN) * R);
-        return (
-          <circle key={i} cx={x} cy={y} r="8" fill={DAYS[d][1]} stroke="#fff" strokeWidth="1.8" className="cursor-pointer"
-            opacity={day === null || day === d ? 1 : 0.14}
-            onClick={(e) => { e.stopPropagation(); setOpen(i); }} onMouseEnter={() => setOpen(i)} onMouseLeave={() => setOpen(null)} />
-        );
-      })}
+      </g>
 
       {/* مفتاح الأيام: الضغط على يوم يعرض نقاطه فقط */}
       {DAYS.map(([name, color], d) => {
