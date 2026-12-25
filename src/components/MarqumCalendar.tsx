@@ -131,8 +131,8 @@ export const MarqumCalendar: React.FC<{ state: AppState; big?: boolean }> = ({ s
                 {key === today ? <span className="grid place-items-center w-[1.4em] h-[1.4em] rounded-full bg-[#1a1a1a] text-white font-bold">{i + 1}</span> : i + 1}
                 {list.length > 0 && (
                   <span className="absolute flex flex-wrap content-center gap-[5px]"
-                    style={big ? { insetInline: 8, bottom: 8, justifyContent: 'center' } : { left: 8, top: 0, bottom: 0, width: 66 }}>
-                    {list.slice(0, max).map((d, k) => <Oval key={k} color={d.kind === 'quran' ? QURAN : DHIKR} w={big ? 40 : 30} h={big ? 20 : 14} />)}
+                    style={big ? { insetInline: 8, bottom: 8, justifyContent: 'center' } : { left: 4, top: 0, bottom: 0, width: 28 }}>
+                    {list.slice(0, max).map((d, k) => <Oval key={k} color={d.kind === 'quran' ? QURAN : DHIKR} w={big ? 40 : 26} h={big ? 20 : 11} />)}
                   </span>
                 )}
                 {tasks > 0 && <i className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#1a1a1a]" />}
