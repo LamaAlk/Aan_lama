@@ -39,7 +39,7 @@ import { SURAHS_META } from '../utils/quranData';
 import { DuaRefsMark, VerseCheckMark } from './FlowMarks';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
-import { FlowGatheredStack, FlowPackedFile, FlowKind, FlowLayeredCard, SurahBookCover, greyCornerOf, GATHERED_H, PACKED_STEP, PACKED_SHADOW, type GatheredCard } from './flow/FlowLayers';
+import { FlowGatheredStack, FlowPackedFile, FlowKind, FlowLayeredCard, SurahBookCover, greyCornerOf, GATHERED_H, PACKED_EDGE, PACKED_STEP, PACKED_TOP, PACKED_SHADOW, type GatheredCard } from './flow/FlowLayers';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
 import { createHisnNode, HISN_NODE_ID, hisnSeeded, markHisnSeeded } from '../data/hisnPath';
@@ -362,6 +362,22 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       mq.addEventListener('change', sync);
       return () => mq.removeEventListener('change', sync);
     }, []);
+    // the files slide behind one another as the list scrolls: a covered file steps back a little
+    const stackFrame = useRef(0);
+    const handleStackScroll = () => {
+      if (!packed) return;
+      cancelAnimationFrame(stackFrame.current);
+      stackFrame.current = requestAnimationFrame(() => {
+        const files = Array.from(viewportRef.current?.querySelectorAll<HTMLElement>('[data-packed-file]') || []);
+        files.forEach((el, i) => {
+          const next = files[i + 1];
+          const gap = next ? next.offsetTop - el.offsetTop : PACKED_STEP;
+          const covered = Math.min(1, Math.max(0, (PACKED_STEP - gap) / (PACKED_STEP - PACKED_EDGE)));
+          const inner = el.firstElementChild as HTMLElement | null;
+          if (inner) inner.style.transform = covered ? `scale(${1 - covered * 0.06})` : '';
+        });
+      });
+    };
     const openPackedFile = (id: string) => {
       setOpened({ [id]: true });
       // scroll the list only (scrollIntoView would drag the whole page with it)
@@ -1572,6 +1588,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           onPointerUp={handleCanvasPointerUp}
           onPointerCancel={handleCanvasPointerUp}
           onWheel={handleWheel}
+          onScroll={handleStackScroll}
           onDoubleClick={(e) => {
             if ((e.target as HTMLElement).closest('[data-flow-node="true"]')) return;
             fitTreeToViewport();
@@ -1583,11 +1600,11 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         >
           {/* Transformed World Plane */}
           <div
-            style={packed ? undefined : {
+            style={packed ? { paddingBottom: 'max(7rem, calc(100dvh - 420px))' } : {
               transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
               transformOrigin: '0 0',
             }}
-            className={packed ? 'flex flex-col items-center px-3 pt-28 pb-28' : 'absolute top-0 left-0 will-change-transform'}
+            className={packed ? 'flex flex-col items-center px-3 pt-28' : 'absolute top-0 left-0 will-change-transform'}
           >
             {/* Optional Branching Connectors between Parent & Child Group Columns */}
             <svg
@@ -1629,8 +1646,9 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   <div
                     key={node.id}
                     data-flow-node="true"
-                    className="relative w-full max-w-[360px] shrink-0 last:!mb-0"
-                    style={{ zIndex: order + 1, marginBottom: PACKED_STEP - GATHERED_H }}
+                    data-packed-file="true"
+                    className="sticky w-full max-w-[360px] shrink-0 last:!mb-0 [&>*]:origin-top"
+                    style={{ zIndex: order + 1, top: PACKED_TOP + Math.min(order, 6) * PACKED_EDGE, marginBottom: PACKED_STEP - GATHERED_H }}
                   >
                     <FlowPackedFile
                       name={groupLabel(node.title, groupNumber)}

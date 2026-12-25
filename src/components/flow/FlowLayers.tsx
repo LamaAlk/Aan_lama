@@ -239,8 +239,10 @@ export const FlowGatheredStack: React.FC<{
   active?: boolean;
   onPointerDown?: (e: React.PointerEvent<HTMLDivElement>) => void;
   className?: string;
+  /** written on the dark folder's own tab, the edge that stays in view when files are stacked */
+  edgeName?: string;
   children: React.ReactNode;
-}> = ({ cards, isDark, active, onPointerDown, className = 'cursor-grab active:cursor-grabbing', children }) => {
+}> = ({ cards, isDark, active, onPointerDown, edgeName, className = 'cursor-grab active:cursor-grabbing', children }) => {
   const [ref, size] = useSize<HTMLDivElement>();
   // Lama: the black tab counts the cards (not their repetitions); the tabs under it count the Quran cards and the duas
   const quran = cards.filter((c) => c.kind === 'ayah' || c.kind === 'ayat' || c.kind === 'surah').length;
@@ -256,7 +258,7 @@ export const FlowGatheredStack: React.FC<{
   const cover = cards.find((c) => c.kind === 'surah' && c.surahName);
   const W = size.w;
   const H = GATHERED_H;
-  const folderTabW = Math.max(110, Math.round(W * 0.265));
+  const folderTabW = edgeName ? Math.round(W * 0.66) : Math.max(110, Math.round(W * 0.265));
   return (
     <div
       ref={ref}
@@ -269,6 +271,11 @@ export const FlowGatheredStack: React.FC<{
         <svg className="pointer-events-none absolute left-0 top-[14px]" style={{ transform: 'scaleX(-1)' }} width={W} height={H - 14} viewBox={`0 0 ${W} ${H - 14}`} aria-hidden="true">
           <path d={folderPath(W, H - 14, { ...GROUP_FOLDER, tabW: folderTabW })} fill="#171717" />
         </svg>
+      )}
+      {edgeName && (
+        <span className="pointer-events-none absolute z-[1] top-[14px] flex items-center font-alexandria font-semibold text-[15px] text-white" style={{ height: GROUP_FOLDER.tabH, right: 60, width: W * 0.66 - 70 }}>
+          <span className="truncate">{edgeName}</span>
+        </span>
       )}
       {/* group repetition total on its own black tab */}
       <FlowCountTab count={toAr(cards.length)} title={`عدد البطاقات: ${cards.length}`} className="z-[1] pointer-events-none" style={{ top: 0, right: 10 }} />
@@ -328,7 +335,10 @@ export const FlowGatheredStack: React.FC<{
 
 /** Phone: how tall a gathered file's drawing is, and how much of each one shows above the next. */
 export const GATHERED_H = 196;
-export const PACKED_STEP = 112;
+export const PACKED_STEP = 158;
+/** Stacked by scrolling: the edge (with the name) each file keeps in view behind the next. */
+export const PACKED_EDGE = 50;
+export const PACKED_TOP = 112;
 /** The shadow that separates a file from the one behind it. */
 export const PACKED_SHADOW = 'drop-shadow(0 -5px 9px rgba(22,21,19,0.24))';
 
@@ -361,11 +371,8 @@ export const FlowPackedFile: React.FC<{
       className="relative w-full"
       style={{ filter: PACKED_SHADOW }}
     >
-      <FlowGatheredStack cards={cards} isDark={isDark} active={playing} className="cursor-pointer">
-        <span className="absolute top-0 left-5 right-5 flex items-center justify-between gap-3" style={{ height: 44 }}>
-          <span className="truncate text-[17px] font-alexandria font-semibold text-[#1A1917] dark:text-[#F3EFE7]">{name}</span>
-          <span className="shrink-0 text-[11px] font-alexandria text-[#686259] dark:text-[#A69E91]">{toAr(cards.length)} بطاقة</span>
-        </span>
+      <FlowGatheredStack cards={cards} isDark={isDark} active={playing} edgeName={name} className="cursor-pointer">
+        <span className="absolute top-0 right-5 flex items-center text-[12px] font-alexandria text-[#686259] dark:text-[#A69E91]" style={{ height: 44 }}>{toAr(cards.length)} بطاقة</span>
       </FlowGatheredStack>
     </div>
   );

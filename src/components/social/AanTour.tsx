@@ -6,7 +6,7 @@
  *   page 4 — كليم
  * The six pills at the bottom are drawn in the pictures; the first four are live.
  */
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import pageMap from '../../assets/brand/aan-intro-map.webp';
 import pageDhikr from '../../assets/brand/aan-intro-dhikr.webp';
 import pageKalim from '../../assets/brand/aan-intro-kalim.webp';
@@ -44,14 +44,15 @@ export function AanStage({ bg, children, label }: { bg: string; children: React.
   </div>;
 }
 
-/** The slides side by side, first on the right: they follow the finger (or the mouse) and settle on a page. */
-export function AanSlides({ pages, page, onPage, onClose, onTouch, first }: {
+/** A deck: the next page flies in over the open one, which steps back behind it (smaller, darker, tilted).
+ *  The pages follow the finger (or the mouse) and settle with a soft spring. */
+export const AanSlides: React.FC<{
   pages: number[]; page: number; onPage: (p: number) => void; onClose: () => void;
   /** the reader took hold of the slides */
   onTouch: () => void;
   /** page 1, when it is among the pages */
   first?: React.ReactNode;
-}) {
+}> = ({ pages, page, onPage, onClose, onTouch, first }) => {
   const at = Math.max(0, pages.indexOf(page));
   const root = useRef<HTMLDivElement | null>(null);
   const track = useRef<HTMLDivElement | null>(null);
@@ -59,10 +60,30 @@ export function AanSlides({ pages, page, onPage, onClose, onTouch, first }: {
   const swallowClick = useRef(false);
   const go = (i: number) => { if (i >= pages.length) onClose(); else onPage(pages[Math.max(0, i)]); };
 
-  useEffect(() => {
+  /** Draws the deck at a place between pages (1.4 = 40% of the way from the second to the third). */
+  const paint = (pos: number, animate: boolean) => {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    Array.from(track.current?.children || []).forEach((node, i) => {
+      const el = node as HTMLElement;
+      const o = i - pos, a = Math.min(1, Math.abs(o));
+      el.style.transition = animate && !still ? 'transform 720ms cubic-bezier(.2,.9,.25,1), filter 720ms ease, border-radius 720ms ease, box-shadow 720ms ease' : 'none';
+      el.style.transform = o >= 0
+        ? `translate3d(${-Math.min(1.25, o * 1.12) * 100}%, 0, 0) rotate(${-a * 7}deg) scale(${1 - a * 0.04})`
+        : `perspective(1600px) translate3d(${a * 16}%, 0, ${-a * 260}px) rotateY(${-a * 16}deg)`;
+      el.style.filter = o < 0 ? `brightness(${1 - a * 0.42})` : 'none';
+      el.style.borderRadius = `${Math.min(1, a * 5) * 34}px`;
+      el.style.boxShadow = o > 0 && o < 1.2 ? '0 40px 110px rgba(0,0,0,.38)' : 'none';
+      el.style.visibility = 'visible';
+    });
+  };
+  const drawn = useRef(false);
+  useLayoutEffect(() => {
+    paint(at, drawn.current);
+    drawn.current = true;
     // the slides off screen take no focus and no taps
     Array.from(track.current?.children || []).forEach((el, i) => { (el as HTMLElement).inert = i !== at; });
     if (root.current) root.current.scrollLeft = 0;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, pages.length]);
 
   useEffect(() => {
@@ -76,12 +97,7 @@ export function AanSlides({ pages, page, onPage, onClose, onTouch, first }: {
     return () => window.removeEventListener('keydown', key);
   });
 
-  const place = (dx: number, animate: boolean) => {
-    const el = track.current;
-    if (!el) return;
-    el.style.transition = animate ? 'transform 300ms ease' : 'none';
-    el.style.transform = `translate3d(calc(${at * 100}% + ${dx}px), 0, 0)`;
-  };
+  const place = (dx: number, animate: boolean) => paint(at + dx / (root.current?.clientWidth || 1), animate);
   const down = (e: React.PointerEvent) => {
     swallowClick.current = false;
     if (e.button !== 0 || (e.target as HTMLElement).closest('input')) return;
@@ -114,11 +130,11 @@ export function AanSlides({ pages, page, onPage, onClose, onTouch, first }: {
     if (to !== at) onPage(pages[to]);
   };
 
-  return <div ref={root} role="dialog" aria-modal="true" aria-label="آن" className="fixed inset-0 z-[80] overflow-hidden bg-[#F2F2F2]" style={{ touchAction: 'pan-y' }}
+  return <div ref={root} role="dialog" aria-modal="true" aria-label="آن" className="fixed inset-0 z-[80] overflow-hidden bg-[#CFCFCF]" style={{ touchAction: 'pan-y' }}
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDragStart={(e) => e.preventDefault()}
     onClickCapture={(e) => { if (swallowClick.current) { swallowClick.current = false; e.preventDefault(); e.stopPropagation(); } }}>
-    <div ref={track} dir="rtl" className="flex h-full w-full" style={{ transform: `translate3d(calc(${at * 100}% + 0px), 0, 0)`, transition: 'transform 300ms ease' }}>
-      {pages.map((p) => <div key={p} className="h-full w-full shrink-0">
+    <div ref={track} className="relative h-full w-full">
+      {pages.map((p, i) => <div key={p} className="absolute inset-0 overflow-hidden will-change-transform" style={{ zIndex: i }}>
         {p === 1 ? first : <AanStage bg="#FFFFFF" label="التعريف بآن">
           <div className="absolute inset-0 cursor-pointer" onClick={() => { onTouch(); go(pages.indexOf(p) + 1); }}>
             <img src={PAGES[p]} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full" />
@@ -131,4 +147,4 @@ export function AanSlides({ pages, page, onPage, onClose, onTouch, first }: {
       </div>)}
     </div>
   </div>;
-}
+};
