@@ -14,6 +14,7 @@ import { RemoteFriendRecord, RemoteProfileDoc } from './firebase';
 import type { ViewPerspective } from './components/Header';
 import { RaqimNavPill } from './components/RaqimNavPill';
 import { requestLibrarySection } from './utils/libraryRequest';
+import { keepPlace, keptPlace } from './utils/place';
 import { TarteelMode, TarteelOverlay } from './components/TarteelOverlay';
 import { AppLeftRail } from './components/AppLeftRail';
 import { PageRailSlotProvider } from './components/PageRail';
@@ -86,10 +87,13 @@ export default function App() {
     createEmptyTemplateState()
   );
   // The app opens on محفوظ
-  const [activeTab, setActiveTab] = useState<ActiveTab>('inputs');
-  const [inputsSubTab, setInputsSubTab] = useState<InputsSubTab>('quran');
-  const [outputsSubTab, setOutputsSubTab] = useState<OutputsSubTab>('stats');
-  const [statsSection, setStatsSection] = useState<StatsViewSection>('charts');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => keptPlace<ActiveTab>('tab', 'inputs'));
+  const [inputsSubTab, setInputsSubTab] = useState<InputsSubTab>(() => keptPlace<InputsSubTab>('inputs', 'quran'));
+  const [outputsSubTab, setOutputsSubTab] = useState<OutputsSubTab>(() => keptPlace<OutputsSubTab>('outputs', 'stats'));
+  const [statsSection, setStatsSection] = useState<StatsViewSection>(() => keptPlace<StatsViewSection>('stats', 'charts'));
+  useEffect(() => {
+    keepPlace('tab', activeTab); keepPlace('inputs', inputsSubTab); keepPlace('outputs', outputsSubTab); keepPlace('stats', statsSection);
+  }, [activeTab, inputsSubTab, outputsSubTab, statsSection]);
   const [isImmersive, setIsImmersive] = useState<boolean>(false);
   const [showSyncModal, setShowSyncModal] = useState<boolean>(false);
   const [showProfileModal, setShowProfileModal] = useState<boolean>(false);

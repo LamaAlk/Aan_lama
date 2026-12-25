@@ -17,7 +17,7 @@ import {
   VoiceprintID,
   VoiceSegmentRecord,
 } from '../mushaf/utils/kaleemAudio';
-import { MisbahaRing, MisbahaStage } from './MisbahaRing';
+import { MisbahaRing, MisbahaStage, type TreePreview } from './MisbahaRing';
 import { KaleemCalibration } from './KaleemCalibration';
 import { CriteriaCounts, VoiceWaveformTimeline } from './VoiceWaveformTimeline';
 import {
@@ -55,8 +55,7 @@ interface VoiceSabhahPanelProps {
   phrase: string;
   target: number;
   count: number;
-  /** ما تنمو به شجرة الذكر */
-  tree: number;
+  preview: TreePreview;
   canPreview?: boolean;
   totalDailyTasbih: number;
   onSelect: (d: GroupedDhikr) => void;
@@ -82,7 +81,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   phrase: activePhraseText,
   target,
   count,
-  tree,
+  preview,
   canPreview,
   totalDailyTasbih,
   onSelect,
@@ -800,7 +799,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     : activeVp?.calibrationSegments ?? [];
 
   return (
-    <div dir="rtl" className="mono flex-1 min-w-0 h-full overflow-hidden flex flex-col">
+    <div dir="rtl" className="mono relative flex-1 min-w-0 h-full overflow-hidden flex flex-col">
       {showSetup && (
         <KaleemCalibration text={activePhraseText} onClose={(result) => {
           setShowSetup(false);
@@ -837,7 +836,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           )}
 
           <div className="w-full md:flex-1 md:min-h-0 flex flex-col md:flex-row items-stretch gap-3 md:gap-5">
-          <MisbahaStage tree={tree} canPreview={canPreview} heading={<>
+          <MisbahaStage preview={preview} canPreview={canPreview} heading={<>
             <DhikrHeading text={activePhraseText} target={target} onTarget={onTarget}>
               {/* Lama: the dhikr coloured by her five sound levels (the lam of «الله» purple) */}
               {activePhraseText.split(' ').map((word, w) => {
@@ -914,8 +913,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
           </MisbahaStage>
 
-          <div className="shrink-0 w-full md:order-first md:w-[230px] md:min-h-0 flex flex-col gap-2">
-          <div className="w-full md:flex-1 md:min-h-0 md:overflow-y-auto">
+          <div className="shrink-0 w-full md:order-first md:self-start md:w-[230px] md:max-h-full flex flex-col gap-2 rounded-md bg-white/55 dark:bg-black/40 p-1 pb-2">
+          <div className="w-full md:min-h-0 md:overflow-y-auto">
             <DhikrGroups activeText={activePhraseText} onSelect={onSelect} />
           {/* Compact Saved Voiceprint IDs */}
           {voiceprints.length > 0 && (

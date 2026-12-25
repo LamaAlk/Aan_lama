@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BookMarked, ClipboardCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
 import { EarIcon, EyeIcon, MouthIcon } from './SenseIcons';
 import { PageRail } from './PageRail';
+import { keepPlace, keptPlace } from '../utils/place';
 
 /**
  * Lama (Dec 2026): القرآن and كليم are the mushaf she built in her studio («مصحف التتبع»).
@@ -76,8 +77,9 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
       {icon}
     </button>
   );
-  const [kaleemMode, setKaleemMode] = useState<KaleemMode>('recitation');
-  const [test, setTest] = useState<TestKind>('full');
+  const [kaleemMode, setKaleemMode] = useState<KaleemMode>(() => keptPlace<KaleemMode>('kaleem', 'recitation'));
+  const [test, setTest] = useState<TestKind>(() => keptPlace<TestKind>('test', 'full'));
+  useEffect(() => { keepPlace('kaleem', kaleemMode); keepPlace('test', test); }, [kaleemMode, test]);
   const sendMode = (mode: KaleemMode, kind = test) => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-mode', mode, test: kind }, window.location.origin);
   // مقدمة كليم تفتح قسمًا بالنقر على نمطه
   const openFromIntro = useRef<(mode: KaleemMode, kind?: TestKind) => void>(() => {});

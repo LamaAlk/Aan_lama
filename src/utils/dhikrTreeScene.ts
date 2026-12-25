@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FRUITS, growth, SAPLING, TREE_FULL } from './dhikrTree';
+import { barkTexture, leafTextures } from './dhikrTreeTextures';
 
 /* شجرة الذكر ثلاثية الأبعاد. الهيكل المكتمل يُبنى مرة واحدة ببذرة عشوائية ثابتة، ثم يُحسب شكله
    عند أي عدد: الأغصان تطول وتغلظ، والأوراق تتفتح، ثم الأزهار، ثم ثمرة لكل مئة. */
@@ -68,14 +69,14 @@ function growSkeleton(rnd: () => number): Branch[] {
     const b1 = add({
       parent: trunk, at, dir: side(up3, turn, open), bend: new V(0, top ? 0 : 0.1 + 0.08 * rnd(), 0),
       wave: new V(Math.sin(turn) * 0.05, 0.045, -Math.cos(turn) * 0.05),
-      len: top ? 0.62 : 2.75 - 1.15 * k + rnd() * 0.12, rad: 0.11 - 0.035 * k, birth: 0.09 + 0.2 * k, span: 0.4, depth: 1,
+      len: top ? 0.5 : 1.6 - 0.55 * k + rnd() * 0.1, rad: 0.115 - 0.035 * k, birth: 0.09 + 0.2 * k, span: 0.4, depth: 1,
     });
     const n2 = 8;
     for (let j = 0; j < n2; j++) {
-      const last = j === n2 - 1, a2 = last ? 1 : 0.86 + 0.14 * (j / (n2 - 2));
+      const last = j === n2 - 1, a2 = last ? 1 : 0.74 + 0.26 * (j / (n2 - 2));
       const b2 = add({
         parent: b1, at: a2, dir: side(up3, j * 2.399 + rnd() * 0.5, last ? 0.05 : 0.5 + 0.85 * ((j * 5) % 7) / 6), bend: new V(0, 0.1 + rnd() * 0.12, 0), wave: none,
-        len: (last ? 0.5 : 0.36 + rnd() * 0.12) * (top ? 1.15 : 1), rad: 0.027, birth: b1.birth + 0.05 + 0.012 * j, span: 0.3, depth: 2,
+        len: (last ? 0.5 : 0.4 + rnd() * 0.14) * (top ? 1.15 : 1), rad: 0.027, birth: b1.birth + 0.05 + 0.012 * j, span: 0.3, depth: 2,
       });
       for (let q = 0; q < 3; q++) {
         const a3 = q === 2 ? 1 : 0.5 + 0.28 * q;
@@ -127,24 +128,26 @@ function fruitGeometry() {
   return g;
 }
 
-export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: () => boolean): DhikrTreeScene {
+export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: () => boolean, region: () => DOMRect | null): DhikrTreeScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  let quality = 1;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 60);
-  const sky = new THREE.HemisphereLight('#ffffff', '#b9c48f', 1.9);
-  const sun = new THREE.DirectionalLight('#ffe2a8', 3.6);
+  const sky = new THREE.HemisphereLight('#ffffff', '#8fa078', 1.7);
+  const sun = new THREE.DirectionalLight('#fff6e6', 3.5);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.normalBias = 0.03;
   sun.shadow.bias = -0.0006;
   sun.shadow.radius = 3;
-  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -3.4, near: 1, far: 14 });
-  scene.add(sky, sun);
+  Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 2.7, bottom: -2.7, near: 1, far: 14 });
+  sun.target.position.set(0, 1.6, 0);
+  scene.add(sky, sun, sun.target);
 
   const rnd = random(114);
   const branches = growSkeleton(rnd);
@@ -154,20 +157,31 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   // ---- الجذع والأغصان: شبكة واحدة تُعاد حسابها عند النمو
   const RINGS = [16, 11, 4, 3], SIDES = [14, 8, 5, 4];
   let verts = 0;
-  const idx: number[] = [];
+  const idx: number[] = [], uv: number[] = [];
   branches.forEach((b) => {
-    const n = RINGS[b.depth], m = SIDES[b.depth];
+    const n = RINGS[b.depth], m = SIDES[b.depth], around = [3, 2, 1, 1][b.depth];
     for (let r = 0; r < n - 1; r++) for (let s = 0; s < m; s++) {
-      const a = verts + r * m + s, c = verts + r * m + ((s + 1) % m);
-      idx.push(a, a + m, c, c, a + m, c + m);
+      const a = verts + r * (m + 1) + s, up = a + m + 1;
+      idx.push(a, up, a + 1, a + 1, up, up + 1);
     }
-    verts += n * m;
+    for (let r = 0; r < n; r++) for (let s = 0; s <= m; s++) uv.push((s / m) * around, ((r / (n - 1)) * b.len) / 0.9);
+    verts += n * (m + 1);
   });
   const bark = new THREE.BufferGeometry();
   const bPos = new THREE.BufferAttribute(new Float32Array(verts * 3), 3), bNor = new THREE.BufferAttribute(new Float32Array(verts * 3), 3), bCol = new THREE.BufferAttribute(new Float32Array(verts * 3), 3);
   bark.setAttribute('position', bPos); bark.setAttribute('normal', bNor); bark.setAttribute('color', bCol);
+  bark.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   bark.setIndex(idx);
-  const barkMesh = new THREE.Mesh(bark, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+  const barkTex = barkTexture();
+  const barkMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, map: barkTex, bumpMap: barkTex, bumpScale: 3, transparent: true });
+  // أسفل الجذع يذوب في الضوء بلا أرضية
+  const fade = { value: 0.1 };
+  barkMat.onBeforeCompile = (sh) => {
+    sh.uniforms.uFade = fade;
+    sh.vertexShader = `varying float vUp;\n${sh.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\n vUp = position.y;');
+    sh.fragmentShader = `varying float vUp;\nuniform float uFade;\n${sh.fragmentShader}`.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= smoothstep(-0.04, uFade, vUp);');
+  };
+  const barkMesh = new THREE.Mesh(bark, barkMat);
   barkMesh.castShadow = barkMesh.receiveShadow = true;
   barkMesh.frustumCulled = false;
   tree.add(barkMesh);
@@ -184,42 +198,79 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     const a = i * 2.399;
     leaves.push({ on: trunk, at: 0.42 + 0.06 * i, off: new V(), turn: aim(new V(Math.cos(a), 0.75, Math.sin(a))), size: 0.24, birth: 0.035 + 0.02 * i, gone: 0.46 + 0.02 * i });
   }
+  const SPROUT = leaves.length;
+  // بعدها أغصان مورقة: كل بطاقة غصين بأحد عشر ورقة، فتكثف الشجرة دون ثقل
   branches.forEach((b) => {
-    const n = [0, 0, 13, 15][b.depth];
+    const n = [0, 0, 3, 4][b.depth];
     for (let i = 0; i < n; i++) {
-      const at = b.depth === 3 ? (i + 1) / n : 0.35 + 0.65 * ((i + 1) / n);
+      const at = b.depth === 3 ? (i + 1) / n : 0.4 + 0.5 * (i / (n - 1));
       leaves.push({
-        on: b, at, off: any().multiplyScalar(b.depth === 3 ? 0.07 : 0.03), turn: aim(b.dir.clone().multiplyScalar(0.5).add(any().multiplyScalar(1.05)).add(new V(0, 0.15, 0))),
-        size: 0.15 + rnd() * 0.08, birth: Math.min(0.93, b.birth + 0.02 + 0.05 * at + rnd() ** 2 * 0.24), gone: 9,
+        on: b, at, off: any().multiplyScalar(0.05), turn: aim(b.dir.clone().multiplyScalar(0.8).add(any().multiplyScalar(0.95)).add(new V(0, 0.1, 0))),
+        size: 0.5 + rnd() * 0.2, birth: Math.min(0.9, b.birth + 0.02 + 0.05 * at + rnd() ** 2 * 0.2), gone: 9,
       });
     }
   });
   const wind = { value: 0 };
+  const SWAY = `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+        { vec3 at = instanceMatrix[3].xyz; float w = sin(uWind * 1.5 + at.x * 1.9 + at.y * 1.3) * 0.5 + sin(uWind * 2.7 + at.z * 3.1) * 0.3;
+          transformed.x += w * 0.1 * position.y; transformed.z += w * 0.07 * position.y; }
+        #endif`;
   const sway = (m: THREE.Material) => {
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uWind = wind;
-      sh.vertexShader = `uniform float uWind;\n${sh.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
-        #ifdef USE_INSTANCING
-        { vec3 at = instanceMatrix[3].xyz; float w = sin(uWind * 1.5 + at.x * 1.9 + at.y * 1.3) * 0.5 + sin(uWind * 2.7 + at.z * 3.1) * 0.3;
-          transformed.x += w * 0.16 * position.y; transformed.z += w * 0.1 * position.y; }
-        #endif`);
+      sh.vertexShader = `uniform float uWind;\n${sh.vertexShader}`.replace('#include <begin_vertex>', SWAY);
     };
     return m;
   };
-  const leafMat = sway(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.62 }));
-  const leafMesh = new THREE.InstancedMesh(leafGeometry(), leafMat, leaves.length);
-  leafMesh.castShadow = leafMesh.receiveShadow = true;
-  leafMesh.frustumCulled = false;
-  const tint = new THREE.Color(), GREENS = ['#5f9a3c', '#74ad42', '#4c8739', '#8cbd52', '#3f7736'];
-  leaves.forEach((l, i) => leafMesh.setColorAt(i, tint.set(i < 11 ? '#8fcb52' : GREENS[Math.floor(rnd() * GREENS.length)]).offsetHSL((rnd() - 0.5) * 0.02, 0, (rnd() - 0.5) * 0.05)));
-  tree.add(leafMesh);
+  const sproutMesh = new THREE.InstancedMesh(leafGeometry(), sway(new THREE.MeshStandardMaterial({ color: '#8fcb52', side: THREE.DoubleSide, roughness: 0.62 })), SPROUT);
+  // إضاءة كتلة الأوراق ككرة واحدة ناعمة، وعمقها الداخلي يغمق كلما كبرت الشجرة
+  const shadeBy = { value: 0 };
+  const leafTex = leafTextures();
+  const leafMat = new THREE.MeshStandardMaterial({ map: leafTex.color, alphaMap: leafTex.shape, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.7 });
+  leafMat.onBeforeCompile = (sh) => {
+    sh.uniforms.uWind = wind;
+    sh.uniforms.uShade = shadeBy;
+    sh.vertexShader = `uniform float uWind;\nattribute vec3 aOut;\nattribute float aOpen;\nvarying float vOpen;\n${sh.vertexShader}`
+      .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n transformedNormal = normalMatrix * normalize(aOut + 0.35 * normalize(transformedNormal * normalMatrix));')
+      .replace('#include <begin_vertex>', `${SWAY}\n vOpen = clamp(aOpen + 0.22 * (position.y - 0.5), 0.0, 1.0);`);
+    sh.fragmentShader = `uniform float uShade;\nvarying float vOpen;\n${sh.fragmentShader}`
+      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { vec3 deep = mix(vec3(0.62, 0.72, 0.6), vec3(0.17, 0.27, 0.19), uShade), open = mix(vec3(1.0), vec3(0.66, 0.78, 0.62), uShade);
+          diffuseColor.rgb *= mix(deep, open, smoothstep(0.1, 0.95, vOpen)); }`);
+  };
+  const card = new THREE.PlaneGeometry(1, 1, 2, 2);
+  card.translate(0, 0.5, 0);
+  { const q = card.getAttribute('position'); for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i); q.setZ(i, Math.abs(x) * 0.28 - y * y * 0.18); } card.computeVertexNormals(); }
+  const leafMesh = new THREE.InstancedMesh(card, leafMat, leaves.length - SPROUT);
+  [sproutMesh, leafMesh].forEach((m) => { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; });
+  const tint = new THREE.Color(), GREENS = ['#ffffff', '#eef7d2', '#dcebc6', '#fff7d6', '#cfe3c2'];
+  for (let i = SPROUT; i < leaves.length; i++) leafMesh.setColorAt(i - SPROUT, tint.set(GREENS[Math.floor(rnd() * GREENS.length)]));
+  tree.add(leafMesh, sproutMesh);
 
   // ---- مواضع الأزهار والثمار: أطراف الأغصان، كل موضع هو الأبعد عن سابقيه
   const evalAt = (g: number) => branches.forEach((b) => {
-    b.size = b.parent ? easeOut((g - b.birth) / b.span) * (b.depth === 1 ? 0.22 + 0.18 * smooth(g / 0.5) + 0.6 * smooth((g - 0.42) / 0.58) : 0.55 + 0.45 * smooth(g / 0.8)) : 0.075 + 0.925 * smooth((g - b.birth) / b.span) ** 0.72;
+    b.size = b.parent ? easeOut((g - b.birth) / b.span) * (b.depth === 1 ? 0.3 + 0.25 * smooth(g / 0.5) + 0.45 * smooth((g - 0.42) / 0.58) : 0.55 + 0.45 * smooth(g / 0.8)) : 0.075 + 0.925 * smooth((g - b.birth) / b.span) ** 0.72;
     if (b.parent) pointOn(b.parent, b.at, b.from); else b.from.set(0, 0, 0);
   });
   evalAt(1);
+  // اتجاه كل غصين إلى الخارج، وقربه من الهواء والضوء
+  const padOf = (b: Branch): Branch => (b.depth <= 1 ? b : padOf(b.parent as Branch));
+  const outOf = (b: Branch, p: THREE.Vector3) => {
+    const pad = pointOn(padOf(b), 1, new V()).add(new V(0, 0.12, 0)), local = p.clone().sub(pad), whole = p.clone().sub(new V(0, 1.75, 0));
+    return { dir: local.clone().normalize().multiplyScalar(0.75).add(whole.clone().normalize().multiplyScalar(0.6)).add(new V(0, 0.2, 0)).normalize(), open: 0.5 * clamp01(local.length() / 0.75) + 0.35 * clamp01(whole.length() / 1.9) + 0.3 * clamp01(0.5 + local.y / 0.9) };
+  };
+  {
+    const outs = new Float32Array((leaves.length - SPROUT) * 3), opens = new Float32Array(leaves.length - SPROUT);
+    for (let i = SPROUT; i < leaves.length; i++) {
+      const o = outOf(leaves[i].on, pointOn(leaves[i].on, leaves[i].at, new V()));
+      o.dir.toArray(outs, (i - SPROUT) * 3);
+      opens[i - SPROUT] = clamp01(o.open);
+    }
+    card.setAttribute('aOut', new THREE.InstancedBufferAttribute(outs, 3));
+    card.setAttribute('aOpen', new THREE.InstancedBufferAttribute(opens, 1));
+  }
   const tips = branches.filter((b) => b.depth === 3).map((b) => ({ b, p: pointOn(b, 1, new V()) })).filter(({ p }) => Math.hypot(p.x, p.z) > 0.45);
   const picked: typeof tips = [tips.reduce((a, t) => (t.p.z + t.p.y * 0.2 > a.p.z + a.p.y * 0.2 ? t : a))];
   while (picked.length < FRUITS) {
@@ -227,6 +278,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     for (const t of tips) { const d = Math.min(...picked.map((q) => q.p.distanceToSquared(t.p))); if (d > far) { far = d; best = t; } }
     picked.push(best);
   }
+  const pushOut = picked.map(({ b, p }) => outOf(b, p).dir);
   const blossomMesh = new THREE.InstancedMesh(blossomGeometry(), sway(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.6, emissive: '#5a2a35', emissiveIntensity: 0.35 })), FRUITS * 2);
   blossomMesh.frustumCulled = false;
   const blossomTurn = Array.from({ length: FRUITS * 2 }, (_, i) => { const p = picked[i % FRUITS].p; return aim(new V(p.x, 0.5 + rnd() * 0.6, p.z).add(any().multiplyScalar(0.5))); });
@@ -237,32 +289,15 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   picked.forEach((_, i) => fruitMesh.setColorAt(i, tint.set('#8fae3c')));
   tree.add(blossomMesh, fruitMesh);
 
-  // ---- الأرض والعشب وزهور الأرض
-  const ground = new THREE.Group();
-  const HILL = 16;
-  const soil = new THREE.Mesh(new THREE.SphereGeometry(HILL, 96, 48, 0, Math.PI * 2, 0, 0.8), new THREE.MeshStandardMaterial({ color: '#8cab50', roughness: 1 }));
-  soil.position.y = -HILL - 0.01;
-  soil.receiveShadow = true;
-  const earth = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#7a5636', roughness: 1 }));
-  earth.scale.y = 0.2;
-  earth.position.y = -0.02;
-  earth.receiveShadow = true;
-  const blade = new THREE.ConeGeometry(0.014, 0.17, 3); blade.translate(0, 0.08, 0);
-  const GRASS = 1000, MEADOW = 90;
-  const grass = new THREE.InstancedMesh(blade, sway(new THREE.MeshStandardMaterial({ roughness: 0.9 })), GRASS);
-  const spots = Array.from({ length: GRASS + MEADOW }, () => { const r = 0.5 + 4.2 * rnd() ** 0.85, a = rnd() * Math.PI * 2; return { x: Math.cos(a) * r, z: Math.sin(a) * r, y: Math.sqrt(HILL * HILL - r * r) - HILL, k: 0.6 + rnd() * 0.8, lean: (rnd() - 0.5) * 0.7, turn: rnd() * 6.3 }; });
-  for (let i = 0; i < GRASS; i++) grass.setColorAt(i, tint.set(GREENS[i % 5]));
-  const meadow = new THREE.InstancedMesh(blossomGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), MEADOW);
-  for (let i = 0; i < MEADOW; i++) meadow.setColorAt(i, tint.set(['#ffffff', '#ffe08a', '#d8c4ff'][i % 3]));
   const seed = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), new THREE.MeshStandardMaterial({ color: '#a8723c', roughness: 0.5 }));
   seed.scale.set(0.8, 1.2, 0.8);
   seed.castShadow = true;
-  [grass, meadow].forEach((m) => { m.frustumCulled = false; });
-  ground.add(soil, earth, grass, meadow, seed);
-  scene.add(ground);
+  scene.add(seed);
 
   // ---- الفراشات
-  const wing = new THREE.CircleGeometry(0.05, 12); wing.scale(1, 1.3, 1); wing.translate(0.05, 0.012, 0); wing.rotateX(-Math.PI / 2);
+  const wingShape = new THREE.Shape();
+  wingShape.moveTo(0, 0.012); wingShape.bezierCurveTo(0.02, 0.09, 0.1, 0.1, 0.1, 0.05); wingShape.bezierCurveTo(0.1, 0.02, 0.05, 0.005, 0.03, 0); wingShape.bezierCurveTo(0.08, -0.005, 0.08, -0.06, 0.045, -0.06); wingShape.bezierCurveTo(0.02, -0.06, 0.005, -0.02, 0, -0.012);
+  const wing = new THREE.ShapeGeometry(wingShape, 6); wing.rotateX(-Math.PI / 2);
   const flies = ['#f2a03d', '#7aa7e8', '#f4d35e', '#e07a9b'].map((c, i) => {
     const m = new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.7 });
     const g = new THREE.Group(), l = new THREE.Mesh(wing, m), r = new THREE.Mesh(wing, m), rs = new THREE.Group();
@@ -291,10 +326,10 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   };
 
   // ---- حساب الشكل عند عدد ما
-  const p0 = new V(), tan = new V(), nx = new V(), nz = new V(), n = new V(), M = new THREE.Matrix4(), S = new V(), Q = new THREE.Quaternion(), E = new THREE.Euler();
-  const young = new THREE.Color('#7fae4a'), old = new THREE.Color('#93704f'), pale = new THREE.Color('#a07c58'), c1 = new THREE.Color();
+  const p0 = new V(), tan = new V(), nx = new V(), nz = new V(), n = new V(), M = new THREE.Matrix4(), S = new V(), Q = new THREE.Quaternion();
+  const young = new THREE.Color('#a5d468'), old = new THREE.Color('#b8977a'), pale = new THREE.Color('#bd9d80'), c1 = new THREE.Color();
   const RIPE = [new THREE.Color('#8fae3c'), new THREE.Color('#e3b23a'), new THREE.Color('#dd6a2c'), new THREE.Color('#b81f2e')];
-  let frame = 1, low = 0.2;
+  let frame = 1, tall = 1, wide = 0.5;
   const shape = (count: number) => {
     const g = growth(count), fruitN = Math.max(0, count - TREE_FULL) / 100;
     evalAt(g);
@@ -315,9 +350,11 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
         nx.normalize();
         nz.crossVectors(tan, nx);
         const flare = b.parent ? 1 : 1 + 0.95 * Math.max(0, 1 - t * 5) ** 2 * smooth(g * 1.6);
-        const rr = rad * (1 - (b.depth === 0 ? 0.55 : 0.66) * t) * flare;
+        // يبدأ الفرع من قلب الجذع ثم ينتفخ عند خروجه، فيبدو ملتحمًا به
+        const join = b.depth === 0 ? (t === 1 ? 0.02 : 1) : r === 0 ? 0.3 : b.depth === 1 ? 1 + 0.55 * Math.max(0, 1 - t * 4) : 1;
+        const rr = rad * (1 - (b.depth === 0 ? 0.5 : 0.62) * t) * flare * join;
         c1.copy(young).lerp(b.depth === 0 ? old : pale, wood);
-        for (let s = 0; s < m; s++, v++) {
+        for (let s = 0; s <= m; s++, v++) {
           const a = (s / m) * Math.PI * 2, ridge = b.depth === 0 ? 1 + (0.09 + 0.2 * Math.max(0, 1 - t * 5)) * Math.sin(a * 5 + t * 5) * g : 1 + (b.depth === 1 ? 0.06 * Math.sin(a * 3 + t * 9) : 0);
           n.copy(nx).multiplyScalar(Math.cos(a)).addScaledVector(nz, Math.sin(a));
           bPos.setXYZ(v, p0.x + n.x * rr * ridge, p0.y + n.y * rr * ridge, p0.z + n.z * rr * ridge);
@@ -329,57 +366,51 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     }
     bPos.needsUpdate = bNor.needsUpdate = bCol.needsUpdate = true;
     // أوراق
-    const sprout = 0.62 + 0.38 * smooth(g * 3);
+    const sprout = 0.62 + 0.38 * smooth(g * 3), leafy = 0.4 + 0.6 * smooth(g / 0.6);
+    tall = pointOn(trunk, 1, p0).y; wide = 0.18;
     leaves.forEach((l, i) => {
       const k = easeOut((g - l.birth) / 0.11) * (1 - smooth((g - l.gone) / 0.1)) * (l.birth === 0 ? smooth(g / 0.02) : 1);
-      const s = l.on.parent && l.on.size <= 0 ? 0 : l.size * k * (l.on.parent ? 1 : sprout);
+      const s = l.on.parent ? (l.on.size <= 0 ? 0 : l.size * k * leafy) : l.size * k * sprout;
       pointOn(l.on, l.at, p0).addScaledVector(l.off, l.on.size);
-      leafMesh.setMatrixAt(i, M.compose(p0, l.turn, S.setScalar(Math.max(s * (l.on.parent ? 0.72 + 0.28 * g : 1), 1e-5))));
+      M.compose(p0, l.turn, S.setScalar(Math.max(s, 1e-5)));
+      if (i < SPROUT) sproutMesh.setMatrixAt(i, M); else leafMesh.setMatrixAt(i - SPROUT, M);
+      if (s > 0.01) { tall = Math.max(tall, p0.y + s * 0.75); wide = Math.max(wide, Math.hypot(p0.x, p0.z) + s * 0.75); }
     });
-    leafMesh.instanceMatrix.needsUpdate = true;
+    sproutMesh.instanceMatrix.needsUpdate = leafMesh.instanceMatrix.needsUpdate = true;
+    shadeBy.value = smooth((g - 0.42) / 0.58);
+    fade.value = 0.04 + 0.3 * g;
     // أزهار تنقلب ثمارًا
     for (let i = 0; i < FRUITS * 2; i++) {
       const at = i % FRUITS, b = picked[at].b, open = easeOut((g - (0.68 + 0.27 * (((i * 37) % 180) / 180))) / 0.08), left = 1 - smooth((fruitN - at + 0.25) / 0.5);
-      pointOn(b, 1, p0).addScaledVector(blossomOff[i], b.size);
+      pointOn(b, 1, p0).addScaledVector(blossomOff[i], b.size).addScaledVector(pushOut[at], 0.4 * leafy);
       blossomMesh.setMatrixAt(i, M.compose(p0, blossomTurn[i], S.setScalar(Math.max(1e-5, 0.085 * open * left))));
     }
     blossomMesh.instanceMatrix.needsUpdate = true;
     Q.identity();
     for (let i = 0; i < FRUITS; i++) {
       const k = clamp01(fruitN - i), age = Math.max(clamp01((fruitN - i - 0.4) / 7), smooth((fruitN - 82) / 8)) * 3, a = Math.min(2, Math.floor(age));
-      pointOn(picked[i].b, 1, p0).y -= 0.02;
-      const s = k <= 0 ? 1e-5 : 0.03 + 0.062 * easeOut(k);
+      pointOn(picked[i].b, 1, p0).addScaledVector(pushOut[i], 0.34 * leafy).y -= 0.02;
+      const s = k <= 0 ? 1e-5 : 0.03 + 0.07 * easeOut(k);
       fruitMesh.setMatrixAt(i, M.compose(p0, Q, S.setScalar(s)));
       fruitMesh.setColorAt(i, tint.copy(RIPE[a]).lerp(RIPE[a + 1], age - a));
     }
     fruitMesh.instanceMatrix.needsUpdate = true;
     if (fruitMesh.instanceColor) fruitMesh.instanceColor.needsUpdate = true;
-    // أرض
-    for (let i = 0; i < GRASS + MEADOW; i++) {
-      const q = spots[i], flower = i >= GRASS, k = flower ? easeOut((g - (0.3 + (0.25 * (i - GRASS)) / MEADOW)) / 0.06) : easeOut((g - 0.09 - (0.4 * i) / GRASS) / 0.08);
-      E.set(flower ? 0 : q.lean, q.turn, flower ? 0 : q.lean);
-      p0.set(q.x, q.y + (flower ? 0.09 : 0), q.z);
-      M.compose(p0, Q.setFromEuler(E), S.setScalar(Math.max(1e-5, k * (flower ? 0.045 : q.k))));
-      if (flower) meadow.setMatrixAt(i - GRASS, M); else grass.setMatrixAt(i, M);
-    }
-    grass.instanceMatrix.needsUpdate = meadow.instanceMatrix.needsUpdate = true;
     seed.visible = g < 0.03;
     seed.position.set(0.0, 0.075 - 0.09 * smooth(g / 0.02), 0);
-    ground.scale.setScalar(0.42 + 0.58 * smooth(g / 0.75));
-    frame = 1.02 + 1.74 * smooth(g / 0.62) + 0.86 * smooth((g - 0.45) / 0.55);
-    low = 0.25 * frame;
+    frame = Math.max(0.9, tall, wide * 1.5);
   };
 
   // ---- الحركة
-  let shown = Math.max(0, start), target = shown, pop = 9, theme: boolean | null = null, turn = 0.5, last = 0, raf = 0, size = '', alive = true, dirty = true;
+  let shown = Math.max(0, start), target = shown, slow = 0, frames = 0, pop = 9, theme: boolean | null = null, turn = 0.5, last = 0, raf = 0, size = '', drawn = '', alive = true, dirty = true;
   shape(shown);
   const resize = () => {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
-    if (size === `${w}x${h}`) return;
-    size = `${w}x${h}`;
+    if (size === `${w}x${h}x${quality}`) return;
+    size = `${w}x${h}x${quality}`;
+    // سقف لعدد النقاط حتى يبقى المشهد سريعًا بملء الشاشة
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2.2e6 / (w * h))) * quality);
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
     dirty = true;
   };
   const draw = (now: number) => {
@@ -387,6 +418,10 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     raf = requestAnimationFrame(draw);
     if (now - last < 30 || document.hidden) return;
     const dt = Math.min(0.1, (now - last) / 1000 || 0.03);
+    // جهاز بطيء: تخف الدقة درجة درجة
+    slow = slow * 0.95 + (now - last) * 0.05;
+    frames += 1;
+    if (frames > 60 && slow > 48 && quality > 0.55) { quality *= 0.8; frames = 0; }
     last = now;
     resize();
     const moving = Math.abs(target - shown) > 0.02;
@@ -398,7 +433,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       if (shown > before && (Math.floor(shown / 100) > Math.floor(before / 100) || (before < SAPLING && shown >= SAPLING)) && pop > 1.2) { pop = 0; for (let k = 0; k < SPARKS; k++) light(k, frame); }
       shape(shown);
     }
-    if (dark() !== theme) { theme = dark(); sky.intensity = theme ? 1.25 : 1.9; sun.intensity = theme ? 2.9 : 3.6; dirty = true; }
+    if (dark() !== theme) { theme = dark(); sky.intensity = theme ? 1.2 : 1.7; sun.intensity = theme ? 2.9 : 3.5; dirty = true; }
     pop += dt;
     if (calm && !moving && pop > 3 && !dirty) return;
     dirty = false;
@@ -422,16 +457,21 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       g.visible = growth(shown) >= from;
       if (!g.visible) return;
       const t = wind.value * 0.32 + i * 1.9, flap = 0.35 + 0.75 * Math.abs(Math.sin(wind.value * 7 + i));
-      g.position.set(Math.cos(t) * (0.62 * frame + 0.12 * Math.sin(t * 2.3)), 0.75 + 0.45 * i + 0.25 * Math.sin(t * 3.1), Math.sin(t) * (0.62 * frame + 0.12 * Math.cos(t * 1.7)));
+      g.position.set(Math.cos(t) * (wide * 0.95 + 0.12 * Math.sin(t * 2.3)), 0.6 + 0.45 * i + 0.25 * Math.sin(t * 3.1), Math.sin(t) * (wide * 0.95 + 0.12 * Math.cos(t * 1.7)));
       g.rotation.y = -t + Math.PI;
       l.rotation.z = flap; r.rotation.z = flap;
     });
-    // الشجرة كاملة في الحاوية مهما كان عرضها
-    const half = Math.max(frame * 0.7, (frame * 0.98) / camera.aspect), y = half - low, dist = half / Math.tan((camera.fov * Math.PI) / 360);
+    // المشهد بملء الشاشة، والشجرة كاملة في مكانها المحدد منه
+    const box = region(), full = canvas.getBoundingClientRect(), rw = Math.max(40, box?.width || full.width), rh = Math.max(40, box?.height || full.height);
+    camera.aspect = rw / rh;
+    camera.setViewOffset(rw, rh, box ? full.left - box.left : 0, box ? full.top - box.top : 0, full.width, full.height);
+    const half = Math.max(Math.max(0.55, tall) * 0.56, (wide * 1.06) / camera.aspect), y = Math.max(0.55, tall) * 0.5, dist = half / Math.tan((camera.fov * Math.PI) / 360) + wide * 0.5;
     // الشمس دائمًا من أعلى اليمين كما يُرى الشعاع
-    sun.position.set(Math.sin(turn + 0.95) * 4.2, 6, Math.cos(turn + 0.95) * 4.2);
+    sun.position.set(Math.sin(turn + 0.95) * 4.2, 7, Math.cos(turn + 0.95) * 4.2);
     camera.position.set(Math.sin(turn) * dist, y + dist * 0.13, Math.cos(turn) * dist);
     camera.lookAt(0, y, 0);
+    if (frames % 3 === 0 || moving || size !== drawn) renderer.shadowMap.needsUpdate = true;
+    drawn = size;
     renderer.render(scene, camera);
   };
   raf = requestAnimationFrame(draw);
@@ -447,7 +487,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
         if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose());
         if (o instanceof THREE.InstancedMesh) o.dispose();
       });
-      sparkTex.dispose();
+      [sparkTex, barkTex, leafTex.color, leafTex.shape].forEach((x) => x.dispose());
       renderer.dispose();
       renderer.forceContextLoss();
     },

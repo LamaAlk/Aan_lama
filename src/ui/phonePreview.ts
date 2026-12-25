@@ -4,6 +4,7 @@
  * (two copies would write over each other's saved data).
  */
 import '../fonts-offline.css';
+import { markPlaceSwitch } from '../utils/place';
 
 const PHONE = { w: 390, h: 844 };
 const PARAM = 'phone';
@@ -21,7 +22,7 @@ export const wantsPhonePreview = () =>
 /** The button is for wide screens, and never inside the phone window itself. */
 export const canPreviewPhone = () => window.self === window.top && window.screen.width >= 600;
 
-export const enterPhonePreview = () => window.location.assign(urlWith(true));
+export const enterPhonePreview = () => { markPlaceSwitch(); window.location.assign(urlWith(true)); };
 
 export function showPhonePreview() {
   const stage = document.createElement('div');
@@ -35,7 +36,7 @@ export function showPhonePreview() {
   back.style.cssText =
     'flex:none;height:40px;padding:0 22px;border:0;border-radius:20px;background:#1A1917;color:#FAF9F6;' +
     'font:700 15px Tajawal,sans-serif;cursor:pointer';
-  back.onclick = () => window.location.assign(urlWith(false));
+  back.onclick = () => { markPlaceSwitch(); window.location.assign(urlWith(false)); };
 
   const slot = document.createElement('div');
   const frame = document.createElement('iframe');
