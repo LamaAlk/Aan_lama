@@ -1,6 +1,6 @@
 /**
  * Lama's portrait pages (1512 × 2268), shown exactly as she designed them:
- *   page 1 — the black sign-in screen (WelcomeGate)
+ *   page 1 — the light sign-in screen (WelcomeGate)
  *   page 2 — آن's map: محفوظ (ذكر Flow · كليم · القرآن · المسبحة), مرقوم — the guide's summary
  *   page 3 — ذكر Flow
  *   page 4 — كليم
@@ -24,10 +24,10 @@ export const abox = (x0: number, y0: number, x1: number, y1: number): React.CSSP
 
 /** The pills drawn in the pictures, page 1 on the right. */
 const PILLS: Array<[number, number]> = [[977, 1037], [875, 935], [777, 837], [679, 739]];
-export function AanPills({ onPage }: { onPage: (p: number) => void }) {
+export function AanPills({ onPage, top = 2052 }: { onPage: (p: number) => void; top?: number }) {
   return <>{PILLS.map(([x0, x1], i) => <button key={i} type="button" aria-label={`الصفحة ${i + 1}`}
     onClick={(e) => { e.stopPropagation(); onPage(i + 1); }}
-    className="absolute cursor-pointer rounded-full" style={abox(x0 - 8, 2052, x1 + 8, 2096)} />)}</>;
+    className="absolute cursor-pointer rounded-full" style={abox(x0 - 8, top, x1 + 8, top + 44)} />)}</>;
 }
 
 /** The portrait page, as large as the screen allows, on its own background. */

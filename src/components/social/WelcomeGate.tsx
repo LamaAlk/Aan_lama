@@ -1,5 +1,5 @@
 /**
- * The first thing آن shows to someone not signed in: Lama's black screen (aan-black, 1512 × 2268)
+ * The first thing آن shows to someone not signed in: Lama's light screen (aan-login, 1512 × 2268)
  * with live controls on its drawn fields — code, password, «الدخول بواسطة Gmail», «أنشئ حساب»;
  * the marks at the top and the strip's names (مرقوم · محفوظ) explore without an account.
  * After signing in, her three introduction pages follow (AanTour): the map, ذكر Flow, كليم.
@@ -12,12 +12,11 @@ import {
 import { markNextAccountFresh, useCloudSession } from '../../cloud/CloudSession';
 import { generateRandomUserCode, normalizeCode } from '../../utils/userCodeAuth';
 import { ForgotPasswordPanel } from './AccountModal';
-import blackUrl from '../../assets/brand/aan-black.webp';
+import loginUrl from '../../assets/brand/aan-login.webp';
 import { AanPills, AanStage, AanTour, abox } from './AanTour';
 
 const GREEN = '#1E5A2A';
 
-const CONTACT_EMAIL = 'Qurankpis@gmail.com';
 export const NEW_GOOGLE_ACCOUNT_KEY = 'RAQIM_NEW_GOOGLE_ACCOUNT_V1';
 export const DEDICATION =
   'هذا المشروع صدقةٌ جارية لي ولوالديّ ووالديهما، ولكم ولوالديكم ولكل من ساهم في نشره واستخدامه بالخير، اللهم اجعله شاهداً لنا خالصاً لوجهك الكريم، وتقبّله منّا، واجعل لنا ولوالدينا ومن نحب نصيباً من كل خيره.';
@@ -47,7 +46,6 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [reservedCode, setReservedCode] = useState<string | null>(null);
-  const [emailCopied, setEmailCopied] = useState(false);
 
   // ── the pages after the welcome card ──
   const [tour, setTour] = useState<number | null>(null);
@@ -153,29 +151,25 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
     }
   };
 
-  const copyEmail = () => {
-    const done = () => { setEmailCopied(true); window.setTimeout(() => setEmailCopied(false), 1800); };
-    navigator.clipboard?.writeText(CONTACT_EMAIL).then(done, () => undefined);
-  };
-
   const fs = (size: number) => ({ fontSize: `${size}cqw` }) as React.CSSProperties;
-  const darkField = 'absolute rounded-full border-0 bg-[#262626] text-center text-[#EDEDED] placeholder:text-[#A6A6A6] focus:outline-none focus:ring-2 focus:ring-white/25';
-  const panelField = 'w-full rounded-full border-0 bg-[#262626] px-[3cqw] text-right text-[#EDEDED] placeholder:text-[#8f8f8f] focus:outline-none focus:ring-2 focus:ring-white/25';
+  // الحقول شفافة فوق ما رسمته لمى؛ النص يقف قبل الرمز
+  const field = 'absolute border-0 bg-transparent text-center text-[#1A1917] focus:outline-none';
+  const panelField = 'w-full rounded-full border-0 bg-white px-[3cqw] text-right text-[#1A1917] placeholder:text-[#8f8f8f] focus:outline-none focus:ring-2 focus:ring-black/10';
 
-  return <AanStage bg="#171717" label="الدخول إلى آن">
-    <img src={blackUrl} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full" />
+  return <AanStage bg="#F2F2F2" label="الدخول إلى آن">
+    <img src={loginUrl} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full" />
 
-    {/* the marks at the top: explore that part without an account; آن's mark: explore */}
-    {([['stats', 'مرقوم', [1200, 60, 1265, 155]], ['library', 'محفوظ', [1295, 60, 1365, 155]]] as const).map(([id, label, b]) =>
-      <button key={id} type="button" onClick={() => explore(id)} aria-label={`استكشاف ${label} بدون حساب`} title={label} className="absolute cursor-pointer rounded-md hover:bg-white/10" style={abox(b[0], b[1], b[2], b[3])} />)}
-    <button type="button" onClick={() => explore()} aria-label="الاستكشاف بدون حساب" title="الاستكشاف بدون حساب" className="absolute cursor-pointer rounded-md hover:bg-white/10" style={abox(1368, 52, 1442, 160)} />
+    {/* the marks at the top and «آن»: explore without an account */}
+    {([['stats', 'مرقوم', [1200, 60, 1270, 145]], ['library', 'محفوظ', [1295, 60, 1370, 145]]] as const).map(([id, label, b]) =>
+      <button key={id} type="button" onClick={() => explore(id)} aria-label={`استكشاف ${label} بدون حساب`} title={label} className="absolute cursor-pointer rounded-md hover:bg-black/5" style={abox(b[0], b[1], b[2], b[3])} />)}
+    <button type="button" onClick={() => explore()} aria-label="الاستكشاف بدون حساب" title="الاستكشاف بدون حساب" className="absolute cursor-pointer rounded-md hover:bg-black/5" style={abox(270, 450, 418, 662)} />
     {/* the strip's names */}
-    {([['stats', 'مرقوم', [1010, 1785, 1200, 1852]], ['library', 'محفوظ', [330, 1785, 570, 1852]]] as const).map(([id, label, b]) =>
-      <button key={'s' + id} type="button" onClick={() => explore(id)} aria-label={`استكشاف ${label} بدون حساب`} title={label} className="absolute cursor-pointer rounded-lg hover:bg-white/10" style={abox(b[0], b[1], b[2], b[3])} />)}
+    {([['stats', 'مرقوم', [1000, 710, 1180, 764]], ['library', 'محفوظ', [345, 710, 572, 764]]] as const).map(([id, label, b]) =>
+      <button key={'s' + id} type="button" onClick={() => explore(id)} aria-label={`استكشاف ${label} بدون حساب`} title={label} className="absolute cursor-pointer rounded-lg hover:bg-black/5" style={abox(b[0], b[1], b[2], b[3])} />)}
 
     {/* ───── sign in ───── */}
     {loginMode === 'forgot' ? (
-      <div className="absolute overflow-y-auto rounded-3xl bg-[#F2F2F2] p-[2cqw] text-[#1A1917]" style={{ ...abox(420, 330, 1095, 900), ...fs(2.1) }}>
+      <div className="absolute overflow-y-auto rounded-3xl bg-white p-[2cqw] text-[#1A1917]" style={{ ...abox(257, 890, 1262, 1500), ...fs(2.1) }}>
         <ForgotPasswordPanel initialCode={code} onDone={() => setLoginMode('code')} />
         <button type="button" onClick={() => setLoginMode('code')} className="mt-2 cursor-pointer text-[#8A8378] hover:underline">رجوع لتسجيل الدخول</button>
       </div>
@@ -183,40 +177,39 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
       <form onSubmit={submitLogin}>
         {loginMode === 'admin'
           ? <input dir="ltr" value={adminName} onChange={(e) => setAdminName(e.target.value)} placeholder="admin" autoComplete="username" aria-label="اسم دخول المشرفة"
-            className={darkField} style={{ ...abox(494, 449, 1014, 516), ...fs(2.3) }} />
-          : <input value={code} onChange={(e) => setCode(normalizeCode(e.target.value).slice(0, 7))} placeholder="أدخل الكود الخاص بك" autoComplete="username" aria-label="الكود"
-            className={`${darkField} tracking-[0.25em] placeholder:tracking-normal`} style={{ ...abox(494, 449, 1014, 516), ...fs(2.3) }} />}
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="ادخل الرقم السري" autoComplete="current-password" aria-label="الرقم السري"
-          className={darkField} style={{ ...abox(499, 551, 1020, 619), ...fs(2.3) }} />
+            className={field} style={{ ...abox(300, 918, 1160, 1002), ...fs(2.8) }} />
+          : <input value={code} onChange={(e) => setCode(normalizeCode(e.target.value).slice(0, 7))} autoComplete="username" aria-label="الكود" title="الكود"
+            className={`${field} tracking-[0.25em]`} style={{ ...abox(300, 918, 1160, 1002), ...fs(2.8) }} />}
+        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" aria-label="الرقم السري" title="الرقم السري"
+          className={field} style={{ ...abox(300, 1032, 1150, 1115), ...fs(2.8) }} />
         <button type="submit" disabled={loginBusy || !password || (loginMode === 'admin' ? !adminName : !code)} aria-label="تسجيل الدخول" title="دخول"
-          className="absolute grid cursor-pointer place-items-center rounded-full bg-white text-[#171717] transition-opacity disabled:pointer-events-none disabled:opacity-0"
-          style={{ ...abox(510, 560, 560, 610), ...fs(2.2) }}>{loginBusy ? '…' : '←'}</button>
+          className={`absolute cursor-pointer rounded-full disabled:cursor-default ${loginBusy ? 'animate-pulse bg-white/50' : 'enabled:hover:bg-white/20'}`} style={abox(1086, 1136, 1246, 1192)} />
         {loginMode !== 'admin' && <>
           <button type="button" disabled={loginBusy} onClick={() => void signInGmail()} aria-label="الدخول أو الاشتراك بواسطة Gmail"
-            title="يدخل بحسابك المرتبط، أو ينشئ حسابًا جديدًا بكود" className="absolute cursor-pointer rounded-md hover:bg-white/10 disabled:opacity-60" style={abox(735, 660, 990, 705)} />
+            title="يدخل بحسابك المرتبط، أو ينشئ حسابًا جديدًا بكود" className="absolute cursor-pointer rounded-md hover:bg-black/5 disabled:opacity-60" style={abox(730, 1315, 1026, 1367)} />
           <button type="button" onClick={() => { setCreating(true); setCreateError(null); if (!offeredCode) setOfferedCode(generateRandomUserCode()); }} aria-label="أنشئ حساب"
-            className="absolute cursor-pointer rounded-md hover:bg-white/10" style={abox(522, 660, 672, 705)} />
+            className="absolute cursor-pointer rounded-md hover:bg-black/5" style={abox(485, 1315, 660, 1367)} />
         </>}
-        <div className="absolute flex flex-col items-center text-center" style={{ ...abox(470, 722, 1045, 830), gap: '.8cqw' }}>
-          <button type="button" onClick={() => { setLoginMode('forgot'); setLoginError(null); }} className="cursor-pointer text-[#8a8a8a] hover:underline" style={fs(1.7)}>نسيت الرقم السري؟</button>
-          {loginError && <p className="text-[#F08A8A]" style={fs(1.8)} role="alert">{loginError}</p>}
+        <div className="absolute flex flex-col items-center text-center" style={{ ...abox(300, 1390, 1212, 1500), gap: '.8cqw' }}>
+          <button type="button" onClick={() => { setLoginMode('forgot'); setLoginError(null); }} className="cursor-pointer text-[#6a6a6a] hover:underline" style={fs(1.7)}>نسيت الرقم السري؟</button>
+          {loginError && <p className="text-[#B42318]" style={fs(1.8)} role="alert">{loginError}</p>}
         </div>
       </form>
     )}
 
     {/* ───── create an account ───── */}
-    {creating && loginMode !== 'forgot' && <div className="absolute flex flex-col rounded-[3cqw] bg-[#1d1d1d] text-right text-[#EDEDED]" style={{ ...abox(440, 330, 1075, 905), gap: '1.3cqw', padding: '2.2cqw 2.6cqw', ...fs(2.1) }}>
+    {creating && loginMode !== 'forgot' && <div className="absolute flex flex-col bg-[#F2F2F2] text-right text-[#1A1917]" style={{ ...abox(250, 880, 1270, 1500), gap: '1.3cqw', padding: '1cqw 0.5cqw', ...fs(2.1) }}>
       {reservedCode ? <>
         <p className="font-semibold" style={fs(2.4)}>تم إنشاء حسابك، وهذا كودك:</p>
         <div dir="ltr" className="flex items-center justify-center rounded-full bg-white font-mono font-bold" style={{ height: '6cqw', ...fs(3.4), letterSpacing: '0.35em', color: GREEN }}>{reservedCode}</div>
-        <p className="text-[#E2B985]" style={fs(1.75)}>احفظ الكود والرقم السري. لا توجد وسيلة استرجاع إلا بإضافة «مرجع استرجاع» من حسابك، أو بربط بريد Gmail.</p>
+        <p className="text-[#7A3A12]" style={fs(1.75)}>احفظ الكود والرقم السري. لا توجد وسيلة استرجاع إلا بإضافة «مرجع استرجاع» من حسابك، أو بربط بريد Gmail.</p>
         <div className="flex flex-wrap items-center" style={{ gap: '1.2cqw' }}>
           {gmail.trim() && <button type="button" onClick={() => void linkGoogleEmail(gmail.trim()).catch((err) => setCreateError(errText(err)))}
-            className="cursor-pointer rounded-full border border-white/40 px-[2.2cqw] py-[1cqw]">ربط {gmail.trim()}</button>}
-          <button type="button" onClick={() => setTour(2)} className="cursor-pointer rounded-full bg-white px-[2.6cqw] py-[1cqw] font-semibold text-[#171717]">متابعة</button>
+            className="cursor-pointer rounded-full bg-white px-[2.2cqw] py-[1cqw]">ربط {gmail.trim()}</button>}
+          <button type="button" onClick={() => setTour(2)} className="cursor-pointer rounded-full bg-[#1E5A2A] px-[2.6cqw] py-[1cqw] font-semibold text-white">متابعة</button>
         </div>
       </> : <>
-        <p className="font-semibold text-[#A6A6A6]" style={fs(2.2)}>أنشئ حساب</p>
+        <p className="font-semibold text-[#5c5c5c]" style={fs(2.2)}>أنشئ حساب</p>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="الاسم" aria-label="الاسم" className={panelField} style={{ height: '6cqw' }} />
         <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="الرقم السري" autoComplete="new-password" aria-label="الرقم السري الجديد" className={panelField} style={{ height: '6cqw' }} />
         <input type="password" value={newPassword2} onChange={(e) => setNewPassword2(e.target.value)} placeholder="تأكيد الرقم السري" autoComplete="new-password" aria-label="تأكيد الرقم السري" className={panelField} style={{ height: '6cqw' }} />
@@ -231,23 +224,23 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
               style={{ backgroundColor: GREEN, ...fs(1.8), height: '4.4cqw', paddingInline: '2.4cqw' }}>{createBusy ? 'لحظة…' : 'أنشئ الحساب'}</button>
           </span>
         </div>
-        {createError && <p role="alert" className="text-[#F08A8A]" style={fs(1.8)}>{createError}</p>}
-        <button type="button" onClick={() => setCreating(false)} className="mt-auto cursor-pointer self-start text-[#8a8a8a] hover:underline" style={fs(1.8)}>رجوع لتسجيل الدخول</button>
+        {createError && <p role="alert" className="text-[#B42318]" style={fs(1.8)}>{createError}</p>}
+        <button type="button" onClick={() => setCreating(false)} className="mt-auto cursor-pointer self-start text-[#6a6a6a] hover:underline" style={fs(1.8)}>رجوع لتسجيل الدخول</button>
       </>}
     </div>}
 
-    {/* the dedication's e-mail: tap to copy */}
-    <button type="button" onClick={copyEmail} aria-label={`نسخ البريد ${CONTACT_EMAIL}`} title="انقر للنسخ" className="absolute cursor-copy rounded hover:bg-white/5" style={abox(540, 2135, 985, 2182)}>
-      {emailCopied && <span className="absolute right-full top-1/2 mr-2 -translate-y-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-white" style={{ ...fs(1.5), background: GREEN }}>تم النسخ ✓</span>}
-    </button>
+    {/* her dedication, small, at the foot of the page */}
+    <p className="absolute text-center text-[#6a6a6a]" style={{ ...abox(330, 1985, 1182, 2110), ...fs(1.6), lineHeight: 1.55 }}>
+      «محفوظ» صدقةٌ جارية لي ولوالديّ ووالديهما، ولكم ولوالديكم ولكل من ساهم في نشره، اللهم اجعله شاهدًا لنا خالصًا لوجهك الكريم، وتقبّله منّا واجعل لنا ولوالدينا ومن نحب نصيبًا من كل خيره.
+    </p>
 
     {/* below the picture's text: admin sign-in, and a note when this device already has data */}
     <div className="absolute flex items-center justify-between" style={{ ...abox(60, 2200, 1452, 2250) }}>
       <button type="button" dir="ltr" onClick={() => { setLoginMode(loginMode === 'admin' ? 'code' : 'admin'); setCreating(false); setLoginError(null); }}
-        className="cursor-pointer text-[#5c5c5c] hover:text-[#a6a6a6] hover:underline" style={fs(1.4)}>{loginMode === 'admin' ? 'Sign in with a code' : 'Sign in as admin'}</button>
-      {deviceHasData && <p className="text-[#E2B985]" style={fs(1.4)}>على هذا الجهاز بيانات سابقة. إذا كانت لك فادخل بحسابك لتُحفظ فيه.</p>}
+        className="cursor-pointer text-[#8a8a8a] hover:text-[#1A1917] hover:underline" style={fs(1.4)}>{loginMode === 'admin' ? 'Sign in with a code' : 'Sign in as admin'}</button>
+      {deviceHasData && <p className="text-[#7A3A12]" style={fs(1.4)}>على هذا الجهاز بيانات سابقة. إذا كانت لك فادخل بحسابك لتُحفظ فيه.</p>}
     </div>
 
-    <AanPills onPage={(p) => { if (p > 1) setTour(p); }} />
+    <AanPills top={2115} onPage={(p) => { if (p > 1) setTour(p); }} />
   </AanStage>;
 };
