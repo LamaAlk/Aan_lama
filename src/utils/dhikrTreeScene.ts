@@ -413,7 +413,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       l.rotation.z = flap; r.rotation.z = flap;
     });
     // اللوحة تملأ الدائرة كلها، والشجرة في أعلاها ليبقى مكان العدد تحتها
-    const half = frame * 0.72, y = (frame * 1.12 - low) * 1.06 - half, dist = half / Math.tan((camera.fov * Math.PI) / 360);
+    const half = frame * 0.78, y = (frame * 1.12 - low) * 1.1 - half, dist = half / Math.tan((camera.fov * Math.PI) / 360);
     // الشمس دائمًا من أعلى اليمين كما يُرى الشعاع
     sun.position.set(Math.sin(turn + 0.95) * 4.2, 6, Math.cos(turn + 0.95) * 4.2);
     camera.position.set(Math.sin(turn) * dist, y + dist * 0.16, Math.cos(turn) * dist);

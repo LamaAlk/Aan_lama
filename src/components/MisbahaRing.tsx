@@ -71,8 +71,8 @@ export const MisbahaRing: React.FC<{
         <span ref={box} className="absolute inset-0" />
         <span className="aan-rays aan-rays-front absolute inset-0" />
       </span>
-      <span className="absolute inset-x-0 bottom-[9.5%] flex flex-col items-center leading-none">
-        <b className="text-3xl leading-none tabular-nums text-[#1A1917] dark:text-[#F3EFE7]">{count}</b>
+      <span className="absolute inset-x-0 bottom-[8.5%] flex flex-col items-center leading-none">
+        <b className="text-[1.65rem] leading-none tabular-nums text-[#1A1917] dark:text-[#F3EFE7]">{count}</b>
         <span className="mt-1 text-xs leading-4 tabular-nums text-[#6E675C] dark:text-[#A59D90]">{note ?? `/ ${goal}`}</span>
       </span>
     </button>
