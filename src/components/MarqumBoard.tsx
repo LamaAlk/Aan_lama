@@ -4,29 +4,18 @@ import { computeKhatmahAnalytics } from '../utils/khatmahAnalytics';
 import { DayPlanPanel } from './DayPlanPanel';
 import { MarqumFlowFiles } from './MarqumFlowFiles';
 import { QuranBookFan } from './QuranBookFan';
+import { ReadingTimePattern, PATTERN_W, PATTERN_H } from './ReadingTimePattern';
 
 /* لوحة مرقوم على تصميم لمى — تُرسم بمقاس التصميم (1616) وتصغَّر لعرض الشاشة */
 const WIDTH = 1616;
-const TOP_H = 600, CHART_H = 406, TIMES_W = 645, TIMES_H = 520;
+const TOP_H = 600, CHART_H = 406, TIMES_W = PATTERN_W, TIMES_H = PATTERN_H;
 const DEFAULT_GOAL = 40;
 const PART_STARTS = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
-const DAY_NAMES = ['الأحد', 'الأثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-const DAY_COLORS = ['#41b3e8', '#2e9e5b', '#d4a017', '#e06020', '#8e5bd0', '#d43f6a', '#3f51b5'];
 const ar = (n: number) => n.toLocaleString('ar-SA', { useGrouping: false });
 
 /* بيانات توضيحية لشهر نوفمبر (بطلب لمى) — للعرض فقط ولا تُحفظ في بياناتها */
 const MOCK_PAGES = [32,41,38,45,40,52,29,36,40,48,55,43,37,25,40,46,61,50,39,33,40,44,57,35,42,40,51,28,47,40];
 const MOCK_MONTH = MOCK_PAGES.map((value, i) => ({ label: `11/${i + 1}`, value }));
-/* آخر أسبوع ٢٤–٣٠ نوفمبر: [رقم اليوم في الأسبوع، قراءات: (ساعة الانتهاء، الدقائق)] */
-const MOCK_WEEK: [number, [number, number][]][] = [
-  [2, [[5.5, 55], [13, 30], [21.5, 75]]],
-  [3, [[6, 40], [16.5, 25], [22, 95]]],
-  [4, [[4.75, 70], [14, 20], [20, 50]]],
-  [5, [[7, 35], [17.5, 60], [23.5, 110]]],
-  [6, [[5, 120], [10.5, 45], [19, 80]]],
-  [0, [[6.5, 50], [15, 35], [21, 65]]],
-  [1, [[5.25, 60], [12.5, 15], [22.75, 85]]],
-];
 const MockTag = () => <span className="text-[13px] text-[#999]">بيانات توضيحية</span>;
 
 /* أخضر للمساوي، ذهبي للأعلى، وبرتقالي إلى أحمر للأقل */
@@ -61,36 +50,6 @@ const LineChart: React.FC<{ width: number; points: { label: string; value: numbe
           <text transform={`translate(${x(i) + 6} ${bottom + 24}) rotate(-45)`} textAnchor="end" fontSize="14" fill="#666">{p.label}</text>
         </g>
       ))}
-    </svg>
-  );
-};
-
-const TimesChart: React.FC = () => {
-  const C = 205, R = 195;
-  return (
-    <svg viewBox="0 0 410 410" className="block" style={{ width: 420 }} direction="ltr">
-      <rect x="4" y="4" width="402" height="402" fill="none" stroke="#062330" strokeWidth="2" />
-      {/* حلقة داكنة لكل ساعة، وبينها ثلاث حلقات فاتحة لكل ربع ساعة */}
-      {Array.from({ length: 8 }, (_, i) => i + 1).map((q) => (
-        <circle key={q} cx={C} cy={C} r={(R * q) / 8} fill="none" stroke={q % 4 ? '#d6d6d6' : '#062330'} strokeWidth={q % 4 ? 1.2 : 2} />
-      ))}
-      <path d={`M${C} 10V${C - 14}M${C} ${C + 18}V400M10 ${C}H${C - 14}M${C + 14} ${C}H400`} stroke="#555" strokeWidth="1.5" />
-      <g fontSize="19" fill="#111">
-        <text x={C} y={C + 7} textAnchor="middle">0</text>
-        <text x={C + 6} y="26">12 PM</text><text x={C + 6} y="392">12 AM</text>
-        <text x="398" y={C - 8} textAnchor="end">6 PM</text><text x="12" y={C + 22}>6 AM</text>
-        <text x="8" y="22">2h</text><text x="402" y="22" textAnchor="end">2h</text>
-        <text x="8" y="402">2h</text><text x="402" y="402" textAnchor="end">2h</text>
-      </g>
-      {MOCK_WEEK.map(([day, list]) => list.map(([end, min]) => {
-        const angle = ((end - 12) / 24) * 2 * Math.PI;
-        const radius = Math.min(1, min / 120) * R;
-        return (
-          <circle key={`${day}-${end}`} cx={C + radius * Math.sin(angle)} cy={C - radius * Math.cos(angle)} r="6" fill={DAY_COLORS[day]}>
-            <title>{`${DAY_NAMES[day]} · ${min} دقيقة`}</title>
-          </circle>
-        );
-      }))}
     </svg>
   );
 };
@@ -147,7 +106,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
       }
       const gap = Math.round(10 / (h / (TOP_H + CHART_H + 20)));
       const tall = TOP_H + gap + CHART_H;
-      const side = Math.round(Math.min(800, Math.max(420, (tall * w) / h - WIDTH - gap)));
+      const side = Math.round(Math.min(800, Math.max(640, (tall * w) / h - WIDTH - gap)));
       const full = WIDTH + gap + side;
       const scale = Math.min(w / full, h / tall);
       // ما يزيد من ارتفاع الشاشة يذهب للرسمين حتى لا يبقى فراغ أسفل اللوحة
@@ -243,17 +202,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
           </div>
   );
   const timesInner = (
-            <div className={`${card} p-3`} style={{ width: TIMES_W, height: TIMES_H }}>
-              <div className="text-[18px] font-bold">معدلات الأوقات الزمنية <MockTag /></div>
-              <div className="flex items-center justify-center gap-10 mt-4">
-                <ul className="space-y-[24px] text-[17px] text-[#333]">
-                  {DAY_NAMES.map((d, i) => (
-                    <li key={d} className="flex items-center gap-2"><i className="w-3 h-3 rounded-full" style={{ background: DAY_COLORS[i] }} />{d}</li>
-                  ))}
-                </ul>
-                <TimesChart />
-              </div>
-            </div>
+    <div className={card} style={{ width: TIMES_W, height: TIMES_H }} data-zoom-skip=""><ReadingTimePattern /></div>
   );
   const sideScale = view.side / TIMES_W;
   const timesCard = (
