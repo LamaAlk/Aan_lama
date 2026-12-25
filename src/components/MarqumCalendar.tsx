@@ -119,12 +119,14 @@ export const MarqumCalendar: React.FC<{ state: AppState; big?: boolean }> = ({ s
         {Array.from({ length: count }, (_, i) => {
           const key = localDateString(new Date(y, m, i + 1, 12));
           const list = doings.get(key) || [], off = holidaysOn(key);
+          // نهاية الأسبوع في السعودية: الجمعة والسبت
+          const weekend = (blanks + i) % 7 >= 5;
           const tasks = (state.dayPlans?.[key]?.length || 0) + (practiceOn(practice, key) ? 1 : 0);
           return (
             <button key={key} type="button" onClick={(e) => openDay(e, key)}
               aria-label={`${i + 1} ${MONTHS[m]}، ${list.length} قراءة وذكر، ${tasks} مهمة${off.map((h) => `، إجازة ${label(h)}`).join('')}`}
               className="grid place-items-center leading-none overflow-hidden"
-              style={{ fontSize: big ? 46 : 34, background: off.length ? HOLIDAY : '#f2f2f2', color: '#333', gridTemplateColumns: '100%' }}>
+              style={{ fontSize: big ? 46 : 34, background: off.length ? HOLIDAY : weekend ? '#fafafa' : '#f2f2f2', color: '#333', gridTemplateColumns: '100%' }}>
               <span className="relative w-full h-full grid place-items-center">
                 {key === today ? <span className="grid place-items-center w-[1.4em] h-[1.4em] rounded-full bg-[#1a1a1a] text-white font-bold">{i + 1}</span> : i + 1}
                 {list.length > 0 && (

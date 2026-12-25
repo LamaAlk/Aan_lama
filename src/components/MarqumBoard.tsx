@@ -189,11 +189,11 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
         <span dir="rtl" className="absolute" style={{ left: 43, top: 107 }}><small className="text-[15px]">ص</small>{604 - done}</span>
       </div>
       <div className="absolute" dir="ltr" style={{ left: 56, top: 44 }}><QuranBookFan completedPages={done} /></div>
-      <div className="absolute flex items-center gap-[26px] text-[14px] leading-[20px] text-[#555] whitespace-nowrap" style={{ left: 43, top: 656 }}>
-        <span className="flex items-center gap-2"><i className="w-[21px] h-[14px]" style={{ background: 'linear-gradient(to left, #37996a, #97eeb4)' }} />مقروءة</span>
-        <span className="flex items-center gap-2"><i className="w-[25px] h-[14px] bg-white" style={{ boxShadow: 'inset 0 0 0 1px #d5dcd7' }} />متبقية</span>
-        <span className="flex items-center gap-2"><i className="w-[23px] h-[2px] bg-[#d0d0d0]" />بداية الجزء</span>
-        <span className="flex items-center gap-2"><i className="w-[23px] h-[4px] bg-[#2a7a50]" />كل ١٠٠ صفحة</span>
+      <div className="absolute flex items-center gap-[30px] leading-[1.3] text-[#555] whitespace-nowrap" style={{ left: 43, top: 650, fontSize: phone ? 28 : 22 }}>
+        <span className="flex items-center gap-2"><i className="w-[32px] h-[20px]" style={{ background: 'linear-gradient(to left, #37996a, #97eeb4)' }} />مقروءة</span>
+        <span className="flex items-center gap-2"><i className="w-[38px] h-[20px] bg-white" style={{ boxShadow: 'inset 0 0 0 1px #d5dcd7' }} />متبقية</span>
+        <span className="flex items-center gap-2"><i className="w-[34px] h-[3px] bg-[#d0d0d0]" />بداية الجزء</span>
+        <span className="flex items-center gap-2"><i className="w-[34px] h-[6px] bg-[#2a7a50]" />كل ١٠٠ صفحة</span>
       </div>
     </>
   );
