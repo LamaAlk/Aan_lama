@@ -56,7 +56,7 @@ const MARKS: Array<{ id: Page; x: number; w: number; label: string; bars: React.
 
 /** Lama (Dec 2026): القرآن is the closed mushaf she sent; the others are line icons —
  *  ذكر فلو is her stacked files with their name tabs, كليم a microphone with the voice on both sides. */
-function SectionIcon({ id }: { id: 'ayah_flow' | 'quran' | 'misbaha' | 'voice_quran' | 'books' }) {
+export function SectionIcon({ id }: { id: 'ayah_flow' | 'quran' | 'misbaha' | 'voice_quran' | 'books' }) {
   if (id === 'quran') {
     const mask = `url(${quranBook}) center / contain no-repeat`;
     return <span aria-hidden="true" className="block" style={{ width: 21, height: 28, backgroundColor: 'currentColor', WebkitMask: mask, mask }} />;

@@ -6,9 +6,10 @@ const CX = 478, CY = 508, R = 270, MAX_MIN = 90;
 /* الدائرة مكبّرة حول مركز جديد */
 const K = 325 / R, NX = 545, NY = 508;
 
+/* ألوان RGB و CMY الصريحة، والبرتقالي لليوم السابع */
 const DAYS = [
-  ['الأحد', '#0070C0'], ['الإثنين', '#404040'], ['الثلاثاء', '#2E9E47'], ['الأربعاء', '#994D00'],
-  ['الخميس', '#8E8A49'], ['الجمعة', '#9B3B3B'], ['السبت', '#6B4C7E'],
+  ['الأحد', '#0000FF'], ['الإثنين', '#FF0000'], ['الثلاثاء', '#00FF00'], ['الأربعاء', '#FF8000'],
+  ['الخميس', '#FFFF00'], ['الجمعة', '#FF00FF'], ['السبت', '#00FFFF'],
 ];
 
 /* [اليوم، الساعة، الدقائق، الملاحظة] */
@@ -97,7 +98,7 @@ export const ReadingTimePattern: React.FC = () => {
       {SESSIONS.map(([d, hour, min], i) => {
         const [x, y] = point(hour, (min / MAX_MIN) * R);
         return (
-          <circle key={i} cx={x} cy={y} r="8" fill={DAYS[d][1]} stroke="#fff" strokeWidth="1.8" className="cursor-pointer"
+          <circle key={i} cx={x} cy={y} r="8" fill={DAYS[d][1]} className="cursor-pointer"
             opacity={day === null || day === d ? 1 : 0.14}
             onClick={(e) => { e.stopPropagation(); setOpen(i); }} onMouseEnter={() => setOpen(i)} onMouseLeave={() => setOpen(null)} />
         );
@@ -133,7 +134,7 @@ export const ReadingTimePattern: React.FC = () => {
       {tip && (
         <g pointerEvents="none" direction="rtl">
           <rect x={tipX} y={tipY} width="240" height="96" rx="14" fill="#fff" fillOpacity=".95" filter="url(#rtp-shadow)" />
-          <text x={tipX + 224} y={tipY + 30} fontSize="17" fontWeight="700" fill={DAYS[tip[0]][1]}>{DAYS[tip[0]][0]}</text>
+          <text x={tipX + 224} y={tipY + 30} fontSize="17" fontWeight="700" fill="#111">{DAYS[tip[0]][0]}</text>
           <text x={tipX + 224} y={tipY + 56} fontSize="15" fill="#333">{`${clock(tip[1])} · ${tip[2]} دقيقة`}</text>
           <text x={tipX + 224} y={tipY + 80} fontSize="13.5" fill="#555">{tip[3]}</text>
         </g>

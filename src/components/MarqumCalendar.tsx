@@ -100,16 +100,16 @@ export const MarqumCalendar: React.FC<{ state: AppState; big?: boolean }> = ({ s
 
   return (
     <div dir="rtl" className="relative w-full h-full flex flex-col px-[30px] py-[14px] text-[#222]">
-      <div className="flex items-center justify-between shrink-0 mb-1">
-        <button type="button" aria-label="الشهر السابق" className="p-2 bg-[#f2f2f2] rounded-full" onClick={() => move(-1)}><ChevronRight size={big ? 84 : 26} /></button>
-        <button type="button" className="font-bold" style={{ fontSize: big ? 56 : 34, lineHeight: 1.3 }} title="العودة إلى اليوم"
+      <div className="flex flex-wrap items-center justify-between gap-x-3 shrink-0 mb-1">
+        <button type="button" aria-label="الشهر السابق" className="p-2 bg-[#f2f2f2] rounded-full" onClick={() => move(-1)}><ChevronRight size={big ? 56 : 26} /></button>
+        <button type="button" className="font-bold" style={{ fontSize: big ? 44 : 34, lineHeight: 1.3 }} title="العودة إلى اليوم"
           onClick={() => setMonth(new Date(now.getFullYear(), now.getMonth(), 1))}>{MONTHS[m]} {y}</button>
-        <span className="flex items-center gap-[26px] text-[#555]" style={{ fontSize: big ? 36 : 24 }}>
+        <span className="flex items-center gap-[26px] text-[#555]" style={{ fontSize: big ? 28 : 22 }}>
           {([['إجازة', HOLIDAY], ['قرآن', QURAN], ['ذكر', DHIKR]] as const).map(([name, color]) => (
             <span key={name} className="flex items-center gap-[9px]"><Oval color={color} w={big ? 44 : 32} h={big ? 22 : 15} />{name}</span>
           ))}
         </span>
-        <button type="button" aria-label="الشهر التالي" className="p-2 bg-[#f2f2f2] rounded-full" onClick={() => move(1)}><ChevronLeft size={big ? 84 : 26} /></button>
+        <button type="button" aria-label="الشهر التالي" className="p-2 bg-[#f2f2f2] rounded-full" onClick={() => move(1)}><ChevronLeft size={big ? 56 : 26} /></button>
       </div>
       <div className="grid grid-cols-7 gap-1.5 shrink-0 mb-1.5 text-center text-[#666]" style={{ fontSize: big ? 38 : 26, lineHeight: 1.25 }}>
         {WEEK.map((d) => <span key={d}>{d}</span>)}
@@ -139,7 +139,7 @@ export const MarqumCalendar: React.FC<{ state: AppState; big?: boolean }> = ({ s
           );
         })}
       </div>
-      <div className="shrink-0 mt-2 truncate" style={{ fontSize: big ? 40 : 26, lineHeight: 1.35 }}>
+      <div className={`shrink-0 mt-2 ${big ? '' : 'truncate'}`} style={{ fontSize: big ? 40 : 26, lineHeight: 1.35 }}>
         {next && <><b>الإجازة القادمة: </b>{label(next)} {dayName(next.from)}<span className="text-[#666]"> · {between(today, next.from) === 1 ? 'غدًا' : `المتبقي ${daysAr(between(today, next.from))}`}</span></>}
       </div>
 
