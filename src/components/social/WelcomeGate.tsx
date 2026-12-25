@@ -41,10 +41,11 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
   const [newPassword, setNewPassword] = useState('');
   const [newPassword2, setNewPassword2] = useState('');
   const [gmail, setGmail] = useState('');
-  const [offeredCode, setOfferedCode] = useState<string | null>(null);
+  const [offeredCode, setOfferedCode] = useState<string | null>(() => generateRandomUserCode());
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  // Lama (Dec 2026): «أنشئ حساب» is the first page; signing in is one tap away
+  const [creating, setCreating] = useState(true);
   const [reservedCode, setReservedCode] = useState<string | null>(null);
 
   // ── the pages after the welcome card ──
@@ -236,11 +237,11 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
           </span>
         </div>
         {createError && <p role="alert" className="text-[#B42318]" style={fs(1.8)}>{createError}</p>}
-        <button type="button" onClick={() => setCreating(false)} className="mt-auto cursor-pointer self-start text-[#6a6a6a] hover:underline" style={fs(1.8)}>رجوع لتسجيل الدخول</button>
+        <button type="button" onClick={() => setCreating(false)} className="mt-auto cursor-pointer self-start text-[#6a6a6a] hover:underline" style={fs(1.8)}>لديك حساب؟ تسجيل الدخول</button>
       </>}
     </div>}
 
-    {!creating && loginMode !== 'forgot' && (
+    {loginMode !== 'forgot' && (
       <button type="button" onClick={() => void preloadTour().then(() => { setTurning(true); setTour(2); })}
         className="absolute flex cursor-pointer items-center justify-center rounded-full text-[#1A1917] hover:bg-black/5" style={{ ...abox(596, 1610, 916, 1700), gap: '1.4cqw', ...fs(2.4) }}>
         <span>استكشاف</span>
