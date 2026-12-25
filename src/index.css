@@ -482,3 +482,6 @@ aside[aria-label="الشريط الجانبي"] .raqim-popup-glass.raqim-profile
   [data-packed-file] > * { animation: flow-file-rise 520ms cubic-bezier(.2,.9,.25,1) var(--rise, 0ms) backwards; }
   [data-out] { animation: flow-card-out 460ms cubic-bezier(.2,.9,.25,1) backwards; }
 }
+
+/* نقطة التنبيه حمراء في كل الأقسام، حتى في محفوظ أحادي اللون */
+html .aan-alert-dot{background:#E11D2A!important;filter:none!important}

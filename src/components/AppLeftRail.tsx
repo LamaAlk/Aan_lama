@@ -222,7 +222,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
   const alerts = (
     <>
       {due !== null && practice && (
-        <MenuItem icon={<i className="block w-2 h-2 rounded-full bg-[#E11D2A]" />} label={`موعد تمرين كليم · ${practice.passage}`}
+        <MenuItem icon={<i className="block w-2 h-2 aan-alert-dot rounded-full" />} label={`موعد تمرين كليم · ${practice.passage}`}
           onClick={() => {
             onUpdateState((prev) => (prev.kaleemSchedule ? { ...prev, kaleemSchedule: { ...prev.kaleemSchedule, seenAt: due } } : prev));
             setShowProfileMenu(false);
@@ -230,7 +230,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
           }} />
       )}
       {signedIn && (
-        <MenuItem icon={session.unreadCount ? <i className="block w-2 h-2 rounded-full bg-[#E11D2A]" /> : <Bell className="w-3.5 h-3.5" />}
+        <MenuItem icon={session.unreadCount ? <i className="block w-2 h-2 aan-alert-dot rounded-full" /> : <Bell className="w-3.5 h-3.5" />}
           label={session.unreadCount ? `التنبيهات (${session.unreadCount} جديد)` : 'التنبيهات'}
           onClick={() => { setShowProfileMenu(false); onOpenNotifications(); }} />
       )}
@@ -272,7 +272,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
             className="raqim-avatar relative w-9 h-9 rounded-full !bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311] flex items-center justify-center text-[11px] leading-none font-bold font-alexandria whitespace-nowrap cursor-pointer hover:opacity-90 transition-opacity shrink-0"
           >
             <span className="max-w-full overflow-hidden px-0.5">{signedIn ? initial : '؟'}</span>
-            {hasAlert && <span role="status" aria-label="تنبيه جديد" className="absolute top-0 left-0 w-[10px] h-[10px] rounded-full bg-[#E11D2A]" />}
+            {hasAlert && <span role="status" aria-label="تنبيه جديد" className="absolute top-0 left-0 w-[10px] h-[10px] aan-alert-dot rounded-full" />}
           </button>
           {showProfileMenu && (
             <>
