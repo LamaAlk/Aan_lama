@@ -33,12 +33,12 @@ export const MarqumCalendar: React.FC<{ state: AppState; goal: number; big?: boo
   return (
     <div dir="rtl" className="w-full h-full flex flex-col px-[30px] py-[14px] text-[#222]">
       <div className="flex items-center justify-between shrink-0 mb-1">
-        <button type="button" aria-label="الشهر السابق" className="p-2 bg-[#f2f2f2] rounded-full" onClick={() => move(-1)}><ChevronRight size={26} /></button>
-        <button type="button" className="text-[34px] leading-[44px] font-bold" title="العودة إلى اليوم"
+        <button type="button" aria-label="الشهر السابق" className="p-2 bg-[#f2f2f2] rounded-full" onClick={() => move(-1)}><ChevronRight size={big ? 84 : 26} /></button>
+        <button type="button" className="font-bold" style={{ fontSize: big ? 56 : 34, lineHeight: 1.3 }} title="العودة إلى اليوم"
           onClick={() => { setMonth(new Date(now.getFullYear(), now.getMonth(), 1)); setPicked(today); }}>{MONTHS[m]} {y}</button>
-        <button type="button" aria-label="الشهر التالي" className="p-2 bg-[#f2f2f2] rounded-full" onClick={() => move(1)}><ChevronLeft size={26} /></button>
+        <button type="button" aria-label="الشهر التالي" className="p-2 bg-[#f2f2f2] rounded-full" onClick={() => move(1)}><ChevronLeft size={big ? 84 : 26} /></button>
       </div>
-      <div className="grid grid-cols-7 gap-1.5 shrink-0 mb-1.5 text-center text-[26px] leading-[32px] text-[#666]">
+      <div className="grid grid-cols-7 gap-1.5 shrink-0 mb-1.5 text-center text-[#666]" style={{ fontSize: big ? 38 : 26, lineHeight: 1.25 }}>
         {WEEK.map((d) => <span key={d}>{d}</span>)}
       </div>
       <div className="grid grid-cols-7 gap-1.5 flex-1 min-h-0" style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
@@ -58,7 +58,7 @@ export const MarqumCalendar: React.FC<{ state: AppState; goal: number; big?: boo
           );
         })}
       </div>
-      <div className="shrink-0 mt-2 text-[28px] leading-[36px] truncate">
+      <div className="shrink-0 mt-2 truncate" style={{ fontSize: big ? 42 : 28, lineHeight: 1.3 }}>
         <b>{WEEK[pickedDate.getDay()]} {pickedDate.getDate()} {MONTHS[pickedDate.getMonth()]}</b>
         <span className="text-[#666]"> · {pickedPages} صفحة · {pickedTasks.length ? pickedTasks.map((t) => t.title).join('، ') : 'لا توجد خطة'}</span>
       </div>
