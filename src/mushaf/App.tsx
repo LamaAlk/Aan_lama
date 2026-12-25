@@ -68,7 +68,7 @@ function readEmbeddedSection(): EmbeddedSection {
 }
 import { KaleemMode, KaleemView } from './components/KaleemView';
 import type { RecitationKind } from './components/KaleemRecitationPanel';
-import { SABHAH_PRESETS } from './data/adhkar';
+import { DHIKR_GROUPS } from '../data/dhikrGroups';
 import { Bookmark, Flashlight, Heart, Info, Moon, Sun, X, Target } from 'lucide-react';
 
 const STATS_STORAGE_KEY = 'mushaf_reading_stats_v1';
@@ -202,9 +202,9 @@ export default function App() {
   const [dhikrCounts, setDhikrCounts] = useState<Record<string, number>>(initialDailyDhikr.counts);
   const [totalDailyTasbih, setTotalDailyTasbih] = useState<number>(initialDailyDhikr.tasbihTotal);
   const [activeSabhahPhrase] = useState<ActiveSabhahPhrase>({
-    text: SABHAH_PRESETS[0].text,
-    target: SABHAH_PRESETS[0].target,
-    source: SABHAH_PRESETS[0].source,
+    text: DHIKR_GROUPS[0].items[0].text,
+    target: DHIKR_GROUPS[0].items[0].target,
+    source: DHIKR_GROUPS[0].name,
   });
   const [kaleemTest, setKaleemTest] = useState<Exclude<RecitationKind, 'echo'>>('full');
   const [kaleemMode, setKaleemMode] = useState<KaleemMode>('recitation');

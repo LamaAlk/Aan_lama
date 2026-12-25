@@ -299,24 +299,6 @@ export const BUILTIN_ADHKAR: DhikrItem[] = [
 ];
 
 /** Lama (Dec 2026): the voice sabhah's adhkar are these four only. */
-export const SABHAH_PRESETS: { id: string; text: string; target: number; source: string }[] = [
-  { id: 'preset-istighfar', text: 'أَسْتَغْفِرُ اللَّهَ', target: 100, source: 'الاستغفار' },
-  { id: 'preset-tahlil', text: 'لَا إِلَهَ إِلَّا اللَّهُ', target: 100, source: 'التهليل' },
-  {
-    id: 'preset-baqiyat',
-    text: 'سُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ وَلَا إِلَهَ إِلَّا اللَّهُ وَاللَّهُ أَكْبَرُ',
-    target: 33,
-    source: 'الباقيات الصالحات',
-  },
-  {
-    id: 'preset-ibrahimiya',
-    text:
-      'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ فِي الْعَالَمِينَ إِنَّكَ حَمِيدٌ مَجِيدٌ، وَبَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ فِي الْعَالَمِينَ إِنَّكَ حَمِيدٌ مَجِيدٌ',
-    target: 10,
-    source: 'الصلاة الإبراهيمية',
-  },
-];
-
 export const FLOW_BOOKMARKS_FOLDER_ID = 'flow_quran_bookmarks';
 export const FLOW_MORNING_FOLDER_ID = 'flow_azkar_sabah';
 export const FLOW_HISN_FOLDER_ID = 'flow_hisn';

@@ -5,6 +5,8 @@ import { MisbahaItem, AppState, SessionRecord, WirdItem } from '../types';
 import { NineDotsMisbaha } from './NineDotsMisbaha';
 import { soundPlayer } from '../utils/storage';
 import { PageRail } from './PageRail';
+import { DhikrGroups, RisingDhikr } from './DhikrGroups';
+import { sameDhikr, type GroupedDhikr } from '../data/dhikrGroups';
 
 interface MisbahaViewProps {
   state: AppState;
@@ -208,6 +210,23 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
     setShowWirdDropdown(false);
   };
 
+  /** من قائمة الأذكار تحت الدائرة: يكمل عدّاد الذكر إن وُجد، وإلا يبدأ له عدّاد */
+  const handleSelectGrouped = (d: GroupedDhikr) => {
+    const existing = misbahas.find((m) => sameDhikr(m.title, d.text));
+    if (existing) {
+      if (existing.id !== activeMis.id) handleSelectMis(existing.id);
+      return;
+    }
+    commitDhikrSession();
+    const created: MisbahaItem = { id: Date.now(), title: d.text, count: 0, goal: d.target, period: 'يومي', planRef: 'مخصص', dur: 0 };
+    onUpdateState((prev) => ({
+      ...prev,
+      misbahas: [...(prev.misbahas || []), created],
+      activeMisId: created.id,
+      recentMisbahaIds: pushRecentId(prev.recentMisbahaIds, created.id),
+    }));
+  };
+
   const handleSelectWirdFromPlan = (wird: WirdItem) => {
     commitDhikrSession();
     const wirdTitle = wird.title || wird.text.slice(0, 32);
@@ -298,12 +317,13 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
   return (
     <div className="relative flex flex-row w-full h-full overflow-hidden select-none bg-[#F6F4EF] dark:bg-[#141311] text-[#1A1917] dark:text-[#F3EFE7] transition-colors">
       {/* Center Serene Tasbih Canvas (Zero Top Bar, Zero Outside Action Buttons) */}
-      <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden px-4 pt-10 pb-4 items-center justify-center max-w-lg mx-auto">
+      <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden px-2.5 md:px-4 pt-3 md:pt-10 pb-3 items-center justify-center max-w-lg mx-auto">
         {misbahaMode === 'classic' ? (
-          <div className="flex-1 w-full flex flex-col items-center justify-center min-h-0 py-2 gap-4">
+          <div className="flex-1 w-full flex flex-col items-center min-h-0 gap-2">
             {/* Active Dhikr Header */}
-            <div className="text-center space-y-1 max-w-xs px-2">
-              <p className="text-base sm:text-lg font-bold font-alexandria text-[#1A1917] dark:text-[#F3EFE7] leading-snug">
+            <RisingDhikr text={activeMis.title}>
+            <div className="text-center space-y-1 max-w-md px-2">
+              <p className={`${activeMis.title.length > 90 ? 'text-sm leading-6' : 'text-lg sm:text-xl leading-snug'} font-bold font-alexandria text-[#1A1917] dark:text-[#F3EFE7]`}>
                 {activeMis.title}
               </p>
               <div className="flex items-center justify-center gap-2 text-[11px] font-mono tabular-nums text-[#6E675C] dark:text-[#A59D90]">
@@ -316,13 +336,15 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
               </div>
             </div>
 
+            </RisingDhikr>
+
             {/* Lightweight 2D Interactive SVG Bead Ring + Central Tap Counter */}
             <motion.button
               type="button"
               onClick={handleIncrement}
               whileTap={{ scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 460, damping: 28 }}
-              className="relative w-64 h-64 sm:w-72 sm:h-72 rounded-full flex items-center justify-center cursor-pointer focus:outline-none"
+              className="relative shrink-0 w-52 h-52 sm:w-60 sm:h-60 rounded-full flex items-center justify-center cursor-pointer focus:outline-none"
               aria-label="تسبيح"
             >
               <svg viewBox="0 0 260 260" className="w-full h-full overflow-visible">
@@ -386,7 +408,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
                 />
               </svg>
 
-              <div className="absolute inset-[46px] rounded-full bg-[#FFFFFF] dark:bg-[#191816] shadow-xs border border-[#E5E1D8] dark:border-[#2C2A26] flex flex-col items-center justify-center gap-1">
+              <div className="absolute inset-[38px] sm:inset-[44px] rounded-full bg-[#FFFFFF] dark:bg-[#191816] shadow-xs border border-[#E5E1D8] dark:border-[#2C2A26] flex flex-col items-center justify-center gap-1">
                 <motion.span
                   key={pulseKey}
                   initial={{ scale: 1.06 }}
@@ -401,6 +423,10 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
                 </span>
               </div>
             </motion.button>
+
+            <div className="flex-1 min-h-0 w-full overflow-y-auto overscroll-contain">
+              <DhikrGroups activeText={activeMis.title} onSelect={handleSelectGrouped} />
+            </div>
           </div>
         ) : (
           <div className="flex-1 w-full flex flex-col items-center justify-center min-h-0 py-2">

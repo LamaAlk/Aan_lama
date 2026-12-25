@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { SABHAH_PRESETS } from '../data/adhkar';
+import { DhikrGroups, RisingDhikr } from '../../components/DhikrGroups';
+import { DHIKR_GROUPS, dhikrTitle, sameDhikr, type GroupedDhikr } from '../../data/dhikrGroups';
 import { toArabicDigits } from '../data/surahs';
 import {
   buildVoiceSegmentRecord,
@@ -69,14 +70,11 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     return saved[0]?.id ?? null;
   });
 
-  // Active phrase & target (mirrors regular SabhahView)
+  // the dhikr being counted: the first saved model's, or the first in the list
   const [activePhraseText, setActivePhraseText] = useState<string>(
-    initialPhraseText || SABHAH_PRESETS[0].text
+    () => voiceprints[0]?.label ?? initialPhraseText ?? DHIKR_GROUPS[0].items[0].text
   );
-  const [activePhraseSource, setActivePhraseSource] = useState<string>(
-    SABHAH_PRESETS[0].source
-  );
-  const [target, setTarget] = useState<number>(initialPhraseTarget || 33);
+  const [target, setTarget] = useState<number>(() => voiceprints[0]?.target ?? initialPhraseTarget ?? 100);
   const [count, setCount] = useState<number>(0);
   const [cycles, setCycles] = useState<number>(0);
 
@@ -121,7 +119,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   const activeVp = voiceprints.find((v) => v.id === selectedVpId) ?? null;
   // Lama: the models are tied to the dhikr; up to three per dhikr — loud, normal, soft (optional)
   const trainLevelRef = useRef<'loud' | 'normal' | 'soft'>('normal');
-  const phraseModels = voiceprints.filter((v) => v.label === activePhraseText);
+  const phraseModels = voiceprints.filter((v) => sameDhikr(v.label, activePhraseText));
   const phraseModelsRef = useRef<VoiceprintID[]>(phraseModels);
   phraseModelsRef.current = phraseModels;
 
@@ -400,7 +398,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         created.level = trainLevelRef.current;
         setVoiceprints((prev) => [
           created,
-          ...prev.filter((v) => !(v.label === created.label && (v.level ?? 'normal') === created.level)),
+          ...prev.filter((v) => !(sameDhikr(v.label, created.label) && (v.level ?? 'normal') === created.level)),
         ]);
         setSelectedVpId(created.id);
         activeVpRef.current = created;
@@ -724,6 +722,23 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     [runAnalyserDspLoop, stopAudioEngine, startTranscriptCounter]
   );
 
+  const handleSelectDhikr = (d: GroupedDhikr) => {
+    if (sameDhikr(d.text, activePhraseText)) return;
+    stopAudioEngine();
+    setActivePhraseText(d.text);
+    phraseRef.current = d.text;
+    setTarget(d.target);
+    setCount(0);
+    setCalibrationSegments([]);
+    trainingRmsRef.current = [];
+    calibrationSegmentsRef.current = [];
+    // the dhikr's own model (normal first) becomes the active one; empty until it's trained
+    const own = voiceprints.filter((v) => sameDhikr(v.label, d.text));
+    const pick = own.find((v) => (v.level ?? 'normal') === 'normal') ?? own[0];
+    setSelectedVpId(pick ? pick.id : null);
+    setLiveSegments(pick ? pick.calibrationSegments ?? [] : []);
+  };
+
   const handleDeleteVoiceprint = (id: string) => {
     if (selectedVpId === id) {
       stopAudioEngine();
@@ -752,142 +767,10 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     : activeVp?.calibrationSegments ?? [];
 
   return (
-    <div className="flex-1 min-h-0 w-full overflow-hidden flex flex-col md:flex-row bg-[#EFE9DC] mono:bg-[#F3F3F3] dark:bg-[#11100D]">
-      {/* Right Archival Sidebar — Identical Structure to Regular SabhahView */}
-      <aside className="w-full md:w-[270px] shrink-0 border-b md:border-b-0 md:border-l border-[#DFD6C5] mono:border-neutral-200 dark:border-[#2B2620] bg-[#FAF7F0] mono:bg-white dark:bg-[#171512] p-4 flex flex-col justify-between gap-4 overflow-y-auto">
-        <div className="space-y-4">
-          <div className="pb-3 border-b border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620]">
-            <p className="text-[11px] text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484]">
-              مثل السبحة العادية · مع شريط مستويات الصوت
-            </p>
-            <h2 className="font-surah text-2xl font-bold text-[#1C1917] mono:text-black dark:text-[#F5EFE2] mt-0.5">
-              المسبحة الصوتية
-            </h2>
-          </div>
-
-          {/* Preset Phrases List */}
-          <div className="space-y-1.5">
-            <p className="text-[11px] font-medium text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484]">
-              أذكار مأثورة للتسبيح الصوتي
-            </p>
-            <div className="divide-y divide-[#ECE4D4] mono:divide-neutral-200 dark:divide-[#28241E]">
-              {SABHAH_PRESETS.map((preset) => {
-                const isSelected = activePhraseText === preset.text;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => {
-                      stopAudioEngine();
-                      setActivePhraseText(preset.text);
-                      phraseRef.current = preset.text;
-                      setActivePhraseSource(preset.source);
-                      setTarget(preset.target);
-                      setCount(0);
-                      setCalibrationSegments([]);
-                      trainingRmsRef.current = [];
-                      calibrationSegmentsRef.current = [];
-                      setLiveSegments([]);
-                      // the dhikr's own model (normal first) becomes the active one
-                      const own = voiceprints.filter((v) => v.label === preset.text);
-                      const pick = own.find((v) => (v.level ?? 'normal') === 'normal') ?? own[0];
-                      // the samples below change with the dhikr: its own model, or empty until it's trained
-                      setSelectedVpId(pick ? pick.id : null);
-                      setLiveSegments(pick ? pick.calibrationSegments ?? [] : []);
-                    }}
-                    className={`w-full py-2 px-2 text-right rounded-md transition-colors cursor-pointer flex items-center justify-between gap-2 ${
-                      isSelected
-                        ? 'bg-[#EFE7D6] mono:bg-neutral-100 dark:bg-[#24201B] text-[#14532D] mono:text-black dark:text-[#4ADE80]'
-                        : 'text-[#3D372E] mono:text-neutral-800 dark:text-[#DFD7C8] hover:bg-[#F5EFE2] mono:hover:bg-neutral-50 dark:hover:bg-[#1F1C18]'
-                    }`}
-                  >
-                    <span className="font-[Tajawal] text-sm truncate">{noMarks(preset.text)}</span>
-                    <span className="text-[10.5px] tabular-nums opacity-70 shrink-0">
-                      {toArabicDigits(preset.target)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Compact Saved Voiceprint IDs */}
-          {voiceprints.length > 0 && (
-            <div className="pt-2 border-t border-[#E6DEC9] dark:border-[#2B2620] space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-[#7A6F5D] dark:text-[#9E9484]">
-                <span className="font-medium inline-flex items-center gap-1">
-                  <Fingerprint className="w-3.5 h-3.5 text-[#14532D] dark:text-[#4ADE80]" />
-                  <span>البصمات المسجّلة (ID)</span>
-                </span>
-                <span className="tabular-nums">{toArabicDigits(voiceprints.length)}</span>
-              </div>
-              <div className="space-y-1 max-h-[130px] overflow-y-auto">
-                {voiceprints.map((vp) => {
-                  const isSel = vp.id === selectedVpId;
-                  return (
-                    <div
-                      key={vp.id}
-                      className={`px-2 py-1.5 rounded-lg border flex items-center justify-between gap-1.5 ${
-                        isSel
-                          ? 'border-[#14532D] mono:border-black dark:border-[#4ADE80] bg-[#EFE7D5]/80 dark:bg-[#24201B]'
-                          : 'border-[#E6DEC9] dark:border-[#2E2922] bg-[#FCF9F2] dark:bg-[#1B1916]'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          stopAudioEngine();
-                          setSelectedVpId(vp.id);
-                          setActivePhraseText(vp.label);
-                          phraseRef.current = vp.label;
-                          setActivePhraseSource(`بصمة صوتية محفوظة · ${vp.code}`);
-                          setTarget(vp.target);
-                          setLiveSegments(vp.calibrationSegments ?? []);
-                          setCount(0);
-                        }}
-                        className="flex-1 min-w-0 text-right cursor-pointer"
-                      >
-                        <div className="font-[Tajawal] text-xs font-semibold text-[#1C1917] dark:text-[#F5EFE2] truncate">
-                          {noMarks(vp.label)}
-                        </div>
-                        <div className="text-[9.5px] font-mono text-[#14532D] dark:text-[#4ADE80] tabular-nums">
-                          {vp.code} · {toArabicDigits((vp.durationMs / 1000).toFixed(1))} ث ·{' '}
-                          {vp.level === 'loud' ? 'عالٍ' : vp.level === 'soft' ? 'منخفض' : 'عادي'}
-                          {vp.learnedCount ? ` · تعلّم من ${toArabicDigits(vp.learnedCount)}` : ''}
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteVoiceprint(vp.id)}
-                        aria-label="حذف البصمة"
-                        className="w-6 h-6 rounded inline-flex items-center justify-center text-[#9A3412]/80 hover:bg-[#E7DFCF] dark:text-[#F87171] cursor-pointer shrink-0"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Sidebar Bottom Totals */}
-        <div className="pt-3 border-t border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] space-y-2.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484]">
-              إجمالي تسبيح اليوم
-            </span>
-            <span className="font-bold tabular-nums text-[#14532D] mono:text-black dark:text-[#4ADE80]">
-              {toArabicDigits(totalDailyTasbih)}
-            </span>
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Stage: Calm Centered Sabhah + Sound Levels Strip Directly Underneath */}
-      <main className="flex-1 min-w-0 min-h-0 mushaf-paper flex flex-col items-center justify-center px-4 sm:px-6 py-4 text-center overflow-y-auto">
-        <div className="w-full flex flex-col items-center gap-3.5">
+    <div className="flex-1 min-h-0 w-full overflow-hidden flex flex-col bg-[#EFE9DC] mono:bg-[#F3F3F3] dark:bg-[#11100D]">
+      {/* the chosen dhikr on top; under it the ring with the dhikr list below it, and the sound levels beside them */}
+      <main className="flex-1 min-w-0 min-h-0 mushaf-paper px-2.5 md:px-5 py-3 text-center overflow-y-auto md:overflow-hidden">
+        <div className="w-full md:h-full flex flex-col items-center gap-2">
           {micError && (
             <div className="w-full p-2.5 rounded-xl border border-[#DC2626]/30 bg-[#DC2626]/8 text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
               {micError}
@@ -911,9 +794,9 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           )}
 
           {/* Phrase Header */}
-          <div className="space-y-0.5">
+          <div className="shrink-0 space-y-0.5">
             <div className="flex items-center justify-center gap-2 text-[11px] text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484] flex-wrap">
-              <span>{activePhraseSource}</span>
+              <span>المسبحة الصوتية · {dhikrTitle(activePhraseText) ?? 'بصمة محفوظة'}</span>
               {activeVp && !isEnrollingFlow && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -932,6 +815,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               ))}
               <span className="text-[#7A6F5D] dark:text-[#9E9484]">· ٧٠–٩٠ م.ث للحرف</span>
             </div>
+            <RisingDhikr text={activePhraseText}>
             {/* Lama: the dhikr coloured by her five sound levels (the lam of «الله» purple) */}
             <p
               className={`font-[Tajawal] text-[#181613] mono:text-black dark:text-[#F5EFE2] ${
@@ -964,6 +848,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                 );
               })}
             </p>
+            </RisingDhikr>
             {isEnrollingFlow && (
               <p className="text-[11px] text-[#5D5344] dark:text-[#B8AE9E]">
                 الاختبار الأول (٥ مرات): اضغط السبحة بنهاية كل ذكر لوضع{' '}
@@ -973,15 +858,15 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           </div>
 
           {/* Lama: the sound levels sit beside the sabhah button, not under it — one screen */}
-          <div className="w-full flex items-start gap-4">
+          <div className="w-full md:flex-1 md:min-h-0 flex flex-col md:flex-row items-stretch gap-4">
           {/* Lama: the sabhah, and under it the one button that starts the voice sabhah */}
-          <div className="shrink-0 flex flex-col items-center gap-2.5">
+          <div className="shrink-0 w-full md:w-[290px] md:min-h-0 flex flex-col items-center gap-2">
           {/* 33-Bead Tactile Circular Rosary Ring */}
           <button
             type="button"
             onClick={handleSabhahRingTap}
             aria-label="اضغط للتسبيح أو إعلان نهاية الذكر"
-            className="group relative shrink-0 mt-2 w-[186px] h-[186px] sm:w-[202px] sm:h-[202px] rounded-full flex items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D] active:scale-[0.98] transition-transform"
+            className="group relative shrink-0 w-[186px] h-[186px] sm:w-[202px] sm:h-[202px] rounded-full flex items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D] active:scale-[0.98] transition-transform"
           >
             <svg
               viewBox="0 0 260 260"
@@ -1082,10 +967,77 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               </>
             )}
           </button>
+
+          <div className="w-full md:flex-1 md:min-h-0 md:overflow-y-auto">
+            <DhikrGroups activeText={activePhraseText} onSelect={handleSelectDhikr} />
+          {/* Compact Saved Voiceprint IDs */}
+          {voiceprints.length > 0 && (
+            <div className="pt-2 px-2 space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] text-[#7A6F5D] dark:text-[#9E9484]">
+                <span className="font-medium inline-flex items-center gap-1">
+                  <Fingerprint className="w-3.5 h-3.5 text-[#14532D] dark:text-[#4ADE80]" />
+                  <span>البصمات المسجّلة (ID)</span>
+                </span>
+                <span className="tabular-nums">{toArabicDigits(voiceprints.length)}</span>
+              </div>
+              <div className="space-y-1">
+                {voiceprints.map((vp) => {
+                  const isSel = vp.id === selectedVpId;
+                  return (
+                    <div
+                      key={vp.id}
+                      className={`px-2 py-1.5 rounded-md flex items-center justify-between gap-1.5 ${
+                        isSel
+                          ? 'bg-black/10 dark:bg-white/15'
+                          : 'bg-black/[0.03] dark:bg-white/5'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          stopAudioEngine();
+                          setSelectedVpId(vp.id);
+                          setActivePhraseText(vp.label);
+                          phraseRef.current = vp.label;
+                          setTarget(vp.target);
+                          setLiveSegments(vp.calibrationSegments ?? []);
+                          setCount(0);
+                        }}
+                        className="flex-1 min-w-0 text-right cursor-pointer"
+                      >
+                        <div className="font-[Tajawal] text-xs font-semibold text-[#1C1917] dark:text-[#F5EFE2] truncate">
+                          {noMarks(vp.label)}
+                        </div>
+                        <div className="text-[9.5px] font-mono text-[#14532D] dark:text-[#4ADE80] tabular-nums">
+                          {vp.code} · {toArabicDigits((vp.durationMs / 1000).toFixed(1))} ث ·{' '}
+                          {vp.level === 'loud' ? 'عالٍ' : vp.level === 'soft' ? 'منخفض' : 'عادي'}
+                          {vp.learnedCount ? ` · تعلّم من ${toArabicDigits(vp.learnedCount)}` : ''}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteVoiceprint(vp.id)}
+                        aria-label="حذف البصمة"
+                        className="w-6 h-6 rounded inline-flex items-center justify-center text-[#9A3412]/80 hover:bg-[#E7DFCF] dark:text-[#F87171] cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          </div>
+
+          <div className="shrink-0 w-full px-2 flex items-center justify-between text-xs">
+            <span className="opacity-70">إجمالي تسبيح اليوم</span>
+            <b className="tabular-nums">{toArabicDigits(totalDailyTasbih)}</b>
+          </div>
           </div>
 
           {/* SOUND LEVELS STRIP — beside the sabhah ring */}
-          <div className="flex-1 min-w-0 space-y-1.5 text-right">
+          <div className="flex-1 min-w-0 md:min-h-0 md:overflow-y-auto space-y-1.5 text-right">
             <VoiceWaveformTimeline
               segments={displayedSegments}
               liveBars={liveBars}
@@ -1096,7 +1048,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               trainingSamples={
                 isEnrollingFlow
                   ? calibrationSegments
-                  : activeVp && activeVp.label === activePhraseText
+                  : activeVp && sameDhikr(activeVp.label, activePhraseText)
                   ? activeVp.calibrationSegments ?? []
                   : []
               }
