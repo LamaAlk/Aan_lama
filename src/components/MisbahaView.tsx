@@ -5,7 +5,7 @@ import { soundPlayer } from '../utils/storage';
 import { PageRail } from './PageRail';
 import { SectionIcon } from './RaqimNavPill';
 import { DhikrGroups, DhikrHeading } from './DhikrGroups';
-import { MisbahaRing, TreeStage } from './MisbahaRing';
+import { MisbahaRing, MisbahaStage } from './MisbahaRing';
 import { VoiceSabhahPanel } from './VoiceSabhahPanel';
 import { addVoiceDhikr, voiceToday } from '../utils/voiceDhikr';
 import { sameDhikr, type GroupedDhikr } from '../data/dhikrGroups';
@@ -220,19 +220,15 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
         <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} tree={treeOf(activeMis)} totalDailyTasbih={voiceTotal}
           onSelect={handleSelectGrouped} onTarget={handleSetGoal} onCount={handleVoiceCount} />
       ) : (
-      <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden px-2.5 md:px-4 pt-3 md:pt-[56px] pb-3 items-center max-w-lg mx-auto">
-          <div className="flex-1 w-full flex flex-col items-center min-h-0 gap-2">
-            <DhikrHeading text={activeMis.title} target={goal} onTarget={handleSetGoal} />
-
-            <MisbahaRing label="تسبيح" count={activeMis.count} goal={goal} tree={treeOf(activeMis)} onTap={handleIncrement}
-              note={completedRounds > 0 ? `/ ${goal} · ${completedRounds} دورة` : undefined}
-              className="w-[min(76vw,42dvh)] aspect-square md:w-[min(340px,46dvh)]" />
-            <TreeStage tree={treeOf(activeMis)} />
-
-            <div className="flex-1 min-h-0 w-full overflow-y-auto overscroll-contain">
-              <DhikrGroups activeText={activeMis.title} onSelect={handleSelectGrouped} />
-            </div>
-          </div>
+      <div className="flex-1 min-w-0 h-full flex flex-col md:flex-row gap-3 md:gap-5 px-2.5 md:px-5 pt-2.5 md:pt-[56px] pb-3 overflow-y-auto md:overflow-hidden">
+        <MisbahaStage tree={treeOf(activeMis)} heading={<DhikrHeading text={activeMis.title} target={goal} onTarget={handleSetGoal} />}>
+          <MisbahaRing label="تسبيح" count={activeMis.count} goal={goal} onTap={handleIncrement}
+            note={completedRounds > 0 ? `/ ${goal} · ${completedRounds} دورة` : undefined}
+            className="w-[min(42vw,23dvh)] min-w-[140px] aspect-square md:w-[min(190px,26dvh)]" />
+        </MisbahaStage>
+        <div className="w-full shrink-0 md:order-first md:w-[270px] md:min-h-0 md:overflow-y-auto">
+          <DhikrGroups activeText={activeMis.title} onSelect={handleSelectGrouped} />
+        </div>
       </div>
       )}
 

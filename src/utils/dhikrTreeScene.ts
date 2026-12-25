@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FRUITS, TREE_FULL } from './dhikrTree';
+import { FRUITS, growth, SAPLING, TREE_FULL } from './dhikrTree';
 
 /* شجرة الذكر ثلاثية الأبعاد. الهيكل المكتمل يُبنى مرة واحدة ببذرة عشوائية ثابتة، ثم يُحسب شكله
    عند أي عدد: الأغصان تطول وتغلظ، والأوراق تتفتح، ثم الأزهار، ثم ثمرة لكل مئة. */
@@ -229,21 +229,21 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
 
   // ---- الأرض والعشب وزهور الأرض
   const ground = new THREE.Group();
-  const soil = new THREE.Mesh(new THREE.SphereGeometry(1.25, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#7d9a4a', roughness: 1 }));
-  soil.scale.y = 0.16;
-  soil.position.y = -0.17;
+  const HILL = 7;
+  const soil = new THREE.Mesh(new THREE.SphereGeometry(HILL, 72, 40, 0, Math.PI * 2, 0, 1.2), new THREE.MeshStandardMaterial({ color: '#8cab50', roughness: 1 }));
+  soil.position.y = -HILL - 0.01;
   soil.receiveShadow = true;
   const earth = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#7a5636', roughness: 1 }));
   earth.scale.y = 0.2;
   earth.position.y = -0.02;
   earth.receiveShadow = true;
   const blade = new THREE.ConeGeometry(0.014, 0.17, 3); blade.translate(0, 0.08, 0);
-  const GRASS = 260;
+  const GRASS = 760, MEADOW = 70;
   const grass = new THREE.InstancedMesh(blade, sway(new THREE.MeshStandardMaterial({ roughness: 0.9 })), GRASS);
-  const spots = Array.from({ length: GRASS + 26 }, () => { const r = 0.36 + 0.8 * Math.sqrt(rnd()), a = rnd() * Math.PI * 2; return { x: Math.cos(a) * r, z: Math.sin(a) * r, y: 0.2 * Math.sqrt(Math.max(0, 1 - (r / 1.25) ** 2)) - 0.17, k: 0.6 + rnd() * 0.8, lean: (rnd() - 0.5) * 0.7, turn: rnd() * 6.3 }; });
+  const spots = Array.from({ length: GRASS + MEADOW }, () => { const r = 0.36 + 2.9 * rnd() ** 0.8, a = rnd() * Math.PI * 2; return { x: Math.cos(a) * r, z: Math.sin(a) * r, y: Math.sqrt(HILL * HILL - r * r) - HILL, k: 0.6 + rnd() * 0.8, lean: (rnd() - 0.5) * 0.7, turn: rnd() * 6.3 }; });
   for (let i = 0; i < GRASS; i++) grass.setColorAt(i, tint.set(GREENS[i % 5]));
-  const meadow = new THREE.InstancedMesh(blossomGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), 26);
-  for (let i = 0; i < 26; i++) meadow.setColorAt(i, tint.set(['#ffffff', '#ffe08a', '#d8c4ff'][i % 3]));
+  const meadow = new THREE.InstancedMesh(blossomGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), MEADOW);
+  for (let i = 0; i < MEADOW; i++) meadow.setColorAt(i, tint.set(['#ffffff', '#ffe08a', '#d8c4ff'][i % 3]));
   const seed = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), new THREE.MeshStandardMaterial({ color: '#a8723c', roughness: 0.5 }));
   seed.scale.set(0.8, 1.2, 0.8);
   seed.castShadow = true;
@@ -286,7 +286,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   const RIPE = [new THREE.Color('#8fae3c'), new THREE.Color('#e3b23a'), new THREE.Color('#dd6a2c'), new THREE.Color('#b81f2e')];
   let frame = 1, low = 0.2;
   const shape = (count: number) => {
-    const g = clamp01(count / TREE_FULL), fruitN = Math.max(0, count - TREE_FULL) / 100;
+    const g = growth(count), fruitN = Math.max(0, count - TREE_FULL) / 100;
     evalAt(g);
     // أغصان
     let v = 0;
@@ -343,8 +343,8 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     fruitMesh.instanceMatrix.needsUpdate = true;
     if (fruitMesh.instanceColor) fruitMesh.instanceColor.needsUpdate = true;
     // أرض
-    for (let i = 0; i < GRASS + 26; i++) {
-      const q = spots[i], flower = i >= GRASS, k = flower ? easeOut((g - (0.3 + (0.25 * (i - GRASS)) / 26)) / 0.06) : easeOut((g - 0.09 - (0.4 * i) / GRASS) / 0.08);
+    for (let i = 0; i < GRASS + MEADOW; i++) {
+      const q = spots[i], flower = i >= GRASS, k = flower ? easeOut((g - (0.3 + (0.25 * (i - GRASS)) / MEADOW)) / 0.06) : easeOut((g - 0.09 - (0.4 * i) / GRASS) / 0.08);
       E.set(flower ? 0 : q.lean, q.turn, flower ? 0 : q.lean);
       p0.set(q.x, q.y + (flower ? 0.09 : 0), q.z);
       M.compose(p0, Q.setFromEuler(E), S.setScalar(Math.max(1e-5, k * (flower ? 0.045 : q.k))));
@@ -355,17 +355,19 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     seed.position.set(0.0, 0.075 - 0.09 * smooth(g / 0.02), 0);
     ground.scale.setScalar(0.42 + 0.58 * smooth(g / 0.75));
     frame = 1.02 + 2.62 * smooth(g / 0.92) ** 0.8;
-    low = (0.21 - 0.08 * smooth(g)) * frame;
+    low = 0.25 * frame;
   };
 
   // ---- الحركة
-  let shown = Math.max(0, start), target = shown, pop = 9, theme: boolean | null = null, turn = 0.5, last = 0, raf = 0, size = 0, alive = true, dirty = true;
+  let shown = Math.max(0, start), target = shown, pop = 9, theme: boolean | null = null, turn = 0.5, last = 0, raf = 0, size = '', alive = true, dirty = true;
   shape(shown);
   const resize = () => {
-    const w = Math.max(1, Math.round(canvas.clientWidth));
-    if (w === size) return;
-    size = w;
-    renderer.setSize(w, w, false);
+    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
+    if (size === `${w}x${h}`) return;
+    size = `${w}x${h}`;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
     dirty = true;
   };
   const draw = (now: number) => {
@@ -381,7 +383,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       shown += (target - shown) * (1 - Math.exp(-dt * 5));
       if (Math.abs(target - shown) <= 0.02) shown = target;
       // عند بلوغ المئة نفسها
-      if (target > before && Math.floor(target / 100) > Math.floor(before / 100) && Math.round(target) - shown < 0.5) { pop = 0; for (let k = 0; k < SPARKS; k++) light(k, frame); }
+      if (target > before && (Math.floor(target / 100) > Math.floor(before / 100) || (before < SAPLING && target >= SAPLING)) && Math.round(target) - shown < 0.5) { pop = 0; for (let k = 0; k < SPARKS; k++) light(k, frame); }
       shape(shown);
     }
     if (dark() !== theme) { theme = dark(); sky.intensity = theme ? 1.25 : 1.9; sun.intensity = theme ? 2.9 : 3.6; dirty = true; }
@@ -405,18 +407,18 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     sparks.visible = motes > 0 || pop < 4;
     sparks.material.size = 0.03 * frame + 0.02;
     flies.forEach(({ g, l, r, from, i }) => {
-      g.visible = shown / TREE_FULL >= from;
+      g.visible = growth(shown) >= from;
       if (!g.visible) return;
       const t = wind.value * 0.32 + i * 1.9, flap = 0.35 + 0.75 * Math.abs(Math.sin(wind.value * 7 + i));
       g.position.set(Math.cos(t) * (1.5 + 0.12 * Math.sin(t * 2.3)), 0.75 + 0.45 * i + 0.25 * Math.sin(t * 3.1), Math.sin(t) * (1.5 + 0.12 * Math.cos(t * 1.7)));
       g.rotation.y = -t + Math.PI;
       l.rotation.z = flap; r.rotation.z = flap;
     });
-    // اللوحة تملأ الدائرة كلها، والشجرة في أعلاها ليبقى مكان العدد تحتها
-    const half = frame * 0.78, y = (frame * 1.12 - low) * 1.1 - half, dist = half / Math.tan((camera.fov * Math.PI) / 360);
+    // الشجرة كاملة في الحاوية مهما كان عرضها
+    const half = (frame * 0.7) / Math.min(1, camera.aspect), y = half - low, dist = half / Math.tan((camera.fov * Math.PI) / 360);
     // الشمس دائمًا من أعلى اليمين كما يُرى الشعاع
     sun.position.set(Math.sin(turn + 0.95) * 4.2, 6, Math.cos(turn + 0.95) * 4.2);
-    camera.position.set(Math.sin(turn) * dist, y + dist * 0.16, Math.cos(turn) * dist);
+    camera.position.set(Math.sin(turn) * dist, y + dist * 0.13, Math.cos(turn) * dist);
     camera.lookAt(0, y, 0);
     renderer.render(scene, camera);
   };

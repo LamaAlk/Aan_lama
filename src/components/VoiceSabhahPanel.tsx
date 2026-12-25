@@ -17,7 +17,7 @@ import {
   VoiceprintID,
   VoiceSegmentRecord,
 } from '../mushaf/utils/kaleemAudio';
-import { MisbahaRing, TreeStage } from './MisbahaRing';
+import { MisbahaRing, MisbahaStage } from './MisbahaRing';
 import { KaleemCalibration } from './KaleemCalibration';
 import { CriteriaCounts, VoiceWaveformTimeline } from './VoiceWaveformTimeline';
 import {
@@ -834,8 +834,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             </div>
           )}
 
-          {/* Phrase Header */}
-          <div className="shrink-0 w-full space-y-1">
+          <div className="w-full md:flex-1 md:min-h-0 flex flex-col md:flex-row items-stretch gap-3 md:gap-5">
+          <MisbahaStage tree={tree} heading={<>
             <DhikrHeading text={activePhraseText} target={target} onTarget={onTarget}>
               {/* Lama: the dhikr coloured by her five sound levels (the lam of «الله» purple) */}
               {activePhraseText.split(' ').map((word, w) => {
@@ -867,17 +867,11 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                 <span className="text-[#DC2626] font-semibold">الخط الأحمر</span> ويُظهر التطابق
               </p>
             )}
-          </div>
-
-          {/* Lama: the sound levels sit beside the sabhah button, not under it — one screen */}
-          <div className="w-full md:flex-1 md:min-h-0 flex flex-col md:flex-row items-stretch gap-4">
-          {/* Lama: the sabhah, and under it the one button that starts the voice sabhah */}
-          <div className="shrink-0 w-full md:w-[290px] md:min-h-0 flex flex-col items-center gap-2">
+          </>}>
           <MisbahaRing label="تسبيح أو إعلان نهاية الذكر" count={count} goal={target} tree={tree} onTap={handleSabhahRingTap}
             tone={matchPulse ? 'green' : isEnrollingFlow ? 'red' : undefined}
-            note={isEnrollingFlow ? `تدريب ${toArabicDigits(calibrationSegments.length)} / ${toArabicDigits(CALIBRATION_REPS)} · الضغط بنهاية الذكر` : cycles > 0 ? `/ ${target} · ${cycles} دورة` : undefined}
-            className="w-[min(70vw,38dvh)] aspect-square md:w-[min(270px,38dvh)]" />
-          <TreeStage tree={tree} />
+            note={isEnrollingFlow ? `تدريب ${toArabicDigits(calibrationSegments.length)} / ${toArabicDigits(CALIBRATION_REPS)}` : cycles > 0 ? `/ ${target} · ${cycles} دورة` : undefined}
+            className="w-[min(42vw,23dvh)] min-w-[140px] aspect-square md:w-[min(180px,25dvh)]" />
 
           <button
             type="button"
@@ -916,6 +910,9 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             </div>
           )}
 
+          </MisbahaStage>
+
+          <div className="shrink-0 w-full md:order-first md:w-[230px] md:min-h-0 flex flex-col gap-2">
           <div className="w-full md:flex-1 md:min-h-0 md:overflow-y-auto">
             <DhikrGroups activeText={activePhraseText} onSelect={onSelect} />
           {/* Compact Saved Voiceprint IDs */}
@@ -981,7 +978,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           </div>
 
           {/* SOUND LEVELS STRIP — beside the sabhah ring */}
-          <div className="flex-1 min-w-0 md:min-h-0 md:overflow-y-auto space-y-1.5 text-right">
+          <div className="w-full min-w-0 md:w-[40%] md:shrink-0 md:min-h-0 md:overflow-y-auto space-y-1.5 text-right">
             {/* Lama: the letters' rule */}
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[0.6875rem]">
               {(['ring', 'clear', 'stop', 'hidden'] as const).map((b) => (
