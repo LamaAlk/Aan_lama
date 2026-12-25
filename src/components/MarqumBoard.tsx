@@ -105,8 +105,8 @@ const FAVOURITES = Array.from({ length: 8 }, (_, i) => {
   return { name: `${hour12(i * 3)} – ${hour12(i * 3 + 3)} ${i < 4 ? 'ص' : 'م'}`, count: list.length, avg: Math.round(list.reduce((t, r) => t + r[2], 0) / (list.length || 1)) };
 }).sort((a, b) => b.count - a.count).slice(0, 2);
 
-const MiniTable: React.FC<{ title: string; top: number; rows: [string, string][] }> = ({ title, top, rows }) => (
-  <table className="absolute text-center" style={{ left: 10, top, width: 208, borderCollapse: 'separate', borderSpacing: '0 5px', tableLayout: 'fixed' }}>
+const MiniTable: React.FC<{ title: string; top: number; width: number; rows: [string, string][] }> = ({ title, top, width, rows }) => (
+  <table className="absolute text-center" style={{ left: 10, top, width, borderCollapse: 'separate', borderSpacing: '0 5px', tableLayout: 'fixed' }}>
     <thead><tr><th className="bg-[#dff5e7] text-[18px] leading-[24px] font-bold py-[9px] px-1">{title}</th></tr></thead>
     <tbody>{rows.map(([value, note]) => (
       <tr key={value + note}><td className="bg-[#f2f2f2] py-[8px]"><b className="block text-[25px] leading-[32px]">{value}</b><span className="block text-[15px] leading-[20px] text-[#666]">{note}</span></td></tr>
@@ -127,20 +127,24 @@ function phoneView(w: number, h: number): View {
   return { ...PHONE, s, calH, h: PHONE.cal.y + calH + 43, x: (w - PAGE_W * s) / 2 };
 }
 
-/* كل قطعة في خانتها: محتواها بنسبه داخل الخانة فلا يتمطط عند التوسيع والتضييق */
-const Piece: React.FC<{ cell: Cell; nw?: number; nh?: number; zoom?: boolean; tall?: string; children: React.ReactNode }> = ({ cell, nw = cell.w, nh = cell.h, zoom, tall, children }) => {
-  const k = Math.min(cell.w / nw, cell.h / nh);
+/* كل قطعة تملأ خانتها كاملة: الحجم واحد للعرض والارتفاع (فلا يتمطط شكل ولا خط)، وما يزيد من عرض أو ارتفاع
+   يُعطى للمحتوى (W, H) فيعيد توزيع نفسه عليه، وتبقى البطاقات متلاصقة بلا فراغ */
+const Piece: React.FC<{ cell: Cell; nw?: number; nh?: number; zoom?: boolean; tall?: (W: number, H: number) => string; children: React.ReactNode | ((W: number, H: number) => React.ReactNode) }> = ({ cell, nw = cell.w, nh = cell.h, zoom, tall, children }) => {
+  const k = Math.min(cell.w / nw, cell.h / nh), W = cell.w / k, H = cell.h / k;
   return (
     <div className="absolute overflow-hidden bg-white rounded-[3px]" style={{ left: cell.x, top: cell.y, width: cell.w, height: cell.h }}>
-      <div className="absolute" style={{ left: (cell.w - nw * k) / 2, top: (cell.h - nh * k) / 2, width: nw, height: nh, transform: k === 1 ? undefined : `scale(${k})`, transformOrigin: '0 0' }}>
-        <div dir="rtl" className="relative w-full h-full overflow-hidden bg-white text-[#222]" {...(zoom ? { 'data-zoom-tall': tall } : { 'data-zoom-skip': '' })}>
+      <div className="absolute left-0 top-0" style={{ width: W, height: H, transform: k === 1 ? undefined : `scale(${k})`, transformOrigin: '0 0' }}>
+        <div dir="rtl" className="relative w-full h-full overflow-hidden bg-white text-[#222]" {...(zoom ? { 'data-zoom-tall': tall?.(W, H) } : { 'data-zoom-skip': '' })}>
           {/* section لا div: قاعدة عامة تلوّن كل div مباشر داخل data-zoom-skip بالأبيض */}
-          <section className="absolute inset-0">{children}</section>
+          <section className="absolute inset-0">{typeof children === 'function' ? children(W, H) : children}</section>
         </div>
       </div>
     </div>
   );
 };
+/* بطاقة الختمة مكبرةً على الجوال: مربعات الأجزاء تحت الكتاب بعرضه */
+const partsScale = (W: number) => 864 / (W - 949.6);
+const topTall = (W: number, H: number) => `950,${Math.round((H - 29) * (1 + partsScale(W)) + 27)}`;
 
 /* تعديل لمى على المقاسات: كل فاصل يُحفظ كنسبة من اللوحة، للجوال وحده وللشاشة العريضة وحدها */
 type Cell = { x: number; y: number; w: number; h: number };
@@ -158,8 +162,8 @@ function arrange(view: View, phone: boolean, l: Layout) {
   const charts: Cell = { x: view.charts.x, y: view.charts.y, w: CHARTS.w * view.charts.k, h: CHARTS.h * view.charts.k };
   const pattern: Cell = { x: view.pattern.x, y: view.pattern.y, w: PATTERN.w * view.pattern.k, h: PATTERN.h * view.pattern.k };
   const cal: Cell = { ...view.cal, w: view.calW, h: view.calH };
-  /* لا تصغر أي بطاقة عن نصف مقاسها الأصلي تقريبًا */
-  const move = (v: number | undefined, size: number, before: number, after: number) => clamp((v || 0) * size, -before * 0.55, after * 0.55);
+  /* تمتد البطاقة على جارتها حتى يبقى للجارة ربع مقاسها */
+  const move = (v: number | undefined, size: number, before: number, after: number) => clamp((v || 0) * size, -before * 0.75, after * 0.75);
   const handles: Array<{ id: Split; upright: boolean; x: number; y: number; length: number; per: number }> = [];
   const gapY = (a: Cell, b: Cell) => (a.y + a.h + b.y) / 2;
   const gapX = (a: Cell, b: Cell) => (a.x + a.w + b.x) / 2;
@@ -188,7 +192,7 @@ function arrange(view: View, phone: boolean, l: Layout) {
       { id: 'b', upright: true, x: gapX(pattern, cal), y: cal.y, length: cal.h, per: view.w },
     );
   }
-  const share = clamp(CAL_SHARE + (l.cal || 0), 0.45, 0.8);
+  const share = clamp(CAL_SHARE + (l.cal || 0), 0.3, 0.85);
   // داخل بطاقة التقويم: التقويم يسار وكليم يمين حسب اتجاه العربية
   handles.push({ id: 'cal', upright: true, x: cal.x + cal.w * (1 - share), y: cal.y, length: cal.h, per: cal.w });
   return { top, charts, pattern, cal, share, handles };
@@ -223,10 +227,12 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   const tabs = MARQUM_TABS.map(([id, name, icon]) => ({ id, name, icon, on: tab === id }));
   const tabStyle = (on: boolean): React.CSSProperties => ({ border: 0, background: on ? '#dff5e7' : '#f2f2f2', color: on ? '#146c3a' : '#777' });
 
-  const topCard = (
+  const topCard = (W: number, H: number) => {
+    const col = (W - 941.7) / 7, row = (H - 84) / 5, dy = (H - TOP.h) / 2, z = partsScale(W);
+    return (
     <>
       {/* مكبرةً على الجوال: الكتاب فوق والمربعات تحته بعرضه (.mq-parts في index.css) */}
-      <section className="mq-parts absolute left-0 top-0 pointer-events-none" style={{ width: TOP.w, height: TOP.h }}>
+      <section className="mq-parts absolute left-0 top-0 pointer-events-none" style={{ width: W, height: H, ['--mq-parts' as string]: `translate(${43 - 936 * z}px, ${H - 29}px) scale(${z})` }}>
       <div className="absolute text-[20px] leading-[24px] text-[#666]" style={{ right: 23, top: 8 }}>الأجزاء</div>
       {PART_STARTS.map((start, i) => {
         const length = (i === 29 ? 605 : PART_STARTS[i + 1]) - start;
@@ -235,7 +241,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
           : fill > 0 ? `linear-gradient(to left, #7ae18b ${fill}%, #f2f2f2 ${Math.min(100, fill + 4)}%)` : '#f2f2f2';
         return (
           <div key={start} className="absolute grid place-items-center text-[17px] rounded-[3px]"
-            style={{ left: 936 + (6 - (i % 7)) * 85.9, top: 69 + Math.floor(i / 7) * 124, width: 78, height: 110, background, color: fill >= 60 ? '#fff' : '#666' }}>{i + 1}</div>
+            style={{ left: 936 + (6 - (i % 7)) * col, top: 69 + Math.floor(i / 7) * row, width: col - 7.9, height: row - 14, background, color: fill >= 60 ? '#fff' : '#666' }}>{i + 1}</div>
         );
       })}
       </section>
@@ -243,36 +249,39 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
         <div className="h-full rounded-full" style={{ width: `${(done * 100) / 604}%`, background: '#45d35c' }} />
       </div>
       <div dir="ltr" className="font-bold text-[20px] leading-[24px] text-black">
-        <span className="absolute" style={{ right: 1543 - 863, top: 59 }}>{pct(done)}<small className="text-[13px]">%</small></span>
+        <span className="absolute" style={{ left: 763, width: 100, textAlign: 'right', top: 59 }}>{pct(done)}<small className="text-[13px]">%</small></span>
         <span className="absolute" style={{ left: 43, top: 59 }}>{pct(604 - done)}<small className="text-[13px]">%</small></span>
-        <span dir="rtl" className="absolute" style={{ right: 1543 - 863, top: 107 }}><small className="text-[15px]">ص</small>{done}</span>
+        <span dir="rtl" className="absolute" style={{ left: 763, width: 100, textAlign: 'right', top: 107 }}><small className="text-[15px]">ص</small>{done}</span>
         <span dir="rtl" className="absolute" style={{ left: 43, top: 107 }}><small className="text-[15px]">ص</small>{604 - done}</span>
       </div>
-      <div className="absolute" dir="ltr" style={{ left: 56, top: 44 }}><QuranBookFan completedPages={done} /></div>
-      <div className="absolute flex items-center gap-[30px] leading-[1.3] text-[#555] whitespace-nowrap" style={{ left: 43, top: 650, fontSize: phone ? 28 : 22 }}>
+      <div className="absolute" dir="ltr" style={{ left: 56, top: 44 + dy }}><QuranBookFan completedPages={done} /></div>
+      <div className="absolute flex items-center gap-[30px] leading-[1.3] text-[#555] whitespace-nowrap" style={{ left: 43, top: H - 54, fontSize: phone ? 28 : 22 }}>
         <span className="flex items-center gap-2"><i className="w-[32px] h-[20px]" style={{ background: 'linear-gradient(to left, #37996a, #97eeb4)' }} />مقروءة</span>
         <span className="flex items-center gap-2"><i className="w-[38px] h-[20px] bg-white" style={{ boxShadow: 'inset 0 0 0 1px #d5dcd7' }} />متبقية</span>
         <span className="flex items-center gap-2"><i className="w-[34px] h-[3px] bg-[#d0d0d0]" />بداية الجزء</span>
         <span className="flex items-center gap-2"><i className="w-[34px] h-[6px] bg-[#2a7a50]" />كل ١٠٠ صفحة</span>
       </div>
     </>
-  );
+    );
+  };
 
-  const chartsCard = (
+  const chartsCard = (W: number, H: number) => {
+    const e = H - CHARTS.h, d = e * 0.45;
+    return (
     <>
-      <svg viewBox="0 0 620 788" className="absolute inset-0 w-full h-full" direction="ltr">
+      <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 w-full h-full" direction="ltr">
         <g direction="rtl" textAnchor="start" fill="#111">
-          <text x="590" y="42" fontSize="23">مؤشر القراءة الأسبوعي</text>
+          <text x={W - 30} y="42" fontSize="23">مؤشر القراءة الأسبوعي</text>
           <text x="150" y="38" fontSize="14" fontWeight="500">الهدف اليومي</text>
           <text x="66" y="38" fontSize="14" fill="#555">ص</text>
-          <text x="590" y="416" fontSize="21">مؤشر القراءة الشهري</text>
-          {!real && <text x="310" y="365" fontSize="15" fill="#777" textAnchor="middle">بيانات توضيحية</text>}
+          <text x={W - 30} y={416 + d} fontSize="21">مؤشر القراءة الشهري</text>
+          {!real && <text x={W / 2} y={365 + d} fontSize="15" fill="#777" textAnchor="middle">بيانات توضيحية</text>}
           {([[352, '#2e9e5b', 'يساوي'], [246, '#df5526', 'أقل من'], [140, '#d4a017', 'أعلى من']] as const).map(([x, c, t]) => (
-            <g key={t} fontSize="15"><circle cx={x} cy="412" r="6" fill={c} /><text x={x - 11} y="410" fill="#555">{t}</text><text x={x - 11} y="425" fill="#555">الهدف</text></g>
+            <g key={t} fontSize="15"><circle cx={x} cy={412 + d} r="6" fill={c} /><text x={x - 11} y={410 + d} fill="#555">{t}</text><text x={x - 11} y={425 + d} fill="#555">الهدف</text></g>
           ))}
         </g>
-        <Plot points={month.slice(-7)} goal={goal} x0={58} x1={592} y70={102} y0={301} r={7} font={13} />
-        <Plot points={month} goal={goal} x0={58} x1={592} y70={440} y0={697} r={4.5} font={10} />
+        <Plot points={month.slice(-7)} goal={goal} x0={58} x1={W - 28} y70={102} y0={301 + d} r={7} font={13} />
+        <Plot points={month} goal={goal} x0={58} x1={W - 28} y70={440 + d} y0={697 + e} r={4.5} font={10} />
       </svg>
       <input type="number" inputMode="numeric" min={1} max={604} aria-label="الهدف اليومي بالصفحات" value={state.dailyPagesGoal ?? DEFAULT_GOAL}
         onChange={(e) => {
@@ -282,7 +291,8 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
         className="absolute bg-transparent focus:bg-[#f2f2f2] outline-none text-center text-[20px] text-[#444] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         style={{ left: 12, top: 16, width: 42, height: 34, padding: 0, border: 0 }} />
     </>
-  );
+    );
+  };
 
   const mode = phone ? 'phone' : 'wide';
   const layout = layouts[mode] || {};
@@ -301,7 +311,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
     const move = (ev: PointerEvent) => {
       const px = (h.upright ? ev.clientX : ev.clientY) - from;
       let v = start + ((h.id === 'cal' ? -px : px) / view.s) / h.per;
-      v = h.id === 'cal' ? clamp(v, 0.45 - CAL_SHARE, 0.8 - CAL_SHARE) : clamp(v, -0.4, 0.4);
+      v = h.id === 'cal' ? clamp(v, 0.3 - CAL_SHARE, 0.85 - CAL_SHARE) : clamp(v, -0.75, 0.75);
       save({ ...layouts, [mode]: { ...layout, [h.id]: v } });
     };
     const end = () => {
@@ -316,12 +326,17 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
 
   const board = (
     <div dir="ltr" className="absolute top-0" style={{ left: view.x, width: view.w, height: view.h, transform: `scale(${view.s})`, transformOrigin: '0 0' }}>
-      <Piece cell={cells.top} nw={TOP.w} nh={TOP.h} zoom={phone} tall="950,1685">{topCard}</Piece>
+      <Piece cell={cells.top} nw={TOP.w} nh={TOP.h} zoom={phone} tall={topTall}>{topCard}</Piece>
       <Piece cell={cells.charts} nw={CHARTS.w} nh={CHARTS.h} zoom>{chartsCard}</Piece>
       <Piece cell={cells.pattern} nw={PATTERN.w} nh={PATTERN.h} zoom>
-        <div className="absolute top-0 right-0" style={{ width: 700, height: 788 }}><ReadingTimePattern /></div>
-        <MiniTable title="ساعة القراءة المفضلة" top={180} rows={FAVOURITES.map((f) => [f.name, `${f.count} جلسات`])} />
-        <MiniTable title="متوسط مدة القراءة المفضلة" top={420} rows={FAVOURITES.map((f) => [`${f.avg} دقيقة`, `من ${f.name}`])} />
+        {(W, H) => {
+          const wide = Math.min(W - PATTERN.w, 140), dy = (H - PATTERN.h) / 2;
+          return (<>
+        <div className="absolute" style={{ right: (W - PATTERN.w - wide) / 2, top: dy, width: 700, height: 788 }}><ReadingTimePattern /></div>
+        <MiniTable title="ساعة القراءة المفضلة" width={208 + wide} top={180 + dy * 0.8} rows={FAVOURITES.map((f) => [f.name, `${f.count} جلسات`])} />
+        <MiniTable title="متوسط مدة القراءة المفضلة" width={208 + wide} top={420 + dy * 1.2} rows={FAVOURITES.map((f) => [`${f.avg} دقيقة`, `من ${f.name}`])} />
+          </>);
+        }}
       </Piece>
       <Piece cell={cells.cal}>
         {/* البطاقة قسمان: التقويم، وبجانبه نبذة كليم */}
@@ -331,14 +346,14 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
         </div>
       </Piece>
       {cells.handles.map((h) => {
-        const thick = 18 / view.s, long = Math.min(h.length, 46 / view.s), thin = 4 / view.s;
+        const thick = 16 / view.s, long = Math.min(h.length, 46 / view.s), thin = 4 / view.s;
         return (
           <div key={h.id} role="separator" aria-orientation={h.upright ? 'vertical' : 'horizontal'} aria-label="تغيير مقاس البطاقات"
             data-zoom-skip="" onPointerDown={drag(h)} onClick={(e) => e.stopPropagation()}
             className={`absolute z-10 grid place-items-center !bg-transparent ${h.upright ? 'cursor-col-resize' : 'cursor-row-resize'}`}
             style={{ touchAction: 'none', ...(h.upright
-              ? { left: h.x - thick / 2, top: h.y + (h.length - long) / 2, width: thick, height: long }
-              : { left: h.x + (h.length - long) / 2, top: h.y - thick / 2, width: long, height: thick }) }}>
+              ? { left: h.x - thick / 2, top: h.y, width: thick, height: h.length }
+              : { left: h.x, top: h.y - thick / 2, width: h.length, height: thick }) }}>
             <span className="block rounded-full" style={{ width: h.upright ? thin : long, height: h.upright ? long : thin, background: '#b9c4bd' }} />
           </div>
         );
