@@ -16,6 +16,9 @@ export const AAN_H = 2268;
 export const AAN_LAST_PAGE = 4;
 const PAGES: Record<number, string> = { 2: pageMap, 3: pageDhikr, 4: pageKalim };
 
+/** Loads the cards ahead, so each one is on screen for its whole turn. */
+export const preloadTour = () => Promise.all(Object.values(PAGES).map((src) => { const im = new Image(); im.src = src; return im.decode().catch(() => undefined); }));
+
 /** A box in the picture's pixels, as percentages. */
 export const abox = (x0: number, y0: number, x1: number, y1: number): React.CSSProperties => ({
   left: `${(x0 / AAN_W) * 100}%`, top: `${(y0 / AAN_H) * 100}%`,

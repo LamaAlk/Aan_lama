@@ -13,7 +13,7 @@ import { markNextAccountFresh, useCloudSession } from '../../cloud/CloudSession'
 import { generateRandomUserCode, normalizeCode } from '../../utils/userCodeAuth';
 import { ForgotPasswordPanel } from './AccountModal';
 import loginUrl from '../../assets/brand/aan-login.webp';
-import { AanPills, AanStage, AanTour, abox } from './AanTour';
+import { AAN_LAST_PAGE, AanPills, AanStage, AanTour, abox, preloadTour } from './AanTour';
 
 const GREEN = '#1E5A2A';
 
@@ -50,6 +50,16 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
   // ── the pages after the welcome card ──
   const [tour, setTour] = useState<number | null>(null);
   const [tip, setTip] = useState(false);
+  // «استكشاف»: the cards turn by themselves, two seconds each, then back to this page
+  const [turning, setTurning] = useState(false);
+  useEffect(() => { void preloadTour(); }, []);
+  useEffect(() => {
+    if (!turning || tour === null) return;
+    const t = window.setTimeout(() => {
+      if (tour >= AAN_LAST_PAGE) { setTurning(false); setTour(null); } else setTour(tour + 1);
+    }, 2000);
+    return () => window.clearTimeout(t);
+  }, [turning, tour]);
   const [newGoogleCode, setNewGoogleCode] = useState<string | null>(null);
   const pendingPage = React.useRef<Page | undefined>(undefined);
 
@@ -74,6 +84,7 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
 
   const signedIn = !!session.user || session.guest;
   const closeTour = () => {
+    setTurning(false);
     setTour(null);
     if (signedIn) setTip(true);
   };
@@ -86,7 +97,7 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
 
   if (tour !== null && tour >= 2) {
     return <>
-      <AanTour page={tour} onPage={(p) => setTour(p === 1 && signedIn ? 2 : p === 1 ? null : p)} onClose={closeTour} />
+      <AanTour page={tour} onPage={(p) => { setTurning(false); setTour(p === 1 && signedIn ? 2 : p === 1 ? null : p); }} onClose={closeTour} />
       {newGoogleCode && tour === 2 && <div dir="rtl" className="fixed left-1/2 top-3 z-[85] -translate-x-1/2 rounded-2xl bg-white px-5 py-3 text-right shadow-xl">
         <p className="font-bold" style={{ color: GREEN }}>حسابك جاهز، وهذا كودك:</p>
         <p dir="ltr" className="font-mono text-xl font-bold tracking-[.3em]" style={{ color: GREEN }}>{newGoogleCode}</p>
@@ -228,6 +239,14 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
         <button type="button" onClick={() => setCreating(false)} className="mt-auto cursor-pointer self-start text-[#6a6a6a] hover:underline" style={fs(1.8)}>رجوع لتسجيل الدخول</button>
       </>}
     </div>}
+
+    {!creating && loginMode !== 'forgot' && (
+      <button type="button" onClick={() => void preloadTour().then(() => { setTurning(true); setTour(2); })}
+        className="absolute flex cursor-pointer items-center justify-center rounded-full text-[#1A1917] hover:bg-black/5" style={{ ...abox(596, 1610, 916, 1700), gap: '1.4cqw', ...fs(2.4) }}>
+        <span>استكشاف</span>
+        <svg viewBox="0 0 64 40" fill="none" stroke="#4fdc62" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" style={{ width: '4.2cqw' }} aria-hidden="true"><path d="M20 4 4 20l16 16M38 4 22 20l16 16M24 20h36" /></svg>
+      </button>
+    )}
 
     {/* her dedication, small, at the foot of the page */}
     <p className="absolute text-center text-[#6a6a6a]" style={{ ...abox(330, 1985, 1182, 2110), ...fs(1.6), lineHeight: 1.55 }}>
