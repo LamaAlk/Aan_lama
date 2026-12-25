@@ -54,7 +54,8 @@ const lasted = (sec: number) => {
 const noon = (key: string) => new Date(`${key}T12:00:00`);
 const dayName = (key: string) => { const d = noon(key); return `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
 const between = (a: string, b: string) => Math.round((noon(b).getTime() - noon(a).getTime()) / 86400000);
-const holidayRange = (h: Holiday) => (h.from === h.to ? `${dayName(h.from)}، يوم واحد` : `من ${dayName(h.from)} إلى ${dayName(h.to)}، ${between(h.from, h.to) + 1} يومًا`);
+const daysAr = (n: number) => (n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يومًا`);
+const holidayRange = (h: Holiday) => (h.from === h.to ? `${dayName(h.from)}، يوم واحد` : `من ${dayName(h.from)} إلى ${dayName(h.to)}، ${daysAr(between(h.from, h.to) + 1)}`);
 
 const Oval: React.FC<{ color: string; w: number; h: number }> = ({ color, w, h }) => (
   <i className="block shrink-0 rounded-full" style={{ width: w, height: h, background: color }} />
@@ -134,7 +135,7 @@ export const MarqumCalendar: React.FC<{ state: AppState; big?: boolean }> = ({ s
         })}
       </div>
       <div className="shrink-0 mt-2 truncate" style={{ fontSize: big ? 40 : 26, lineHeight: 1.35 }}>
-        {next && <><b>الإجازة القادمة: </b>{label(next)} {dayName(next.from)}<span className="text-[#666]"> · {between(today, next.from) === 1 ? 'غدًا' : `المتبقي ${between(today, next.from)} يوم`}</span></>}
+        {next && <><b>الإجازة القادمة: </b>{label(next)} {dayName(next.from)}<span className="text-[#666]"> · {between(today, next.from) === 1 ? 'غدًا' : `المتبقي ${daysAr(between(today, next.from))}`}</span></>}
       </div>
 
       {open && (
