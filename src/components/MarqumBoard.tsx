@@ -180,7 +180,7 @@ function arrange(view: View, phone: boolean, l: Layout) {
       { id: 'a', upright: true, x: gapX(pattern, charts), y: pattern.y, length: pattern.h, per: view.w },
     );
   } else {
-    const d = move(l.row, view.h, top.h, cal.h, 0.35);
+    const d = move(l.row, view.h, top.h, cal.h, 0.15);
     charts.h += d; top.h += d; for (const c of [pattern, cal]) { c.y += d; c.h -= d; }
     const a = move(l.a, view.w, charts.w, top.w);
     charts.w += a; top.x += a; top.w -= a;
