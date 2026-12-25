@@ -2,7 +2,7 @@
  * Top bar — Lama's design (Dec 2026), all words in her own lettering. It starts at the far right:
  * the «آن» circle, 20 px, then the pages (the open page's name and the three page marks, a green line under
  * the open one), then a second, smaller frosted layer holding the open page's sections
- * (محفوظ: ذكر فلو · القرآن · السبحة · كليم), 15 px apart, every word the same height.
+ * (محفوظ: ذكر فلو · القرآن · السبحة · كليم · المكتبة), 15 px apart, all of them icons.
  */
 import markSurah from '../assets/brand/nav/mark-surah.png';
 import React from 'react';
@@ -12,10 +12,6 @@ import { ActiveTab, InputsSubTab, OutputsSubTab } from '../types';
 // Lama (Dec 2026): her own lettering for every word of the bar
 import nameMahfouz from '../assets/brand/nav/name-mahfouz.png';
 import nameMarqum from '../assets/brand/nav/name-marqum.png';
-import wDhikrFlow from '../assets/brand/nav/w-dhikrflow.png';
-import wQuran from '../assets/brand/nav/w-quran.png';
-import wMisbaha from '../assets/brand/nav/w-misbaha.png';
-import wKalim from '../assets/brand/nav/w-kalim.png';
 import aanCircle from '../assets/brand/aan-circle.png';
 
 /** Her lettering, drawn in the current text colour (so the open item and dark mode still tint it). */
@@ -58,8 +54,9 @@ const MARKS: Array<{ id: Page; x: number; w: number; label: string; bars: React.
   { id: 'soon', x: 60, w: 200, label: 'قريباً', bars: <><rect x="60" y="55" width="200" height="40" rx="8" /><rect x="60" y="130" width="200" height="40" rx="8" /><rect x="60" y="205" width="200" height="40" rx="8" /></> },
 ];
 
-/** Lama (Dec 2026): القرآن is her surah ornament with ١ inside; السبحة and المكتبة are icons. */
-function SectionIcon({ id }: { id: 'quran' | 'misbaha' | 'books' }) {
+/** Lama (Dec 2026): القرآن is her surah ornament with ١ inside; the others are line icons —
+ *  ذكر فلو is her stacked files with their name tabs, كليم a microphone with the voice on both sides. */
+function SectionIcon({ id }: { id: 'ayah_flow' | 'quran' | 'misbaha' | 'voice_quran' | 'books' }) {
   if (id === 'quran') {
     const mask = `url(${markSurah}) center / contain no-repeat`;
     return (
@@ -71,7 +68,11 @@ function SectionIcon({ id }: { id: 'quran' | 'misbaha' | 'books' }) {
   }
   return (
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {id === 'misbaha' ? (
+      {id === 'ayah_flow' ? (
+        <path d="M3.5 20.5V13h8.2l2.3-2.6h6.5v10.1zM5 9.6h5.6L12.9 7H19M6.6 6.2h3.2L12 3.7h5.4" />
+      ) : id === 'voice_quran' ? (
+        <path d="M12 3a3 3 0 0 1 3 3v5.5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7V21M2.5 7.5v4M21.5 7.5v4" />
+      ) : id === 'misbaha' ? (
         <>
           {[[12, 2.8], [16.2, 4.4], [18.4, 8.2], [17.6, 12.4], [14.4, 15], [9.6, 15], [6.4, 12.4], [5.6, 8.2], [7.8, 4.4]].map(([x, y]) => (
             <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" fill="currentColor" stroke="none" />
@@ -86,12 +87,11 @@ function SectionIcon({ id }: { id: 'quran' | 'misbaha' | 'books' }) {
 }
 
 type LibraryPick = 'ayah_flow' | 'quran' | 'voice_quran' | 'misbaha' | 'voice_misbaha' | 'dhikr' | 'books';
-const LIBRARY_SECTIONS: Array<{ id: LibraryPick; src: string; ratio: number; tall?: boolean; label: string }> = [
-  // «ذكر» sits on «Flow»: drawn taller so «ذكر» itself matches the other words
-  { id: 'ayah_flow', src: wDhikrFlow, ratio: 184 / 96, tall: true, label: 'ذكر فلو' },
-  { id: 'quran', src: wQuran, ratio: 199 / 96, label: 'القرآن' },
-  { id: 'misbaha', src: wMisbaha, ratio: 279 / 96, label: 'السبحة' },
-  { id: 'voice_quran', src: wKalim, ratio: 286 / 96, label: 'كليم — التسميع' },
+const LIBRARY_SECTIONS: Array<{ id: 'ayah_flow' | 'quran' | 'misbaha' | 'voice_quran'; label: string }> = [
+  { id: 'ayah_flow', label: 'ذكر فلو' },
+  { id: 'quran', label: 'القرآن' },
+  { id: 'misbaha', label: 'السبحة' },
+  { id: 'voice_quran', label: 'كليم — التسميع' },
 ];
 
 interface RaqimNavPillProps {
@@ -178,11 +178,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
                 title={s.label}
                 className={`${btn} h-[30px] ${on ? 'text-[#1A1917] dark:text-[#F3EFE6]' : 'text-[#5C5C5C] dark:text-[#CFC8BC]'}`}
               >
-                {s.id === 'quran' || s.id === 'misbaha' ? (
-                  <SectionIcon id={s.id} />
-                ) : (
-                  <Art src={s.src} ratio={s.ratio} h={s.tall ? Math.round(WORD_H * 1.55) : WORD_H} />
-                )}
+                <SectionIcon id={s.id} />
               </button>
             );
           })}
