@@ -24,7 +24,9 @@ import { INKS } from './VisualMemoryPanel';
 import { loadSupervisor, SchedulePopup, SupervisorPopup, useAanBridge } from './KaleemExtras';
 import {
   AlertCircle,
+  AlarmClock,
   BookOpen,
+  Headphones,
   Check,
   Copy,
   Download,
@@ -1109,10 +1111,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
 
   return (
     <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col gap-2 p-2 overflow-hidden bg-[#F1F1F1] dark:bg-[#11100D]">
-      {/* الشريط العلوي: السورة، من–إلى، صوت القارئ، مدة الانتظار للتصحيح */}
-      <div className={`${bar} py-2 px-2 flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-4 gap-y-1.5`}>
-        <div className="flex items-center gap-1.5">
-          <span className={tag}>السورة</span>
+      {/* الشريط العلوي: السورة، الآيات، القارئ (وأول خياراته التصحيح الصوتي التلقائي)، مدة الانتظار؛ في صف واحد */}
+      <div className={`${bar} py-2 px-1.5 flex items-center justify-center gap-1 sm:gap-2`}>
         <select
           aria-label="السورة"
           value={selectedSurahNum}
@@ -1124,13 +1124,12 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
             setFromAyah(1);
             setToAyah(meta.ayahCount);
           }}
-          className={`${pick} max-w-[150px]`}
+          className={`${pick} flex-1 sm:flex-none sm:max-w-[150px]`}
         >
           {SURAHS.map((x) => (
             <option key={x.number} value={x.number}>{x.name}</option>
           ))}
         </select>
-        <span className="text-[11px] text-[#767B78]">من</span>
         <input
           type="number" aria-label="من آية" min={1} max={selectedSurahMeta.ayahCount} value={fromAyah}
           onChange={(e) => {
@@ -1138,56 +1137,51 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
             setFromAyah(v);
             if (toAyah < v) setToAyah(v);
           }}
-          className={`${pick} w-10 sm:w-12 text-center tabular-nums`}
+          className={`${pick} shrink-0 w-9 sm:w-12 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none`}
         />
-        <span className="text-[11px] text-[#767B78]">إلى</span>
+        <span className="shrink-0 text-[11px] text-[#767B78]">إلى</span>
         <input
           type="number" aria-label="إلى آية" min={fromAyah} max={selectedSurahMeta.ayahCount} value={toAyah}
           onChange={(e) => setToAyah(Number(e.target.value) || fromAyah)}
-          className={`${pick} w-10 sm:w-12 text-center tabular-nums`}
+          className={`${pick} shrink-0 w-9 sm:w-12 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none`}
         />
-        </div>
-        <label className="flex items-center gap-1.5">
-          <span className={tag}>صوت القارئ</span>
-          <select
-            value={reciterId}
-            onChange={(e) => {
-              stopHelperAudio();
-              setReciterId(e.target.value as HelperReciterId);
-            }}
-            className={`${pick} max-w-[122px] sm:max-w-none`}
-          >
-            {HELPER_RECITERS.map((r) => (
-              <option key={r.id} value={r.id}>{r.name}</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-1.5">
-          <span className={tag}>مدة الانتظار للتصحيح</span>
-          <select
-            value={waitSec}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              setWaitSec(v);
-              try { localStorage.setItem('kaleem_wait_v1', String(v)); } catch { /* private window */ }
-            }}
-            className={pick}
-          >
-            {[2, 3, 5, 8, 10].map((v) => (
-              <option key={v} value={v}>{toArabicDigits(v)} ث</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-1.5 h-8 cursor-pointer" title="عند التوقف: تُسمع الكلمة السابقة والكلمة الناقصة، وإذا استمر السكوت يكمل القارئ الآية">
-          <input type="checkbox" checked={correctionSound} className="w-4 h-4 accent-[#2F6F6A] cursor-pointer"
-            onChange={(e) => {
-              const on = e.target.checked;
-              if (!on) stopHelperAudio();
+        <Headphones aria-hidden="true" className="shrink-0 w-4 h-4 sm:ms-2 text-[#5F6562]" />
+        <select
+          aria-label="صوت القارئ" title="صوت القارئ"
+          value={reciterId}
+          onChange={(e) => {
+            stopHelperAudio();
+            // أول خيار يشغّل التصحيح الصوتي التلقائي أو يوقفه، ويبقى القارئ كما هو
+            if (e.target.value === 'autocorrect') {
+              const on = !correctionSound;
               setCorrectionSound(on);
               try { localStorage.setItem('kaleem_autocorrect_v1', on ? 'on' : 'off'); } catch { /* private window */ }
-            }} />
-          <span className="text-[12px] font-semibold whitespace-nowrap">التصحيح الصوتي التلقائي</span>
-        </label>
+              return;
+            }
+            setReciterId(e.target.value as HelperReciterId);
+          }}
+          className={`${pick} flex-1 sm:flex-none`}
+        >
+          <option value="autocorrect">{correctionSound ? '✓' : '○'} التصحيح الصوتي التلقائي</option>
+          {HELPER_RECITERS.map((r) => (
+            <option key={r.id} value={r.id}>{r.name}</option>
+          ))}
+        </select>
+        <AlarmClock aria-hidden="true" className="shrink-0 w-4 h-4 sm:ms-2 text-[#5F6562]" />
+        <select
+          aria-label="مدة الانتظار للتصحيح" title="مدة الانتظار للتصحيح"
+          value={waitSec}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            setWaitSec(v);
+            try { localStorage.setItem('kaleem_wait_v1', String(v)); } catch { /* private window */ }
+          }}
+          className={`${pick} shrink-0`}
+        >
+          {[2, 3, 5, 8, 10].map((v) => (
+            <option key={v} value={v}>{toArabicDigits(v)} ث</option>
+          ))}
+        </select>
       </div>
 
       <h1 className="shrink-0 text-center text-[13px] font-bold leading-4">{kind === 'echo' ? 'ذاكرة النطق · يقرأ القارئ الآية مرة، ثم تُقرأ بعده' : `اختبار · ${TEST_NAMES[kind]}`}</h1>

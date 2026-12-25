@@ -86,7 +86,7 @@ const Trees: React.FC<{ state: AppState }> = ({ state }) => {
                 return (
                   <figure key={m.id} className="min-w-0 m-0 px-1 text-center">
                     <div className="h-[clamp(84px,17dvh,150px)] flex items-end justify-center">
-                      {src && <img src={src} alt={`شجرة ${m.title}: ${treeStage(treeOf(m)).name}`} draggable={false} className="max-w-full max-h-full object-contain" />}
+                      {src && <img src={src} alt={`شجرة ${m.title}: ${treeStage(treeOf(m)).name}`} draggable={false} className="max-w-full max-h-full object-contain [mask-image:linear-gradient(90deg,transparent,#000_22%,#000_78%,transparent)]" />}
                     </div>
                     <figcaption>
                       <span className="block truncate text-sm leading-6 font-bold" title={m.title}>{saved.includes(m.id) && <Bookmark aria-label="محفوظ" className="inline-block w-3.5 h-3.5 align-[-2px] ml-1 fill-current" />}{m.title}</span>
