@@ -4,10 +4,10 @@
  * في «الآيات بألوانها»: النص كله أسود ويصعد من الأسفل إلى الأعلى، والآية التي عليها التركيز تنفصل وحدها
  * بلونها فوق منتصف الشاشة بقليل، ثم ترجع سوداء مع ما حولها.
  * «بصوتي»: لا تنتقل الآية إلا بعد سماعها كاملة ثلاث مرات (مطابقة الكلمات بالتعرف الصوتي، لا المخارج).
- * وبدون الميكروفون استعراض بمؤقت: ثانية لكل مرة، والعداد على الجنب.
+ * وبدون الميكروفون لا انتقال تلقائي: سهمان على الجنب، أو النقر على الآية.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Mic, RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronUp, Loader2, Mic, RotateCcw } from 'lucide-react';
 import { AyahItem } from '../types/quran';
 import { toArabicDigits } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
@@ -23,9 +23,8 @@ const onMark = (mark: string) => (mark === '#0000FF' ? '#FFFFFF' : '#000000');
 type Level = 'all' | 'half' | 'colors';
 const LEVELS: Array<[Level, string]> = [['all', 'الآيات بألوانها'], ['half', 'نصف الكلمات'], ['colors', 'الألوان فقط']];
 
-/** مرات القراءة لكل آية، ومدة المرة في مؤقت الاستعراض */
+/** مرات القراءة لكل آية */
 const REPEATS = 3;
-const REPEAT_MS = 1000;
 const BASMALAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const SIZE_KEY = 'aan-visual-font-size';
 /** طريقة إبراز الآية: لون الخط، أو هايلايت فاقع خلفه */
@@ -70,7 +69,7 @@ export function VisualMemoryPanel() {
     setSize(n);
     try { localStorage.setItem(SIZE_KEY, String(n)); } catch { /* private window */ }
   };
-  /** الانتقال بقراءة المستخدم بدل المؤقت */
+  /** الانتقال بقراءة المستخدم */
   const [voice, setVoice] = useState(false);
   const [micError, setMicError] = useState('');
   /** نسبة ما سُمع من القراءة الجارية، لتنزل معها الآية الطويلة */
@@ -81,25 +80,21 @@ export function VisualMemoryPanel() {
   /** البسملة أولًا (الفاتحة تبدأ بها نصًّا، والتوبة بلا بسملة) */
   const opening = passage.surah !== 9 && !(passage.surah === 1 && passage.from === 1);
 
+  // بلا ميكروفون: لا انتقال تلقائي، التنقل بالسهمين أو بالنقر على الآية
   useEffect(() => {
     if (!sequencing || voice) return;
-    let step = opening ? -1 : 0;
-    let times = 1;
-    setFocus(step);
-    setCount(times);
-    const timer = window.setInterval(() => {
-      if (times < REPEATS) {
-        times += 1;
-      } else {
-        times = 1;
-        step += 1;
-        setFocus(step);
-        if (step >= ayahs.length) window.clearInterval(timer);
-      }
-      setCount(times);
-    }, REPEAT_MS);
-    return () => window.clearInterval(timer);
+    setFocus(opening ? -1 : 0);
+    setCount(1);
   }, [sequencing, ayahs, run, voice]);
+  const first = opening ? -1 : 0;
+  const move = (by: 1 | -1) => {
+    // الآية الأطول من الشاشة تنزل على دفعات قبل الانتقال لما بعدها
+    const el = boxRef.current?.querySelector<HTMLElement>('[data-focus]');
+    const long = !!el && !!boxRef.current && el.offsetHeight > boxRef.current.clientHeight * 0.7;
+    if (long && count + by >= 1 && count + by <= REPEATS) { setCount(count + by); return; }
+    setCount(1);
+    setFocus((f) => Math.min(ayahs.length - 1, Math.max(first, f + by)));
+  };
 
   // بصوتي: يسمع التلاوة، وبعد ثلاث قراءات كاملة ينتقل للآية التالية
   useEffect(() => {
@@ -274,14 +269,20 @@ export function VisualMemoryPanel() {
 
       <main className="relative flex-1 min-h-0 rounded-md mushaf-paper overflow-hidden px-10 sm:px-14 py-4 flex flex-col">
         {/* العداد: على جنب الآية التي عليها التركيز */}
-        {sequencing && focus < ayahs.length && (
+        {sequencing && !voice && (
+          <div className="absolute z-10 left-1 sm:left-3 top-[40%] -translate-y-1/2 flex flex-col gap-2">
+            {([[-1, 'الآية السابقة', ChevronUp], [1, 'الآية التالية', ChevronDown]] as const).map(([by, label, Icon]) => (
+              <button key={by} type="button" aria-label={label} title={label} onClick={() => move(by)}
+                className="w-9 h-9 rounded-full bg-[#F1F1F1] dark:bg-[#23201B] flex items-center justify-center cursor-pointer"><Icon className="w-5 h-5" /></button>
+            ))}
+          </div>
+        )}
+        {sequencing && voice && focus < ayahs.length && (
           <div aria-label={`المرة ${toArabicDigits(count)} من ${toArabicDigits(REPEATS)}`}
             className="absolute left-3 top-[40%] -translate-y-1/2 flex flex-col items-center leading-none tabular-nums">
             <span className="text-2xl font-bold">{toArabicDigits(count)}</span>
             <span className="text-[11px] text-[#8C8C8C] mt-1">من {toArabicDigits(REPEATS)}</span>
-            {voice && (
-              <button type="button" onClick={() => skipRef.current()} className="mt-3 text-[11px] text-[#2F6F6A] cursor-pointer">تخطي</button>
-            )}
+            <button type="button" onClick={() => skipRef.current()} className="mt-3 text-[11px] text-[#2F6F6A] cursor-pointer">تخطي</button>
           </div>
         )}
         <div ref={boxRef} className={`flex-1 min-h-0 overflow-y-auto ${level === 'all' ? '' : 'flex'}`}>
@@ -327,6 +328,7 @@ export function VisualMemoryPanel() {
                     : undefined;
                   return (
                     <span key={a.number} data-focus={focused ? '' : undefined}
+                      onClick={sequencing && !voice && !focused ? () => { setCount(1); setFocus(i); } : undefined}
                       className={`${focused ? 'block my-4' : ''} ${level === 'all' && !focused ? 'text-black dark:text-[#F5F1E8]' : ''}`}
                       style={ink ? { ...ink, fontSize: '2em' } : undefined}>
                       <span className={marked ? 'px-2 py-1 rounded-sm' : undefined} style={mark}>

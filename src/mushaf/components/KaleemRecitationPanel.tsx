@@ -17,6 +17,7 @@ import {
   HelperReciterId,
   normalizeArabicWord,
 } from '../utils/kaleemAudio';
+import { loadAyahWords } from '../utils/wordAudio';
 import { KaleemCalibration, loadVoiceThreshold } from './KaleemCalibration';
 import { loadPassage, PASSAGE_KEY } from './VoiceMemoryPanel';
 import { loadSupervisor, SchedulePopup, SupervisorPopup, useAanBridge } from './KaleemExtras';
@@ -54,6 +55,8 @@ interface RecitationToken {
   surahName: string;
   pageNumber: number;
   isEndOfAyah: boolean;
+  /** رقم الكلمة في آيتها، من ١ */
+  wordNumber: number;
 }
 
 export interface RecitationIssueEntry {
@@ -236,7 +239,11 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   const [waitSec, setWaitSec] = useState<number>(() => Number(localStorage.getItem('kaleem_wait_v1')) || 3);
   const waitRef = useRef(waitSec);
   waitRef.current = waitSec;
-  const [correctionSound, setCorrectionSound] = useState(true);
+  // التصحيح الصوتي التلقائي
+  const [correctionSound, setCorrectionSound] = useState(() => localStorage.getItem('kaleem_autocorrect_v1') !== 'off');
+  const promptStageRef = useRef(0);
+  const ignoreUntilRef = useRef(0);
+  const promptRef = useRef(0);
   const playRef = useRef<(n: number) => void>(() => {});
   const bridge = useAanBridge();
   const [supervisorUid, setSupervisorUid] = useState(loadSupervisor);
@@ -286,7 +293,12 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     const list: RecitationToken[] = [];
     let idx = 0;
     for (const a of ayahs) {
-      const words = a.text.trim().split(/\s+/).filter(Boolean);
+      // علامة الوقف المنفصلة تتبع الكلمة التي قبلها، وليست كلمة تُنتظر قراءتها
+      const words: string[] = [];
+      for (const part of a.text.trim().split(/\s+/).filter(Boolean)) {
+        if (words.length && !normalizeArabicWord(part)) words[words.length - 1] += ` ${part}`;
+        else words.push(part);
+      }
       words.forEach((word, wIdx) => {
         list.push({
           idx,
@@ -298,6 +310,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
           surahName: a.surahName,
           pageNumber: a.page,
           isEndOfAyah: wIdx === words.length - 1,
+          wordNumber: wIdx + 1,
         });
         idx += 1;
       });
@@ -406,6 +419,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
 
   // Helper Reciter Audio Player (القارئ المساعد)
   const stopHelperAudio = useCallback(() => {
+    promptRef.current += 1;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -556,6 +570,66 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
 
   playRef.current = playHelperAyah;
 
+  /** ينطق الكلمات من–إلى بصوت القارئ ثم يسكت. وإذا لم يتوفر توقيت الكلمات قرأ الآية. */
+  const speakWords = async (from: number, to: number) => {
+    const list = tokensRef.current;
+    const parts: RecitationToken[][] = [];
+    for (let i = from; i <= to && list[i]; i++) {
+      const last = parts[parts.length - 1];
+      if (last && last[0].globalAyahNumber === list[i].globalAyahNumber) last.push(list[i]);
+      else parts.push([list[i]]);
+    }
+    stopHelperAudio();
+    const run = promptRef.current;
+    const audio = new Audio();
+    audioRef.current = audio;
+    const mine = () => promptRef.current === run && audioRef.current === audio;
+    try {
+      for (const part of parts) {
+        const { url, at } = await loadAyahWords(reciterId, part[0].surahNumber, part[0].ayahNumber);
+        const start = at.get(part[0].wordNumber), end = at.get(part[part.length - 1].wordNumber);
+        if (!start || !end) throw new Error('no word timing');
+        if (!mine()) return;
+        await new Promise<void>((resolve, reject) => {
+          audio.onerror = () => reject(new Error('audio'));
+          audio.onloadedmetadata = () => {
+            audio.currentTime = start[0];
+            audio.play().catch(reject);
+          };
+          audio.src = url;
+          const watch = window.setInterval(() => {
+            if (mine() && !audio.ended && audio.currentTime < end[1]) return;
+            window.clearInterval(watch);
+            audio.pause();
+            resolve();
+          }, 20);
+          window.setTimeout(() => { if (audio.readyState === 0) { window.clearInterval(watch); reject(new Error('slow')); } }, 6000);
+        });
+        if (!mine()) return;
+      }
+      audioRef.current = null;
+    } catch {
+      if (!mine()) return;
+      audioRef.current = null;
+      playRef.current(list[to].globalAyahNumber);
+    }
+    // صدى صوت القارئ يصل للمتصفح متأخرًا، فلا يُحسب قراءة
+    ignoreUntilRef.current = Date.now() + 500;
+    lastAdvanceAtRef.current = Date.now();
+  };
+  const speakRef = useRef(speakWords);
+  speakRef.current = speakWords;
+
+  // توقيت كلمات الآية الحالية والتالية يُجهّز قبل الحاجة إليه
+  const nowToken = tokens[currentIdx];
+  useEffect(() => {
+    if (!isListening || !correctionSound || !nowToken) return;
+    const last = ayahs[ayahs.length - 1]?.numberInSurah ?? 0;
+    for (const n of [nowToken.ayahNumber, nowToken.ayahNumber + 1]) {
+      if (n <= last) loadAyahWords(reciterId, nowToken.surahNumber, n).catch(() => {});
+    }
+  }, [isListening, correctionSound, reciterId, nowToken?.globalAyahNumber]);
+
   // Flag a Stop (Red) or Stumble (Orange) at a specific word index
   const recordWordIssue = useCallback(
     (type: 'stop' | 'stumble', wordIdx: number, detail: string) => {
@@ -699,7 +773,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
       setLiveTranscript(cleanFull);
 
       const spokenWords = cleanFull.split(/\s+/).filter(Boolean);
-      if (audioRef.current) {
+      if (audioRef.current || Date.now() < ignoreUntilRef.current) {
         processedWordsCountRef.current = spokenWords.length;
         return;
       }
@@ -770,8 +844,19 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
       // after التهيئة her voice is known: while she is still saying something, give her longer
       const speaking = Date.now() - lastVoiceAtRef.current < 900;
       const wait = waitRef.current * 1000;
-      if (elapsedSilent >= wait && (!speaking || elapsedSilent >= wait + 5000) && stopFlaggedForIdxRef.current !== idx) {
+      if (elapsedSilent >= wait && (!speaking || elapsedSilent >= wait + 5000)) {
+        const list = tokensRef.current;
+        if (stopFlaggedForIdxRef.current === idx) {
+          // استمر السكوت بعد التذكير: يكمل القارئ إلى آخر الآية مرة واحدة
+          if (!autoHelperRef.current || promptStageRef.current !== 1) return;
+          promptStageRef.current = 2;
+          let end = idx;
+          while (list[end + 1]?.globalAyahNumber === list[idx].globalAyahNumber) end += 1;
+          void speakRef.current(idx, end);
+          return;
+        }
         stopFlaggedForIdxRef.current = idx;
+        promptStageRef.current = 1;
         recordWordIssue(
           'stop',
           idx,
@@ -779,9 +864,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
             tokensRef.current[idx].text
           }»`
         );
-        if (autoHelperRef.current && tokensRef.current[idx]) {
-          playRef.current(tokensRef.current[idx].globalAyahNumber);
-        }
+        // التذكير: الكلمة التي قبل والكلمة الناقصة فقط، ثم يسكت
+        if (autoHelperRef.current) void speakRef.current(Math.max(0, idx - 1), idx);
       }
     }, 300);
 
@@ -1021,18 +1105,16 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         <label className="flex items-center gap-1.5">
           <span className={tag}>صوت القارئ</span>
           <select
-            value={correctionSound ? reciterId : 'off'}
+            value={reciterId}
             onChange={(e) => {
               stopHelperAudio();
-              setCorrectionSound(e.target.value !== 'off');
-              if (e.target.value !== 'off') setReciterId(e.target.value as HelperReciterId);
+              setReciterId(e.target.value as HelperReciterId);
             }}
             className={`${pick} max-w-[122px] sm:max-w-none`}
           >
             {HELPER_RECITERS.map((r) => (
               <option key={r.id} value={r.id}>{r.name}</option>
             ))}
-            <option value="off">بدون صوت</option>
           </select>
         </label>
         <label className="flex items-center gap-1.5">
@@ -1050,6 +1132,16 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
               <option key={v} value={v}>{toArabicDigits(v)} ث</option>
             ))}
           </select>
+        </label>
+        <label className="flex items-center gap-1.5 h-8 cursor-pointer" title="عند التوقف: تُسمع الكلمة السابقة والكلمة الناقصة، وإذا استمر السكوت يكمل القارئ الآية">
+          <input type="checkbox" checked={correctionSound} className="w-4 h-4 accent-[#2F6F6A] cursor-pointer"
+            onChange={(e) => {
+              const on = e.target.checked;
+              if (!on) stopHelperAudio();
+              setCorrectionSound(on);
+              try { localStorage.setItem('kaleem_autocorrect_v1', on ? 'on' : 'off'); } catch { /* private window */ }
+            }} />
+          <span className="text-[12px] font-semibold whitespace-nowrap">التصحيح الصوتي التلقائي</span>
         </label>
       </div>
 
@@ -1199,13 +1291,13 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
 
         {notice && <p className="absolute top-2 inset-x-3 text-center text-xs text-[#B91C1C]">{notice}</p>}
 
-        <button
+        {!isListening && !hasSession && <button
           type="button"
           onClick={() => setShowCalibration(true)}
           className="absolute bottom-4 right-3 text-[11px] text-[#767B78] cursor-pointer"
         >
           التهيئة
-        </button>
+        </button>}
         <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2 whitespace-nowrap">
           <button
             type="button"
@@ -1216,6 +1308,11 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
             {isListening ? <Square className="w-3.5 h-3.5 fill-current" /> : <Mic className="w-4 h-4" />}
             <span>{isListening ? 'إيقاف' : 'أنا مستعد'}</span>
           </button>
+          {hasSession && (
+            <button type="button" onClick={() => { stopAll(); handleViewReport(); }} className="h-11 px-4 rounded-full bg-white dark:bg-[#23201B] shadow text-sm font-semibold cursor-pointer">
+              إنهاء ورؤية التقرير
+            </button>
+          )}
           {hasSession && (
             <button type="button" onClick={() => { stopAll(); resetSession(); }} aria-label="إعادة من البداية" title="إعادة" className="w-9 h-9 rounded-full bg-white dark:bg-[#23201B] shadow inline-flex items-center justify-center cursor-pointer">
               <RotateCcw className="w-4 h-4" />

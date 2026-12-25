@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookMarked, Columns2, Fingerprint, Headphones, Mic, RectangleVertical, Target } from 'lucide-react';
+import { BookMarked, Columns2, Fingerprint, RectangleVertical, Target } from 'lucide-react';
+import { EarIcon, EyeIcon, MouthIcon } from './SenseIcons';
 import { PageRail } from './PageRail';
 
 /**
@@ -14,20 +15,10 @@ export type MushafSection = 'quran' | 'kaleem';
 /** أقسام كليم، أزرارها في الشريط الأيسر */
 type KaleemMode = 'memory' | 'visual' | 'recitation' | 'voice_sabhah';
 
-/** الذاكرة البصرية: عين قزحيتها أجزاء متدرجة */
-const VisualMemoryIcon: React.FC = () => (
-  <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="currentColor" aria-hidden="true">
-    <path d="M1.8 12C5 7.4 8.4 5 12 5s7 2.4 10.2 7C19 16.6 15.6 19 12 19s-7-2.4-10.2-7z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-    <path d="M12 12V7.4a4.6 4.6 0 0 1 4.6 4.6z" />
-    <path d="M12 12h4.6a4.6 4.6 0 0 1-4.6 4.6z" opacity=".4" />
-    <path d="M12 12v4.6A4.6 4.6 0 0 1 7.4 12z" opacity=".75" />
-    <path d="M12 12H7.4A4.6 4.6 0 0 1 12 7.4z" opacity=".22" />
-  </svg>
-);
 const KALEEM_MODES: Array<{ id: KaleemMode; label: string; icon: React.ReactNode }> = [
-  { id: 'memory', label: 'الذاكرة الصوتية', icon: <Headphones className="w-4 h-4" /> },
-  { id: 'visual', label: 'الذاكرة البصرية', icon: <VisualMemoryIcon /> },
-  { id: 'recitation', label: 'التلاوة', icon: <Mic className="w-4 h-4" /> },
+  { id: 'memory', label: 'الذاكرة الصوتية', icon: <EarIcon /> },
+  { id: 'visual', label: 'الذاكرة البصرية', icon: <EyeIcon /> },
+  { id: 'recitation', label: 'التلاوة', icon: <MouthIcon /> },
   { id: 'voice_sabhah', label: 'المسبحة الصوتية', icon: <Fingerprint className="w-4 h-4" /> },
 ];
 
