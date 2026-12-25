@@ -6,8 +6,8 @@ import { MarqumFlowFiles } from './MarqumFlowFiles';
 import { QuranBookFan } from './QuranBookFan';
 import { ReadingTimePattern, PATTERN_W, PATTERN_H } from './ReadingTimePattern';
 
-/* لوحة مرقوم على تصميم لمى — تُرسم بمقاس التصميم (1616) وتصغَّر لعرض الشاشة */
-const WIDTH = 1616;
+/* لوحة مرقوم على تصميم لمى — تُرسم بمقاس التصميم  وتصغَّر لعرض الشاشة */
+const WIDTH = 1310;
 const TOP_H = 600, CHART_H = 406, TIMES_W = PATTERN_W, TIMES_H = PATTERN_H;
 const DEFAULT_GOAL = 40;
 const PART_STARTS = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
@@ -154,20 +154,20 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   /* أعلى الأجزاء = أعلى الكتاب، وآخر الجدول = أسفل الكتاب، وشريط النسبة مع سطر المفتاح */
   const topCard = (
     <div className={`${card} overflow-hidden shrink-0`} style={{ height: TOP_H }}>
-      <div className="absolute w-[760px]" style={{ left: 240, top: -22 }} data-zoom-skip="">
+      <div className="absolute w-[760px]" style={{ left: 28, top: -22 }} data-zoom-skip="">
         <QuranBookFan completedPages={done} />
       </div>
-      <div className="absolute w-[446px] flex flex-col" style={{ right: 140, top: 101, height: 363 }}>
+      <div className="absolute w-[446px] flex flex-col" style={{ right: 45, top: 101, height: 363 }}>
         <div className="text-[22px] leading-[30px] text-[#666] mb-2 shrink-0">الأجزاء</div>
         {partsGrid}
       </div>
-      <div className="absolute w-[446px] leading-[20px]" style={{ right: 140, bottom: 50 }}>
+      <div className="absolute w-[446px] leading-[20px]" style={{ right: 45, bottom: 50 }}>
         {progressBar}
       </div>
     </div>
   );
   const monthHead = (
-              <div className="flex items-center justify-between flex-wrap gap-x-3 px-9 text-[18px]">
+              <div className="flex items-center justify-between flex-wrap gap-x-3 px-5 text-[18px]">
                 <span className="font-bold">معدل القراءة الشهري <MockTag /></span>
                 {[['#2e9e5b', 'يساوي الهدف'], ['#d94f28', 'أقل من الهدف'], ['#d4a017', 'أعلى من الهدف']].map(([c, t]) => (
                   <span key={t} className="flex items-center gap-2 text-[#555]"><i className="w-4 h-4 rounded-full" style={{ background: c }} />{t}</span>
@@ -191,13 +191,13 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   );
   const chartCards = (
           <div className="flex shrink-0" style={{ height: CHART_H + view.extra, gap: view.gap }}>
-            <div className={`${card} flex-[956] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
+            <div className={`${card} flex-[740] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
               {monthHead}
-              <LineChart width={956} points={MOCK_MONTH} extra={view.extra} goal={goal} />
+              <LineChart width={740} points={MOCK_MONTH} extra={view.extra} goal={goal} />
             </div>
-            <div className={`${card} flex-[645] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
+            <div className={`${card} flex-[550] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
               {weekHead}
-              <LineChart width={645} points={MOCK_MONTH.slice(-7)} extra={view.extra} goal={goal} />
+              <LineChart width={550} points={MOCK_MONTH.slice(-7)} extra={view.extra} goal={goal} />
             </div>
           </div>
   );
