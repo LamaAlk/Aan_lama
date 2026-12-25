@@ -82,8 +82,8 @@ export function VisualMemoryPanel() {
         const list = listRef.current;
         const box = list?.parentElement;
         if (!stage || !list || !box) return;
-        const from = Array.from(stage.querySelectorAll<HTMLElement>('[data-w]'));
-        const to = Array.from(list.querySelectorAll<HTMLElement>(`[data-a="${i}"]`));
+        const from = Array.from(stage.querySelectorAll('[data-w]')) as HTMLElement[];
+        const to = Array.from(list.querySelectorAll(`[data-a="${i}"]`)) as HTMLElement[];
         const first = to[0]?.getBoundingClientRect();
         const last = to[to.length - 1]?.getBoundingClientRect();
         const view = box.getBoundingClientRect();
