@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import { INTRO_KEY, KaleemIntro, type IntroTarget } from './KaleemIntro';
 import { MushafBookmark } from './BookmarkPopover';
-import { KaleemRecitationPanel } from './KaleemRecitationPanel';
+import { KaleemRecitationPanel, type RecitationKind } from './KaleemRecitationPanel';
 import { VoiceSabhahPanel } from './VoiceSabhahPanel';
 import { VoiceMemoryPanel } from './VoiceMemoryPanel';
-import { ADVANCE_KEY, VisualMemoryPanel, type VisualLevel } from './VisualMemoryPanel';
+import { ADVANCE_KEY, VisualMemoryPanel } from './VisualMemoryPanel';
 
-export type KaleemMode = 'memory' | 'visual' | 'recitation' | 'voice_sabhah';
+export type KaleemMode = 'memory' | 'visual' | 'recitation' | 'test' | 'voice_sabhah';
 
 interface KaleemViewProps {
   currentQuranPage: number;
   mode: KaleemMode;
-  visualLevel: VisualLevel;
+  test: Exclude<RecitationKind, 'echo'>;
   activeSabhahText?: string;
   activeSabhahTarget?: number;
   totalDailyTasbih: number;
@@ -24,7 +24,7 @@ interface KaleemViewProps {
 export const KaleemView: React.FC<KaleemViewProps> = ({
   currentQuranPage,
   mode,
-  visualLevel,
+  test,
   activeSabhahText,
   activeSabhahTarget,
   totalDailyTasbih,
@@ -42,13 +42,13 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
   const openTarget = (t: IntroTarget) => {
     closeIntro();
     if (t === 'touch') { onOpenQuranPage(currentQuranPage); return; }
-    const [next, by] = t.split('-');
+    const [next, by] = t.startsWith('test:') ? ['test', ''] : t.split('-');
     if (by) {
       try { localStorage.setItem(ADVANCE_KEY, by); } catch { /* private window */ }
       setVisualKey((k) => k + 1);
     }
     // الأزرار في شريط «آن»، فهو الذي يبدّل القسم
-    window.parent?.postMessage({ type: 'aan:kaleem-open', mode: next, level: by ? 'all' : undefined }, window.location.origin);
+    window.parent?.postMessage({ type: 'aan:kaleem-open', mode: next, test: t.startsWith('test:') ? t.slice(5) : undefined }, window.location.origin);
   };
 
   return (
@@ -58,9 +58,11 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
       {mode === 'memory' ? (
         <VoiceMemoryPanel />
       ) : mode === 'visual' ? (
-        <VisualMemoryPanel key={visualKey} level={visualLevel} />
-      ) : mode === 'recitation' ? (
+        <VisualMemoryPanel key={visualKey} />
+      ) : mode === 'recitation' || mode === 'test' ? (
         <KaleemRecitationPanel
+          key={mode === 'test' ? test : 'echo'}
+          kind={mode === 'test' ? test : 'echo'}
           currentQuranPage={currentQuranPage}
           bookmarks={bookmarks}
           onOpenQuranPage={onOpenQuranPage}

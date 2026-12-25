@@ -20,6 +20,7 @@ import {
 import { loadAyahWords } from '../utils/wordAudio';
 import { KaleemCalibration, loadVoiceThreshold } from './KaleemCalibration';
 import { loadPassage, PASSAGE_KEY } from './VoiceMemoryPanel';
+import { INKS } from './VisualMemoryPanel';
 import { loadSupervisor, SchedulePopup, SupervisorPopup, useAanBridge } from './KaleemExtras';
 import {
   AlertCircle,
@@ -42,6 +43,16 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+
+/** ذاكرة النطق: يقرأ القارئ الآية مرة ثم تُقرأ بعده. والاختبارات الأربعة: لا يقرأ القارئ إلا عند الخطأ أو التوقف */
+export type RecitationKind = 'echo' | 'full' | 'partial' | 'partial-visual' | 'full-visual';
+export const TEST_NAMES: Record<Exclude<RecitationKind, 'echo'>, string> = {
+  full: 'إخفاء كامل', partial: 'إخفاء جزئي', 'partial-visual': 'إخفاء جزئي بصري', 'full-visual': 'إخفاء كامل بصري',
+};
+const isPartial = (k: RecitationKind) => k === 'partial' || k === 'partial-visual';
+/** الكلمات الظاهرة من البداية في الإخفاء الجزئي: كلمة ظاهرة وكلمة مخفية */
+const shownFromStart = (k: RecitationKind, t: { wordNumber: number; isEndOfAyah: boolean }) =>
+  isPartial(k) && t.wordNumber % 2 === 1 && !(t.wordNumber === 1 && t.isEndOfAyah);
 
 type WordStatus = 'pending' | 'correct' | 'stumble' | 'stop';
 
@@ -107,6 +118,7 @@ interface KaleemRecitationPanelProps {
   onOpenQuranPage: (pageNumber: number) => void;
   onSaveAsDhikr: (payload: { title: string; text: string; source: string }) => void;
   onShowIntro: () => void;
+  kind: RecitationKind;
 }
 
 const SURAH_AN_NAS_AYAHS: AyahItem[] = [
@@ -178,6 +190,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   onOpenQuranPage,
   onSaveAsDhikr,
   onShowIntro,
+  kind,
 }) => {
   // Initial prototype opens directly on Surah An-Nas (114) with only Basmalah until recited
   const [sourceMode, setSourceMode] = useState<'page' | 'surah'>('surah');
@@ -328,7 +341,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     [selectedSurahNum]
   );
 
-  const passageLabel = useMemo(() => {
+  const passageName = useMemo(() => {
     if (ayahs.length === 0) return selectedSurahMeta.name;
     const first = ayahs[0];
     const last = ayahs[ayahs.length - 1];
@@ -341,6 +354,10 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
           last.numberInSurah
         )}`;
   }, [ayahs, sourceMode, currentQuranPage, selectedSurahMeta.name]);
+  const passageLabel = kind === 'echo' ? passageName : `${TEST_NAMES[kind]} · ${passageName}`;
+  const kindRef = useRef(kind);
+  kindRef.current = kind;
+  const echoedRef = useRef(0);
 
   const resetSession = useCallback(() => {
     setCurrentIdx(0);
@@ -356,6 +373,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     processedWordsCountRef.current = 0;
     lastAdvanceAtRef.current = Date.now();
     lastSpokenRef.current = '';
+    echoedRef.current = 0;
   }, []);
 
   // Load Quran passage whenever sourceMode / page / surah / range changes
@@ -622,10 +640,20 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   const speakRef = useRef(speakWords);
   speakRef.current = speakWords;
 
+  // ذاكرة النطق: القارئ يقرأ كل آية مرة قبل قراءتها
+  useEffect(() => {
+    const t = tokens[currentIdx];
+    if (kind !== 'echo' || !isListening || !t || t.wordNumber !== 1 || echoedRef.current === t.globalAyahNumber) return;
+    echoedRef.current = t.globalAyahNumber;
+    let end = currentIdx;
+    while (tokens[end + 1]?.globalAyahNumber === t.globalAyahNumber) end += 1;
+    void speakRef.current(currentIdx, end);
+  }, [kind, isListening, currentIdx, tokens]);
+
   // توقيت كلمات الآية الحالية والتالية يُجهّز قبل الحاجة إليه
   const nowToken = tokens[currentIdx];
   useEffect(() => {
-    if (!isListening || !correctionSound || !nowToken) return;
+    if (!isListening || (!correctionSound && kind !== 'echo') || !nowToken) return;
     const last = ayahs[ayahs.length - 1]?.numberInSurah ?? 0;
     for (const n of [nowToken.ayahNumber, nowToken.ayahNumber + 1]) {
       if (n <= last) loadAyahWords(reciterId, nowToken.surahNumber, n).catch(() => {});
@@ -683,8 +711,10 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
       // Search current expected word and small lookahead (+2 words) for smooth alignment
       let bestOffset = -1;
       let bestSim = 0;
-      const lookahead = Math.min(3, list.length - idx);
-      for (let off = 0; off < lookahead; off++) {
+      // في الإخفاء الجزئي لا تُحسب الكلمات الظاهرة، فتكفي قراءة المخفي وحده
+      const visible = (i: number) => shownFromStart(kindRef.current, list[i]);
+      for (let off = 0, hidden = 0; idx + off < list.length && hidden < 3; off++) {
+        if (!visible(idx + off)) hidden += 1;
         const sim = arabicWordSimilarity(normalized, list[idx + off].text);
         if (sim > bestSim) {
           bestSim = sim;
@@ -694,7 +724,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
 
       if (bestOffset >= 0 && bestSim >= 0.6) {
         // the words she jumped over were not answered: red
-        for (let k = 0; k < bestOffset; k++) recordWordIssue('stop', idx + k, `لم تُقرأ «${list[idx + k].text}»`);
+        for (let k = 0; k < bestOffset; k++) if (!visible(idx + k)) recordWordIssue('stop', idx + k, `لم تُقرأ «${list[idx + k].text}»`);
         const at = idx + bestOffset;
         // answered after trying (or after stopping at it): orange
         const tried = bestOffset === 0 && (mismatchStrikesRef.current >= 1 || stopFlaggedForIdxRef.current === idx);
@@ -707,7 +737,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
           setWordStatuses((prev) => ({ ...prev, [at]: 'correct' }));
         }
 
-        const nextIdx = idx + bestOffset + 1;
+        let nextIdx = idx + bestOffset + 1;
+        if (isPartial(kindRef.current) && !list.slice(nextIdx).some((_, i) => !visible(nextIdx + i))) nextIdx = list.length;
         currentIdxRef.current = nextIdx;
         setCurrentIdx(nextIdx);
         lastAdvanceAtRef.current = now;
@@ -720,6 +751,12 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         const expected = normalizeArabicWord(list[idx].text);
         const stutter = normalized === lastSpokenRef.current || (normalized.length < expected.length && expected.startsWith(normalized));
         if (!stutter) mismatchStrikesRef.current += 1;
+        // كلمتان خطأ في الموضع نفسه: يصحح القارئ دون انتظار السكوت
+        if (mismatchStrikesRef.current >= 2 && stopFlaggedForIdxRef.current !== idx && autoHelperRef.current) {
+          stopFlaggedForIdxRef.current = idx;
+          promptStageRef.current = 1;
+          void speakRef.current(Math.max(0, idx - 1), idx);
+        }
         lastSpokenRef.current = normalized;
       }
       return true;
@@ -831,7 +868,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     }, 1000);
 
     const silenceWatcher = window.setInterval(() => {
-      const idx = currentIdxRef.current;
+      let idx = currentIdxRef.current;
       if (idx >= tokensRef.current.length) {
         stopListening();
         return;
@@ -848,6 +885,12 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
       const wait = waitRef.current * 1000;
       if (elapsedSilent >= wait && (!speaking || elapsedSilent >= wait + 5000)) {
         const list = tokensRef.current;
+        // الموضع المطلوب في الإخفاء الجزئي هو أول كلمة مخفية
+        while (list[idx + 1] && shownFromStart(kindRef.current, list[idx])) idx += 1;
+        if (idx !== currentIdxRef.current) {
+          currentIdxRef.current = idx;
+          setCurrentIdx(idx);
+        }
         if (stopFlaggedForIdxRef.current === idx) {
           // استمر السكوت بعد التذكير: يكمل القارئ إلى آخر الآية مرة واحدة
           if (!autoHelperRef.current || promptStageRef.current !== 1) return;
@@ -1147,6 +1190,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         </label>
       </div>
 
+      <h1 className="shrink-0 text-center text-[13px] font-bold leading-4">{kind === 'echo' ? 'ذاكرة النطق · يقرأ القارئ الآية مرة، ثم تُقرأ بعده' : `اختبار · ${TEST_NAMES[kind]}`}</h1>
+
       {/* السورة */}
       <main className="relative flex-1 min-w-0 min-h-0 rounded-md mushaf-paper flex flex-col overflow-hidden">
         <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-9 pt-4 pb-20 flex">
@@ -1194,7 +1239,9 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                     const isCompletedAyah = lastTokIdx >= 0 && currentIdx > lastTokIdx;
 
                     // In progressive reveal mode, show ONLY words already recited or flagged
-                    const visibleTokens = progressiveReveal
+                    const covering = isPartial(kind) || kind === 'full-visual';
+                    const ink = kind === 'partial-visual' || kind === 'full-visual' ? INKS[(ayah.numberInSurah - 1) % INKS.length] : undefined;
+                    const visibleTokens = progressiveReveal && !covering
                       ? ayahTokens.filter(
                           (tok) =>
                             tok.idx < currentIdx ||
@@ -1204,7 +1251,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
 
                     // On Surah An-Nas prototype, hide future unreached ayah numbers until the reader reaches/finishes them
                     const isAnNasPrototype =
-                      sourceMode === 'surah' && selectedSurahNum === 114 && progressiveReveal;
+                      sourceMode === 'surah' && selectedSurahNum === 114 && progressiveReveal && !covering;
                     if (isAnNasPrototype && visibleTokens.length === 0) {
                       return null;
                     }
@@ -1221,6 +1268,20 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                         {visibleTokens.map((tok) => {
                           const status = wordStatuses[tok.idx] ?? 'pending';
                           const isCursor = !progressiveReveal && tok.idx === currentIdx;
+
+                          // مخفية بكتلة: بلون آيتها في الاختبار البصري، ورمادية في غيره
+                          if (covering && status === 'pending' && tok.idx >= currentIdx && !shownFromStart(kind, tok)) {
+                            return (
+                              <React.Fragment key={tok.idx}>
+                                <button type="button" aria-label="كلمة مخفية، النقر يكشفها وتُحسب توقفًا" title="النقر يكشف الكلمة وتُحسب توقفًا"
+                                  onClick={() => recordWordIssue('stop', tok.idx, `كُشفت بالنقر «${tok.text}»`)}
+                                  className="inline mx-[3px] rounded-md text-transparent leading-[1.5] cursor-pointer"
+                                  style={{ background: `linear-gradient(${ink ? `${ink}40` : '#E4E4E4'}, ${ink ? `${ink}40` : '#E4E4E4'}) center / 100% 72% no-repeat` }}>
+                                  {tok.text}
+                                </button>{' '}
+                              </React.Fragment>
+                            );
+                          }
 
                           let colorClass =
                             'text-[#181613] mono:text-black dark:text-[#F4EFE4]';
@@ -1255,6 +1316,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                                     : 'النقر للتقدّم في التلاوة'
                                 }
                                 className={`inline mx-[3px] cursor-pointer ${colorClass}`}
+                                style={ink && status !== 'stop' && status !== 'stumble' ? { color: ink } : undefined}
                               >
                                 {tok.text}
                               </button>{' '}
@@ -1268,6 +1330,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
                             <button
                               type="button"
                               onClick={() => playHelperAyah(ayah.number)}
+                              style={ink ? { color: ink, borderColor: ink } : undefined}
                               title={`الآية ${toArabicDigits(ayah.numberInSurah)} — النقر لتشغيل القارئ المساعد`}
                               className={`inline-flex items-center justify-center mx-2 my-1 text-[21px] align-middle cursor-pointer transition-all ${
                                 isPlayingThisAyah

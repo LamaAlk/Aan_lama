@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookMarked, Columns2, Fingerprint, RectangleVertical, Target } from 'lucide-react';
+import { BookMarked, ClipboardCheck, Columns2, Fingerprint, RectangleVertical, Target } from 'lucide-react';
 import { EarIcon, EyeIcon, MouthIcon } from './SenseIcons';
 import { PageRail } from './PageRail';
 
@@ -13,18 +13,19 @@ declare const __BUILD_ID__: string;
 export type MushafSection = 'quran' | 'kaleem';
 
 /** أقسام كليم، أزرارها في الشريط الأيسر */
-type KaleemMode = 'memory' | 'visual' | 'recitation' | 'voice_sabhah';
+type KaleemMode = 'memory' | 'visual' | 'recitation' | 'voice_sabhah' | 'test';
 
 const KALEEM_MODES: Array<{ id: KaleemMode; label: string; icon: React.ReactNode }> = [
   { id: 'memory', label: 'الذاكرة الصوتية', icon: <EarIcon /> },
   { id: 'visual', label: 'الذاكرة البصرية', icon: <EyeIcon /> },
-  { id: 'recitation', label: 'التلاوة', icon: <MouthIcon /> },
+  { id: 'recitation', label: 'ذاكرة النطق', icon: <MouthIcon /> },
   { id: 'voice_sabhah', label: 'المسبحة الصوتية', icon: <Fingerprint className="w-4 h-4" /> },
+  { id: 'test', label: 'الاختبارات', icon: <ClipboardCheck className="w-4 h-4" /> },
 ];
 
-/** العين تتوسع إلى: حفظ، واختبار نصفي، واختبار كامل */
-type VisualLevel = 'all' | 'half' | 'colors';
-const VISUAL_LEVELS: Array<[VisualLevel, string, string?]> = [['all', 'حفظ'], ['half', 'اختبار', 'نصفي'], ['colors', 'اختبار', 'كامل']];
+/** أيقونة الاختبارات تتوسع إلى أربعة */
+type TestKind = 'full' | 'partial' | 'partial-visual' | 'full-visual';
+const TESTS: Array<[TestKind, string, string]> = [['full', 'إخفاء', 'كامل'], ['partial', 'إخفاء', 'جزئي'], ['partial-visual', 'جزئي', 'بصري'], ['full-visual', 'كامل', 'بصري']];
 
 interface MushafFrameProps {
   section: MushafSection;
@@ -77,19 +78,19 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
     </button>
   );
   const [kaleemMode, setKaleemMode] = useState<KaleemMode>('recitation');
-  const [visualLevel, setVisualLevel] = useState<VisualLevel>('all');
-  const sendMode = (mode: KaleemMode, level = visualLevel) => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-mode', mode, level }, window.location.origin);
+  const [test, setTest] = useState<TestKind>('full');
+  const sendMode = (mode: KaleemMode, kind = test) => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-mode', mode, test: kind }, window.location.origin);
   // مقدمة كليم تفتح قسمًا بالنقر على نمطه
-  const openFromIntro = useRef<(mode: KaleemMode, level?: VisualLevel) => void>(() => {});
-  openFromIntro.current = (mode, level) => {
+  const openFromIntro = useRef<(mode: KaleemMode, kind?: TestKind) => void>(() => {});
+  openFromIntro.current = (mode, kind) => {
     setKaleemMode(mode);
-    if (level) setVisualLevel(level);
-    sendMode(mode, level);
+    if (kind) setTest(kind);
+    sendMode(mode, kind);
   };
   useEffect(() => {
     const onOpen = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow || e.data?.type !== 'aan:kaleem-open') return;
-      if (KALEEM_MODES.some((m) => m.id === e.data.mode)) openFromIntro.current(e.data.mode, e.data.level === 'all' ? 'all' : undefined);
+      if (KALEEM_MODES.some((m) => m.id === e.data.mode)) openFromIntro.current(e.data.mode, TESTS.find(([k]) => k === e.data.test)?.[0]);
     };
     window.addEventListener('message', onOpen);
     return () => window.removeEventListener('message', onOpen);
@@ -99,16 +100,17 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
       <div className="flex flex-col items-center gap-1.5 max-md:gap-0 py-1.5">
         {KALEEM_MODES.map(({ id, label, icon }) => (
           <React.Fragment key={id}>
+          {id === 'test' && <span className="h-px w-4 my-1 bg-white/60" />}
           <button type="button" aria-label={label} aria-pressed={kaleemMode === id} title={label}
             onClick={() => { setKaleemMode(id); sendMode(id); }}
             className={`w-7 h-7 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${kaleemMode === id ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
             {icon}
           </button>
-          {id === 'visual' && kaleemMode === 'visual' && VISUAL_LEVELS.map(([level, a, b]) => (
-            <button key={level} type="button" aria-label={b ? `${a} ${b}` : a} aria-pressed={visualLevel === level}
-              onClick={() => { setVisualLevel(level); sendMode('visual', level); }}
-              className={`kaleem-level w-8 max-md:w-[27px] min-h-[26px] py-0.5 shrink-0 rounded-md text-[9px] leading-[11px] font-semibold cursor-pointer ${visualLevel === level ? 'md:!bg-[#2F6F6A] md:!text-white' : ''}`}>
-              {a}{b && <><br />{b}</>}
+          {id === 'test' && kaleemMode === 'test' && TESTS.map(([kind, a, b]) => (
+            <button key={kind} type="button" aria-label={`${a} ${b}`} aria-pressed={test === kind}
+              onClick={() => { setTest(kind); sendMode('test', kind); }}
+              className={`kaleem-level w-8 max-md:w-[27px] min-h-[26px] py-0.5 shrink-0 rounded-md text-[9px] leading-[11px] font-semibold cursor-pointer ${test === kind ? 'md:!bg-[#2F6F6A] md:!text-white' : ''}`}>
+              {a}<br />{b}
             </button>
           ))}
           </React.Fragment>

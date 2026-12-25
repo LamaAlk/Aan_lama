@@ -1,11 +1,9 @@
 /**
- * الذاكرة البصرية: لكل آية لونها، والكلمات تختفي على مراحل ويبقى مكانها بلون آيتها.
- * النقر على كلمة مخفية يظهرها، والنقر عليها مرة ثانية يخفيها.
- * في «الآيات بألوانها»: النص كله أسود ويصعد من الأسفل إلى الأعلى، والآية التي عليها التركيز تنفصل وحدها
+ * الذاكرة البصرية: النص كله أسود ويصعد من الأسفل إلى الأعلى، والآية التي عليها التركيز تنفصل وحدها
  * بلونها فوق منتصف الشاشة بقليل، ثم ترجع سوداء مع ما حولها.
  * الانتقال إلى الآية التالية: بالصوت (سماعها كاملة ثلاث مرات)، أو بتمرير الإصبع عليها، أو بالنقر، أو بالاستماع
  * (يقرأ القارئ الآية الملونة ثم يقف حتى تتلون التي تليها).
- * الحفظ والاختبار النصفي والكامل: أزرارها تحت العين في الشريط الأيسر (MushafFrame).
+ * الاختبارات في KaleemRecitationPanel، وأيقونتها في الشريط الأيسر.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Hand, Headphones, Loader2, Mic, MousePointerClick, Pause, RotateCcw } from 'lucide-react';
@@ -18,10 +16,9 @@ import { loadPassage, PASSAGE_KEY, PassagePicker, VOICES } from './VoiceMemoryPa
 /** الهايلايت: ألوان RGB و CMY الصريحة */
 const MARKS = ['#FF0000', '#00FF00', '#0000FF', '#00FFFF', '#FF00FF', '#FFFF00'];
 /** تلوين الخط: مثلها، لكن السماوي أغمق والبرتقالي بدل الأصفر ليظهرا على الورق */
-const INKS = ['#FF0000', '#00FF00', '#0000FF', '#008B8B', '#FF00FF', '#FF8000'];
+export const INKS = ['#FF0000', '#00FF00', '#0000FF', '#008B8B', '#FF00FF', '#FF8000'];
 /** الخط فوق الهايلايت أسود، وأبيض على الأزرق */
 const onMark = (mark: string) => (mark === '#0000FF' ? '#FFFFFF' : '#000000');
-export type VisualLevel = 'all' | 'half' | 'colors';
 /** ما ينقل إلى الآية التالية */
 type Advance = 'voice' | 'swipe' | 'tap' | 'listen';
 const ADVANCES: Array<[Advance, string, typeof Mic]> = [
@@ -84,13 +81,10 @@ const SizeField: React.FC<{ label: string; value: number; max: number; onChange:
   );
 };
 
-export const VisualMemoryPanel: React.FC<{ level: VisualLevel }> = ({ level }) => {
+export const VisualMemoryPanel: React.FC = () => {
   const [passage, setPassage] = useState(loadPassage);
   const [ayahs, setAyahs] = useState<AyahItem[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  /** الكلمات التي أُظهرت بالنقر */
-  const [shown, setShown] = useState<Record<string, boolean>>({});
-
   /** الآية التي عليها التركيز (‎-1 البسملة)، وبعد آخر آية لا تركيز */
   const [focus, setFocus] = useState(0);
   const [run, setRun] = useState(0);
@@ -108,7 +102,7 @@ export const VisualMemoryPanel: React.FC<{ level: VisualLevel }> = ({ level }) =
   const [progress, setProgress] = useState(0);
   const skipRef = useRef<() => void>(() => {});
   const boxRef = useRef<HTMLDivElement>(null);
-  const sequencing = level === 'all' && status === 'ready';
+  const sequencing = status === 'ready';
   /** البسملة أولًا (الفاتحة تبدأ بها نصًّا، والتوبة بلا بسملة) */
   const opening = passage.surah !== 9 && !(passage.surah === 1 && passage.from === 1);
 
@@ -261,9 +255,6 @@ export const VisualMemoryPanel: React.FC<{ level: VisualLevel }> = ({ level }) =
     return stop;
   }, [sequencing, ayahs, run, voice]);
 
-  // حفظ أو اختبار جديد: تبدأ الكلمات مخفية
-  useEffect(() => { setShown({}); }, [level]);
-
   // يصعد النص حتى تقف الآية الحالية فوق منتصف الشاشة بقليل
   useEffect(() => {
     const box = boxRef.current;
@@ -271,7 +262,7 @@ export const VisualMemoryPanel: React.FC<{ level: VisualLevel }> = ({ level }) =
     if (!box) return;
     box.style.maskImage = '';
     box.style.webkitMaskImage = '';
-    if (!sequencing) { if (level !== 'all') box.scrollTop = 0; return; }
+    if (!sequencing) return;
     if (!el) return;
     const a = el.getBoundingClientRect();
     const b = box.getBoundingClientRect();
@@ -317,7 +308,6 @@ export const VisualMemoryPanel: React.FC<{ level: VisualLevel }> = ({ level }) =
   useEffect(() => {
     let gone = false;
     setStatus('loading');
-    setShown({});
     try { localStorage.setItem(PASSAGE_KEY, JSON.stringify(passage)); } catch { /* private window */ }
     fetchSurahAyahRange(passage.surah, passage.from, passage.to, [])
       .then((list) => {
@@ -332,7 +322,7 @@ export const VisualMemoryPanel: React.FC<{ level: VisualLevel }> = ({ level }) =
   const pick = 'h-8 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] text-[12px] px-1.5 cursor-pointer';
   return (
     <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col gap-2 p-2 overflow-hidden bg-[#F1F1F1] dark:bg-[#11100D]">
-      {level === 'all' && (
+      {(
         <div role="group" aria-label="الانتقال إلى الآية التالية" className="shrink-0 flex justify-center gap-1.5 min-[940px]:absolute min-[940px]:top-[7px] min-[940px]:left-2 min-[940px]:z-10">
           {ADVANCES.map(([id, label, Icon]) => {
             const on = advanceBy === id;
@@ -368,9 +358,9 @@ export const VisualMemoryPanel: React.FC<{ level: VisualLevel }> = ({ level }) =
             ))}
           </div>
           <PassagePicker passage={passage} onChange={setPassage} />
-          {level === 'all' && <SizeField label="حجم النص الملون" value={focusSize} max={MAX_FOCUS} onChange={(n) => { setFocusSize(n); keep(FOCUS_SIZE_KEY, String(n)); }} />}
-          <SizeField label={level === 'all' ? 'حجم باقي النص' : 'حجم النص'} value={size} max={MAX_SIZE} onChange={(n) => { setSize(n); keep(SIZE_KEY, String(n)); }} />
-          {level === 'all' && (
+          {<SizeField label="حجم النص الملون" value={focusSize} max={MAX_FOCUS} onChange={(n) => { setFocusSize(n); keep(FOCUS_SIZE_KEY, String(n)); }} />}
+          <SizeField label="حجم باقي النص" value={size} max={MAX_SIZE} onChange={(n) => { setSize(n); keep(SIZE_KEY, String(n)); }} />
+          {(
             <label className="flex items-center gap-1.5 text-[11px] text-[#767B78] whitespace-nowrap">
               صوت القارئ
               <select value={reciter[0]} className={`${pick} text-[#111] dark:text-[#F5F1E8]`}
@@ -379,9 +369,8 @@ export const VisualMemoryPanel: React.FC<{ level: VisualLevel }> = ({ level }) =
               </select>
             </label>
           )}
-          <button type="button" aria-label={level === 'all' ? 'البدء من أول آية' : 'إخفاء الكلمات الظاهرة'} title={level === 'all' ? 'البدء من أول آية' : 'إخفاء الكلمات الظاهرة'}
-            disabled={level !== 'all' && !Object.values(shown).some(Boolean)}
-            onClick={() => { if (level === 'all') { setPaused(false); setRun((n) => n + 1); } else setShown({}); }}
+          <button type="button" aria-label="البدء من أول آية" title="البدء من أول آية"
+            onClick={() => { setPaused(false); setRun((n) => n + 1); }}
             className="w-8 h-8 shrink-0 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] inline-flex items-center justify-center cursor-pointer disabled:opacity-40">
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -399,9 +388,9 @@ export const VisualMemoryPanel: React.FC<{ level: VisualLevel }> = ({ level }) =
             <button type="button" onClick={() => skipRef.current()} className="mt-3 text-[11px] text-[#2F6F6A] cursor-pointer">تخطي</button>
           </div>
         )}
-        <div ref={boxRef} className={`flex-1 min-h-0 overflow-y-auto ${level === 'all' ? '' : 'flex'}`}>
+        <div ref={boxRef} className={`flex-1 min-h-0 overflow-y-auto `}>
           {sequencing && <div className="h-[40%]" />}
-          <div className={`max-w-3xl w-full ${level === 'all' ? 'mx-auto' : 'm-auto'}`}>
+          <div className={`max-w-3xl w-full mx-auto`}>
             {status === 'loading' && <Loader2 className="w-6 h-6 animate-spin mx-auto" />}
             {status === 'error' && <p className="text-center text-sm text-[#B91C1C]">تعذّر تحميل الآيات، يلزم التحقق من الاتصال.</p>}
             {status === 'ready' && (
@@ -418,28 +407,15 @@ export const VisualMemoryPanel: React.FC<{ level: VisualLevel }> = ({ level }) =
                   const color = (marking ? MARKS : INKS)[i % MARKS.length];
                   const focused = sequencing && focus === i;
                   const words = wordsOf(a).map((word, k) => {
-                    const id = `${a.number}-${k}`;
-                    const covered = level === 'colors' || (level === 'half' && k % 2 === 1);
-                    const hidden = covered && !shown[id];
                     return (
-                      <React.Fragment key={id}>
-                        <span
-                          data-word={k}
-                          role={covered ? 'button' : undefined}
-                          aria-label={hidden ? 'كلمة مخفية، النقر يظهرها' : undefined}
-                          onClick={covered ? () => setShown((s) => ({ ...s, [id]: !s[id] })) : undefined}
-                          className={`inline-block leading-[1.7] rounded-md px-0.5 ${covered ? 'cursor-pointer transition-colors' : ''}`}
-                          style={hidden ? { color: 'transparent', backgroundColor: marking ? color : `${color}40` }
-                            : level === 'all' ? (focused ? dim(k) : undefined) : marking ? { color: onMark(color), backgroundColor: color } : { color }}
-                        >
-                          {word}
-                        </span>{' '}
+                      <React.Fragment key={k}>
+                        <span data-word={k} className="inline-block leading-[1.7] rounded-md px-0.5" style={focused ? dim(k) : undefined}>{word}</span>{' '}
                       </React.Fragment>
                     );
                   });
                   // في «الآيات بألوانها»: أسود، ولا يتلون ولا ينفصل إلا وقت التركيز عليه
                   const marked = focused && marking;
-                  const ink = level === 'all' && focused && !marking ? { color } : undefined;
+                  const ink = focused && !marking ? { color } : undefined;
                   const mark: React.CSSProperties | undefined = marked
                     ? { backgroundColor: color, color: onMark(color), boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }
                     : undefined;
@@ -447,11 +423,11 @@ export const VisualMemoryPanel: React.FC<{ level: VisualLevel }> = ({ level }) =
                     <span key={a.number} data-focus={focused ? '' : undefined}
                       {...(focused && byFinger ? finger : {})}
                       onClick={sequencing && !voice && !focused ? () => { if (Date.now() - sweptAt.current > 400) focusOn(i); } : undefined}
-                      className={`${focused ? 'block my-4' : ''} ${level === 'all' && !focused ? 'text-black dark:text-[#F5F1E8]' : ''}`}
+                      className={`${focused ? 'block my-4' : ''} ${!focused ? 'text-black dark:text-[#F5F1E8]' : ''}`}
                       style={{ ...(focused ? { fontSize: focusSize } : {}), ...ink, ...(focused && byFinger ? { touchAction: 'none', cursor: 'pointer' } : {}) }}>
                       <span className={marked ? 'px-2 py-1 rounded-sm' : undefined} style={mark}>
                         {words}
-                        <span className="inline-block leading-[1.7] px-0.5 rounded-md" style={level === 'all' ? undefined : marking ? { color: onMark(color), backgroundColor: color } : { color }}>﴿{toArabicDigits(a.numberInSurah)}﴾</span>
+                        <span className="inline-block leading-[1.7] px-0.5 rounded-md">﴿{toArabicDigits(a.numberInSurah)}﴾</span>
                       </span>{' '}
                     </span>
                   );
