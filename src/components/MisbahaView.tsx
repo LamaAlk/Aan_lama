@@ -238,7 +238,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
             note={completedRounds > 0 ? `/ ${goal} · ${completedRounds} دورة` : undefined}
             className="w-[min(42vw,23dvh)] min-w-[140px] aspect-square md:w-[min(190px,26dvh)]" />
         </MisbahaStage>
-        <div className="w-full shrink-0 md:order-first md:self-start md:w-[270px] md:max-h-full md:overflow-y-auto rounded-md bg-white/55 dark:bg-black/40 p-1">
+        <div className="w-full shrink-0 md:order-first md:self-start md:w-[270px] md:max-h-full md:overflow-y-auto">
           {dhikrList}
         </div>
       </div>

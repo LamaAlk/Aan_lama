@@ -915,7 +915,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
           </MisbahaStage>
 
-          <div className="shrink-0 w-full md:order-first md:self-start md:w-[230px] md:max-h-full flex flex-col gap-2 rounded-md bg-white/55 dark:bg-black/40 p-1 pb-2">
+          <div className="shrink-0 w-full md:order-first md:self-start md:w-[230px] md:max-h-full flex flex-col gap-2">
           <div className="w-full md:min-h-0 md:overflow-y-auto">
             {dhikrList}
           {/* Compact Saved Voiceprint IDs */}

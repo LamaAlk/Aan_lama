@@ -30,6 +30,8 @@ export const DhikrGroups: React.FC<{
     setOpen(next);
     try { localStorage.setItem(OPEN_KEY, JSON.stringify(next)); } catch { /* private window */ }
   };
+  // القائمة كلها مطوية في البداية حتى يبقى المشهد ظاهرًا
+  const [shown, setShown] = useState(false);
   const groups = withCustomGroups(custom);
   const allOpen = groups.every((g) => open.includes(g.name));
   const allLabel = allOpen ? 'طي الكل' : 'فتح الكل';
@@ -66,16 +68,21 @@ export const DhikrGroups: React.FC<{
   const removeDhikr = (name: string, at: number) => onCustom(custom.map((c) => (c.name === name ? { ...c, items: c.items.filter((_, i) => i !== at) } : c)));
 
   return (
-    <div dir="rtl" className="w-full text-right">
+    <div dir="rtl" className={`text-right rounded-md bg-white/55 dark:bg-black/40 p-1 ${shown ? 'w-full' : 'w-fit mx-auto md:mx-0'}`}>
       {guide && <MisbahaGuide onClose={() => setGuide(false)} />}
-      <div className="flex items-center px-2">
-        <b className="text-sm">الأذكار</b>
+      <div className="flex items-center">
+        <button type="button" aria-expanded={shown} onClick={() => setShown(!shown)} className="h-9 px-2 rounded-md flex items-center gap-2 text-sm font-bold cursor-pointer hover:bg-black/5 dark:hover:bg-white/10">
+          <ChevronDown className={`w-4 h-4 opacity-60 transition-transform duration-200 ${shown ? '' : 'rotate-90'}`} />الأذكار
+        </button>
         <button type="button" aria-label="شرح المسبحة" title="شرح المسبحة" onClick={() => setGuide(true)} className={tool}><CircleAlert className="w-[18px] h-[18px]" /></button>
+        {shown && <>
         <button type="button" aria-label="إضافة مجموعة" title="إضافة مجموعة" aria-expanded={adding === ''} onClick={() => startAdding('')} className={`${tool} mr-auto`}><Plus className="w-[18px] h-[18px]" /></button>
         <button type="button" aria-label={allLabel} title={allLabel} onClick={() => change(allOpen ? [] : groups.map((g) => g.name))} className={tool}>
           {allOpen ? <ChevronsDownUp className="w-4 h-4" /> : <ChevronsUpDown className="w-4 h-4" />}
         </button>
+        </>}
       </div>
+      {shown && <>
       {adding === '' && (
         <form onSubmit={addGroup} className="flex gap-1.5 px-2 pb-2">
           <input autoFocus aria-label="اسم المجموعة" placeholder="اسم المجموعة" value={text} maxLength={40} onChange={(e) => setText(e.target.value)} className={`${field} flex-1`} />
@@ -105,7 +112,7 @@ export const DhikrGroups: React.FC<{
                   const active = sameDhikr(d.text, activeText);
                   return (
                     <div key={d.title} className="flex items-center">
-                      <button type="button" aria-pressed={active} title={d.text} onClick={() => onSelect(d)}
+                      <button type="button" aria-pressed={active} title={d.text} onClick={() => { onSelect(d); setShown(false); }}
                         className={`flex-1 min-w-0 min-h-10 pr-8 pl-2 py-1.5 rounded-md text-right cursor-pointer ${active ? 'bg-black/10 dark:bg-white/15 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}>
                         <span className="block text-[0.6875rem] leading-4 font-normal opacity-65">{d.note ? `${d.title} · ${d.note}` : d.title}</span>
                         <span className="line-clamp-2 text-[0.875rem] leading-6">{d.text}</span>
@@ -129,6 +136,7 @@ export const DhikrGroups: React.FC<{
           </section>
         );
       })}
+      </>}
     </div>
   );
 };

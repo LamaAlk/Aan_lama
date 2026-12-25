@@ -189,7 +189,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       due += (SPRAYS * (b.depth === 3 ? 5 : 3)) / share;
       while (spots.length < Math.round(due)) {
         const at = b.depth === 3 ? 0.25 + 0.75 * Math.sqrt(rnd()) : 0.4 + 0.6 * rnd();
-        spots.push({ on: b, at, off: any().multiplyScalar(0.13), turn: aim(b.dir.clone().multiplyScalar(0.7).add(any().multiplyScalar(1)).add(new V(0, 0.1, 0))), size: 0.4 + rnd() * 0.16 });
+        spots.push({ on: b, at, off: any().multiplyScalar(0.13), turn: aim(b.dir.clone().multiplyScalar(0.7).add(any().multiplyScalar(1)).add(new V(0, 0.1, 0))), size: 0.31 + rnd() * 0.12 });
       }
     });
     // الترتيب عشوائي بين الأغصان التي ظهرت، فتتوزع الأوراق الأولى على الشجرة كلها
@@ -231,7 +231,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     sh.fragmentShader = `uniform float uShade;\nvarying float vOpen;\n${sh.fragmentShader}`
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        { vec3 deep = mix(vec3(0.95, 0.98, 0.75), vec3(0.16, 0.27, 0.18), uShade), open = mix(vec3(1.5, 1.35, 1.0), vec3(0.82, 0.95, 0.7), uShade);
+        { vec3 deep = mix(vec3(0.95, 0.98, 0.75), vec3(0.1, 0.19, 0.12), uShade), open = mix(vec3(1.5, 1.35, 1.0), vec3(0.64, 0.8, 0.54), uShade);
           diffuseColor.rgb *= mix(deep, open, smoothstep(0.1, 0.95, vOpen)); }`);
   };
   const card = new THREE.PlaneGeometry(1, 1, 2, 1);
@@ -347,7 +347,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
         const flare = b.parent ? 1 : 1 + 0.95 * Math.max(0, 1 - t * 5) ** 2 * smooth(g * 1.6);
         // يبدأ الفرع من قلب الجذع ثم ينتفخ عند خروجه، فيبدو ملتحمًا به
         const join = b.depth === 0 ? (t === 1 ? 0.02 : 1) : r === 0 ? 0.3 : b.depth === 1 ? 1 + 0.55 * Math.max(0, 1 - t * 4) : 1;
-        const rr = rad * (1 - (b.depth === 0 ? 0.5 : 0.62) * t) * flare * join;
+        const rr = rad * (1 - (b.depth === 0 ? 0.88 - 0.38 * smooth((g - 0.3) / 0.35) : 0.62) * t) * flare * join;
         c1.copy(young).lerp(b.depth === 0 ? old : pale, wood);
         for (let s = 0; s <= m; s++, v++) {
           const a = (s / m) * Math.PI * 2, ridge = b.depth === 0 ? 1 + (0.09 + 0.2 * Math.max(0, 1 - t * 5)) * Math.sin(a * 5 + t * 5) * g : 1 + (b.depth === 1 ? 0.06 * Math.sin(a * 3 + t * 9) : 0);
@@ -377,14 +377,14 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     // أزهار تنقلب ثمارًا
     for (let i = 0; i < FRUITS * 2; i++) {
       const at = i % FRUITS, b = picked[at].b, open = easeOut((g - (0.8 + 0.14 * (((i * 37) % 180) / 180))) / 0.08), left = 1 - smooth((fruitN - at + 0.25) / 0.5);
-      pointOn(b, 1, p0).addScaledVector(blossomOff[i], b.size).addScaledVector(pushOut[at], 0.27 * leafy);
+      pointOn(b, 1, p0).addScaledVector(blossomOff[i], b.size).addScaledVector(pushOut[at], 0.3 * leafy);
       blossomMesh.setMatrixAt(i, M.compose(p0, blossomTurn[i], S.setScalar(Math.max(1e-5, 0.085 * open * left))));
     }
     blossomMesh.instanceMatrix.needsUpdate = true;
     Q.identity();
     for (let i = 0; i < FRUITS; i++) {
       const k = clamp01(fruitN - i), age = Math.max(clamp01((fruitN - i - 0.4) / 7), smooth((fruitN - 82) / 8)) * 3, a = Math.min(2, Math.floor(age));
-      pointOn(picked[i].b, 1, p0).addScaledVector(pushOut[i], 0.24 * leafy).y -= 0.02;
+      pointOn(picked[i].b, 1, p0).addScaledVector(pushOut[i], 0.31 * leafy).y -= 0.02;
       const s = k <= 0 ? 1e-5 : 0.03 + 0.07 * easeOut(k);
       fruitMesh.setMatrixAt(i, M.compose(p0, Q, S.setScalar(s)));
       fruitMesh.setColorAt(i, tint.copy(RIPE[a]).lerp(RIPE[a + 1], age - a));

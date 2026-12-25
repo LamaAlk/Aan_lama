@@ -9,7 +9,7 @@ const ar = (n: number) => n.toLocaleString('ar-SA');
 export const MisbahaGuide: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const icon = 'inline-block w-4 h-4 align-[-3px] mx-0.5';
   const rows: Array<[string, React.ReactNode]> = [
-    ['المجموعات', <><Plus className={icon} />بجانب «الأذكار» لإضافة مجموعة، و<Plus className={icon} />بجانب كل مجموعة لإضافة ذكر داخلها. رمز <ChevronsUpDown className={icon} />يفتح الكل أو يطويه.</>],
+    ['المجموعات', <>النقر على «الأذكار» يفتح القائمة أو يطويها كلها. <Plus className={icon} />بجانب «الأذكار» لإضافة مجموعة، و<Plus className={icon} />بجانب كل مجموعة لإضافة ذكر داخلها. رمز <ChevronsUpDown className={icon} />يفتح الكل أو يطويه.</>],
     ['العدد', <>الخانة بجانب اسم الذكر تحدد عدد التكرار. الضغط على الدائرة يزيد تسبيحة.</>],
     ['التصفير', <><RotateCcw className={icon} />يعيد عدّاد الدائرة إلى الصفر، وتبقى الشجرة كما هي. لكل ذكر شجرته.</>],
     ['المسبحة الصوتية', <>أيقونة المسبحة التي فوقها مايك: تسجيل صوت الخلفية دقيقة، ثم مطابقة النطق مع النص، ثم العد بالصوت.</>],
