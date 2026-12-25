@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
   Bell,
@@ -17,10 +17,7 @@ import {
   SlidersHorizontal,
   Sun,
   Target,
-  Type,
-  UserPlus,
   UserRound,
-  Users,
 } from 'lucide-react';
 import { ActiveTab, AppState, InputsSubTab, OutputsSubTab } from '../types';
 import type { ViewPerspective } from './Header';
@@ -33,6 +30,7 @@ import { FlagGlyph } from './social/ui';
 import { canFullscreen, isFullscreen, isInstalledApp, toggleFullscreen } from '../utils/fullscreen';
 import { isAutoFullscreenOn, setAutoFullscreenOn } from '../utils/uiFeedback';
 import type { AccountTarget } from './social/AccountModal';
+import { loadPhoto, ProfileCard, type CardAction } from './social/ProfileCard';
 import { DEDICATION } from './social/WelcomeGate';
 import { RailCornerButtons } from './RailCornerButtons';
 import { Flag, MonitorSmartphone } from 'lucide-react';
@@ -41,18 +39,6 @@ import { installGuideSeen, installPlatform } from '../utils/installApp';
 
 const BTN =
   'w-6 h-6 rounded-md bg-[#FFFFFF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#1A1917] dark:text-[#F3EFE7] hover:border-[#C5A572] flex items-center justify-center transition-colors cursor-pointer shrink-0';
-
-const MenuItem: React.FC<{ icon: React.ReactNode; label: string; onClick: () => void }> = ({ icon, label, onClick }) => (
-  <button
-    type="button"
-    role="menuitem"
-    onClick={onClick}
-    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-alexandria text-right hover:bg-[#EFECE5] dark:hover:bg-[#24211D] cursor-pointer"
-  >
-    <span className="text-[#964112] dark:text-[#C5A572] shrink-0">{icon}</span>
-    <span>{label}</span>
-  </button>
-);
 
 /** Tooltips for the scrolling part of the rail, drawn fixed so the scroll area can't clip them. */
 const RailTooltips: React.FC<{ container: HTMLElement | null }> = ({ container }) => {
@@ -158,7 +144,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
     const t = window.setInterval(() => setNow(Date.now()), 30000);
     return () => window.clearInterval(t);
   }, []);
-  const [showSettingsMenu, setShowSettingsMenu] = useState<boolean>(false);
+  const [photo, setPhoto] = useState(loadPhoto);
   const [showProfileMenu, setShowProfileMenu] = useState<boolean>(false);
   const [slotEl, setSlotEl] = useState<HTMLDivElement | null>(null);
   const [fullscreenOn, setFullscreenOn] = useState<boolean>(() => isFullscreen());
@@ -180,14 +166,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
       document.removeEventListener('webkitfullscreenchange', onChange);
     };
   }, []);
-  // النقر خارج القائمة يغلقها
-  const profileRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!showProfileMenu) return;
-    const close = (e: PointerEvent) => { if (!profileRef.current?.contains(e.target as Node)) setShowProfileMenu(false); };
-    document.addEventListener('pointerdown', close);
-    return () => document.removeEventListener('pointerdown', close);
-  }, [showProfileMenu]);
   const account = (target: AccountTarget) => { setShowProfileMenu(false); onOpenProfileModal(target); };
   const slotRef = useCallback(
     (el: HTMLDivElement | null) => {
@@ -219,23 +197,44 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
   const practice = state.kaleemSchedule;
   const due = duePractice(practice, now);
   const hasAlert = due !== null || (signedIn && session.unreadCount > 0);
-  const alerts = (
-    <>
-      {due !== null && practice && (
-        <MenuItem icon={<i className="block w-2 h-2 aan-alert-dot rounded-full" />} label={`موعد تمرين كليم · ${practice.passage}`}
-          onClick={() => {
-            onUpdateState((prev) => (prev.kaleemSchedule ? { ...prev, kaleemSchedule: { ...prev.kaleemSchedule, seenAt: due } } : prev));
-            setShowProfileMenu(false);
-            onSelectInputs('kaleem');
-          }} />
-      )}
-      {signedIn && (
-        <MenuItem icon={session.unreadCount ? <i className="block w-2 h-2 aan-alert-dot rounded-full" /> : <Bell className="w-3.5 h-3.5" />}
-          label={session.unreadCount ? `التنبيهات (${session.unreadCount} جديد)` : 'التنبيهات'}
-          onClick={() => { setShowProfileMenu(false); onOpenNotifications(); }} />
-      )}
-    </>
-  );
+  const icon = 'w-4 h-4';
+  const close = (run: () => void) => () => { setShowProfileMenu(false); run(); };
+  const dot = <i className="block w-2 h-2 aan-alert-dot rounded-full" />;
+  const updates: CardAction[] = [
+    ...(due !== null && practice ? [{ icon: dot, label: `موعد تمرين كليم · ${practice.passage}`, onClick: close(() => {
+      onUpdateState((prev) => (prev.kaleemSchedule ? { ...prev, kaleemSchedule: { ...prev.kaleemSchedule, seenAt: due } } : prev));
+      onSelectInputs('kaleem');
+    }) }] : []),
+    ...(signedIn ? [{ icon: session.unreadCount ? dot : <Bell className={icon} />,
+      label: session.unreadCount ? `التنبيهات (${session.unreadCount} جديد)` : 'التنبيهات', onClick: close(onOpenNotifications) }] : []),
+  ];
+  const settings: CardAction[] = [
+    ...(signedIn
+      ? [
+        { icon: <UserRound className={icon} />, label: 'الملف الشخصي', onClick: () => account('account') },
+        { icon: <QrCode className={icon} />, label: 'الحصول على الكود', onClick: () => account('code') },
+        { icon: <FlagGlyph className={icon} />, label: 'المجتمع (القاعات والأعلام)', onClick: close(onOpenHalls) },
+      ]
+      : [{ icon: <UserRound className={icon} />, label: 'الدخول أو الحصول على كود', onClick: () => account('account') }]),
+    { icon: <BookOpen className={icon} />, label: 'دليل الاستخدام', onClick: close(() => window.dispatchEvent(new Event('raqim:open-tour'))) },
+    { icon: <SlidersHorizontal className={icon} />, label: 'الإعدادات العامة والخطوط', onClick: close(onOpenSettings) },
+    ...(!isInstalledApp() ? [{ icon: fullscreenOn ? <Minimize2 className={icon} /> : <Maximize2 className={icon} />,
+      label: fullscreenOn ? 'الخروج من ملء الشاشة' : 'ملء الشاشة (إخفاء شرائط المتصفح)',
+      onClick: close(() => { if (canFullscreen()) void toggleFullscreen(); else setShowInstallHint(true); }) }] : []),
+    ...(!isInstalledApp() && canFullscreen() ? [{ icon: <Maximize2 className={icon} />,
+      label: autoFs ? 'ملء الشاشة تلقائياً: مفعّل' : 'ملء الشاشة تلقائياً: متوقف',
+      onClick: () => { setAutoFullscreenOn(!autoFs); setAutoFs(!autoFs); } }] : []),
+    ...(!isInstalledApp() ? [{ icon: <MonitorSmartphone className={icon} />, label: 'تثبيت آن على الشاشة الرئيسية', onClick: close(() => setShowInstallHint(true)) }] : []),
+    { icon: isDarkMode ? <Sun className={icon} /> : <Moon className={icon} />, label: isDarkMode ? 'الوضع الفاتح' : 'الوضع الداكن', onClick: onToggleTheme },
+    ...(hasLamaData ? [{ icon: perspective === 'lama' ? <Shield className={icon} /> : <Eye className={icon} />,
+      label: perspective === 'lama' ? 'معاينة كمستخدم جديد' : 'الرجوع لملف لمى',
+      onClick: () => onChangePerspective(perspective === 'lama' ? 'new_user' : 'lama') }] : []),
+    ...(session.isAdmin ? [
+      { icon: <Flag className={icon} />, label: 'وضع تحرير الأدوات', onClick: close(() => setUiEdit(true)) },
+      { icon: <Database className={icon} />, label: 'ملف لمى والمزامنة المحلية', onClick: close(onOpenOwnerSync) },
+    ] : []),
+    ...(signedIn ? [{ icon: <LogOut className={icon} />, label: 'تسجيل الخروج', onClick: () => account('logout') }] : []),
+  ];
 
   const marqumSectionItems: Array<{ id: StatsViewSection; label: string; icon: React.ReactNode }> = [
     { id: 'charts', label: 'الرسوم البيانية', icon: <BarChart3 className="w-3 h-3" /> },
@@ -260,156 +259,29 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
       
       <div className="relative z-10 flex flex-col items-center gap-0.5 w-full shrink-0">
         {/* 1. Account: the picture opens a menu — الملف والكود والأصدقاء والصلاحيات والخروج، ثم التنبيهات والإعدادات */}
-        <div className="relative mb-1" ref={profileRef}>
+        <div className="relative mb-1">
           <button
             type="button"
             onClick={() => setShowProfileMenu((v) => !v)}
             data-tip={showProfileMenu ? undefined : accountTip}
             data-tip-pos="right"
             aria-label={`الحساب: ${accountTip}`}
-            aria-haspopup="menu"
+            aria-haspopup="dialog"
             aria-expanded={showProfileMenu}
             className="raqim-avatar relative w-9 h-9 rounded-full !bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311] flex items-center justify-center text-[11px] leading-none font-bold font-alexandria whitespace-nowrap cursor-pointer hover:opacity-90 transition-opacity shrink-0"
           >
-            <span className="max-w-full overflow-hidden px-0.5">{signedIn ? initial : '؟'}</span>
+            {photo ? <img src={photo} alt="" className="w-full h-full rounded-full object-cover" /> : <span className="max-w-full overflow-hidden px-0.5">{signedIn ? initial : '؟'}</span>}
             {hasAlert && <span role="status" aria-label="تنبيه جديد" className="absolute top-0 left-0 w-[10px] h-[10px] aan-alert-dot rounded-full" />}
           </button>
           {showProfileMenu && (
-            <>
-              <div dir="rtl" role="menu"
-                className="raqim-popup-glass raqim-profile-menu absolute top-0 left-[calc(100%+10px)] z-50 w-52 rounded-xl bg-[#FAF9F6] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] shadow-2xl p-1.5 text-[#1A1917] dark:text-[#F3EFE7]">
-                {signedIn ? (
-                  <>
-                    <div className="px-2.5 pt-1.5 pb-2 text-right">
-                      <p className="text-sm font-bold font-alexandria truncate">{userName}</p>
-                      <p dir="ltr" className="text-xs font-mono tracking-[0.2em] text-right">{userCode}</p>
-                    </div>
-                    {alerts}
-                    <MenuItem icon={<UserRound className="w-3.5 h-3.5" />} label="الملف الشخصي" onClick={() => account('account')} />
-                    <MenuItem icon={<QrCode className="w-3.5 h-3.5" />} label="الحصول على الكود" onClick={() => account('code')} />
-                    <MenuItem icon={<Users className="w-3.5 h-3.5" />} label={`قائمة الأصدقاء (${session.friends.length})`} onClick={() => account('friends')} />
-                    <MenuItem icon={<UserPlus className="w-3.5 h-3.5" />} label="إضافة صديق" onClick={() => account('add')} />
-                    <MenuItem icon={<Shield className="w-3.5 h-3.5" />} label="الصلاحيات" onClick={() => account('privacy')} />
-                  </>
-                ) : (
-                  <>
-                    {userName && <p className="px-2.5 pt-1.5 pb-2 text-right text-sm font-bold font-alexandria truncate">{userName}</p>}
-                    {alerts}
-                    <MenuItem icon={<UserRound className="w-3.5 h-3.5" />} label="الدخول أو الحصول على كود" onClick={() => account('account')} />
-                  </>
-                )}
-                {signedIn && (
-                  <MenuItem icon={<FlagGlyph className="w-3.5 h-3.5" />} label="المجتمع (القاعات والأعلام)" onClick={() => { setShowProfileMenu(false); onOpenHalls(); }} />
-                )}
-                <MenuItem icon={<SlidersHorizontal className="w-3.5 h-3.5" />} label="إعدادات التطبيق" onClick={() => { setShowProfileMenu(false); setShowSettingsMenu(true); }} />
-                <MenuItem icon={<Type className="w-3.5 h-3.5" />} label="خط المحتوى" onClick={() => { setShowProfileMenu(false); onOpenSettings(); }} />
-                {signedIn && <MenuItem icon={<LogOut className="w-3.5 h-3.5" />} label="تسجيل الخروج" onClick={() => account('logout')} />}
-              </div>
-            </>
-          )}
-        </div>
-        {/* 2. App settings: opened from the profile menu; the choices open beside the rail */}
-        <div className="relative">
-
-          {showSettingsMenu && (
-            <>
-              <div className="fixed inset-0 z-40" onClick={() => setShowSettingsMenu(false)} aria-hidden="true" />
-              <div
-                dir="rtl"
-                role="menu"
-                className="raqim-popup-glass absolute top-0 left-[calc(100%+10px)] z-50 w-56 rounded-xl bg-[#FAF9F6] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] shadow-2xl p-1.5 text-[#1A1917] dark:text-[#F3EFE7]"
-              >
-                <button type="button" aria-label="إغلاق الإعدادات" className="sticky top-0 z-10 ms-auto flex h-7 w-7 items-center justify-center rounded-md text-lg" onClick={()=>setShowSettingsMenu(false)}>×</button>
-                <MenuItem
-                  icon={<BookOpen className="w-3.5 h-3.5" />}
-                  label="دليل الاستخدام"
-                  onClick={() => {
-                    window.dispatchEvent(new Event('raqim:open-tour'));
-                    setShowSettingsMenu(false);
-                  }}
-                />
-                <MenuItem
-                  icon={<SlidersHorizontal className="w-3.5 h-3.5" />}
-                  label="الإعدادات العامة والخطوط"
-                  onClick={() => {
-                    onOpenSettings();
-                    setShowSettingsMenu(false);
-                  }}
-                />
-                {!isInstalledApp() && (
-                  <MenuItem
-                    icon={fullscreenOn ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-                    label={fullscreenOn ? 'الخروج من ملء الشاشة' : 'ملء الشاشة (إخفاء شرائط المتصفح)'}
-                    onClick={() => {
-                      if (canFullscreen()) {
-                        void toggleFullscreen();
-                        setShowSettingsMenu(false);
-                      } else {
-                        setShowInstallHint(true);
-                        setShowSettingsMenu(false);
-                      }
-                    }}
-                  />
-                )}
-                {!isInstalledApp() && canFullscreen() && (
-                  <MenuItem
-                    icon={<Maximize2 className="w-3.5 h-3.5" />}
-                    label={autoFs ? 'ملء الشاشة تلقائياً: مفعّل' : 'ملء الشاشة تلقائياً: متوقف'}
-                    onClick={() => {
-                      setAutoFullscreenOn(!autoFs);
-                      setAutoFs(!autoFs);
-                    }}
-                  />
-                )}
-                {!isInstalledApp() && (
-                  <MenuItem
-                    icon={<MonitorSmartphone className="w-3.5 h-3.5" />}
-                    label="تثبيت آن على الشاشة الرئيسية"
-                    onClick={() => {
-                      setShowInstallHint(true);
-                      setShowSettingsMenu(false);
-                    }}
-                  />
-                )}
-                <MenuItem
-                  icon={isDarkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-                  label={isDarkMode ? 'الوضع الفاتح' : 'الوضع الداكن'}
-                  onClick={onToggleTheme}
-                />
-                {hasLamaData && (
-                  <MenuItem
-                    icon={perspective === 'lama' ? <Shield className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    label={perspective === 'lama' ? 'معاينة كمستخدم جديد' : 'الرجوع لملف لمى'}
-                    onClick={() => onChangePerspective(perspective === 'lama' ? 'new_user' : 'lama')}
-                  />
-                )}
-                {session.isAdmin && (
-                  <>
-                <div className="h-px bg-[#E5E1D8] dark:bg-[#2C2A26] my-1" />
-                <MenuItem
-                  icon={<Flag className="w-3.5 h-3.5" />}
-                  label="وضع تحرير الأدوات"
-                  onClick={() => {
-                    setUiEdit(true);
-                    setShowSettingsMenu(false);
-                  }}
-                />
-                <MenuItem
-                  icon={<Database className="w-3.5 h-3.5" />}
-                  label="ملف لمى والمزامنة المحلية"
-                  onClick={() => {
-                    onOpenOwnerSync();
-                    setShowSettingsMenu(false);
-                  }}
-                />
-                  </>
-                )}
-                <div className="px-2 pt-1.5 pb-0.5 text-center text-[11px] leading-relaxed text-[#7A7266] dark:text-[#9A9285]">
+            <ProfileCard state={state} onUpdateState={onUpdateState} name={userName} code={signedIn ? userCode : ''}
+              photo={photo} onPhoto={setPhoto} updates={updates} settings={settings} onClose={() => setShowProfileMenu(false)}
+              footer={
+                <div className="px-2 pt-1 text-center text-[11px] leading-relaxed text-[#7A7266] dark:text-[#9A9285]">
                   <p style={{ textAlign: 'justify' }}>{DEDICATION}</p>
-                                    <p>أختكم لمى الكلبي · <span dir="ltr">lama.alkalbi@outlook.sa</span></p>
+                  <p>أختكم لمى الكلبي · <span dir="ltr">lama.alkalbi@outlook.sa</span></p>
                 </div>
-              </div>
-            </>
+              } />
           )}
         </div>
 

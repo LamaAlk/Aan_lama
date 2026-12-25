@@ -7,6 +7,7 @@ import { MarqumCalendar } from './MarqumCalendar';
 import { MarqumDhikr } from './MarqumDhikr';
 import { MarqumKaleem } from './MarqumKaleem';
 import { SectionIcon } from './RaqimNavPill';
+import { MARQUM_TABS, setMarqumTab, useMarqumTab } from '../utils/marqumTab';
 import { QuranBookFan } from './QuranBookFan';
 import { ReadingTimePattern, SESSIONS } from './ReadingTimePattern';
 
@@ -126,14 +127,72 @@ function phoneView(w: number, h: number): View {
   return { ...PHONE, s, calH, h: PHONE.cal.y + calH + 43, x: (w - PAGE_W * s) / 2 };
 }
 
-const Piece: React.FC<{ x: number; y: number; w: number; h: number; k?: number; zoom?: boolean; tall?: string; children: React.ReactNode }> = ({ x, y, w, h, k = 1, zoom, tall, children }) => (
-  <div className="absolute" style={{ left: x, top: y, width: w, height: h, transform: k === 1 ? undefined : `scale(${k})`, transformOrigin: '0 0' }}>
-    <div dir="rtl" className="relative w-full h-full overflow-hidden bg-white text-[#222] rounded-[3px]" {...(zoom ? { 'data-zoom-tall': tall } : { 'data-zoom-skip': '' })}>
-      {/* section لا div: قاعدة عامة تلوّن كل div مباشر داخل data-zoom-skip بالأبيض */}
-      <section className="absolute inset-0">{children}</section>
+/* كل قطعة في خانتها: محتواها بنسبه داخل الخانة فلا يتمطط عند التوسيع والتضييق */
+const Piece: React.FC<{ cell: Cell; nw?: number; nh?: number; zoom?: boolean; tall?: string; children: React.ReactNode }> = ({ cell, nw = cell.w, nh = cell.h, zoom, tall, children }) => {
+  const k = Math.min(cell.w / nw, cell.h / nh);
+  return (
+    <div className="absolute overflow-hidden bg-white rounded-[3px]" style={{ left: cell.x, top: cell.y, width: cell.w, height: cell.h }}>
+      <div className="absolute" style={{ left: (cell.w - nw * k) / 2, top: (cell.h - nh * k) / 2, width: nw, height: nh, transform: k === 1 ? undefined : `scale(${k})`, transformOrigin: '0 0' }}>
+        <div dir="rtl" className="relative w-full h-full overflow-hidden bg-white text-[#222]" {...(zoom ? { 'data-zoom-tall': tall } : { 'data-zoom-skip': '' })}>
+          {/* section لا div: قاعدة عامة تلوّن كل div مباشر داخل data-zoom-skip بالأبيض */}
+          <section className="absolute inset-0">{children}</section>
+        </div>
+      </div>
     </div>
-  </div>
-);
+  );
+};
+
+/* تعديل لمى على المقاسات: كل فاصل يُحفظ كنسبة من اللوحة، للجوال وحده وللشاشة العريضة وحدها */
+type Cell = { x: number; y: number; w: number; h: number };
+type Split = 'row' | 'row2' | 'a' | 'b' | 'cal';
+type Layout = Partial<Record<Split, number>>;
+const LAYOUT_KEY = 'aan-marqum-layout-v1';
+const CAL_SHARE = 1.7 / 2.7;
+const loadLayouts = (): { phone?: Layout; wide?: Layout } => {
+  try { return JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') || {}; } catch { return {}; }
+};
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+function arrange(view: View, phone: boolean, l: Layout) {
+  const top: Cell = { ...view.top, w: TOP.w, h: TOP.h };
+  const charts: Cell = { x: view.charts.x, y: view.charts.y, w: CHARTS.w * view.charts.k, h: CHARTS.h * view.charts.k };
+  const pattern: Cell = { x: view.pattern.x, y: view.pattern.y, w: PATTERN.w * view.pattern.k, h: PATTERN.h * view.pattern.k };
+  const cal: Cell = { ...view.cal, w: view.calW, h: view.calH };
+  /* لا تصغر أي بطاقة عن نصف مقاسها الأصلي تقريبًا */
+  const move = (v: number | undefined, size: number, before: number, after: number) => clamp((v || 0) * size, -before * 0.55, after * 0.55);
+  const handles: Array<{ id: Split; upright: boolean; x: number; y: number; length: number; per: number }> = [];
+  const gapY = (a: Cell, b: Cell) => (a.y + a.h + b.y) / 2;
+  const gapX = (a: Cell, b: Cell) => (a.x + a.w + b.x) / 2;
+  if (phone) {
+    const d1 = move(l.row, view.h, top.h, pattern.h);
+    top.h += d1; for (const c of [pattern, charts]) { c.y += d1; c.h -= d1; }
+    const d2 = move(l.row2, view.h, pattern.h, cal.h);
+    pattern.h += d2; charts.h += d2; cal.y += d2; cal.h -= d2;
+    const a = move(l.a, view.w, pattern.w, charts.w);
+    pattern.w += a; charts.x += a; charts.w -= a;
+    handles.push(
+      { id: 'row', upright: false, x: top.x, y: gapY(top, pattern), length: top.w, per: view.h },
+      { id: 'row2', upright: false, x: cal.x, y: gapY(pattern, cal), length: cal.w, per: view.h },
+      { id: 'a', upright: true, x: gapX(pattern, charts), y: pattern.y, length: pattern.h, per: view.w },
+    );
+  } else {
+    const d = move(l.row, view.h, top.h, cal.h);
+    charts.h += d; top.h += d; for (const c of [pattern, cal]) { c.y += d; c.h -= d; }
+    const a = move(l.a, view.w, charts.w, top.w);
+    charts.w += a; top.x += a; top.w -= a;
+    const b = move(l.b, view.w, pattern.w, cal.w);
+    pattern.w += b; cal.x += b; cal.w -= b;
+    handles.push(
+      { id: 'row', upright: false, x: 0, y: gapY(charts, pattern), length: view.w, per: view.h },
+      { id: 'a', upright: true, x: gapX(charts, top), y: top.y, length: top.h, per: view.w },
+      { id: 'b', upright: true, x: gapX(pattern, cal), y: cal.y, length: cal.h, per: view.w },
+    );
+  }
+  const share = clamp(CAL_SHARE + (l.cal || 0), 0.45, 0.8);
+  // داخل بطاقة التقويم: التقويم يسار وكليم يمين حسب اتجاه العربية
+  handles.push({ id: 'cal', upright: true, x: cal.x + cal.w * (1 - share), y: cal.y, length: cal.h, per: cal.w });
+  return { top, charts, pattern, cal, share, handles };
+}
 
 export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: AppState) => AppState) => void }> = ({ state, onUpdateState }) => {
   const khatmah = computeKhatmahAnalytics(state);
@@ -141,7 +200,8 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   const goal = state.dailyPagesGoal || DEFAULT_GOAL;
   const pct = (n: number) => ((n * 100) / 604).toFixed(1);
   const real = realMonth(state), month = real || MOCK_MONTH;
-  const [tab, setTab] = useState<'khatmah' | 'dhikr'>('khatmah');
+  const tab = useMarqumTab();
+  const [layouts, setLayouts] = useState(loadLayouts);
 
   const box = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0, phone: window.matchMedia('(max-width: 767px)').matches });
@@ -160,7 +220,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   const ready = size.w > 0 && size.h > 0;
   const view: View = phone ? phoneView(size.w, size.h) : ready ? solve(size.w, size.h) : PHONE;
 
-  const tabs = ([['khatmah', 'الختمة', 'quran'], ['dhikr', 'الذكر', 'misbaha']] as const).map(([id, name, icon]) => ({ id, name, icon, on: tab === id }));
+  const tabs = MARQUM_TABS.map(([id, name, icon]) => ({ id, name, icon, on: tab === id }));
   const tabStyle = (on: boolean): React.CSSProperties => ({ border: 0, background: on ? '#dff5e7' : '#f2f2f2', color: on ? '#146c3a' : '#777' });
 
   const topCard = (
@@ -224,44 +284,86 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
     </>
   );
 
+  const mode = phone ? 'phone' : 'wide';
+  const layout = layouts[mode] || {};
+  const custom = Object.keys(layout).length > 0;
+  const save = (next: { phone?: Layout; wide?: Layout }) => {
+    setLayouts(next);
+    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(next)); } catch { /* private window */ }
+  };
+  const cells = arrange(view, phone, layout);
+
+  const drag = (h: (typeof cells.handles)[number]) => (e: React.PointerEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const from = h.upright ? e.clientX : e.clientY;
+    const start = h.id === 'cal' ? cells.share - CAL_SHARE : layout[h.id] || 0;
+    const move = (ev: PointerEvent) => {
+      const px = (h.upright ? ev.clientX : ev.clientY) - from;
+      let v = start + ((h.id === 'cal' ? -px : px) / view.s) / h.per;
+      v = h.id === 'cal' ? clamp(v, 0.45 - CAL_SHARE, 0.8 - CAL_SHARE) : clamp(v, -0.4, 0.4);
+      save({ ...layouts, [mode]: { ...layout, [h.id]: v } });
+    };
+    const end = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  };
+
   const board = (
     <div dir="ltr" className="absolute top-0" style={{ left: view.x, width: view.w, height: view.h, transform: `scale(${view.s})`, transformOrigin: '0 0' }}>
-      <Piece {...view.top} {...TOP} zoom={phone} tall="950,1685">{topCard}</Piece>
-      <Piece {...view.charts} {...CHARTS} zoom>{chartsCard}</Piece>
-      <Piece {...view.pattern} {...PATTERN} zoom>
+      <Piece cell={cells.top} nw={TOP.w} nh={TOP.h} zoom={phone} tall="950,1685">{topCard}</Piece>
+      <Piece cell={cells.charts} nw={CHARTS.w} nh={CHARTS.h} zoom>{chartsCard}</Piece>
+      <Piece cell={cells.pattern} nw={PATTERN.w} nh={PATTERN.h} zoom>
         <div className="absolute top-0 right-0" style={{ width: 700, height: 788 }}><ReadingTimePattern /></div>
         <MiniTable title="ساعة القراءة المفضلة" top={180} rows={FAVOURITES.map((f) => [f.name, `${f.count} جلسات`])} />
         <MiniTable title="متوسط مدة القراءة المفضلة" top={420} rows={FAVOURITES.map((f) => [`${f.avg} دقيقة`, `من ${f.name}`])} />
       </Piece>
-      <Piece {...view.cal} w={view.calW} h={view.calH}>
+      <Piece cell={cells.cal}>
         {/* البطاقة قسمان: التقويم، وبجانبه نبذة كليم */}
         <div className="flex h-full">
-          <div className="min-w-0 h-full" style={{ flex: '1.7 1 0' }}><MarqumCalendar state={state} big={phone} /></div>
-          <div className="min-w-0 h-full" style={{ flex: '1 1 0' }}><MarqumKaleem state={state} big={phone} /></div>
+          <div className="min-w-0 h-full" style={{ flex: `${cells.share} 1 0` }}><MarqumCalendar state={state} big={phone} /></div>
+          <div className="min-w-0 h-full" style={{ flex: `${1 - cells.share} 1 0` }}><MarqumKaleem state={state} big={phone} /></div>
         </div>
       </Piece>
+      {cells.handles.map((h) => {
+        const thick = 18 / view.s, long = Math.min(h.length, 46 / view.s), thin = 4 / view.s;
+        return (
+          <div key={h.id} role="separator" aria-orientation={h.upright ? 'vertical' : 'horizontal'} aria-label="تغيير مقاس البطاقات"
+            data-zoom-skip="" onPointerDown={drag(h)} onClick={(e) => e.stopPropagation()}
+            className={`absolute z-10 grid place-items-center !bg-transparent ${h.upright ? 'cursor-col-resize' : 'cursor-row-resize'}`}
+            style={{ touchAction: 'none', ...(h.upright
+              ? { left: h.x - thick / 2, top: h.y + (h.length - long) / 2, width: thick, height: long }
+              : { left: h.x + (h.length - long) / 2, top: h.y - thick / 2, width: long, height: thick }) }}>
+            <span className="block rounded-full" style={{ width: h.upright ? thin : long, height: h.upright ? long : thin, background: '#b9c4bd' }} />
+          </div>
+        );
+      })}
     </div>
+  );
+
+  const reset = custom && tab === 'khatmah' && (
+    <button type="button" data-zoom-skip="" onClick={() => { const next = { ...layouts }; delete next[mode]; save(next); }}
+      className="h-[30px] px-3 rounded-[7px] text-[12px] font-semibold cursor-pointer whitespace-nowrap" style={tabStyle(false)}>
+      الرجوع للوضع الافتراضي
+    </button>
   );
 
   return (
     <div className="mq-phone relative flex-1 min-h-0 min-w-0 flex flex-col">
       {phone ? (
-        <div className="relative shrink-0 z-[1]" style={{ height: 95 * (size.w || 360) / PAGE_W }} data-zoom-skip="">
-          <section dir="ltr" className="absolute top-0 left-0" style={{ width: PAGE_W, height: 95, transform: `scale(${(size.w || 360) / PAGE_W})`, transformOrigin: '0 0' }}>
-            {tabs.map(({ id, name, icon, on }, i) => (
-              <button key={id} type="button" aria-label={name} title={name} aria-pressed={on} onClick={() => setTab(id)}
-                className="absolute grid place-items-center" style={{ left: i ? 921 : 1247, top: -20, width: 294, height: 132, padding: 0 }}>
-                <span className="grid place-items-center w-full rounded-[16px]" style={{ height: 90, ...tabStyle(on) }}><span style={{ transform: 'scale(2.8)' }}><SectionIcon id={icon} /></span></span>
-              </button>
-            ))}
-          </section>
-        </div>
+        <div className="shrink-0 h-[14px] flex justify-center items-center" style={reset ? { height: 36 } : undefined}>{reset}</div>
       ) : (
         <div dir="rtl" className="absolute flex gap-[10px]" style={{ top: 10, right: 300 }} data-zoom-skip="">
           {tabs.map(({ id, name, icon, on }) => (
-            <button key={id} type="button" aria-label={name} title={name} aria-pressed={on} onClick={() => setTab(id)}
+            <button key={id} type="button" aria-label={name} title={name} aria-pressed={on} onClick={() => setMarqumTab(id)}
               className="w-[56px] h-[32px] rounded-[7px] grid place-items-center" style={tabStyle(on)}><SectionIcon id={icon} /></button>
           ))}
+          {reset}
         </div>
       )}
       <div ref={box} className={`relative flex-1 min-h-0 ${phone ? 'overflow-hidden' : 'mt-[52px] mx-[10px] mb-[10px] overflow-hidden'}`}>

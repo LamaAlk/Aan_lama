@@ -4,6 +4,7 @@
  * the open one), then a second, smaller frosted layer holding the open page's sections
  * (محفوظ: ذكر فلو · القرآن · السبحة · كليم · المكتبة), 15 px apart, all of them icons.
  */
+import { MARQUM_TABS, setMarqumTab, useMarqumTab } from '../utils/marqumTab';
 import quranBook from '../assets/brand/nav/quran-book.png';
 import React from 'react';
 import { Smartphone } from 'lucide-react';
@@ -111,6 +112,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
   onSelectLibrarySection,
   isImmersive,
 }) => {
+  const marqumTab = useMarqumTab();
   if (isImmersive) return null;
 
   const page: Page =
@@ -187,6 +189,18 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
           >
             <SectionIcon id="books" />
           </button>
+        </span>
+      )}
+
+      {/* على الجوال: أيقونتا القرآن والمسبحة لصفحتي مرقوم تحت مع الشريط */}
+      {page === 'marqum' && (
+        <span className="marqum-tabs frost-dark hidden max-md:flex items-center">
+          {MARQUM_TABS.map(([id, label, icon]) => (
+            <button key={id} type="button" aria-label={label} title={label} aria-pressed={marqumTab === id} onClick={() => setMarqumTab(id)}
+              className={`${btn} h-[34px] w-[40px] ${marqumTab === id ? '!bg-[#dff5e7]' : ''}`}>
+              <SectionIcon id={icon} />
+            </button>
+          ))}
         </span>
       )}
 

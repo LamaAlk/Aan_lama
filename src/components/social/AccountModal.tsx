@@ -675,7 +675,7 @@ const MyAccountPanel: React.FC<{ isDark: boolean; onSignedOut: () => void; askLo
 
 // ─────────────────────────────────────────────────────────────── friends
 
-const FriendsPanel: React.FC<{ onVisit: (uid: string) => void }> = ({ onVisit }) => {
+export const FriendsPanel: React.FC<{ onVisit: (uid: string) => void }> = ({ onVisit }) => {
   const session = useCloudSession();
   const profile = session.profile!;
   const [method, setMethod] = useState<'type' | 'image' | 'camera'>('type');
@@ -881,7 +881,7 @@ const FriendsPanel: React.FC<{ onVisit: (uid: string) => void }> = ({ onVisit })
 
 // ─────────────────────────────────────────────────────────────── privacy
 
-const PrivacyPanel: React.FC<{
+export const PrivacyPanel: React.FC<{
   state: AppState;
   onUpdateState: (updater: (prev: AppState) => AppState) => void;
 }> = ({ state, onUpdateState }) => {
