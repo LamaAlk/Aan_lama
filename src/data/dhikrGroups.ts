@@ -1,3 +1,5 @@
+import type { CustomDhikrGroup } from '../types';
+
 /** أذكار المسبحتين (العادية والصوتية) في مجموعات، كما وضعتها لمى */
 export interface GroupedDhikr { title: string; text: string; target: number; note?: string }
 export interface DhikrGroup { name: string; items: GroupedDhikr[] }
@@ -32,8 +34,13 @@ export const DHIKR_GROUPS: DhikrGroup[] = [
 const plain = (t: string) => t.replace(/[\u064B-\u065F\u0670]/g, '').replace(/[،,.]/g, ' ').replace(/\s+/g, ' ').trim();
 /** الذكر نفسه ولو اختلف التشكيل أو الفواصل */
 export const sameDhikr = (a: string, b: string) => plain(a) === plain(b);
-/** اسم الذكر في الجدول، مثل «التسبيح 1» */
-export const dhikrTitle = (text: string): string | undefined => {
-  const d = DHIKR_GROUPS.flatMap((g) => g.items).find((i) => sameDhikr(i.text, text));
-  return d && (d.note ? `${d.title} · ${d.note}` : d.title);
-};
+
+/** المجموعات الأصلية ومعها المضاف من المستخدم؛ الاسم نفسه يعني الإضافة إلى المجموعة نفسها */
+export function withCustomGroups(custom: CustomDhikrGroup[] = []): Array<DhikrGroup & { own: boolean; builtIn: number }> {
+  const add = (name: string, from: number, items: CustomDhikrGroup['items']) => items.map((d, i) => ({ title: `${name} ${from + i + 1}`, text: d.text, target: d.target }));
+  const extra = (name: string) => custom.find((c) => c.name === name)?.items ?? [];
+  return [
+    ...DHIKR_GROUPS.map((g) => ({ name: g.name, items: [...g.items, ...add(g.name, g.items.length, extra(g.name))], own: false, builtIn: g.items.length })),
+    ...custom.filter((c) => !DHIKR_GROUPS.some((g) => g.name === c.name)).map((c) => ({ name: c.name, items: add(c.name, 0, c.items), own: true, builtIn: 0 })),
+  ];
+}

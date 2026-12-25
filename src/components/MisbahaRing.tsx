@@ -46,7 +46,7 @@ export const MisbahaRing: React.FC<{
 
 /** اسم مرحلة الشجرة وما بلغته؛ يظهر الاسم الجديد بحركة عند كل مئة */
 const TreeStage: React.FC<{ tree: number }> = ({ tree }) => {
-  const { name, progress } = treeStage(tree);
+  const { name, leaves } = treeStage(tree);
   const ref = useRef<HTMLElement>(null);
   const shown = useRef(name);
   useLayoutEffect(() => {
@@ -58,7 +58,7 @@ const TreeStage: React.FC<{ tree: number }> = ({ tree }) => {
   return (
     <p dir="rtl" aria-live="polite" className="shrink-0 flex items-baseline justify-center gap-2 text-sm leading-5">
       <b ref={ref} className="inline-block">{name}</b>
-      <span className="tabular-nums opacity-75">{progress}</span>
+      <span className="tabular-nums opacity-75">{leaves}</span>
     </p>
   );
 };
@@ -123,7 +123,7 @@ export type TreePreview = ReturnType<typeof useTreePreview>;
 /** ترتيب المسبحتين فوق المشهد: مكان الشجرة، وتحته اسم الذكر وعدده، وتحته الدائرة */
 export const MisbahaStage: React.FC<{ preview: TreePreview; canPreview?: boolean; heading: React.ReactNode; children: React.ReactNode }> = ({ preview, canPreview, heading, children }) => (
   <div className="w-full md:w-auto md:flex-1 min-w-0 md:min-h-0 shrink-0 md:shrink flex flex-col items-center gap-1.5">
-    <div data-tree-slot="" className="relative w-full h-[40dvh] min-h-[220px] md:h-auto md:flex-1 md:min-h-0">
+    <div data-tree-slot="" className="relative w-full h-[38dvh] min-h-[210px] md:h-auto md:flex-1 md:min-h-0">
       {canPreview && (
         <button type="button" onClick={preview.toggle}
           aria-label={preview.playing ? 'إيقاف المعاينة' : 'تسريع مراحل الشجرة في دقيقة'} title={preview.playing ? 'إيقاف المعاينة' : 'تسريع مراحل الشجرة في دقيقة'}

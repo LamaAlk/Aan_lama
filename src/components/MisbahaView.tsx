@@ -217,6 +217,10 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
     onUpdateState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }));
   };
 
+  const dhikrList = (
+    <DhikrGroups activeText={activeMis.title} onSelect={handleSelectGrouped} custom={state.customDhikrGroups}
+      onCustom={(customDhikrGroups) => onUpdateState((prev) => ({ ...prev, customDhikrGroups }))} />
+  );
   const goal = Math.max(1, activeMis.goal || 100);
   const preview = useTreePreview(treeOf(activeMis));
   const completedRounds = Math.floor(activeMis.count / goal);
@@ -225,7 +229,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
     <div className="relative flex flex-row w-full h-full overflow-hidden select-none text-[#1A1917] dark:text-[#F3EFE7] transition-colors">
       <TreeBackdrop tree={preview.tree} />
       {voiceMode ? (
-        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} preview={preview} canPreview={canPreview} totalDailyTasbih={voiceTotal}
+        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} preview={preview} canPreview={canPreview} dhikrList={dhikrList} totalDailyTasbih={voiceTotal}
           onSelect={handleSelectGrouped} onTarget={handleSetGoal} onCount={handleVoiceCount} />
       ) : (
       <div className="relative flex-1 min-w-0 h-full flex flex-col md:flex-row gap-3 md:gap-5 px-2.5 md:px-5 pt-2.5 md:pt-[56px] pb-3 overflow-y-auto md:overflow-hidden">
@@ -235,7 +239,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
             className="w-[min(42vw,23dvh)] min-w-[140px] aspect-square md:w-[min(190px,26dvh)]" />
         </MisbahaStage>
         <div className="w-full shrink-0 md:order-first md:self-start md:w-[270px] md:max-h-full md:overflow-y-auto rounded-md bg-white/55 dark:bg-black/40 p-1">
-          <DhikrGroups activeText={activeMis.title} onSelect={handleSelectGrouped} />
+          {dhikrList}
         </div>
       </div>
       )}

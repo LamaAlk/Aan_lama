@@ -500,7 +500,7 @@ html .aan-alert-dot{background:#E11D2A!important;filter:none!important}
   background: conic-gradient(from 178deg at 80% 0%, transparent 0deg 3deg, rgba(255,254,246,.85) 9deg, transparent 15deg 19deg, rgba(255,254,246,.95) 27deg, transparent 34deg 38deg, rgba(255,254,246,.8) 43deg, transparent 48deg 52deg, rgba(255,254,246,.95) 60deg, transparent 67deg 71deg, rgba(255,254,246,.7) 77deg, transparent 84deg);
   -webkit-mask-image: radial-gradient(circle at 80% 0%, #000 0 25%, rgba(0,0,0,.6) 65%, transparent 110%);
   mask-image: radial-gradient(circle at 80% 0%, #000 0 25%, rgba(0,0,0,.6) 65%, transparent 110%);
-  transform-origin: 80% 0%; will-change: transform; animation: aan-rays 9s ease-in-out infinite alternate;
+  inset: -12%; transform-origin: 80% 0%; will-change: transform; animation: aan-rays 9s ease-in-out infinite alternate;
 }
 .dark .aan-rays { opacity: .35; }
 .aan-rays-front { opacity: .16; animation-duration: 13s; animation-direction: alternate-reverse; }

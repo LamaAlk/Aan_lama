@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { DhikrGroups, DhikrHeading } from './DhikrGroups';
+import { DhikrHeading } from './DhikrGroups';
 import { sameDhikr, type GroupedDhikr } from '../data/dhikrGroups';
 import { toArabicDigits } from '../mushaf/data/surahs';
 import {
@@ -57,6 +57,7 @@ interface VoiceSabhahPanelProps {
   count: number;
   preview: TreePreview;
   canPreview?: boolean;
+  dhikrList: React.ReactNode;
   totalDailyTasbih: number;
   onSelect: (d: GroupedDhikr) => void;
   onTarget: (n: number) => void;
@@ -83,6 +84,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   count,
   preview,
   canPreview,
+  dhikrList,
   totalDailyTasbih,
   onSelect,
   onTarget,
@@ -915,7 +917,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
           <div className="shrink-0 w-full md:order-first md:self-start md:w-[230px] md:max-h-full flex flex-col gap-2 rounded-md bg-white/55 dark:bg-black/40 p-1 pb-2">
           <div className="w-full md:min-h-0 md:overflow-y-auto">
-            <DhikrGroups activeText={activePhraseText} onSelect={onSelect} />
+            {dhikrList}
           {/* Compact Saved Voiceprint IDs */}
           {voiceprints.length > 0 && (
             <div className="pt-2 px-2 space-y-1.5">

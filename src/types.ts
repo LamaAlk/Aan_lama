@@ -1,3 +1,5 @@
+export interface CustomDhikrGroup { name: string; items: { text: string; target: number }[] }
+
 export interface MisbahaItem {
   id: number;
   title: string;
@@ -519,6 +521,8 @@ export interface AppState {
   dailyLoggedVersesDate?: string;
   dailyLoggedVerseIds?: string[];
   recentMisbahaIds?: number[];
+  /** ما أُضيف إلى قائمة أذكار المسبحة: مجموعات جديدة، وأذكار داخل المجموعات */
+  customDhikrGroups?: CustomDhikrGroup[];
   duaPreferences?: DuaStylePreferences;
   calendarPreferences?: CalendarStylePreferences;
   appFontScale?: number;

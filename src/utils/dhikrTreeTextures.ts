@@ -7,7 +7,7 @@ const canvasOf = (w: number, h: number) => {
 };
 const chance = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
-/** غصين بأحد عشر ورقة ذات عروق وظل: صورة لونه، وصورة شكله للشفافية */
+/** غصين بخمس وعشرين ورقة ذات عروق وظل: صورة لونه، وصورة شكله للشفافية */
 export function leafTextures(): { color: THREE.CanvasTexture; shape: THREE.CanvasTexture } {
   const N = 512, rnd = chance(77), col = canvasOf(N, N), cut = canvasOf(N, N);
   col.x.fillStyle = '#4d7f33'; col.x.fillRect(0, 0, N, N);
@@ -16,28 +16,34 @@ export function leafTextures(): { color: THREE.CanvasTexture; shape: THREE.Canva
     x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(w * 0.75, -l * 0.18, w * 0.62, -l * 0.7, 0, -l); x.bezierCurveTo(-w * 0.62, -l * 0.7, -w * 0.75, -l * 0.18, 0, 0); x.closePath();
   };
   const leaf = (px: number, py: number, turn: number, l: number) => {
-    const w = l * 0.56, light = rnd();
+    const w = l * 0.72, light = rnd();
     [col.x, cut.x].forEach((x) => { x.save(); x.translate(px, py); x.rotate(turn); });
     cut.x.fillStyle = '#fff'; outline(cut.x, l, w); cut.x.fill();
     const x = col.x;
     // ظل خفيف على الورق الذي تحتها
-    x.save(); x.translate(3, 7); x.fillStyle = 'rgba(16,34,12,.38)'; outline(x, l, w * 1.06); x.fill(); x.restore();
+    x.save(); x.translate(2, 4); x.fillStyle = 'rgba(16,34,12,.38)'; outline(x, l, w * 1.06); x.fill(); x.restore();
     const g = x.createLinearGradient(-w / 2, 0, w / 2, 0), h = 88 + light * 14, k = 27 + light * 12;
     g.addColorStop(0, `hsl(${h} 46% ${k + 9}%)`); g.addColorStop(0.47, `hsl(${h} 47% ${k + 3}%)`); g.addColorStop(0.53, `hsl(${h + 4} 48% ${k - 6}%)`); g.addColorStop(1, `hsl(${h + 2} 46% ${k + 1}%)`);
     outline(x, l, w); x.fillStyle = g; x.fill(); x.save(); x.clip();
-    x.strokeStyle = 'rgba(214,232,160,.5)'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -l); x.stroke();
-    x.lineWidth = 1.1; x.strokeStyle = 'rgba(210,230,160,.3)';
+    x.strokeStyle = 'rgba(214,232,160,.5)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -l); x.stroke();
+    x.lineWidth = 0.7; x.strokeStyle = 'rgba(210,230,160,.3)';
     for (let i = 1; i < 7; i++) { const y = -l * (i / 7.4); x.beginPath(); x.moveTo(-w * 0.5, y - l * 0.13); x.quadraticCurveTo(-w * 0.2, y - l * 0.02, 0, y); x.quadraticCurveTo(w * 0.2, y - l * 0.02, w * 0.5, y - l * 0.13); x.stroke(); }
     x.restore();
     [col.x, cut.x].forEach((q) => q.restore());
   };
-  [col.x, cut.x].forEach((x, i) => { x.strokeStyle = i ? '#fff' : '#6d5a35'; x.lineWidth = 7; x.beginPath(); x.moveTo(N / 2, N); x.quadraticCurveTo(N * 0.53, N * 0.6, N / 2, N * 0.34); x.stroke(); });
-  for (let i = 0; i < 5; i++) {
-    const y = N * (0.9 - i * 0.125), size = N * (0.36 - i * 0.012);
-    leaf(N / 2, y, 1.12 - i * 0.07 + (rnd() - 0.5) * 0.25, size);
-    leaf(N / 2, y - N * 0.05, -1.12 + i * 0.07 + (rnd() - 0.5) * 0.25, size);
+  // عود رئيسي وأربعة فروع جانبية
+  const twig = (x0: number, y0: number, x1: number, y1: number, w: number) => [col.x, cut.x].forEach((x, i) => { x.strokeStyle = i ? '#fff' : '#6d5a35'; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); });
+  const arms: Array<[number, number, number, number, number]> = [[0.5, 0.84, 0.17, 0.66, 5], [0.5, 0.76, 0.84, 0.58, 5], [0.5, 0.56, 0.21, 0.32, 5], [0.5, 0.5, 0.78, 0.25, 5]];
+  twig(N / 2, N, N / 2, N * 0.22, 7);
+  arms.forEach(([a, b, c, d]) => twig(a * N, b * N, c * N, d * N, 4));
+  // خمس أوراق على كل فرع جانبي، وخمس على العود الرئيسي: 25
+  for (const [a, b, c, d, n] of [...arms, [0.5, 0.62, 0.5, 0.2, 5] as [number, number, number, number, number]]) {
+    const along = Math.atan2(c - a, -(d - b));
+    for (let i = 0; i < n; i++) {
+      const last = i === n - 1, t = last ? 1 : 0.3 + 0.2 * i, side = last ? 0 : (i % 2 ? 1 : -1) * (0.95 + rnd() * 0.25);
+      leaf((a + (c - a) * t) * N, (b + (d - b) * t) * N, along + side + (rnd() - 0.5) * 0.2, N * (0.17 + rnd() * 0.03));
+    }
   }
-  leaf(N / 2, N * 0.37, (rnd() - 0.5) * 0.2, N * 0.35);
   const color = new THREE.CanvasTexture(col.c), shape = new THREE.CanvasTexture(cut.c);
   color.colorSpace = THREE.SRGBColorSpace;
   color.anisotropy = 4;

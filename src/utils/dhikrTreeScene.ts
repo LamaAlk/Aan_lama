@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FRUITS, growth, SAPLING, TREE_FULL } from './dhikrTree';
+import { FRUITS, growth, SPRAYS, SPRAYS_PER_DHIKR, TREE_FULL } from './dhikrTree';
 import { barkTexture, leafTextures } from './dhikrTreeTextures';
 
 /* شجرة الذكر ثلاثية الأبعاد. الهيكل المكتمل يُبنى مرة واحدة ببذرة عشوائية ثابتة، ثم يُحسب شكله
@@ -37,7 +37,7 @@ interface Branch {
   from: THREE.Vector3;
   size: number;
 }
-interface Leaf { on: Branch; at: number; off: THREE.Vector3; turn: THREE.Quaternion; size: number; birth: number; gone: number }
+interface Leaf { on: Branch; at: number; off: THREE.Vector3; turn: THREE.Quaternion; size: number }
 
 const ROOT_SPAN = 0.92;
 
@@ -55,21 +55,21 @@ function growSkeleton(rnd: () => number): Branch[] {
   const all: Branch[] = [];
   const add = (b: Omit<Branch, 'from' | 'size'>) => { const x = { ...b, from: new V(), size: 0 }; all.push(x); return x; };
   const none = new V();
-  const trunk = add({ parent: null, at: 0, dir: new V(0.1, 1, 0.04).normalize(), bend: new V(-0.16, 0, 0.06), wave: new V(0.1, 0, -0.05), len: 1.95, rad: 0.27, birth: -0.06, span: 0.8, depth: 0 });
+  const trunk = add({ parent: null, at: 0, dir: new V(0.1, 1, 0.04).normalize(), bend: new V(-0.12, 0, 0.05), wave: new V(0.05, 0, -0.03), len: 2.15, rad: 0.25, birth: -0.06, span: 0.8, depth: 0 });
   const tangent = (b: Branch, t: number) => tangentOf(b, t, new V());
   const side = (axis: THREE.Vector3, turn: number, open: number) => {
     const u = new V(Math.cos(turn), 0, Math.sin(turn));
     u.addScaledVector(axis, -u.dot(axis)).normalize();
     return axis.clone().multiplyScalar(Math.cos(open)).addScaledVector(u, Math.sin(open)).normalize();
   };
-  // ثمانية أفرع طويلة؛ في طرف كل فرع تاج مستقل يتجه إلى أعلى كأنه شجرة
-  const N1 = 8;
+  // أفرع تملأ قبة مستديرة؛ في طرف كل فرع تاج مستقل يتجه إلى أعلى كأنه شجرة
+  const N1 = 11;
   for (let i = 0; i < N1; i++) {
-    const k = i / (N1 - 1), top = i === N1 - 1, at = top ? 1 : 0.4 + 0.58 * k, turn = i * 2.399 + 0.5, open = top ? 0.2 : 1.4 - 0.45 * k;
+    const k = i / (N1 - 1), top = i === N1 - 1, at = top ? 1 : 0.42 + 0.56 * k, turn = i * 2.399 + 0.5, open = top ? 0.1 : 1.36 - 0.72 * k;
     const b1 = add({
       parent: trunk, at, dir: side(up3, turn, open), bend: new V(0, top ? 0 : 0.1 + 0.08 * rnd(), 0),
       wave: new V(Math.sin(turn) * 0.05, 0.045, -Math.cos(turn) * 0.05),
-      len: top ? 0.5 : 1.6 - 0.55 * k + rnd() * 0.1, rad: 0.115 - 0.035 * k, birth: 0.09 + 0.2 * k, span: 0.4, depth: 1,
+      len: top ? 0.5 : 1.42 - 0.5 * k + rnd() * 0.12, rad: 0.115 - 0.035 * k, birth: 0.09 + 0.2 * k, span: 0.4, depth: 1,
     });
     const n2 = 8;
     for (let j = 0; j < n2; j++) {
@@ -88,18 +88,6 @@ function growSkeleton(rnd: () => number): Branch[] {
     }
   }
   return all;
-}
-
-/** ورقة منحنية على طولها، قاعدتها عند الأصل */
-function leafGeometry() {
-  const pos: number[] = [], idx: number[] = [], rows = [[0, 0.03, 0], [0.32, 0.25, 0.05], [0.68, 0.2, 0.04], [1, 0, -0.08]];
-  rows.forEach(([y, w, z]) => pos.push(-w, y, z + w * 0.32, 0, y, z, w, y, z + w * 0.32));
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) { const a = r * 3 + c; idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
 }
 
 /** زهرة بخمس بتلات ملوّنة من قلبها إلى أطرافها */
@@ -192,24 +180,31 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   const aim = (d: THREE.Vector3) => new THREE.Quaternion().setFromUnitVectors(up, d.normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(up, rnd() * Math.PI * 2));
   const any = () => new V(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1);
   const trunk = branches[0];
-  // ورقتا النبتة ثم أوراق الساق الأولى، وتذبل حين تكبر الشجرة
-  for (const s of [1, -1]) leaves.push({ on: trunk, at: 0.97, off: new V(), turn: new THREE.Quaternion().setFromAxisAngle(new V(0, 0, 1), s * -1.0), size: 0.3, birth: 0.0, gone: 0.36 });
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.399;
-    leaves.push({ on: trunk, at: 0.42 + 0.06 * i, off: new V(), turn: aim(new V(Math.cos(a), 0.75, Math.sin(a))), size: 0.24, birth: 0.035 + 0.02 * i, gone: 0.46 + 0.02 * i });
-  }
-  const SPROUT = leaves.length;
-  // بعدها أغصان مورقة: كل بطاقة غصين بأحد عشر ورقة، فتكثف الشجرة دون ثقل
-  branches.forEach((b) => {
-    const n = [0, 0, 3, 4][b.depth];
-    for (let i = 0; i < n; i++) {
-      const at = b.depth === 3 ? (i + 1) / n : 0.4 + 0.5 * (i / (n - 1));
-      leaves.push({
-        on: b, at, off: any().multiplyScalar(0.05), turn: aim(b.dir.clone().multiplyScalar(0.8).add(any().multiplyScalar(0.95)).add(new V(0, 0.1, 0))),
-        size: 0.5 + rnd() * 0.2, birth: Math.min(0.9, b.birth + 0.02 + 0.05 * at + rnd() ** 2 * 0.2), gone: 9,
-      });
+  // كل بطاقة غصين بخمس وعشرين ورقة؛ والبطاقات بعدد يجعل ورق الشجرة مئة ضعف التسبيح تمامًا
+  {
+    const spots: Leaf[] = [];
+    const bearing = branches.filter((b) => b.depth >= 2), share = bearing.reduce((a, b) => a + (b.depth === 3 ? 5 : 3), 0);
+    let due = 0;
+    bearing.forEach((b) => {
+      due += (SPRAYS * (b.depth === 3 ? 5 : 3)) / share;
+      while (spots.length < Math.round(due)) {
+        const at = b.depth === 3 ? 0.25 + 0.75 * Math.sqrt(rnd()) : 0.4 + 0.6 * rnd();
+        spots.push({ on: b, at, off: any().multiplyScalar(0.13), turn: aim(b.dir.clone().multiplyScalar(0.7).add(any().multiplyScalar(1)).add(new V(0, 0.1, 0))), size: 0.4 + rnd() * 0.16 });
+      }
+    });
+    // الترتيب عشوائي بين الأغصان التي ظهرت، فتتوزع الأوراق الأولى على الشجرة كلها
+    spots.sort((a, b) => a.on.birth - b.on.birth);
+    const ready: Leaf[] = [];
+    let next = 0;
+    for (let i = 0; i < SPRAYS; i++) {
+      const g = growth((i + 1) / SPRAYS_PER_DHIKR);
+      while (next < spots.length && (spots[next].on.birth < g - 0.07 || ready.length === 0)) ready.push(spots[next++]);
+      const pick = Math.floor(rnd() * ready.length);
+      leaves.push(ready[pick]);
+      ready[pick] = ready[ready.length - 1];
+      ready.pop();
     }
-  });
+  }
   const wind = { value: 0 };
   const SWAY = `#include <begin_vertex>
         #ifdef USE_INSTANCING
@@ -223,7 +218,6 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     };
     return m;
   };
-  const sproutMesh = new THREE.InstancedMesh(leafGeometry(), sway(new THREE.MeshStandardMaterial({ color: '#8fcb52', side: THREE.DoubleSide, roughness: 0.62 })), SPROUT);
   // إضاءة كتلة الأوراق ككرة واحدة ناعمة، وعمقها الداخلي يغمق كلما كبرت الشجرة
   const shadeBy = { value: 0 };
   const leafTex = leafTextures();
@@ -237,17 +231,18 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     sh.fragmentShader = `uniform float uShade;\nvarying float vOpen;\n${sh.fragmentShader}`
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        { vec3 deep = mix(vec3(0.62, 0.72, 0.6), vec3(0.17, 0.27, 0.19), uShade), open = mix(vec3(1.0), vec3(0.66, 0.78, 0.62), uShade);
+        { vec3 deep = mix(vec3(0.95, 0.98, 0.75), vec3(0.16, 0.27, 0.18), uShade), open = mix(vec3(1.5, 1.35, 1.0), vec3(0.82, 0.95, 0.7), uShade);
           diffuseColor.rgb *= mix(deep, open, smoothstep(0.1, 0.95, vOpen)); }`);
   };
-  const card = new THREE.PlaneGeometry(1, 1, 2, 2);
+  const card = new THREE.PlaneGeometry(1, 1, 2, 1);
   card.translate(0, 0.5, 0);
   { const q = card.getAttribute('position'); for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i); q.setZ(i, Math.abs(x) * 0.28 - y * y * 0.18); } card.computeVertexNormals(); }
-  const leafMesh = new THREE.InstancedMesh(card, leafMat, leaves.length - SPROUT);
-  [sproutMesh, leafMesh].forEach((m) => { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; });
+  const leafMesh = new THREE.InstancedMesh(card, leafMat, leaves.length);
+  leafMesh.castShadow = leafMesh.receiveShadow = true;
+  leafMesh.frustumCulled = false;
   const tint = new THREE.Color(), GREENS = ['#ffffff', '#eef7d2', '#dcebc6', '#fff7d6', '#cfe3c2'];
-  for (let i = SPROUT; i < leaves.length; i++) leafMesh.setColorAt(i - SPROUT, tint.set(GREENS[Math.floor(rnd() * GREENS.length)]));
-  tree.add(leafMesh, sproutMesh);
+  for (let i = 0; i < leaves.length; i++) leafMesh.setColorAt(i, tint.set(GREENS[Math.floor(rnd() * GREENS.length)]));
+  tree.add(leafMesh);
 
   // ---- مواضع الأزهار والثمار: أطراف الأغصان، كل موضع هو الأبعد عن سابقيه
   const evalAt = (g: number) => branches.forEach((b) => {
@@ -259,14 +254,14 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   const padOf = (b: Branch): Branch => (b.depth <= 1 ? b : padOf(b.parent as Branch));
   const outOf = (b: Branch, p: THREE.Vector3) => {
     const pad = pointOn(padOf(b), 1, new V()).add(new V(0, 0.12, 0)), local = p.clone().sub(pad), whole = p.clone().sub(new V(0, 1.75, 0));
-    return { dir: local.clone().normalize().multiplyScalar(0.75).add(whole.clone().normalize().multiplyScalar(0.6)).add(new V(0, 0.2, 0)).normalize(), open: 0.5 * clamp01(local.length() / 0.75) + 0.35 * clamp01(whole.length() / 1.9) + 0.3 * clamp01(0.5 + local.y / 0.9) };
+    return { dir: local.clone().normalize().multiplyScalar(0.75).add(whole.clone().normalize().multiplyScalar(0.6)).add(new V(0, 0.2, 0)).normalize(), open: 0.5 * clamp01(local.length() / 0.6) + 0.4 * clamp01(whole.length() / 1.75) + 0.3 * clamp01(0.5 + local.y / 0.9) };
   };
   {
-    const outs = new Float32Array((leaves.length - SPROUT) * 3), opens = new Float32Array(leaves.length - SPROUT);
-    for (let i = SPROUT; i < leaves.length; i++) {
+    const outs = new Float32Array(leaves.length * 3), opens = new Float32Arrayleaves.length;
+    for (let i = 0; i < leaves.length; i++) {
       const o = outOf(leaves[i].on, pointOn(leaves[i].on, leaves[i].at, new V()));
-      o.dir.toArray(outs, (i - SPROUT) * 3);
-      opens[i - SPROUT] = clamp01(o.open);
+      o.dir.toArray(outs, i * 3);
+      opens[i] = clamp01(o.open);
     }
     card.setAttribute('aOut', new THREE.InstancedBufferAttribute(outs, 3));
     card.setAttribute('aOpen', new THREE.InstancedBufferAttribute(opens, 1));
@@ -303,7 +298,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     const g = new THREE.Group(), l = new THREE.Mesh(wing, m), r = new THREE.Mesh(wing, m), rs = new THREE.Group();
     rs.add(r); rs.scale.x = -1; g.add(l, rs);
     scene.add(g);
-    return { g, l, r, from: 0.5 + 0.13 * i, i };
+    return { g, l, r, from: 0.6 + 0.12 * i, i };
   });
 
   // ---- بريق المراحل: ذرات ضوء تصعد عند كل مئة
@@ -366,30 +361,30 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     }
     bPos.needsUpdate = bNor.needsUpdate = bCol.needsUpdate = true;
     // أوراق
-    const sprout = 0.62 + 0.38 * smooth(g * 3), leafy = 0.4 + 0.6 * smooth(g / 0.6);
+    const leafy = 0.5 + 0.5 * smooth(g / 0.7), shownSprays = Math.min(leaves.length, count * SPRAYS_PER_DHIKR);
     tall = pointOn(trunk, 1, p0).y; wide = 0.18;
-    leaves.forEach((l, i) => {
-      const k = easeOut((g - l.birth) / 0.11) * (1 - smooth((g - l.gone) / 0.1)) * (l.birth === 0 ? smooth(g / 0.02) : 1);
-      const s = l.on.parent ? (l.on.size <= 0 ? 0 : l.size * k * leafy) : l.size * k * sprout;
+    for (const b of branches) if (b.depth === 3 && b.size > 0) { pointOn(b, 1, p0); tall = Math.max(tall, p0.y); wide = Math.max(wide, Math.hypot(p0.x, p0.z)); }
+    tall += 0.24 * leafy * smooth(g / 0.3); wide += 0.24 * leafy * smooth(g / 0.3);
+    leafMesh.count = Math.max(1, Math.ceil(shownSprays));
+    for (let i = 0; i < leafMesh.count; i++) {
+      const l = leaves[i], s = l.size * leafy * Math.min(1, l.on.size * 3) * easeOut((shownSprays - i) / 4);
       pointOn(l.on, l.at, p0).addScaledVector(l.off, l.on.size);
-      M.compose(p0, l.turn, S.setScalar(Math.max(s, 1e-5)));
-      if (i < SPROUT) sproutMesh.setMatrixAt(i, M); else leafMesh.setMatrixAt(i - SPROUT, M);
-      if (s > 0.01) { tall = Math.max(tall, p0.y + s * 0.75); wide = Math.max(wide, Math.hypot(p0.x, p0.z) + s * 0.75); }
-    });
-    sproutMesh.instanceMatrix.needsUpdate = leafMesh.instanceMatrix.needsUpdate = true;
-    shadeBy.value = smooth((g - 0.42) / 0.58);
+      leafMesh.setMatrixAt(i, M.compose(p0, l.turn, S.setScalar(Math.max(s, 1e-5))));
+    }
+    leafMesh.instanceMatrix.needsUpdate = true;
+    shadeBy.value = smooth((g - 0.5) / 0.5);
     fade.value = 0.04 + 0.3 * g;
     // أزهار تنقلب ثمارًا
     for (let i = 0; i < FRUITS * 2; i++) {
-      const at = i % FRUITS, b = picked[at].b, open = easeOut((g - (0.68 + 0.27 * (((i * 37) % 180) / 180))) / 0.08), left = 1 - smooth((fruitN - at + 0.25) / 0.5);
-      pointOn(b, 1, p0).addScaledVector(blossomOff[i], b.size).addScaledVector(pushOut[at], 0.4 * leafy);
+      const at = i % FRUITS, b = picked[at].b, open = easeOut((g - (0.8 + 0.14 * (((i * 37) % 180) / 180))) / 0.08), left = 1 - smooth((fruitN - at + 0.25) / 0.5);
+      pointOn(b, 1, p0).addScaledVector(blossomOff[i], b.size).addScaledVector(pushOut[at], 0.27 * leafy);
       blossomMesh.setMatrixAt(i, M.compose(p0, blossomTurn[i], S.setScalar(Math.max(1e-5, 0.085 * open * left))));
     }
     blossomMesh.instanceMatrix.needsUpdate = true;
     Q.identity();
     for (let i = 0; i < FRUITS; i++) {
       const k = clamp01(fruitN - i), age = Math.max(clamp01((fruitN - i - 0.4) / 7), smooth((fruitN - 82) / 8)) * 3, a = Math.min(2, Math.floor(age));
-      pointOn(picked[i].b, 1, p0).addScaledVector(pushOut[i], 0.34 * leafy).y -= 0.02;
+      pointOn(picked[i].b, 1, p0).addScaledVector(pushOut[i], 0.24 * leafy).y -= 0.02;
       const s = k <= 0 ? 1e-5 : 0.03 + 0.07 * easeOut(k);
       fruitMesh.setMatrixAt(i, M.compose(p0, Q, S.setScalar(s)));
       fruitMesh.setColorAt(i, tint.copy(RIPE[a]).lerp(RIPE[a + 1], age - a));
@@ -430,7 +425,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       shown += (target - shown) * (1 - Math.exp(-dt * 5));
       if (Math.abs(target - shown) <= 0.02) shown = target;
       // عند بلوغ المئة نفسها
-      if (shown > before && (Math.floor(shown / 100) > Math.floor(before / 100) || (before < SAPLING && shown >= SAPLING)) && pop > 1.2) { pop = 0; for (let k = 0; k < SPARKS; k++) light(k, frame); }
+      if (shown > before && (Math.floor(shown / 100) > Math.floor(before / 100) || (before < 1 && shown >= 1) || (before < 10 && shown >= 10)) && pop > 1.2) { pop = 0; for (let k = 0; k < SPARKS; k++) light(k, frame); }
       shape(shown);
     }
     if (dark() !== theme) { theme = dark(); sky.intensity = theme ? 1.2 : 1.7; sun.intensity = theme ? 2.9 : 3.5; dirty = true; }

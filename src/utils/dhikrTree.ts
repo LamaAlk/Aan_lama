@@ -3,28 +3,36 @@ export const TREE_FULL = 1000;
 export const TREE_FRUITS_FULL = 10000;
 export const FRUITS = 90;
 
-/** عند 30 شتلة، وعند 100 شجرة كثيفة، ثم تطول الأفرع حتى 1000 فيصير على كل فرع شجرة */
-export const SAPLING = 30;
-export const growth = (n: number) =>
-  n <= SAPLING ? 0.3 * (Math.max(0, n) / SAPLING) ** 0.85
-    : n <= 100 ? 0.3 + 0.2 * ((n - SAPLING) / 70)
-    : Math.min(1, 0.5 + 0.5 * ((n - 100) / (TREE_FULL - 100)) ** 0.85);
+/** كل تسبيحة مئة ورقة: العدد وبجانبه صفران. 1 ← 100، و10 ← 1000، و100 ← 10000، و1000 ← 100000 */
+export const LEAVES_PER_DHIKR = 100;
+/** في كل غصين مرسوم 25 ورقة، فكل تسبيحة أربعة أغصان مورقة */
+export const LEAVES_PER_SPRAY = 25;
+export const SPRAYS = (TREE_FULL * LEAVES_PER_DHIKR) / LEAVES_PER_SPRAY;
+export const SPRAYS_PER_DHIKR = LEAVES_PER_DHIKR / LEAVES_PER_SPRAY;
+
+/** حجم الشجرة: يكبر درجة مع كل عشرة أضعاف */
+export const growth = (n: number) => {
+  if (n < 1) return 0.3 * Math.max(0, n);
+  const zeros = Math.log10(Math.min(n, TREE_FULL));
+  return zeros <= 2 ? 0.3 + 0.15 * zeros : 0.6 + 0.4 * (zeros - 2);
+};
 
 /** معاينة المشرفة: عمر الشجرة كله في دقيقة. يعيد العدد عند الثانية t */
 export const PREVIEW_SECONDS = 60;
 export function previewCount(t: number): number {
   const leg = (a: number, b: number, from: number, to: number) => from + (to - from) * Math.min(1, Math.max(0, (t - a) / (b - a)));
-  return Math.round(t < 7 ? leg(0, 7, 0, 30) : t < 14 ? leg(7, 14, 30, 100) : t < 38 ? leg(14, 38, 100, TREE_FULL) : leg(38, 58, TREE_FULL, TREE_FRUITS_FULL));
+  return Math.round(t < 2 ? leg(1, 1.1, 0, 1) : t < 7 ? leg(2, 7, 1, 10) : t < 17 ? leg(7, 17, 10, 100) : t < 38 ? leg(17, 38, 100, TREE_FULL) : leg(38, 58, TREE_FULL, TREE_FRUITS_FULL));
 }
 
 const STAGES = ['', 'شجرة فتية', 'أفرع ممتدة', 'أفرع عالية', 'ظلال', 'براعم', 'أول الزهر', 'إزهار', 'إزهار كامل', 'ربيع', 'على كل فرع شجرة'];
-const ar = (n: number) => n.toLocaleString('ar-SA', { useGrouping: false });
+const ar = (n: number) => n.toLocaleString('ar-SA');
 
-export function treeStage(n: number): { name: string; progress: string } {
-  if (n < TREE_FULL) return { name: n < 1 ? 'بذرة' : n < SAPLING ? 'نبتة' : n < 100 ? 'شتلة' : STAGES[Math.floor(n / 100)], progress: `${ar(n)} من ${ar(TREE_FULL)}` };
+export function treeStage(n: number): { name: string; leaves: string } {
+  const leaves = `${ar(Math.floor(Math.max(0, n)) * LEAVES_PER_DHIKR)} ورقة`;
+  if (n < TREE_FULL) return { name: n < 1 ? 'بذرة' : n < 10 ? 'نبتة' : n < 100 ? 'شتلة' : STAGES[Math.floor(n / 100)], leaves };
   const fruits = Math.min(FRUITS, Math.floor((n - TREE_FULL) / 100));
   return {
     name: fruits >= FRUITS ? 'اكتمل الثمر' : fruits > 0 ? `الثمرة ${ar(fruits)}` : STAGES[10],
-    progress: n >= TREE_FRUITS_FULL ? ar(n) : `${ar(n)} من ${ar(TREE_FRUITS_FULL)}`,
+    leaves,
   };
 }
