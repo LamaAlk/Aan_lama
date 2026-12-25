@@ -250,13 +250,17 @@ function draw(){
  // Keep both numerical scales upright, independent of camera rotation.
  const rightStart=P([capRight,T,F+over]),leftStart=P([L,T,B]);
  txt(leftStart[0]-10,leftStart[1]-15,'صفحة',{'text-anchor':'end','font-size':11,fill:'var(--hundred-mark)'});
- // كل الأجزاء: خط من موضع بداية الجزء ينفرج إلى رقمه
- for(let j=0,ly=26;j<starts.length;j++){
-  const q=P([capRight,pageY(starts[j]-1),F+over]),read=progress>=starts[j];
-  const color=read?'#12c455':'#9a9a9a',opacity=read?1:Math.max(.12,1-Math.max(0,j-8)/24),big=j<5;
-  elem('path',{d:`M${q[0]} ${q[1]} h8 L${q[0]+40} ${ly} h38`,fill:'none',stroke:color,'stroke-width':big?1.6:.8,opacity});
-  txt(q[0]+82,ly+.5,String(j+1),{'font-size':big?11:7,fill:color,opacity});
-  ly+=j<4?15:j===4?14:7.4;
+ // أجزاء المئة الحالية فقط، أرقامها كبيرة وموزعة على ارتفاع الكعب؛ وبقية الأجزاء علامات صغيرة على الكعب
+ const hundred=Math.min(5,Math.floor((Math.max(1,progress)-1)/100));
+ const near=starts.map((_,j)=>j).filter(j=>Math.floor((starts[j]-1)/100)===hundred);
+ const spineTop=rightStart[1],spineBottom=P([capRight,U,F+over])[1];
+ for(let j=0;j<starts.length;j++){
+  const q=P([capRight,pageY(starts[j]-1),F+over]),read=progress>=starts[j],k=near.indexOf(j);
+  const color=read?'#12c455':'#8a8a8a';
+  if(k<0){elem('path',{d:`M${q[0]} ${q[1]} h6`,fill:'none',stroke:color,'stroke-width':.8,opacity:.45});continue;}
+  const ly=spineTop+(spineBottom-spineTop)*(k+.5)/near.length;
+  elem('path',{d:`M${q[0]} ${q[1]} h8 L${q[0]+40} ${ly} h24`,fill:'none',stroke:color,'stroke-width':1.6});
+  txt(q[0]+70,ly+.5,String(j+1),{'font-size':17,'font-weight':600,fill:color});
  }
  const milestones=H*cp>90?[1,100,200,300,400,500,604]:[1,300,604];
  for(const p of milestones){

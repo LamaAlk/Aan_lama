@@ -18,7 +18,7 @@ export const MarqumCalendar: React.FC<{ state: AppState; goal: number }> = ({ st
     const map = new Map<string, Set<number>>();
     const put = (day: string, p: number) => { if (!map.has(day)) map.set(day, new Set()); map.get(day)!.add(p); };
     (state.sessions || []).forEach((s) => getPagesReadInSession(s).forEach((p) => put(s.date, p)));
-    Object.entries(state.logs || {}).forEach(([p, l]) => { if (l?.timestamp) put(localDateString(new Date(l.timestamp)), Number(p)); });
+    Object.entries(state.logs || {}).forEach(([p, l]: [string, any]) => { if (l?.timestamp) put(localDateString(new Date(l.timestamp)), Number(p)); });
     return map;
   }, [state.sessions, state.logs]);
 
