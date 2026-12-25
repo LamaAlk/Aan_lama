@@ -1127,7 +1127,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
           className={`${pick} flex-1 sm:flex-none sm:max-w-[150px]`}
         >
           {SURAHS.map((x) => (
-            <option key={x.number} value={x.number}>{x.name}</option>
+            <option key={x.number} value={x.number}>{x.name.replace(/^سورة\s+/, '')}</option>
           ))}
         </select>
         <input
