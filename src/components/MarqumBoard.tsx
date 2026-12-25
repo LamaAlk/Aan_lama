@@ -1,22 +1,22 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { AppState } from '../types';
 import { computeKhatmahAnalytics } from '../utils/khatmahAnalytics';
 import { MarqumCalendar } from './MarqumCalendar';
 import { MarqumFlowFiles } from './MarqumFlowFiles';
 import { QuranBookFan } from './QuranBookFan';
-import { ReadingTimePattern, PATTERN_W, PATTERN_H } from './ReadingTimePattern';
+import { ReadingTimePattern } from './ReadingTimePattern';
 
-/* لوحة مرقوم على تصميم لمى — تُرسم بمقاس التصميم  وتصغَّر لعرض الشاشة */
-const WIDTH = 1310;
-const TOP_H = 600, LOW_H = 560;
+/* لوحة مرقوم على تصميم لمى (1624 عرضًا). كل بطاقة بمقاسها في التصميم، وتُنقل كقطعة واحدة بين الجوال واللابتوب. */
+const PAGE_W = 1624;
+const TOP = { w: 1543, h: 704 }, CHARTS = { w: 825, h: 788 }, PATTERN = { w: 710, h: 788 }, CAL_H = 547;
 const DEFAULT_GOAL = 40;
+const GREEN = '#22b35e';
 const PART_STARTS = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
 const ar = (n: number) => n.toLocaleString('ar-SA', { useGrouping: false });
 
-/* بيانات توضيحية لشهر نوفمبر (بطلب لمى) — للعرض فقط ولا تُحفظ في بياناتها */
-const MOCK_PAGES = [32,41,38,45,40,52,29,36,40,48,55,43,37,25,40,46,61,50,39,33,40,44,57,35,42,40,51,28,47,40];
-const MOCK_MONTH = MOCK_PAGES.map((value, i) => ({ label: `11/${i + 1}`, value }));
-const MockTag = () => <span className="text-[13px] text-[#999]">بيانات توضيحية</span>;
+/* بيانات توضيحية لشهر نوفمبر، بقيم صورتها — للعرض فقط ولا تُحفظ في بياناتها */
+const MOCK_PAGES = [40,40,35,44,40,28,52,40,40,33,47,40,18,40,42,55,40,30,40,38,40,60,40,40,52,31,40,24,58,40];
+const MOCK_MONTH = MOCK_PAGES.map((value, i) => ({ label: `${ar(11)}/${ar(i + 1)}`, value }));
 
 /* أخضر للمساوي، ذهبي للأعلى، وبرتقالي إلى أحمر للأقل */
 function dotColor(v: number, goal: number): string {
@@ -25,235 +25,195 @@ function dotColor(v: number, goal: number): string {
   return v >= goal ? mix([46, 158, 91], [212, 160, 23], t) : mix([46, 158, 91], [217, 58, 40], t);
 }
 
-const LineChart: React.FC<{ width: number; points: { label: string; value: number }[]; goal: number; height?: number }> = ({ width, points, goal, height = 356 }) => {
+type Point = { label: string; value: number };
+const Plot: React.FC<{ points: Point[]; goal: number; x0: number; x1: number; y70: number; y0: number; r: number; font: number }> = ({ points, goal, x0, x1, y70, y0, r, font }) => {
   const top = Math.ceil(Math.max(70, goal, ...points.map((p) => p.value)) / 10) * 10;
-  const left = 58, right = width - 34, bottom = height - 58, head = 22;
-  const y = (v: number) => bottom - (v / top) * (bottom - head);
-  const step = (right - left) / points.length;
-  const x = (i: number) => left + step * (i + 0.5);
-  const ticks = Array.from({ length: 8 }, (_, i) => Math.round((top / 7) * i));
+  const y = (v: number) => y0 - (v / top) * (y0 - y70);
+  const step = (x1 - x0) / points.length;
+  const x = (i: number) => x0 + step * (i + 0.5);
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="block w-full" direction="ltr">
-      {ticks.map((t) => (
+    <g>
+      {Array.from({ length: 8 }, (_, i) => Math.round((top / 7) * i)).map((t) => (
         <g key={t}>
-          <line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke="#eeeeee" strokeWidth="2" />
-          <text x={left - 14} y={y(t) + 5} textAnchor="end" fontSize="15" fill="#666">{t}</text>
+          <line x1={x0} x2={x1} y1={y(t)} y2={y(t)} stroke={t ? '#e6e6e6' : '#c4c4c4'} strokeWidth="1.5" />
+          <text x={x0 - 12} y={y(t) + 5} textAnchor="end" fontSize="14" fill="#555">{t}</text>
         </g>
       ))}
-      <line x1={left} x2={right} y1={bottom} y2={bottom} stroke="#cfcfcf" strokeWidth="1.5" />
-      <line x1={x(0)} x2={x(points.length - 1)} y1={y(goal)} y2={y(goal)} stroke="#2e9e5b" strokeWidth="2" strokeDasharray="8 7" />
-      <polyline points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} fill="none" stroke="#c4c4c4" strokeWidth="2" />
+      <line x1={x(0)} x2={x(points.length - 1)} y1={y(goal)} y2={y(goal)} stroke="#2e9e5b" strokeWidth="2" strokeDasharray="7 5" />
+      <polyline points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} fill="none" stroke="#bdbdbd" strokeWidth="1.6" />
       {points.map((p, i) => (
         <g key={p.label}>
-          <circle cx={x(i)} cy={y(p.value)} r={points.length > 10 ? 6 : 8} fill={dotColor(p.value, goal)} stroke="#fff" strokeWidth="1.5" />
-          <line x1={left + step * i} x2={left + step * i} y1={bottom} y2={bottom + 6} stroke="#cfcfcf" />
-          <text transform={`translate(${x(i) + 6} ${bottom + 24}) rotate(-45)`} textAnchor="end" fontSize="14" fill="#666">{p.label}</text>
+          <circle cx={x(i)} cy={y(p.value)} r={r} fill={dotColor(p.value, goal)} stroke="#fff" strokeWidth="1"><title>{`${p.label} · ${p.value} صفحة`}</title></circle>
+          <line x1={x0 + step * i} x2={x0 + step * i} y1={y0} y2={y0 + 5} stroke="#c4c4c4" />
+          <text transform={`translate(${x(i)} ${y0 + (r > 6 ? 24 : 21)}) rotate(-45)`} textAnchor="middle" fontSize={font} fill="#555">{p.label}</text>
         </g>
       ))}
-    </svg>
+    </g>
   );
 };
 
-/* الجوال: كل بطاقة تحتفظ بأبعادها وتأخذ عرض الشاشة كاملاً */
-const Fit: React.FC<{ w: number; h: number; children: React.ReactNode }> = ({ w, h, children }) => {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [scale, setScale] = useState(0.5);
-  useEffect(() => {
-    const el = ref.current!;
-    const measure = () => { if (el.clientWidth) setScale(el.clientWidth / w); };
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    measure();
-    return () => ro.disconnect();
-  }, [w]);
-  return (
-    <div ref={ref} className="relative w-full shrink-0 overflow-hidden bg-white text-[#222]" style={{ height: h * scale }} data-zoom-skip="">
-      <div dir="rtl" className="absolute top-0 right-0" style={{ width: w, height: h, transform: `scale(${scale})`, transformOrigin: '100% 0' }}>
-        {children}
-      </div>
-    </div>
-  );
+/* حلّ أبعاد اللوحة بحيث تملأ الشاشة دون تمرير: ارتفاع التقويم وحده يتغير، وبقية البطاقات بنسبها */
+type Box = { x: number; y: number; k: number };
+type View = { w: number; h: number; s: number; x: number; calH: number; charts: Box; pattern: Box; cal: { x: number; y: number }; top: { x: number; y: number } };
+function solve(w: number, h: number): View {
+  if (w < h) {
+    const g = (10 * TOP.w) / w, k = (TOP.w - g) / (CHARTS.w + PATTERN.w), low = CHARTS.h * k;
+    const used = TOP.h + low + g * 2;
+    const calH = Math.max(CAL_H * 0.7, (TOP.w * h) / w - used);
+    const s = Math.min(w / TOP.w, h / (used + calH));
+    return { w: TOP.w, h: used + calH, s, x: (w - TOP.w * s) / 2, calH, top: { x: 0, y: 0 }, pattern: { x: 0, y: TOP.h + g, k }, charts: { x: PATTERN.w * k + g, y: TOP.h + g, k }, cal: { x: 0, y: used } };
+  }
+  const at = (calH: number) => {
+    const g = (10 * (TOP.h + calH)) / (h - 10);
+    const H = TOP.h + g + calH;
+    const side = (H - g) / (CHARTS.h / CHARTS.w + PATTERN.h / PATTERN.w);
+    return { g, H, side, W: TOP.w + g + side };
+  };
+  let lo = 330, hi = 1100;
+  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2, a = at(mid); if (a.W / a.H > w / h) lo = mid; else hi = mid; }
+  const calH = (lo + hi) / 2, { g, H, side, W } = at(calH);
+  const s = Math.min(w / W, h / H), kc = side / CHARTS.w, kp = side / PATTERN.w;
+  return { w: W, h: H, s, x: (w - W * s) / 2, calH, top: { x: side + g, y: 0 }, cal: { x: side + g, y: TOP.h + g }, charts: { x: 0, y: 0, k: kc }, pattern: { x: 0, y: CHARTS.h * kc + g, k: kp } };
+}
+
+const PHONE: View = {
+  w: PAGE_W, h: 2218, s: 1, x: 0, calH: CAL_H,
+  top: { x: 43, y: 95 }, charts: { x: 761, y: 833, k: 1 }, pattern: { x: 43, y: 833, k: 1 }, cal: { x: 43, y: 1628 },
 };
+
+const Piece: React.FC<{ x: number; y: number; w: number; h: number; k?: number; zoom?: boolean; children: React.ReactNode }> = ({ x, y, w, h, k = 1, zoom, children }) => (
+  <div className="absolute" style={{ left: x, top: y, width: w, height: h, transform: k === 1 ? undefined : `scale(${k})`, transformOrigin: '0 0' }}>
+    <div dir="rtl" className="relative w-full h-full overflow-hidden bg-white text-[#222] rounded-[3px]" {...(zoom ? {} : { 'data-zoom-skip': '' })}>{children}</div>
+  </div>
+);
 
 export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: AppState) => AppState) => void }> = ({ state, onUpdateState }) => {
   const khatmah = computeKhatmahAnalytics(state);
   const done = khatmah.donePagesCount;
   const goal = state.dailyPagesGoal || DEFAULT_GOAL;
   const pct = (n: number) => ((n * 100) / 604).toFixed(1);
+  const [tab, setTab] = useState<'khatmah' | 'dhikr'>('khatmah');
 
-  /* الجوال: تصميمها كما هو (عمود يُمرَّر). اللابتوب والآيباد: نفس البطاقات بنفس نسبها، مرتبة في شاشة واحدة */
-  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 767px)').matches);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
-    const on = () => setPhone(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
   const box = useRef<HTMLDivElement | null>(null);
-  const inner = useRef<HTMLDivElement | null>(null);
-  const [view, setView] = useState({ wide: true, scale: 0.5, side: 513, gap: 20, x: 0, height: 0, extra: 0 });
-  useEffect(() => {
-    if (phone) return;
-    const b = box.current!, i = inner.current!;
+  const [size, setSize] = useState({ w: 0, h: 0, phone: window.matchMedia('(max-width: 767px)').matches });
+  useLayoutEffect(() => {
+    const el = box.current!;
     const measure = () => {
-      const w = b.clientWidth, h = b.clientHeight;
-      if (!w || !h) return;
-      if (w < h) {
-        const scale = w / WIDTH;
-        const next = { wide: false, scale, side: 0, gap: 10 / scale, x: 0, height: i.offsetHeight * scale, extra: 0 };
-        setView((v) => (v.wide === next.wide && Math.abs(v.scale - scale) < 0.001 && Math.abs(v.height - next.height) < 1 ? v : next));
-        return;
-      }
-      const gap = Math.round(10 / (h / (TOP_H + LOW_H + 20)));
-      const tall = TOP_H + gap + LOW_H;
-      const side = Math.round(Math.min(900, Math.max(560, (tall * w) / h - WIDTH - gap)));
-      const full = WIDTH + gap + side;
-      const scale = Math.min(w / full, h / tall);
-      // ما يزيد من ارتفاع الشاشة يذهب للصف السفلي حتى لا يبقى فراغ أسفل اللوحة
-      const extra = Math.max(0, Math.floor(h / scale - tall));
-      const next = { wide: true, scale, side, gap, x: (w - full * scale) / 2, height: h, extra };
-      setView((v) => (v.wide && Math.abs(v.scale - scale) < 0.001 && v.side === side && v.extra === extra && Math.abs(v.x - next.x) < 1 ? v : next));
+      const w = el.clientWidth, h = el.clientHeight, phone = window.matchMedia('(max-width: 767px)').matches;
+      setSize((v) => (v.w === w && v.h === h && v.phone === phone ? v : { w, h, phone }));
     };
     const ro = new ResizeObserver(measure);
-    ro.observe(b);
-    ro.observe(i);
+    ro.observe(el);
     measure();
     return () => ro.disconnect();
-  }, [phone]);
+  }, []);
+  const { phone } = size;
+  const ready = size.w > 0 && size.h > 0;
+  const view: View = phone ? { ...PHONE, s: size.w / PAGE_W } : ready ? solve(size.w, size.h) : PHONE;
 
-  const card = 'bg-white text-[#222] relative';
-  const partsGrid = (
-        <div className="flex-1 grid grid-cols-7 grid-rows-5 gap-1.5 min-h-0">
-          {PART_STARTS.map((start: number, k: number) => {
-            const length = (k === 29 ? 605 : PART_STARTS[k + 1]) - start;
-            const fill = (100 * Math.max(0, Math.min(length, done - start + 1))) / length;
-            return (
-              <div key={start} className="grid place-items-center text-[17px]"
-                style={{ color: fill >= 60 ? '#fff' : '#666', background: fill ? `linear-gradient(to left, #46bd5f ${fill}%, #f2f2f2 ${fill}%)` : '#f2f2f2' }}>
-                {k + 1}
-              </div>
-            );
-          })}
-        </div>
-  );
-  const progressBar = (
+  const tabs = ([['khatmah', 'الختمة'], ['dhikr', 'الذكر']] as const).map(([id, name]) => ({ id, name, on: tab === id }));
+  const tabStyle = (on: boolean): React.CSSProperties => ({ border: `2px solid ${GREEN}`, background: on ? '#dff5e7' : 'transparent', fontWeight: on ? 700 : 400 });
+
+  const topCard = (
     <>
-        <div className="flex justify-between text-[15px] mb-1">
-          <span className="font-bold text-[#1d7a3f]">{pct(done)}%</span>
-          <span className="text-[#666]">{pct(604 - done)}%</span>
-        </div>
-        <div className="h-[9px] rounded-full bg-[#f2f2f2] overflow-hidden flex">
-          <div className="h-full bg-[#3fd05a] rounded-full" style={{ width: `${(done * 100) / 604}%` }} />
-        </div>
-        <div className="flex justify-between text-[15px] mt-1">
-          <span className="font-bold text-[#1d7a3f]">ص{done}</span>
-          <span className="text-[#666]">ص{604 - done}</span>
-        </div>
+      <div className="absolute text-[20px] leading-[24px] text-[#666]" style={{ right: 23, top: 8 }}>الأجزاء</div>
+      {PART_STARTS.map((start, i) => {
+        const length = (i === 29 ? 605 : PART_STARTS[i + 1]) - start;
+        const fill = (100 * Math.max(0, Math.min(length, done - start + 1))) / length;
+        const background = fill >= 100 ? 'linear-gradient(to bottom left, #7ae18b, #45b955)'
+          : fill > 0 ? `linear-gradient(to left, #7ae18b ${fill}%, #f2f2f2 ${Math.min(100, fill + 4)}%)` : '#f2f2f2';
+        return (
+          <div key={start} className="absolute grid place-items-center text-[17px] rounded-[3px]"
+            style={{ left: 936 + (6 - (i % 7)) * 85.9, top: 69 + Math.floor(i / 7) * 124, width: 78, height: 110, background, color: fill >= 60 ? '#fff' : '#666' }}>{i + 1}</div>
+        );
+      })}
+      <div className="absolute rounded-full bg-[#f2f2f2] overflow-hidden" style={{ left: 68, top: 87, width: 797, height: 16 }}>
+        <div className="h-full rounded-full" style={{ width: `${(done * 100) / 604}%`, background: '#45d35c' }} />
+      </div>
+      <div dir="ltr" className="font-bold text-[20px] leading-[24px] text-black">
+        <span className="absolute" style={{ right: 1543 - 863, top: 59 }}>{pct(done)}<small className="text-[13px]">%</small></span>
+        <span className="absolute" style={{ left: 43, top: 59 }}>{pct(604 - done)}<small className="text-[13px]">%</small></span>
+        <span dir="rtl" className="absolute" style={{ right: 1543 - 863, top: 107 }}><small className="text-[15px]">ص</small>{done}</span>
+        <span dir="rtl" className="absolute" style={{ left: 43, top: 107 }}><small className="text-[15px]">ص</small>{604 - done}</span>
+      </div>
+      <div className="absolute" dir="ltr" style={{ left: 56, top: 44 }}><QuranBookFan completedPages={done} /></div>
+      <div className="absolute flex items-center gap-[26px] text-[14px] leading-[20px] text-[#555] whitespace-nowrap" style={{ left: 43, top: 656 }}>
+        <span className="flex items-center gap-2"><i className="w-[21px] h-[14px]" style={{ background: 'linear-gradient(to left, #37996a, #97eeb4)' }} />مقروءة</span>
+        <span className="flex items-center gap-2"><i className="w-[25px] h-[14px] bg-white" style={{ boxShadow: 'inset 0 0 0 1px #d5dcd7' }} />متبقية</span>
+        <span className="flex items-center gap-2"><i className="w-[23px] h-[2px] bg-[#d0d0d0]" />بداية الجزء</span>
+        <span className="flex items-center gap-2"><i className="w-[23px] h-[4px] bg-[#2a7a50]" />كل ١٠٠ صفحة</span>
+      </div>
     </>
   );
-  /* أعلى الأجزاء = أعلى الكتاب، وآخر الجدول = أسفل الكتاب، وشريط النسبة مع سطر المفتاح */
-  const topCard = (
-    <div className={`${card} overflow-hidden shrink-0`} style={{ height: TOP_H }}>
-      <div className="absolute w-[760px]" style={{ left: 28, top: -22 }} data-zoom-skip="">
-        <QuranBookFan completedPages={done} />
-      </div>
-      <div className="absolute w-[446px] flex flex-col" style={{ right: 45, top: 101, height: 363 }}>
-        <div className="text-[22px] leading-[30px] text-[#666] mb-2 shrink-0">الأجزاء</div>
-        {partsGrid}
-      </div>
-      <div className="absolute w-[446px] leading-[20px]" style={{ right: 45, bottom: 50 }}>
-        {progressBar}
-      </div>
-    </div>
-  );
-  const monthHead = (
-              <div className="flex items-center justify-between flex-wrap gap-x-3 px-5 text-[18px]">
-                <span className="font-bold">معدل القراءة الشهري <MockTag /></span>
-                {[['#2e9e5b', 'يساوي الهدف'], ['#d94f28', 'أقل من الهدف'], ['#d4a017', 'أعلى من الهدف']].map(([c, t]) => (
-                  <span key={t} className="flex items-center gap-2 text-[#555]"><i className="w-4 h-4 rounded-full" style={{ background: c }} />{t}</span>
-                ))}
-              </div>
-  );
-  const weekHead = (
-              <div className="flex items-center justify-between px-6 text-[18px]">
-                <span className="font-bold">معدل القراءة الأسبوعي <MockTag /></span>
-                <label className="flex items-center gap-2">
-                  <span>الهدف اليومي</span>
-                  <span className="text-[15px]">ص</span>
-                  <input type="number" inputMode="numeric" min={1} max={604} value={state.dailyPagesGoal ?? DEFAULT_GOAL}
-                    onChange={(e) => {
-                      const n = Math.min(604, Math.max(0, Math.round(Number(e.target.value) || 0)));
-                      onUpdateState((prev) => ({ ...prev, dailyPagesGoal: n || undefined }));
-                    }}
-                    className="w-[68px] h-9 bg-[#f4f4f4] rounded-md text-center text-[24px]" />
-                </label>
-              </div>
-  );
-  /* الصف السفلي: الأسبوعي فوق الشهري، وبجانبهما مؤشر النمط الزمني بنسبته */
-  const lowH = LOW_H + view.extra;
-  const patternW = Math.round((lowH * PATTERN_W) / PATTERN_H);
-  const chartW = Math.round(WIDTH - view.gap - patternW);
-  const chartH = Math.round((lowH - view.gap) / 2);
-  const lowCards = (
-    <div className="flex shrink-0" style={{ height: lowH, gap: view.gap }}>
-      <div className="flex flex-col shrink-0" style={{ width: chartW, gap: view.gap }}>
-        <div className={`${card} pt-3 overflow-hidden`} style={{ height: chartH }} data-zoom-skip="">
-          {weekHead}
-          <LineChart width={chartW} points={MOCK_MONTH.slice(-7)} height={chartH - 50} goal={goal} />
-        </div>
-        <div className={`${card} pt-3 overflow-hidden`} style={{ height: chartH }} data-zoom-skip="">
-          {monthHead}
-          <LineChart width={chartW} points={MOCK_MONTH} height={chartH - 42} goal={goal} />
-        </div>
-      </div>
-      <div className={`${card} shrink-0`} style={{ width: patternW }} data-zoom-skip=""><ReadingTimePattern /></div>
-    </div>
-  );
-  const flows = <MarqumFlowFiles state={state} khatmah={khatmah} />;
-  const calendar = <MarqumCalendar state={state} goal={goal} />;
 
-  if (phone) {
-    return (
-      <div className="mq-phone flex-1 min-h-0 overflow-y-auto overflow-x-hidden mt-[52px] px-[10px] pb-[10px] flex flex-col gap-[10px]">
-        <Fit w={760} h={520}>
-          <div className="absolute w-[760px] left-0" style={{ top: -55 }}><QuranBookFan completedPages={done} /></div>
-        </Fit>
-        <Fit w={486} h={470}>
-          <div className="px-5 pt-4">
-            <div className="text-[22px] leading-[30px] text-[#666] mb-2">الأجزاء</div>
-            <div className="h-[320px] flex flex-col">{partsGrid}</div>
-            <div className="mt-6 leading-[20px]">{progressBar}</div>
-          </div>
-        </Fit>
-        <Fit w={560} h={430}>
-          <div className="pt-3">{weekHead}<LineChart width={560} points={MOCK_MONTH.slice(-7)} goal={goal} /></div>
-        </Fit>
-        <Fit w={560} h={460}>
-          <div className="pt-3">{monthHead}<LineChart width={560} points={MOCK_MONTH} goal={goal} /></div>
-        </Fit>
-        <Fit w={PATTERN_W} h={PATTERN_H}><ReadingTimePattern /></Fit>
-        <div className="bg-white shrink-0 p-3" data-zoom-skip="">{flows}</div>
-        <Fit w={560} h={620}>{calendar}</Fit>
-      </div>
-    );
-  }
+  const chartsCard = (
+    <>
+      <svg viewBox="0 0 825 788" className="absolute inset-0 w-full h-full" direction="ltr">
+        <g direction="rtl" textAnchor="start" fill="#111">
+          <text x="778" y="42" fontSize="23">مؤشر القراءة الأسبوعي</text>
+          <text x="196" y="38" fontSize="14" fontWeight="500">الهدف اليومي</text>
+          <text x="108" y="38" fontSize="14" fill="#555">ص</text>
+          <text x="774" y="416" fontSize="21">مؤشر القراءة الشهري</text>
+          <text x="204" y="365" fontSize="15" fill="#777" textAnchor="middle">بيانات توضيحية</text>
+          {([[480, '#2e9e5b', 'يساوي'], [342, '#df5526', 'أقل من'], [204, '#d4a017', 'أعلى من']] as const).map(([x, c, t]) => (
+            <g key={t} fontSize="15"><circle cx={x} cy="412" r="6" fill={c} /><text x={x - 11} y="410" fill="#555">{t}</text><text x={x - 11} y="425" fill="#555">الهدف</text></g>
+          ))}
+        </g>
+        <Plot points={MOCK_MONTH.slice(-7)} goal={goal} x0={77} x1={781} y70={102} y0={301} r={7} font={13} />
+        <Plot points={MOCK_MONTH} goal={goal} x0={65} x1={771} y70={440} y0={697} r={5} font={11} />
+      </svg>
+      <input type="number" inputMode="numeric" min={1} max={604} aria-label="الهدف اليومي بالصفحات" value={state.dailyPagesGoal ?? DEFAULT_GOAL}
+        onChange={(e) => {
+          const n = Math.min(604, Math.max(0, Math.round(Number(e.target.value) || 0)));
+          onUpdateState((prev) => ({ ...prev, dailyPagesGoal: n || undefined }));
+        }}
+        className="absolute bg-transparent focus:bg-[#f2f2f2] outline-none text-center text-[20px] text-[#444] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        style={{ left: 54, top: 16, width: 42, height: 34, padding: 0, border: 0 }} />
+    </>
+  );
+
+  const board = (
+    <div dir="ltr" className="absolute top-0" style={{ left: view.x, width: view.w, height: view.h, transform: `scale(${view.s})`, transformOrigin: '0 0' }}>
+      <Piece {...view.top} {...TOP}>{topCard}</Piece>
+      <Piece {...view.charts} {...CHARTS} zoom={phone}>{chartsCard}</Piece>
+      <Piece {...view.pattern} {...PATTERN} zoom={phone}><ReadingTimePattern /></Piece>
+      <Piece {...view.cal} w={TOP.w} h={view.calH}><MarqumCalendar state={state} goal={goal} /></Piece>
+    </div>
+  );
+
+  /* صفحة الذكر لم تُصمَّم بعد: ملفات ذكر فلو هنا مؤقتًا حتى لا تختفي */
+  const dhikr = (
+    <div dir="rtl" className="mq-flows bg-white text-[#222] rounded-[3px] p-4 overflow-y-auto max-h-full" data-zoom-skip="">
+      <MarqumFlowFiles state={state} khatmah={khatmah} />
+      <p className="mt-4 text-[14px] text-[#888]">بقية مؤشرات الذكر لم تُعيَّن بعد.</p>
+    </div>
+  );
 
   return (
-    <div ref={box} className={`flex-1 min-h-0 relative mt-[52px] mx-[10px] mb-[10px] ${view.wide ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'}`}>
-      <div className="relative w-full overflow-hidden" style={{ height: view.wide ? '100%' : view.height }}>
-        <div ref={inner} dir="rtl" className="absolute top-0 flex"
-          style={{ left: view.x, width: view.wide ? WIDTH + view.gap + view.side : WIDTH, gap: view.gap, flexDirection: view.wide ? 'row' : 'column', transform: `scale(${view.scale})`, transformOrigin: '0 0' }}>
-          <div className="flex flex-col shrink-0" style={{ width: WIDTH, gap: view.gap }}>
-            {topCard}
-            {lowCards}
-          </div>
-          <div className="flex shrink-0" style={view.wide
-            ? { width: view.side, height: TOP_H + view.gap + lowH, gap: view.gap, flexDirection: 'column' }
-            : { width: WIDTH, height: 640, gap: view.gap }}>
-            <div className={`${card} mq-flows p-4 overflow-y-auto shrink-0 ${view.wide ? 'max-h-[42%]' : 'w-[560px]'}`} data-zoom-skip="">{flows}</div>
-            <div className={`${card} flex-1 min-w-0 min-h-0`} data-zoom-skip="">{calendar}</div>
+    <div className="mq-phone relative flex-1 min-h-0 min-w-0 flex flex-col">
+      {phone ? (
+        <div className="relative shrink-0 z-[1]" style={{ height: 95 * view.s }} data-zoom-skip="">
+          <div dir="ltr" className="absolute top-0 left-0" style={{ width: PAGE_W, height: 95, transform: `scale(${view.s})`, transformOrigin: '0 0' }}>
+            {tabs.map(({ id, name, on }, i) => (
+              <button key={id} type="button" aria-pressed={on} onClick={() => setTab(id)}
+                className="absolute grid place-items-center" style={{ left: i ? 921 : 1247, top: -20, width: 294, height: 132, padding: 0 }}>
+                <span className="grid place-items-center w-full rounded-[8px] text-[22px] text-[#222]" style={{ height: 46, ...tabStyle(on) }}>{name}</span>
+              </button>
+            ))}
           </div>
         </div>
+      ) : (
+        <div dir="rtl" className="absolute flex gap-[10px]" style={{ top: 10, right: 300 }} data-zoom-skip="">
+          {tabs.map(({ id, name, on }) => (
+            <button key={id} type="button" aria-pressed={on} onClick={() => setTab(id)}
+              className="w-[140px] h-[32px] rounded-[7px] text-[15px] text-[#222]" style={{ ...tabStyle(on), borderWidth: 1.5 }}>{name}</button>
+          ))}
+        </div>
+      )}
+      <div ref={box} className={`relative flex-1 min-h-0 ${phone ? 'overflow-y-auto overflow-x-hidden' : 'mt-[52px] mx-[10px] mb-[10px] overflow-hidden'}`}>
+        {tab === 'dhikr' ? <div className={phone ? 'px-[10px]' : 'h-full'}>{dhikr}</div> : ready && (
+          <div className="relative w-full" style={{ height: phone ? (view.h - 95) * view.s : '100%', top: phone ? -95 * view.s : 0 }}>{board}</div>
+        )}
       </div>
     </div>
   );

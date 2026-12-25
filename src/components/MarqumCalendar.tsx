@@ -31,14 +31,14 @@ export const MarqumCalendar: React.FC<{ state: AppState; goal: number }> = ({ st
   const pickedTasks = state.dayPlans?.[picked] || [];
 
   return (
-    <div dir="rtl" className="w-full h-full flex flex-col p-5 text-[#222]">
-      <div className="flex items-center justify-between shrink-0 mb-3">
+    <div dir="rtl" className="w-full h-full flex flex-col px-[30px] py-[14px] text-[#222]">
+      <div className="flex items-center justify-between shrink-0 mb-1">
         <button type="button" aria-label="الشهر السابق" className="p-2 bg-[#f2f2f2] rounded-full" onClick={() => move(-1)}><ChevronRight size={26} /></button>
-        <button type="button" className="text-[26px] font-bold" title="العودة إلى اليوم"
+        <button type="button" className="text-[34px] leading-[44px] font-bold" title="العودة إلى اليوم"
           onClick={() => { setMonth(new Date(now.getFullYear(), now.getMonth(), 1)); setPicked(today); }}>{MONTHS[m]} {y}</button>
         <button type="button" aria-label="الشهر التالي" className="p-2 bg-[#f2f2f2] rounded-full" onClick={() => move(1)}><ChevronLeft size={26} /></button>
       </div>
-      <div className="grid grid-cols-7 gap-1.5 shrink-0 mb-1.5 text-center text-[17px] text-[#666]">
+      <div className="grid grid-cols-7 gap-1.5 shrink-0 mb-1.5 text-center text-[26px] leading-[32px] text-[#666]">
         {WEEK.map((d) => <span key={d}>{d}</span>)}
       </div>
       <div className="grid grid-cols-7 gap-1.5 flex-1 min-h-0" style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
@@ -50,15 +50,15 @@ export const MarqumCalendar: React.FC<{ state: AppState; goal: number }> = ({ st
           const strength = n ? 0.25 + 0.75 * Math.min(1, n / goal) : 0;
           return (
             <button key={key} type="button" onClick={() => setPicked(key)} aria-label={`${i + 1} ${MONTHS[m]}، ${n} صفحة، ${tasks} مهمة`}
-              className="relative grid place-items-center text-[22px]"
+              className="relative grid place-items-center text-[34px] leading-none"
               style={{ background: n ? `rgba(70,189,95,${strength})` : key === picked ? '#dedede' : '#f2f2f2', color: strength > 0.6 ? '#fff' : '#333', fontWeight: key === picked ? 700 : 400 }}>
-              {key === today ? <span className="grid place-items-center w-11 h-11 rounded-full bg-[#1a1a1a] text-white font-bold">{i + 1}</span> : i + 1}
+              {key === today ? <span className="grid place-items-center w-[56px] h-[56px] rounded-full bg-[#1a1a1a] text-white font-bold">{i + 1}</span> : i + 1}
               {tasks > 0 && <i className="absolute bottom-1.5 w-2 h-2 rounded-full bg-[#1a1a1a]" />}
             </button>
           );
         })}
       </div>
-      <div className="shrink-0 mt-3 text-[18px] truncate">
+      <div className="shrink-0 mt-2 text-[28px] leading-[36px] truncate">
         <b>{WEEK[pickedDate.getDay()]} {pickedDate.getDate()} {MONTHS[pickedDate.getMonth()]}</b>
         <span className="text-[#666]"> · {pickedPages} صفحة · {pickedTasks.length ? pickedTasks.map((t) => t.title).join('، ') : 'لا توجد خطة'}</span>
       </div>

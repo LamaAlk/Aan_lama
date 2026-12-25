@@ -222,7 +222,7 @@ function draw(){
   const points=[[L,y,B],[L,y,F],[R,y,F]].map(P);
   elem('path',{d:'M'+points.map(p=>p.join(' ')).join(' L'),fill:'none',stroke:color,'stroke-width':sw,'stroke-opacity':opacity,'stroke-linejoin':'round','stroke-linecap':'round'});
  }
- for(let j=1;j<starts.length;j++)mark(starts[j]-1,'var(--part-mark)',1,1);
+ for(let j=1;j<starts.length;j++)mark(starts[j]-1,'#cdcdcd',.8,1);
  for(let p=100;p<=600;p+=100)mark(p,'var(--hundred-mark)',1.8,1);
  if(progress>0&&progress<604){
   mark(progress,'#1c6941',2);
@@ -249,38 +249,27 @@ function draw(){
  // The matte cover has no decorative frame or background shadow.
  // Keep both numerical scales upright, independent of camera rotation.
  const rightStart=P([capRight,T,F+over]),leftStart=P([L,T,B]);
- txt(leftStart[0]-10,leftStart[1]-15,'صفحة',{'text-anchor':'end','font-size':11,fill:'var(--hundred-mark)'});
- // أجزاء المئة الحالية فقط، أرقامها كبيرة وموزعة على ارتفاع الكعب؛ وبقية الأجزاء علامات صغيرة على الكعب
- const hundred=Math.min(5,Math.floor((Math.max(1,progress)-1)/100));
- const near=starts.map((_,j)=>j).filter(j=>Math.floor((starts[j]-1)/100)===hundred);
- const spineTop=rightStart[1],spineBottom=P([capRight,U,F+over])[1];
- for(let j=0;j<starts.length;j++){
-  const q=P([capRight,pageY(starts[j]-1),F+over]),read=progress>=starts[j],k=near.indexOf(j);
-  const color=read?'#12c455':'#8a8a8a';
-  if(k<0){elem('path',{d:`M${q[0]} ${q[1]} h6`,fill:'none',stroke:color,'stroke-width':.8,opacity:.45});continue;}
-  const ly=spineTop+(spineBottom-spineTop)*(k+.5)/near.length;
-  elem('path',{d:`M${q[0]} ${q[1]} h8 L${q[0]+40} ${ly} h24`,fill:'none',stroke:color,'stroke-width':1.6});
-  txt(q[0]+70,ly+.5,String(j+1),{'font-size':17,'font-weight':600,fill:color});
+ txt(leftStart[0]-66,leftStart[1]-15,'صفحة',{'text-anchor':'end','font-size':11,fill:'var(--hundred-mark)'});
+ // كل الأجزاء خطوط متفرعة؛ أجزاء المئة الحالية أرقامها كبيرة، والبقية صغيرة تخفت كلما ابتعدت
+ const group=j=>Math.floor((starts[j]-1)/100),hundred=Math.min(5,Math.floor((Math.max(1,progress)-1)/100));
+ for(let j=0,ly=86;j<starts.length;j++){
+  const q=P([capRight,pageY(starts[j]-1),F+over]),read=progress>=starts[j],big=group(j)===hundred;
+  const far=starts.reduce((m,_,k)=>group(k)===hundred?Math.min(m,Math.abs(k-j)):m,30);
+  const color=read?'#12c455':'#9a9a9a',opacity=big?1:Math.max(.15,1-Math.max(0,far-10)/16);
+  elem('path',{d:`M${q[0]} ${q[1]} h12 L${q[0]+43} ${ly} h41`,fill:'none',stroke:color,'stroke-width':big?1.8:.8,opacity});
+  txt(q[0]+88,ly+.5,String(j+1),{'font-size':big?13:7,fill:color,opacity});
+  ly+=big||(j+1<starts.length&&group(j+1)===hundred)?16.8:7.95;
  }
  const milestones=H*cp>90?[1,100,200,300,400,500,604]:[1,300,604];
  for(const p of milestones){
   const q=P([L,pageY(p===1?0:p),B]);
-  line(q[0]-5,q[1],q[0],q[1],{stroke:'var(--hundred-mark)','stroke-width':1.8});
-  txt(q[0]-9,q[1],String(p),{'font-size':12,'font-weight':400,'text-anchor':'end',fill:'var(--hundred-mark)'});
+  line(q[0]-62,q[1],q[0],q[1],{stroke:'var(--hundred-mark)','stroke-width':1.8});
+  txt(q[0]-66,q[1],String(p),{'font-size':13,'font-weight':400,'text-anchor':'end',fill:'var(--hundred-mark)'});
  }
  const pct=P([L,markY,B]);
- const badgeW=46,badgeX=Math.max(0,pct[0]-78);
+ const badgeW=46,badgeX=pct[0]-135;
  elem('rect',{x:badgeX,y:pct[1]-10,width:badgeW,height:20,rx:5,fill:'#267c4e'});
- txt(badgeX+badgeW/2,pct[1],(progress*100/604).toFixed(1)+'٪',{'text-anchor':'middle','font-size':11,'font-weight':600,fill:'#fff'});
- {
-  const top=P([capRight,T,F+over]);
-  // العنوان بين زاوية الكتاب الأمامية وزاويته اليمنى، وأعلاه بمحاذاة أعلى الكتاب
-  const titleX=(P([L,T,F])[0]+P([R,T,F])[0])/2;
-  const title=txt(titleX,86,'',{'text-anchor':'middle',fill:'#3f3f3f',direction:'rtl'});
-  elem('tspan',{'font-size':22,'font-weight':600},title).textContent=currentSurah(progress)+' ';
-  elem('tspan',{'font-size':34,'font-weight':600},title).textContent=String(progress);
-  svg.dataset.bottom=String(ty+maxY);
- }
+ txt(badgeX+badgeW/2,pct[1],(progress*100/604).toFixed(1)+'%',{'text-anchor':'middle','font-size':11,'font-weight':600,fill:'#fff'});
 }
 let drag=null;
 svg.addEventListener('pointerdown',e=>{
@@ -310,34 +299,19 @@ const observer=new ResizeObserver(draw);observer.observe(svg);setProgress(initia
 return { setProgress, destroy: () => observer.disconnect() };
 }
 
-/* عرض الرسم قبل التكبير، والمساحة التي تُعرض منه */
+/* عرض الرسم قبل التكبير؛ عند SCALE يطابق عرض الكتاب ٥٥٧ في تصميمها */
 const WIDTH = 736;
-const CROP = { x: 34, width: 660 };
+const SCALE = 1.3295;
 
 export const QuranBookFan: React.FC<{ completedPages: number }> = ({ completedPages }) => {
-  const frame = useRef(null);
   const host = useRef(null);
   const api = useRef(null);
   useEffect(() => {
     const root = host.current;
-    root.innerHTML = `<style>${CSS}</style>${MARKUP}`;
+    root.innerHTML = `<style>${CSS}\n#quran-completion-white-gradient .legends{display:none}#quran-completion-white-gradient,#quran-completion-white-gradient .preview,#quran-completion-white-gradient .qcard{background:transparent}</style>${MARKUP}`;
     api.current = mount(root, completedPages);
-    const fit = () => {
-      const s = frame.current.clientWidth / CROP.width;
-      root.style.transform = `scale(${s}) translate(${-CROP.x}px, 0)`;
-      frame.current.style.height = `${root.offsetHeight * s}px`;
-    };
-    const observer = new ResizeObserver(fit);
-    observer.observe(frame.current);
-    observer.observe(root);
-    fit();
-    return () => { observer.disconnect(); api.current.destroy(); root.innerHTML = ''; };
+    return () => { api.current.destroy(); root.innerHTML = ''; };
   }, []);
   useEffect(() => { api.current?.setProgress(completedPages); }, [completedPages]);
-  return (
-    <div ref={frame} style={{ position: 'relative', overflow: 'hidden', width: '100%' }}>
-      <div id="quran-completion-white-gradient" dir="rtl" ref={host}
-        style={{ position: 'absolute', top: 0, left: 0, width: WIDTH, transformOrigin: '0 0' }} />
-    </div>
-  );
+  return <div id="quran-completion-white-gradient" dir="rtl" ref={host} style={{ width: WIDTH, transform: `scale(${SCALE})`, transformOrigin: '0 0' }} />;
 };
