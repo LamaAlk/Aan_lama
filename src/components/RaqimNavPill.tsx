@@ -4,7 +4,7 @@
  * the open one), then a second, smaller frosted layer holding the open page's sections
  * (محفوظ: ذكر فلو · القرآن · السبحة · كليم · المكتبة), 15 px apart, all of them icons.
  */
-import markSurah from '../assets/brand/nav/mark-surah.png';
+import quranBook from '../assets/brand/nav/quran-book.png';
 import React from 'react';
 import { Smartphone } from 'lucide-react';
 import { canPreviewPhone, enterPhonePreview } from '../ui/phonePreview';
@@ -54,17 +54,12 @@ const MARKS: Array<{ id: Page; x: number; w: number; label: string; bars: React.
   { id: 'soon', x: 60, w: 200, label: 'قريباً', bars: <><rect x="60" y="55" width="200" height="40" rx="8" /><rect x="60" y="130" width="200" height="40" rx="8" /><rect x="60" y="205" width="200" height="40" rx="8" /></> },
 ];
 
-/** Lama (Dec 2026): القرآن is her surah ornament with ١ inside; the others are line icons —
+/** Lama (Dec 2026): القرآن is the closed mushaf she sent; the others are line icons —
  *  ذكر فلو is her stacked files with their name tabs, كليم a microphone with the voice on both sides. */
 function SectionIcon({ id }: { id: 'ayah_flow' | 'quran' | 'misbaha' | 'voice_quran' | 'books' }) {
   if (id === 'quran') {
-    const mask = `url(${markSurah}) center / contain no-repeat`;
-    return (
-      <span className="relative inline-flex items-center justify-center w-[23px] h-[30px]">
-        <span aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: 'currentColor', WebkitMask: mask, mask }} />
-        <span aria-hidden="true" className="relative text-[13px] font-bold leading-none">١</span>
-      </span>
-    );
+    const mask = `url(${quranBook}) center / contain no-repeat`;
+    return <span aria-hidden="true" className="block" style={{ width: 21, height: 28, backgroundColor: 'currentColor', WebkitMask: mask, mask }} />;
   }
   return (
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
