@@ -18,7 +18,7 @@ import {
   normalizeArabicWord,
 } from '../utils/kaleemAudio';
 import { loadAyahWords } from '../utils/wordAudio';
-import { KaleemCalibration, loadVoiceThreshold } from './KaleemCalibration';
+import { KaleemCalibration, loadVoiceThreshold } from '../../components/KaleemCalibration';
 import { loadPassage, PASSAGE_KEY } from './VoiceMemoryPanel';
 import { INKS } from './VisualMemoryPanel';
 import { loadSupervisor, SchedulePopup, SupervisorPopup, useAanBridge } from './KaleemExtras';

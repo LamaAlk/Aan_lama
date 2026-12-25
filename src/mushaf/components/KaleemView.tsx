@@ -2,20 +2,15 @@ import React, { useState } from 'react';
 import { INTRO_KEY, KaleemIntro, type IntroTarget } from './KaleemIntro';
 import { MushafBookmark } from './BookmarkPopover';
 import { KaleemRecitationPanel, type RecitationKind } from './KaleemRecitationPanel';
-import { VoiceSabhahPanel } from './VoiceSabhahPanel';
 import { VoiceMemoryPanel } from './VoiceMemoryPanel';
 import { ADVANCE_KEY, VisualMemoryPanel } from './VisualMemoryPanel';
 
-export type KaleemMode = 'memory' | 'visual' | 'recitation' | 'test' | 'voice_sabhah';
+export type KaleemMode = 'memory' | 'visual' | 'recitation' | 'test';
 
 interface KaleemViewProps {
   currentQuranPage: number;
   mode: KaleemMode;
   test: Exclude<RecitationKind, 'echo'>;
-  activeSabhahText?: string;
-  activeSabhahTarget?: number;
-  totalDailyTasbih: number;
-  onRecordTasbih: (linkedDhikrId?: string, target?: number) => void;
   bookmarks: MushafBookmark[];
   onOpenQuranPage: (pageNumber: number) => void;
   onSaveAsDhikr: (payload: { title: string; text: string; source: string }) => void;
@@ -25,10 +20,6 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
   currentQuranPage,
   mode,
   test,
-  activeSabhahText,
-  activeSabhahTarget,
-  totalDailyTasbih,
-  onRecordTasbih,
   bookmarks,
   onOpenQuranPage,
   onSaveAsDhikr,
@@ -59,7 +50,7 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
         <VoiceMemoryPanel />
       ) : mode === 'visual' ? (
         <VisualMemoryPanel key={visualKey} />
-      ) : mode === 'recitation' || mode === 'test' ? (
+      ) : (
         <KaleemRecitationPanel
           key={mode === 'test' ? test : 'echo'}
           kind={mode === 'test' ? test : 'echo'}
@@ -68,13 +59,6 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
           onOpenQuranPage={onOpenQuranPage}
           onSaveAsDhikr={onSaveAsDhikr}
           onShowIntro={() => setIntro(true)}
-        />
-      ) : (
-        <VoiceSabhahPanel
-          initialPhraseText={activeSabhahText}
-          initialPhraseTarget={activeSabhahTarget}
-          totalDailyTasbih={totalDailyTasbih}
-          onRecordTasbih={onRecordTasbih}
         />
       )}
     </div>

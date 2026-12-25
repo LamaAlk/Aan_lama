@@ -3,18 +3,9 @@ import React from 'react';
 import type { AppState } from '../types';
 import { todayKey } from '../utils/flowProgress';
 import { localDateString } from '../utils/quranLog';
+import { voiceToday } from '../utils/voiceDhikr';
 
 const ar = (n: number) => n.toLocaleString('ar-SA', { useGrouping: false });
-
-/* عدد المسبحة الصوتية لليوم، كما تحفظه صفحة المصحف */
-function voiceToday(): number {
-  try {
-    const d = JSON.parse(localStorage.getItem('mushaf_dhikr_daily_v1') || 'null');
-    return d && (d.date === todayKey() || d.date === new Date().toDateString()) ? Number(d.tasbihTotal) || 0 : 0;
-  } catch {
-    return 0;
-  }
-}
 
 type Row = { name: string; count: number };
 const total = (rows: Row[]) => rows.reduce((a, r) => a + r.count, 0);

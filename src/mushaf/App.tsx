@@ -52,12 +52,6 @@ import { PageFlipOverlay, PageFlipOverlayHandle } from './components/PageFlipOve
 /** Lama (Dec 2026): «آن» opens this mushaf inside its own top bar — only القرآن and كليم come from
  * the studio; ذكر فلو and السبحة stay «آن»'s own. The section is read from ?section= and from
  * «آن»'s message {type:'aan:mushaf-section'}. */
-export interface ActiveSabhahPhrase {
-  id?: string;
-  text: string;
-  target: number;
-  source: string;
-}
 type EmbeddedSection = 'quran' | 'kaleem';
 function readEmbeddedSection(): EmbeddedSection {
   try {
@@ -68,7 +62,6 @@ function readEmbeddedSection(): EmbeddedSection {
 }
 import { KaleemMode, KaleemView } from './components/KaleemView';
 import type { RecitationKind } from './components/KaleemRecitationPanel';
-import { DHIKR_GROUPS } from '../data/dhikrGroups';
 import { Bookmark, Flashlight, Heart, Info, Moon, Sun, X, Target } from 'lucide-react';
 
 const STATS_STORAGE_KEY = 'mushaf_reading_stats_v1';
@@ -81,32 +74,8 @@ const LAYOUT_STORAGE_KEY = 'mushaf_layout_v1';
 const PHONE_LAYOUT_STORAGE_KEY = 'mushaf_layout_phone_v1';
 const isPhoneWidth = () => window.matchMedia('(max-width: 767px)').matches;
 const layoutKey = () => (isPhoneWidth() ? PHONE_LAYOUT_STORAGE_KEY : LAYOUT_STORAGE_KEY);
-const DHIKR_DAILY_STORAGE_KEY = 'mushaf_dhikr_daily_v1';
 const DEFAULT_PAGE = 2; // Al-Baqarah opening page (both corners active & multi-page Surah for donut charts)
 const DEFAULT_BASELINE_SECONDS_PER_PAGE = 90;
-
-function getTodayDateKey(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-}
-
-function loadDailyDhikrState(): { counts: Record<string, number>; tasbihTotal: number } {
-  try {
-    const raw = localStorage.getItem(DHIKR_DAILY_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.date === getTodayDateKey()) {
-        return {
-          counts: parsed.counts && typeof parsed.counts === 'object' ? parsed.counts : {},
-          tasbihTotal: typeof parsed.tasbihTotal === 'number' ? parsed.tasbihTotal : 0,
-        };
-      }
-    }
-  } catch {
-    // ignore
-  }
-  return { counts: {}, tasbihTotal: 0 };
-}
 
 function loadStats(): ReadingStatsStore {
   try {
@@ -192,20 +161,11 @@ function loadGoals(): ReadingGoal[] {
 
 export default function App() {
   const initialStats = useMemo(() => loadStats(), []);
-  const initialDailyDhikr = useMemo(() => loadDailyDhikrState(), []);
 
   const [activeSection, setActiveSection] = useState<AppSection>(readEmbeddedSection);
   const [pageNumber, setPageNumber] = useState<number>(initialStats.lastPage);
   const [layoutMode, setLayoutMode] = useState<PageLayoutMode>(() => loadLayoutMode());
 
-  // Interconnected Dhikr Flow, Sabhah & Kaleem state
-  const [dhikrCounts, setDhikrCounts] = useState<Record<string, number>>(initialDailyDhikr.counts);
-  const [totalDailyTasbih, setTotalDailyTasbih] = useState<number>(initialDailyDhikr.tasbihTotal);
-  const [activeSabhahPhrase] = useState<ActiveSabhahPhrase>({
-    text: DHIKR_GROUPS[0].items[0].text,
-    target: DHIKR_GROUPS[0].items[0].target,
-    source: DHIKR_GROUPS[0].name,
-  });
   const [kaleemTest, setKaleemTest] = useState<Exclude<RecitationKind, 'echo'>>('full');
   const [kaleemMode, setKaleemMode] = useState<KaleemMode>('recitation');
 
@@ -571,21 +531,6 @@ export default function App() {
     }
   }, [goals]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        DHIKR_DAILY_STORAGE_KEY,
-        JSON.stringify({
-          date: getTodayDateKey(),
-          counts: dhikrCounts,
-          tasbihTotal: totalDailyTasbih,
-        })
-      );
-    } catch {
-      // ignore
-    }
-  }, [dhikrCounts, totalDailyTasbih]);
-
   const pageStep = isDouble ? 2 : 1;
 
   const jumpToPage = useCallback(
@@ -805,17 +750,6 @@ export default function App() {
     setActiveSection('quran');
   }, []);
 
-  const handleRecordSabhahTap = useCallback((linkedDhikrId?: string, target?: number) => {
-    setTotalDailyTasbih((t) => t + 1);
-    if (linkedDhikrId) {
-      setDhikrCounts((prev) => {
-        const curr = prev[linkedDhikrId] ?? 0;
-        const cap = target && target > 0 ? target : curr + 1;
-        return { ...prev, [linkedDhikrId]: Math.min(cap, curr + 1) };
-      });
-    }
-  }, []);
-
   // Lama: «حفظ كذكر» from كليم goes to «آن»'s own ذكر فلو (her duas list in the «+» window).
   const handleSaveKaleemAsDhikr = useCallback(
     (payload: { title: string; text: string; source: string }) => {
@@ -840,7 +774,7 @@ export default function App() {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
       const d = e.data as { type?: string; section?: string; page?: number; mode?: string; test?: string } | null;
-      if (d?.type === 'aan:kaleem-mode' && (d.mode === 'memory' || d.mode === 'visual' || d.mode === 'recitation' || d.mode === 'test' || d.mode === 'voice_sabhah')) {
+      if (d?.type === 'aan:kaleem-mode' && (d.mode === 'memory' || d.mode === 'visual' || d.mode === 'recitation' || d.mode === 'test')) {
         setKaleemMode(d.mode);
         if (d.test === 'full' || d.test === 'partial' || d.test === 'partial-visual' || d.test === 'full-visual') setKaleemTest(d.test);
       } else if (d?.type === 'aan:mushaf-section' && (d.section === 'quran' || d.section === 'kaleem')) {
@@ -1348,10 +1282,6 @@ export default function App() {
             currentQuranPage={rightPageNumber}
             mode={kaleemMode}
             test={kaleemTest}
-            activeSabhahText={activeSabhahPhrase.text}
-            activeSabhahTarget={activeSabhahPhrase.target}
-            totalDailyTasbih={totalDailyTasbih}
-            onRecordTasbih={handleRecordSabhahTap}
             bookmarks={bookmarks}
             onOpenQuranPage={handleOpenQuranFromSection}
             onSaveAsDhikr={handleSaveKaleemAsDhikr}

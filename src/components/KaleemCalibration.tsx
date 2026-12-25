@@ -1,10 +1,10 @@
 /**
- * التهيئة: ١) تسجيل صامت دقيقةً لحفظ صوت الخلفية. ٢) قراءة سورة الناس: تحفظ مستوى الصوت، وتقيس كم كلمة تعرّف عليها.
+ * التهيئة (كليم والمسبحة الصوتية): ١) تسجيل صامت دقيقةً لحفظ صوت الخلفية. ٢) قراءة سورة الناس، أو نطق الذكر المختار في المسبحة: تحفظ مستوى الصوت، وتقيس كم كلمة تعرّف عليها.
  * نصوصها بصيغة عملية، بلا مخاطبة مذكر أو مؤنث.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { arabicWordSimilarity } from '../utils/kaleemAudio';
+import { arabicWordSimilarity } from '../mushaf/utils/kaleemAudio';
 
 export const CALIBRATION_KEY = 'kaleem_calibration_v1';
 const NOISE_SECONDS = 60;
@@ -27,12 +27,11 @@ const NAS = [
   'قُلْ أَعُوذُ بِرَبِّ النَّاسِ', 'مَلِكِ النَّاسِ', 'إِلَٰهِ النَّاسِ', 'مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ',
   'الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ', 'مِنَ الْجِنَّةِ وَالنَّاسِ',
 ].map((a) => a.split(' '));
-const NAS_WORDS = NAS.flat();
 
 /** كلمات السورة التي وردت بترتيبها في المسموع (أطول تطابق مرتّب، فلا تضر البسملة ولا الإعادة). */
-function matchedWords(heard: string): Set<number> {
-  const said = heard.split(/\s+/).filter(Boolean), n = NAS_WORDS.length, m = said.length;
-  const same = NAS_WORDS.map((w) => said.map((x) => arabicWordSimilarity(x, w) >= 0.6));
+function matchedWords(heard: string, words: string[]): Set<number> {
+  const said = heard.split(/\s+/).filter(Boolean), n = words.length, m = said.length;
+  const same = words.map((w) => said.map((x) => arabicWordSimilarity(x, w) >= 0.6));
   const best = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
     best[i][j] = same[i][j] ? best[i + 1][j + 1] + 1 : Math.max(best[i + 1][j], best[i][j + 1]);
@@ -44,7 +43,14 @@ function matchedWords(heard: string): Set<number> {
   return found;
 }
 
-export function KaleemCalibration({ onClose }: { onClose: () => void }) {
+export function KaleemCalibration({ onClose, text }: {
+  /** heard: تعرّف المتصفح على النطق. لا تُمرَّر نتيجة عند التخطي */
+  onClose: (result?: { heard: boolean }) => void;
+  /** نص الذكر في المسبحة الصوتية؛ وبدونه سورة الناس */
+  text?: string;
+}) {
+  const lines = useMemo(() => (text ? [text.split(/\s+/).filter(Boolean)] : NAS), [text]);
+  const words = useMemo(() => lines.flat(), [lines]);
   const [step, setStep] = useState<Step>('intro');
   const [left, setLeft] = useState(NOISE_SECONDS);
   const [error, setError] = useState('');
@@ -55,7 +61,7 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
   const listener = useRef<any>(null);
   const [canHear, setCanHear] = useState(true);
   const [heard, setHeard] = useState('');
-  const matched = matchedWords(heard);
+  const matched = matchedWords(heard, words);
   const [ahead, setAhead] = useState(0);
   const heardUpTo = matched.size ? Math.max(...matched) + 1 : 0;
   const upTo = useRef(0);
@@ -67,7 +73,7 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
     voiced.current = Math.max(0, voiced.current - (heardUpTo - upTo.current) * WORD_MS);
     upTo.current = heardUpTo;
   }, [heardUpTo]);
-  const percent = Math.round((matched.size * 100) / NAS_WORDS.length);
+  const percent = Math.round((matched.size * 100) / words.length);
 
   const stopListening = () => {
     const l = listener.current;
@@ -92,7 +98,7 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
     rec.onresult = (e: any) => {
       now = Array.from(e.results as ArrayLike<any>).map((x: any) => {
         const options = Array.from(x as ArrayLike<any>).map((o: any) => String(o?.transcript ?? ''));
-        return options.reduce((a, b) => (matchedWords(b).size > matchedWords(a).size ? b : a), options[0] ?? '');
+        return options.reduce((a, b) => (matchedWords(b, words).size > matchedWords(a, words).size ? b : a), options[0] ?? '');
       }).join(' ');
       setHeard(`${before} ${now}`);
     };
@@ -162,7 +168,7 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
     const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
     const n = mean(noise.current);
     const loud = voice.current.filter((v) => v > Math.max(0.004, n * 1.8));
-    if (loud.length < 10) {
+    if (loud.length < (text ? 3 : 10)) {
       setError('الصوت غير واضح. المطلوب إعادة القراءة بصوت أعلى ثم «إنهاء القراءة».');
       return;
     }
@@ -185,7 +191,7 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
     began.current = Date.now();
     setLeft(NOISE_SECONDS);
   };
-  const close = () => { stopMic(); stopListening(); onClose(); };
+  const close = () => { stopMic(); stopListening(); onClose(phase.current === 'result' ? { heard: canHear && matched.size > 0 } : undefined); };
   const button = 'w-full h-10 rounded-md bg-[#2F6F6A] text-white text-sm font-semibold cursor-pointer';
 
   return (
@@ -201,22 +207,22 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
         {step === 'intro' && (
           <ol className="text-sm leading-7 text-right list-decimal ps-5">
             <li>تسجيل صامت لمدة دقيقة لحفظ صوت الخلفية</li>
-            <li>تجربة قراءة سورة الناس وقياس مدى المواءمة</li>
+            <li>{text ? 'تجربة نطق الذكر ومطابقة الصوت مع النص' : 'تجربة قراءة سورة الناس وقياس مدى المواءمة'}</li>
           </ol>
         )}
         {step === 'noise' && (<><p className="text-sm leading-7">١ من ٢ · تسجيل صامت لحفظ صوت الخلفية</p><div className="text-4xl font-bold tabular-nums text-[#2F6F6A]">{left.toLocaleString('ar-EG')}</div></>)}
         {(step === 'voice' || step === 'result') && (
           <>
-            <p className="text-sm leading-7">{step === 'voice' ? '٢ من ٢ · قراءة سورة الناس بالصوت المعتاد' : 'نتيجة المواءمة'}</p>
-            <p className="font-quran text-xl leading-[2.1]">
-              {NAS.map((ayah, a) => (
+            <p className="text-sm leading-7">{step === 'voice' ? (text ? '٢ من ٢ · نطق الذكر بالصوت المعتاد' : '٢ من ٢ · قراءة سورة الناس بالصوت المعتاد') : (text ? 'مطابقة الصوت مع النص' : 'نتيجة المواءمة')}</p>
+            <p className={text ? 'max-h-[40vh] overflow-y-auto text-xl font-bold leading-loose' : 'font-quran text-xl leading-[2.1]'}>
+              {lines.map((ayah, a) => (
                 <React.Fragment key={a}>
                   {ayah.map((word, k) => {
-                    const at = NAS.slice(0, a).reduce((t, x) => t + x.length, 0) + k;
+                    const at = lines.slice(0, a).reduce((t, x) => t + x.length, 0) + k;
                     const color = matched.has(at) ? 'text-[#15803D] dark:text-[#4ADE80]' : step === 'voice' && at >= heardUpTo && at < heardUpTo + ahead ? 'text-[#15803D]/55 dark:text-[#4ADE80]/60' : step === 'result' && canHear ? 'text-[#EA580C]' : '';
                     return <span key={k} className={color}>{word} </span>;
                   })}
-                  <span className="text-[#A8A29E]">﴿{(a + 1).toLocaleString('ar-EG')}﴾ </span>
+                  {!text && <span className="text-[#A8A29E]">﴿{(a + 1).toLocaleString('ar-EG')}﴾ </span>}
                 </React.Fragment>
               ))}
             </p>
@@ -225,14 +231,14 @@ export function KaleemCalibration({ onClose }: { onClose: () => void }) {
         {step === 'result' && (canHear && matched.size > 0 ? (
           <>
             <div className="text-4xl font-bold tabular-nums text-[#2F6F6A]">{percent.toLocaleString('ar-EG')}٪</div>
-            <p className="text-xs text-[#767B78] leading-5">تم التعرف على {matched.size.toLocaleString('ar-EG')} من {NAS_WORDS.length.toLocaleString('ar-EG')} كلمة، وحُفظ مستوى الصوت والخلفية.</p>
+            <p className="text-xs text-[#767B78] leading-5">تم التعرف على {matched.size.toLocaleString('ar-EG')} من {words.length.toLocaleString('ar-EG')} كلمة، وحُفظ مستوى الصوت والخلفية.</p>
           </>
         ) : (
           <p className="text-xs text-[#767B78] leading-5">حُفظ مستوى الصوت والخلفية. لم يتمكن المتصفح من تحويل القراءة إلى كلمات لقياس المواءمة.</p>
         ))}
         {error && <p className="text-xs text-[#B91C1C]">{error}</p>}
         {step === 'intro' && <button type="button" onClick={start} className={button}>بدء التهيئة</button>}
-        {step === 'voice' && <button type="button" onClick={finish} className={button}>إنهاء القراءة</button>}
+        {step === 'voice' && <button type="button" onClick={finish} className={button}>{text ? 'إنهاء النطق' : 'إنهاء القراءة'}</button>}
         {step === 'result' && <button type="button" onClick={close} className={button}>اعتماد</button>}
         {step !== 'result' && <button type="button" onClick={close} className="text-xs text-[#767B78] cursor-pointer">تخطي</button>}
       </div>

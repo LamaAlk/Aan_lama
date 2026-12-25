@@ -3,6 +3,7 @@
 @import "../fonts-offline.css";
 @import "tailwindcss" source(none);
 @source "./";
+@source "../components/KaleemCalibration.tsx";
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant mono (&:where(.mono, .mono *));
 

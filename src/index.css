@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @source not "./mushaf";
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant mono (&:where(.mono, .mono *));
 
 @layer base {
   html {

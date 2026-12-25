@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { DhikrGroups, RisingDhikr } from '../../components/DhikrGroups';
-import { DHIKR_GROUPS, dhikrTitle, sameDhikr, type GroupedDhikr } from '../../data/dhikrGroups';
-import { toArabicDigits } from '../data/surahs';
+import { DhikrGroups, DhikrHeading } from './DhikrGroups';
+import { sameDhikr, type GroupedDhikr } from '../data/dhikrGroups';
+import { toArabicDigits } from '../mushaf/data/surahs';
 import {
   buildVoiceSegmentRecord,
   countPhraseInTranscript,
@@ -16,7 +16,8 @@ import {
   yesCount,
   VoiceprintID,
   VoiceSegmentRecord,
-} from '../utils/kaleemAudio';
+} from '../mushaf/utils/kaleemAudio';
+import { KaleemCalibration } from './KaleemCalibration';
 import { CriteriaCounts, VoiceWaveformTimeline } from './VoiceWaveformTimeline';
 import {
   Check,
@@ -50,33 +51,54 @@ function loadVoiceprints(): VoiceprintID[] {
 }
 
 interface VoiceSabhahPanelProps {
-  initialPhraseText?: string;
-  initialPhraseTarget?: number;
+  /** الذكر وعدده وهدفه مشتركة مع المسبحة العادية */
+  phrase: string;
+  target: number;
+  count: number;
   totalDailyTasbih: number;
-  onRecordTasbih: (linkedDhikrId?: string, target?: number) => void;
+  onSelect: (d: GroupedDhikr) => void;
+  onTarget: (n: number) => void;
+  /** زيادة العدد، أو تصحيحه بالسالب عند المراجعة */
+  onCount: (delta: number) => void;
 }
+
+/** بعد التهيئة: text إن تعرّف المتصفح على النطق، وtaps إن لم يتعرّف فتُستعمل بصمة الخمس مرات */
+const READY_KEY = 'aan_voice_sabhah_ready_v1';
+const loadReady = (): 'text' | 'taps' | null => {
+  try {
+    const v = localStorage.getItem(READY_KEY);
+    return v === 'text' || v === 'taps' ? v : null;
+  } catch {
+    return null;
+  }
+};
 
 type EngineMode = 'idle' | 'calibrating_noise' | 'enrolling' | 'listening';
 
 export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
-  initialPhraseText,
-  initialPhraseTarget,
+  phrase: activePhraseText,
+  target,
+  count,
   totalDailyTasbih,
-  onRecordTasbih,
+  onSelect,
+  onTarget,
+  onCount,
 }) => {
   const [voiceprints, setVoiceprints] = useState<VoiceprintID[]>(() => loadVoiceprints());
-  const [selectedVpId, setSelectedVpId] = useState<string | null>(() => {
-    const saved = loadVoiceprints();
-    return saved[0]?.id ?? null;
-  });
+  /** بصمة الذكر نفسه، والعادية أولًا */
+  const ownPrint = (text: string) => {
+    const own = voiceprints.filter((v) => sameDhikr(v.label, text));
+    return own.find((v) => (v.level ?? 'normal') === 'normal') ?? own[0] ?? null;
+  };
+  const [selectedVpId, setSelectedVpId] = useState<string | null>(() => ownPrint(activePhraseText)?.id ?? null);
+  const [ready, setReady] = useState(loadReady);
+  const [showSetup, setShowSetup] = useState(false);
+  const showSetupRef = useRef(false);
+  showSetupRef.current = showSetup;
+  const onCountRef = useRef(onCount);
+  onCountRef.current = onCount;
 
-  // the dhikr being counted: the first saved model's, or the first in the list
-  const [activePhraseText, setActivePhraseText] = useState<string>(
-    () => voiceprints[0]?.label ?? initialPhraseText ?? DHIKR_GROUPS[0].items[0].text
-  );
-  const [target, setTarget] = useState<number>(() => voiceprints[0]?.target ?? initialPhraseTarget ?? 100);
-  const [count, setCount] = useState<number>(0);
-  const [cycles, setCycles] = useState<number>(0);
+  const cycles = target > 0 ? Math.floor(count / target) : 0;
 
   // Live Engine & Sound Levels State
   const [mode, setMode] = useState<EngineMode>('idle');
@@ -203,7 +225,8 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
   // every five seconds while listening: the true average of the yardsticks replaces the window's instant count
   useEffect(() => {
-    if (mode !== 'listening') return;
+    // بلا بصمة: العدد من مطابقة النص وحدها
+    if (mode !== 'listening' || phraseModelsRef.current.length === 0) return;
     resetReview();
     const id = window.setInterval(() => {
       const w = windowRef.current;
@@ -215,13 +238,14 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       reviewedTotalRef.current += mean;
       const after = Math.round(reviewedTotalRef.current);
       const correction = after - before - w.instant;
-      if (correction !== 0) setCount((prev) => Math.max(0, prev + correction));
+      if (correction !== 0) onCountRef.current(correction);
       windowRef.current = { peaks: 0, duration: 0, contour: 0, signature: 0, instant: 0, textAtStart: text ?? 0 };
     }, 5000);
     return () => window.clearInterval(id);
   }, [mode, resetReview]);
 
   // التعرّف بالكتابة: the browser's speech-to-text hears the microphone and counts the dhikr's words
+  const incrementRef = useRef<() => void>(() => {});
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const transcriptCountBaseRef = useRef(0);
   // the text yardstick joins the average only once the speech service actually answers
@@ -244,18 +268,31 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       return;
     }
     transcriptCountBaseRef.current = 0;
+    let counted = 0;
+    const byTextOnly = phraseModelsRef.current.length === 0;
+    const android = /android/i.test(navigator.userAgent);
     setCriteriaCounts((c) => ({ ...c, text: 0 }));
     const begin = () => {
       const rec = new SpeechRec();
       rec.lang = 'ar-SA';
       rec.continuous = true;
-      rec.interimResults = false;
+      rec.interimResults = byTextOnly;
       let heardThisRun = 0;
       rec.onresult = (event: any) => {
         textAliveRef.current = true;
-        let full = '';
-        for (let i = 0; i < event.results.length; i++) full += `${event.results[i][0]?.transcript ?? ''} `;
-        heardThisRun = countPhraseInTranscript(full, phraseRef.current);
+        const parts: string[] = [];
+        for (let i = 0; i < event.results.length; i++) {
+          const t = String(event.results[i][0]?.transcript ?? '').trim();
+          // متصفح أندرويد يعيد ما سبق داخل كل نتيجة جديدة
+          if (android && parts.length && t.startsWith(parts[parts.length - 1])) parts[parts.length - 1] = t;
+          else parts.push(t);
+        }
+        heardThisRun = countPhraseInTranscript(parts.join(' '), phraseRef.current);
+        const total = transcriptCountBaseRef.current + heardThisRun;
+        if (byTextOnly && total > counted) {
+          for (let k = counted; k < total; k++) incrementRef.current();
+          counted = total;
+        }
         setCriteriaCounts((c) => ({ ...c, text: transcriptCountBaseRef.current + heardThisRun }));
       };
       rec.onerror = (ev: any) => {
@@ -263,6 +300,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'network') {
           recognitionRef.current = null;
           setCriteriaCounts((c) => ({ ...c, text: null }));
+          if (byTextOnly) setMicError('تعذّر تحويل الصوت إلى نص. يمكن العد بالصوت بعد تدريب البصمة خمس مرات.');
         }
       };
       // The browser ends a session after a pause; carry the count over and keep listening
@@ -313,24 +351,12 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     return () => stopAudioEngine();
   }, [stopAudioEngine]);
 
-  const incrementCounter = useCallback(
-    (linkedId?: string, effectiveTarget?: number) => {
-      const t = effectiveTarget ?? targetRef.current;
-      onRecordTasbih(linkedId, t > 0 ? t : 33);
-      setMatchPulse(true);
-      window.setTimeout(() => setMatchPulse(false), 380);
-
-      setCount((prev) => {
-        const next = prev + 1;
-        if (t > 0 && next >= t) {
-          setCycles((c) => c + 1);
-          return 0;
-        }
-        return next;
-      });
-    },
-    [onRecordTasbih]
-  );
+  const incrementCounter = useCallback(() => {
+    onCountRef.current(1);
+    setMatchPulse(true);
+    window.setTimeout(() => setMatchPulse(false), 380);
+  }, []);
+  incrementRef.current = incrementCounter;
 
   /**
    * Stamps a thin RED vertical boundary line (نهاية جزء وبداية جزء جديد) on the sound-level strip:
@@ -342,7 +368,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     const currentMode = modeRef.current;
 
     if (currentMode === 'idle' || currentMode === 'calibrating_noise') {
-      incrementCounter(activeVpRef.current?.id, targetRef.current);
+      incrementCounter();
       return;
     }
 
@@ -381,7 +407,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
       const nextList = [...existing, newSeg];
       setCalibrationSegments(nextList);
       calibrationSegmentsRef.current = nextList;
-      incrementCounter(undefined, targetRef.current);
+      incrementCounter();
 
 
       resetActiveSegmentBuffer();
@@ -407,7 +433,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           ? Math.round(((created.silenceRms ?? 0) / created.speechRms) * 100)
           : 0;
         setStatusBanner(
-          `اكتملت العينات الخمس واعتُمدت البصمة (${created.code}) — صمت الغرفة ≈ ${toArabicDigits(silencePct)}٪ من صوتك · القيم المتكررة: ${toArabicDigits(created.hissBins?.length ?? 0)} صفير (س غ ف) و${toArabicDigits(created.valleyBins?.length ?? 0)} قاع — أكملي بدون يديك.`
+          `اكتملت العينات الخمس واعتُمدت البصمة (${created.code}) — صمت الغرفة ≈ ${toArabicDigits(silencePct)}٪ من مستوى الصوت · القيم المتكررة: ${toArabicDigits(created.hissBins?.length ?? 0)} صفير (س غ ف) و${toArabicDigits(created.valleyBins?.length ?? 0)} قاع — يستمر العد بالصوت دون لمس.`
         );
         setMode('listening');
         modeRef.current = 'listening';
@@ -427,7 +453,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
         seg.dhikrNo = dhikrNoRef.current;
         setLiveSegments((prev) => [...prev.slice(-11), seg]);
       }
-      incrementCounter(refVp?.id, targetRef.current);
+      incrementCounter();
       resetActiveSegmentBuffer();
     }
   }, [incrementCounter, resetActiveSegmentBuffer, tallyCriteria, buildAgainstModels]);
@@ -436,7 +462,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || showSetupRef.current) return;
       if (e.code === 'Space') {
         e.preventDefault();
         handleSabhahRingTap();
@@ -539,7 +565,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           }
           setLiveSegments((prev) => [...prev.slice(-11), seg]);
           if (nearestYes) {
-            incrementCounter(refVp.id, targetRef.current);
+            incrementCounter();
           }
         }
         resetActiveSegmentBuffer();
@@ -722,22 +748,25 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     [runAnalyserDspLoop, stopAudioEngine, startTranscriptCounter]
   );
 
-  const handleSelectDhikr = (d: GroupedDhikr) => {
-    if (sameDhikr(d.text, activePhraseText)) return;
-    stopAudioEngine();
-    setActivePhraseText(d.text);
-    phraseRef.current = d.text;
-    setTarget(d.target);
-    setCount(0);
+  // ذكر آخر: يتوقف الاستماع، وتُعرض بصمته إن وُجدت
+  const shownPhrase = useRef<string | null>(null);
+  useEffect(() => {
+    if (shownPhrase.current === activePhraseText) return;
+    if (shownPhrase.current !== null) stopAudioEngine();
+    shownPhrase.current = activePhraseText;
+    setMicError(null);
+    setStatusBanner(null);
     setCalibrationSegments([]);
     trainingRmsRef.current = [];
     calibrationSegmentsRef.current = [];
-    // the dhikr's own model (normal first) becomes the active one; empty until it's trained
-    const own = voiceprints.filter((v) => sameDhikr(v.label, d.text));
-    const pick = own.find((v) => (v.level ?? 'normal') === 'normal') ?? own[0];
-    setSelectedVpId(pick ? pick.id : null);
-    setLiveSegments(pick ? pick.calibrationSegments ?? [] : []);
-  };
+    const pick = ownPrint(activePhraseText);
+    setSelectedVpId(pick?.id ?? null);
+    setLiveSegments(pick?.calibrationSegments ?? []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePhraseText]);
+
+  /** الذكر له بصمة، أو تعرّف المتصفح على النطق: يبدأ العد. وإلا فتدريب الخمس مرات */
+  const begin = (how: 'text' | 'taps' | null) => startMicSession(phraseModels.length > 0 || how === 'text' ? 'listening' : 'enrolling');
 
   const handleDeleteVoiceprint = (id: string) => {
     if (selectedVpId === id) {
@@ -750,7 +779,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     setVoiceprints((prev) => {
       const next = prev.filter((v) => v.id !== id);
       if (selectedVpId === id) {
-        setSelectedVpId(next[0]?.id ?? null);
+        setSelectedVpId(next.find((v) => sameDhikr(v.label, activePhraseText))?.id ?? null);
       }
       return next;
     });
@@ -767,9 +796,19 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     : activeVp?.calibrationSegments ?? [];
 
   return (
-    <div className="flex-1 min-h-0 w-full overflow-hidden flex flex-col bg-[#EFE9DC] mono:bg-[#F3F3F3] dark:bg-[#11100D]">
+    <div dir="rtl" className="mono flex-1 min-w-0 h-full overflow-hidden flex flex-col">
+      {showSetup && (
+        <KaleemCalibration text={activePhraseText} onClose={(result) => {
+          setShowSetup(false);
+          if (!result) return;
+          const how = result.heard ? 'text' : 'taps';
+          try { localStorage.setItem(READY_KEY, how); } catch { /* private window */ }
+          setReady(how);
+          void begin(how);
+        }} />
+      )}
       {/* the chosen dhikr on top; under it the ring with the dhikr list below it, and the sound levels beside them */}
-      <main className="flex-1 min-w-0 min-h-0 mushaf-paper px-2.5 md:px-5 py-3 text-center overflow-y-auto md:overflow-hidden">
+      <main className="flex-1 min-w-0 min-h-0 px-2.5 md:px-5 pt-3 md:pt-[56px] pb-3 text-center overflow-y-auto md:overflow-hidden">
         <div className="w-full md:h-full flex flex-col items-center gap-2">
           {micError && (
             <div className="w-full p-2.5 rounded-xl border border-[#DC2626]/30 bg-[#DC2626]/8 text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
@@ -786,7 +825,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setStatusBanner(null)}
-                className="text-[10.5px] underline cursor-pointer shrink-0"
+                className="text-[0.6562rem] underline cursor-pointer shrink-0"
               >
                 إخفاء
               </button>
@@ -794,37 +833,9 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           )}
 
           {/* Phrase Header */}
-          <div className="shrink-0 space-y-0.5">
-            <div className="flex items-center justify-center gap-2 text-[11px] text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484] flex-wrap">
-              <span>المسبحة الصوتية · {dhikrTitle(activePhraseText) ?? 'بصمة محفوظة'}</span>
-              {activeVp && !isEnrollingFlow && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono font-bold text-[#14532D] dark:text-[#4ADE80]">
-                    ID: {activeVp.code}
-                  </span>
-                </>
-              )}
-            </div>
-            {/* Lama: the letters' rule first, then the dhikr coloured by it */}
-            <div className="mb-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[11px] font-[Tajawal]">
-              {(['ring', 'clear', 'stop', 'hidden'] as const).map((b) => (
-                <span key={b} style={{ color: BAND_COLORS[b] }}>
-                  <span className="font-bold">{BAND_NAMES[b]}:</span> {BAND_LETTERS[b]}
-                </span>
-              ))}
-              <span className="text-[#7A6F5D] dark:text-[#9E9484]">· ٧٠–٩٠ م.ث للحرف</span>
-            </div>
-            <RisingDhikr text={activePhraseText}>
-            {/* Lama: the dhikr coloured by her five sound levels (the lam of «الله» purple) */}
-            <p
-              className={`font-[Tajawal] text-[#181613] mono:text-black dark:text-[#F5EFE2] ${
-                activePhraseText.split(/\s+/).length > 8
-                  ? 'text-[15px] leading-[1.6] max-h-[4.9em] overflow-y-auto px-2'
-                  : 'text-2xl sm:text-[28px] leading-[1.7]'
-              }`}
-              title={noMarks(activePhraseText)}
-            >
+          <div className="shrink-0 w-full space-y-1">
+            <DhikrHeading text={activePhraseText} target={target} onTarget={onTarget}>
+              {/* Lama: the dhikr coloured by her five sound levels (the lam of «الله» purple) */}
               {activePhraseText.split(' ').map((word, w) => {
                 const isAllah = /^(الله|بالله|لله|والله|تالله|فالله)[،,]?$/.test(word.replace(/[\u064B-\u065F\u0670]/g, ''));
                 const units: string[] = [];
@@ -847,12 +858,11 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                   </React.Fragment>
                 );
               })}
-            </p>
-            </RisingDhikr>
+            </DhikrHeading>
             {isEnrollingFlow && (
-              <p className="text-[11px] text-[#5D5344] dark:text-[#B8AE9E]">
-                الاختبار الأول (٥ مرات): اضغط السبحة بنهاية كل ذكر لوضع{' '}
-                <span className="text-[#DC2626] font-semibold">الخط الأحمر</span> ورؤية التطابق بالأسفل
+              <p className="text-[0.6875rem] text-[#5D5344] dark:text-[#B8AE9E]">
+                تدريب البصمة (٥ مرات): الضغط على السبحة بنهاية كل ذكر يضع{' '}
+                <span className="text-[#DC2626] font-semibold">الخط الأحمر</span> ويُظهر التطابق
               </p>
             )}
           </div>
@@ -865,7 +875,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           <button
             type="button"
             onClick={handleSabhahRingTap}
-            aria-label="اضغط للتسبيح أو إعلان نهاية الذكر"
+            aria-label="تسبيح أو إعلان نهاية الذكر"
             className="group relative shrink-0 w-[186px] h-[186px] sm:w-[202px] sm:h-[202px] rounded-full flex items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14532D] active:scale-[0.98] transition-transform"
           >
             <svg
@@ -918,7 +928,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               <span className="text-3xl font-bold tabular-nums text-[#1C1917] mono:text-black dark:text-[#F5EFE2]">
                 {toArabicDigits(count)}
               </span>
-              <span className="text-[10.5px] text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484] tabular-nums mt-0.5">
+              <span className="text-[0.6562rem] text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484] tabular-nums mt-0.5">
                 {isEnrollingFlow
                   ? `اختبار ${toArabicDigits(calibrationSegments.length)} / ${toArabicDigits(
                       CALIBRATION_REPS
@@ -928,11 +938,11 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                   : 'عدّ مفتوح'}
               </span>
               {isEnrollingFlow ? (
-                <span className="text-[9px] font-semibold text-[#DC2626] dark:text-[#F87171] mt-0.5">
-                  اضغط بنهاية الذكر
+                <span className="text-[0.5625rem] font-semibold text-[#DC2626] dark:text-[#F87171] mt-0.5">
+                  الضغط بنهاية الذكر
                 </span>
               ) : cycles > 0 ? (
-                <span className="text-[9.5px] text-[#14532D] dark:text-[#4ADE80] tabular-nums mt-0.5">
+                <span className="text-[0.5938rem] text-[#14532D] dark:text-[#4ADE80] tabular-nums mt-0.5">
                   الدورات: {toArabicDigits(cycles)}
                 </span>
               ) : null}
@@ -945,11 +955,12 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               if (isActiveCapture) {
                 stopAudioEngine();
               } else {
-                // the dhikr's own model counts straight away; without one, the five-tap training comes first
-                startMicSession(phraseModels.length > 0 ? 'listening' : 'enrolling');
+                // أول مرة: التهيئة (الخلفية ثم مطابقة الصوت مع النص)
+                if (ready) void begin(ready);
+                else setShowSetup(true);
               }
             }}
-            className={`h-9 px-4 rounded-full text-[12.5px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`h-9 px-4 rounded-full text-[0.7812rem] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               isActiveCapture
                 ? 'bg-[#DC2626] hover:bg-[#B91C1C] text-white'
                 : 'bg-[#14532D] hover:bg-[#104424] mono:bg-black dark:bg-[#2E7D4F] text-[#FCF9F2]'
@@ -958,22 +969,29 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
             {isActiveCapture ? (
               <>
                 <Square className="w-3 h-3 fill-current" />
-                <span>إيقاف المسبحة الصوتية</span>
+                <span>إيقاف</span>
               </>
             ) : (
               <>
                 <Mic className="w-3.5 h-3.5" />
-                <span>بدء وضع المسبحة الصوتية</span>
+                <span>بدء العد بالصوت</span>
               </>
             )}
           </button>
 
+          {!isActiveCapture && (
+            <div className="shrink-0 flex items-center gap-5 text-xs text-[#5E584F] dark:text-[#A59D90]">
+              <button type="button" onClick={() => setShowSetup(true)} className="h-8 cursor-pointer">التهيئة</button>
+              <button type="button" onClick={() => void startMicSession('enrolling')} className="h-8 cursor-pointer">تدريب البصمة · ٥ مرات</button>
+            </div>
+          )}
+
           <div className="w-full md:flex-1 md:min-h-0 md:overflow-y-auto">
-            <DhikrGroups activeText={activePhraseText} onSelect={handleSelectDhikr} />
+            <DhikrGroups activeText={activePhraseText} onSelect={onSelect} />
           {/* Compact Saved Voiceprint IDs */}
           {voiceprints.length > 0 && (
             <div className="pt-2 px-2 space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-[#7A6F5D] dark:text-[#9E9484]">
+              <div className="flex items-center justify-between text-[0.6875rem] text-[#7A6F5D] dark:text-[#9E9484]">
                 <span className="font-medium inline-flex items-center gap-1">
                   <Fingerprint className="w-3.5 h-3.5 text-[#14532D] dark:text-[#4ADE80]" />
                   <span>البصمات المسجّلة (ID)</span>
@@ -995,20 +1013,16 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          stopAudioEngine();
+                          onSelect({ title: vp.code, text: vp.label, target: vp.target });
                           setSelectedVpId(vp.id);
-                          setActivePhraseText(vp.label);
-                          phraseRef.current = vp.label;
-                          setTarget(vp.target);
                           setLiveSegments(vp.calibrationSegments ?? []);
-                          setCount(0);
                         }}
                         className="flex-1 min-w-0 text-right cursor-pointer"
                       >
                         <div className="font-[Tajawal] text-xs font-semibold text-[#1C1917] dark:text-[#F5EFE2] truncate">
                           {noMarks(vp.label)}
                         </div>
-                        <div className="text-[9.5px] font-mono text-[#14532D] dark:text-[#4ADE80] tabular-nums">
+                        <div className="text-[0.5938rem] font-mono text-[#14532D] dark:text-[#4ADE80] tabular-nums">
                           {vp.code} · {toArabicDigits((vp.durationMs / 1000).toFixed(1))} ث ·{' '}
                           {vp.level === 'loud' ? 'عالٍ' : vp.level === 'soft' ? 'منخفض' : 'عادي'}
                           {vp.learnedCount ? ` · تعلّم من ${toArabicDigits(vp.learnedCount)}` : ''}
@@ -1038,6 +1052,15 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
           {/* SOUND LEVELS STRIP — beside the sabhah ring */}
           <div className="flex-1 min-w-0 md:min-h-0 md:overflow-y-auto space-y-1.5 text-right">
+            {/* Lama: the letters' rule */}
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[0.6875rem]">
+              {(['ring', 'clear', 'stop', 'hidden'] as const).map((b) => (
+                <span key={b} style={{ color: BAND_COLORS[b] }}>
+                  <span className="font-bold">{BAND_NAMES[b]}:</span> {BAND_LETTERS[b]}
+                </span>
+              ))}
+              <span className="text-[#7A6F5D] dark:text-[#9E9484]">· ٧٠–٩٠ م.ث للحرف</span>
+            </div>
             <VoiceWaveformTimeline
               segments={displayedSegments}
               liveBars={liveBars}

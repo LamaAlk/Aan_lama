@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookMarked, ClipboardCheck, Columns2, Fingerprint, RectangleVertical, Target } from 'lucide-react';
+import { BookMarked, ClipboardCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
 import { EarIcon, EyeIcon, MouthIcon } from './SenseIcons';
 import { PageRail } from './PageRail';
 
@@ -13,13 +13,12 @@ declare const __BUILD_ID__: string;
 export type MushafSection = 'quran' | 'kaleem';
 
 /** أقسام كليم، أزرارها في الشريط الأيسر */
-type KaleemMode = 'memory' | 'visual' | 'recitation' | 'voice_sabhah' | 'test';
+type KaleemMode = 'memory' | 'visual' | 'recitation' | 'test';
 
 const KALEEM_MODES: Array<{ id: KaleemMode; label: string; icon: React.ReactNode }> = [
   { id: 'memory', label: 'الذاكرة الصوتية', icon: <EarIcon /> },
   { id: 'visual', label: 'الذاكرة البصرية', icon: <EyeIcon /> },
   { id: 'recitation', label: 'ذاكرة النطق', icon: <MouthIcon /> },
-  { id: 'voice_sabhah', label: 'المسبحة الصوتية', icon: <Fingerprint className="w-4 h-4" /> },
   { id: 'test', label: 'الاختبارات', icon: <ClipboardCheck className="w-4 h-4" /> },
 ];
 

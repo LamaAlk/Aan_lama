@@ -1,5 +1,5 @@
 import React from 'react';
-import { toArabicDigits } from '../data/surahs';
+import { toArabicDigits } from '../mushaf/data/surahs';
 
 /** Lama: the line is her real loudness — 0 at the bottom, her loudest at the top (رسمة الجبال), no decorative zigzag. */
 const toMountain = (levels: number[]) => levels.map((v) => Math.max(-1, Math.min(1, v * 2 - 1)));
@@ -8,7 +8,7 @@ function mountainArea(levels: number[], width: number, midY: number, amp: number
   return `${buildWavePath(m, width, midY, amp)} L ${width} ${midY + amp} L 0 ${midY + amp} Z`;
 }
 
-import { BAND_COLORS, cumulativeSteps, DhikrPrediction, MatchTier, predictDhikr, predictionSimilarity, VoiceSegmentRecord } from '../utils/kaleemAudio';
+import { BAND_COLORS, cumulativeSteps, DhikrPrediction, MatchTier, predictDhikr, predictionSimilarity, VoiceSegmentRecord } from '../mushaf/utils/kaleemAudio';
 
 
 /** Converts bipolar samples [-1..1] into a smooth SVG polyline/curve inside [0..w] around midY */
@@ -149,8 +149,8 @@ const LetterStrips: React.FC<{ prediction: DhikrPrediction; labels: boolean }> =
           <div className="absolute inset-0" style={{ backgroundColor: BAND_COLORS[l.band], opacity: 0.3 }} />
           {labels && (
             <>
-              <span className="relative z-[3] font-[Tajawal] text-[17px] font-extrabold text-[#111827] leading-none">{l.ch}</span>
-              <span className="relative z-[3] text-[10px] font-bold text-[#374151] tabular-nums mt-0.5">{l.durMs}ms</span>
+              <span className="relative z-[3] font-[Tajawal] text-[1.0625rem] font-extrabold text-[#111827] leading-none">{l.ch}</span>
+              <span className="relative z-[3] text-[0.625rem] font-bold text-[#374151] tabular-nums mt-0.5">{l.durMs}ms</span>
             </>
           )}
         </div>
@@ -232,7 +232,7 @@ const VoiceprintBoard: React.FC<{
                       <path d={d} fill="none" stroke="#000000" strokeWidth={1.6} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
                     </svg>
                   ) : (
-                    <div className="absolute inset-0 z-[4] flex items-center justify-center text-[10px] font-bold text-[#111827]/60">
+                    <div className="absolute inset-0 z-[4] flex items-center justify-center text-[0.625rem] font-bold text-[#111827]/60">
                       عينة {toArabicDigits(k + 1)}
                     </div>
                   )}
@@ -243,7 +243,7 @@ const VoiceprintBoard: React.FC<{
         </div>
         <div className="w-full flex flex-row mt-1.5" dir="rtl">
           {slots.map((seg, k) => (
-            <div key={k} className="flex-1 text-center text-[12px] font-extrabold text-[#EF4444] tabular-nums">
+            <div key={k} className="flex-1 text-center text-[0.75rem] font-extrabold text-[#EF4444] tabular-nums">
               {seg ? `${toArabicDigits(Number((seg.durationMs / 1000).toFixed(1)))} ثانية` : '—'}
             </div>
           ))}
@@ -253,7 +253,7 @@ const VoiceprintBoard: React.FC<{
       </div>
 
       <div className="w-[240px] shrink-0 flex flex-col gap-[22px] pt-1">
-        <h3 className="text-[17px] font-extrabold m-0 text-[#111827] dark:text-[#F5EFE2]">المتوسط الإجمالي :</h3>
+        <h3 className="text-[1.0625rem] font-extrabold m-0 text-[#111827] dark:text-[#F5EFE2]">المتوسط الإجمالي :</h3>
         {(
           [
             ['إجمالي القمم المتطابقة', summary?.peaks],
@@ -262,7 +262,7 @@ const VoiceprintBoard: React.FC<{
             ['إجمالي رسمة المنحنيات المتطابقة', summary?.contour],
           ] as [string, number | undefined][]
         ).map(([name, v]) => (
-          <div key={name} className="text-[14px] font-bold text-[#374151] dark:text-[#D6CEC0]">
+          <div key={name} className="text-[0.875rem] font-bold text-[#374151] dark:text-[#D6CEC0]">
             {name} : {v === undefined ? '' : pct(v)}
           </div>
         ))}
@@ -304,7 +304,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
     >
       {/* Compact Header + Live 28-Bar Sound Levels Strip */}
       <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10.5px]">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[0.6562rem]">
           <div className="flex items-center gap-1.5">
             <span
               className={`w-2 h-2 rounded-full ${
@@ -319,7 +319,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
               مسجّل مستويات الصوت
             </span>
             <span
-              className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold tabular-nums ${
+              className={`px-1.5 py-0.5 rounded text-[0.5938rem] font-bold tabular-nums ${
                 isActiveCapture && levelPct >= 55
                   ? 'bg-[#22E584]/25 text-[#0E6B3B] dark:text-[#34D399]'
                   : isActiveCapture && levelPct >= 18
@@ -332,7 +332,7 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
             {isActiveCapture && (
               <span
                 dir="ltr"
-                className="text-[9.5px] font-mono tabular-nums text-[#7A6F5D] dark:text-[#9E9484]"
+                className="text-[0.5938rem] font-mono tabular-nums text-[#7A6F5D] dark:text-[#9E9484]"
               >
                 {dbValue} dB
               </span>
@@ -392,9 +392,9 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
               style={{ left: `${i * 10}%` }}
             />
           ))}
-          <span className="absolute top-1.5 left-0 text-[9px]">قبل ثانية</span>
-          <span className="absolute top-1.5 left-1/2 -translate-x-1/2 text-[9px] tabular-nums">½</span>
-          <span className="absolute top-1.5 right-0 text-[9px] font-bold">الآن</span>
+          <span className="absolute top-1.5 left-0 text-[0.5625rem]">قبل ثانية</span>
+          <span className="absolute top-1.5 left-1/2 -translate-x-1/2 text-[0.5625rem] tabular-nums">½</span>
+          <span className="absolute top-1.5 right-0 text-[0.5625rem] font-bold">الآن</span>
         </div>
       </div>
 
@@ -433,12 +433,12 @@ export const VoiceWaveformTimeline: React.FC<VoiceWaveformTimelineProps> = ({
         ];
         return (
           <div dir="rtl" className="rounded-lg border border-[#E6DEC9] mono:border-neutral-200 dark:border-[#2B2620] overflow-hidden">
-            <div className="px-2 py-1 bg-[#14532D] mono:bg-black text-white text-[11px] font-bold flex items-center justify-between">
+            <div className="px-2 py-1 bg-[#14532D] mono:bg-black text-white text-[0.6875rem] font-bold flex items-center justify-between">
               <span>التراكمي</span>
-              <span className="font-normal text-[9.5px] opacity-90">كل خطوة تضيف نموذجاً وتقارنه بكل ما قبله — لا يقارَن نموذج بنفسه</span>
+              <span className="font-normal text-[0.5938rem] opacity-90">كل خطوة تضيف نموذجاً وتقارنه بكل ما قبله — لا يقارَن نموذج بنفسه</span>
             </div>
             <div className="overflow-x-auto">
-              <table className="text-[10px] tabular-nums whitespace-nowrap">
+              <table className="text-[0.625rem] tabular-nums whitespace-nowrap">
                 <thead>
                   <tr className="bg-[#E4DCCB] mono:bg-neutral-200 dark:bg-[#2A2620]">
                     <th className="px-2 py-0.5 text-right sticky right-0 bg-inherit">النماذج</th>
