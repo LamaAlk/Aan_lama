@@ -132,9 +132,9 @@ function phoneView(w: number, h: number): View {
 const Piece: React.FC<{ cell: Cell; nw?: number; nh?: number; zoom?: boolean; tall?: (W: number, H: number) => string; children: React.ReactNode | ((W: number, H: number) => React.ReactNode) }> = ({ cell, nw = cell.w, nh = cell.h, zoom, tall, children }) => {
   const k = Math.min(cell.w / nw, cell.h / nh), W = cell.w / k, H = cell.h / k;
   return (
-    <div className="absolute overflow-hidden bg-white rounded-[3px]" style={{ left: cell.x, top: cell.y, width: cell.w, height: cell.h }}>
+    <div className="absolute overflow-hidden" style={{ left: cell.x, top: cell.y, width: cell.w, height: cell.h }}>
       <div className="absolute left-0 top-0" style={{ width: W, height: H, transform: k === 1 ? undefined : `scale(${k})`, transformOrigin: '0 0' }}>
-        <div dir="rtl" className="relative w-full h-full overflow-hidden bg-white text-[#222]" {...(zoom ? { 'data-zoom-tall': tall?.(W, H) } : { 'data-zoom-skip': '' })}>
+        <div dir="rtl" className="relative w-full h-full overflow-hidden bg-white rounded-[3px] text-[#222]" {...(zoom ? { 'data-zoom-tall': tall?.(W, H) } : { 'data-zoom-skip': '' })}>
           {/* section لا div: قاعدة عامة تلوّن كل div مباشر داخل data-zoom-skip بالأبيض */}
           <section className="absolute inset-0">{typeof children === 'function' ? children(W, H) : children}</section>
         </div>
@@ -162,15 +162,15 @@ function arrange(view: View, phone: boolean, l: Layout) {
   const charts: Cell = { x: view.charts.x, y: view.charts.y, w: CHARTS.w * view.charts.k, h: CHARTS.h * view.charts.k };
   const pattern: Cell = { x: view.pattern.x, y: view.pattern.y, w: PATTERN.w * view.pattern.k, h: PATTERN.h * view.pattern.k };
   const cal: Cell = { ...view.cal, w: view.calW, h: view.calH };
-  /* تمتد البطاقة على جارتها حتى يبقى للجارة ربع مقاسها */
-  const move = (v: number | undefined, size: number, before: number, after: number) => clamp((v || 0) * size, -before * 0.75, after * 0.75);
+  /* تمتد البطاقة على جارتها حتى يبقى للجارة ربع مقاسها، والتقويم يبقى له ما تُقرأ به أرقامه */
+  const move = (v: number | undefined, size: number, before: number, after: number, most = 0.75) => clamp((v || 0) * size, -before * 0.75, after * most);
   const handles: Array<{ id: Split; upright: boolean; x: number; y: number; length: number; per: number }> = [];
   const gapY = (a: Cell, b: Cell) => (a.y + a.h + b.y) / 2;
   const gapX = (a: Cell, b: Cell) => (a.x + a.w + b.x) / 2;
   if (phone) {
     const d1 = move(l.row, view.h, top.h, pattern.h);
     top.h += d1; for (const c of [pattern, charts]) { c.y += d1; c.h -= d1; }
-    const d2 = move(l.row2, view.h, pattern.h, cal.h);
+    const d2 = move(l.row2, view.h, pattern.h, cal.h, 0.45);
     pattern.h += d2; charts.h += d2; cal.y += d2; cal.h -= d2;
     const a = move(l.a, view.w, pattern.w, charts.w);
     pattern.w += a; charts.x += a; charts.w -= a;
@@ -180,7 +180,7 @@ function arrange(view: View, phone: boolean, l: Layout) {
       { id: 'a', upright: true, x: gapX(pattern, charts), y: pattern.y, length: pattern.h, per: view.w },
     );
   } else {
-    const d = move(l.row, view.h, top.h, cal.h);
+    const d = move(l.row, view.h, top.h, cal.h, 0.35);
     charts.h += d; top.h += d; for (const c of [pattern, cal]) { c.y += d; c.h -= d; }
     const a = move(l.a, view.w, charts.w, top.w);
     charts.w += a; top.x += a; top.w -= a;
