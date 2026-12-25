@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState } from '../types';
 import { computeKhatmahAnalytics } from '../utils/khatmahAnalytics';
-import { DayPlanPanel } from './DayPlanPanel';
+import { MarqumCalendar } from './MarqumCalendar';
 import { MarqumFlowFiles } from './MarqumFlowFiles';
 import { QuranBookFan } from './QuranBookFan';
 import { ReadingTimePattern, PATTERN_W, PATTERN_H } from './ReadingTimePattern';
 
 /* لوحة مرقوم على تصميم لمى — تُرسم بمقاس التصميم  وتصغَّر لعرض الشاشة */
 const WIDTH = 1310;
-const TOP_H = 600, CHART_H = 406, TIMES_W = PATTERN_W, TIMES_H = PATTERN_H;
+const TOP_H = 600, LOW_H = 560;
 const DEFAULT_GOAL = 40;
 const PART_STARTS = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
 const ar = (n: number) => n.toLocaleString('ar-SA', { useGrouping: false });
@@ -25,15 +25,15 @@ function dotColor(v: number, goal: number): string {
   return v >= goal ? mix([46, 158, 91], [212, 160, 23], t) : mix([46, 158, 91], [217, 58, 40], t);
 }
 
-const LineChart: React.FC<{ width: number; points: { label: string; value: number }[]; goal: number; extra?: number }> = ({ width, points, goal, extra = 0 }) => {
+const LineChart: React.FC<{ width: number; points: { label: string; value: number }[]; goal: number; height?: number }> = ({ width, points, goal, height = 356 }) => {
   const top = Math.ceil(Math.max(70, goal, ...points.map((p) => p.value)) / 10) * 10;
-  const left = 58, right = width - 34, bottom = 298 + extra, head = 22;
+  const left = 58, right = width - 34, bottom = height - 58, head = 22;
   const y = (v: number) => bottom - (v / top) * (bottom - head);
   const step = (right - left) / points.length;
   const x = (i: number) => left + step * (i + 0.5);
   const ticks = Array.from({ length: 8 }, (_, i) => Math.round((top / 7) * i));
   return (
-    <svg viewBox={`0 0 ${width} ${356 + extra}`} className="block w-full" direction="ltr">
+    <svg viewBox={`0 0 ${width} ${height}`} className="block w-full" direction="ltr">
       {ticks.map((t) => (
         <g key={t}>
           <line x1={left} x2={right} y1={y(t)} y2={y(t)} stroke="#eeeeee" strokeWidth="2" />
@@ -100,16 +100,16 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
       if (!w || !h) return;
       if (w < h) {
         const scale = w / WIDTH;
-        const next = { wide: false, scale, side: TIMES_W, gap: 10 / scale, x: 0, height: i.offsetHeight * scale, extra: 0 };
+        const next = { wide: false, scale, side: 0, gap: 10 / scale, x: 0, height: i.offsetHeight * scale, extra: 0 };
         setView((v) => (v.wide === next.wide && Math.abs(v.scale - scale) < 0.001 && Math.abs(v.height - next.height) < 1 ? v : next));
         return;
       }
-      const gap = Math.round(10 / (h / (TOP_H + CHART_H + 20)));
-      const tall = TOP_H + gap + CHART_H;
-      const side = Math.round(Math.min(800, Math.max(640, (tall * w) / h - WIDTH - gap)));
+      const gap = Math.round(10 / (h / (TOP_H + LOW_H + 20)));
+      const tall = TOP_H + gap + LOW_H;
+      const side = Math.round(Math.min(900, Math.max(560, (tall * w) / h - WIDTH - gap)));
       const full = WIDTH + gap + side;
       const scale = Math.min(w / full, h / tall);
-      // ما يزيد من ارتفاع الشاشة يذهب للرسمين حتى لا يبقى فراغ أسفل اللوحة
+      // ما يزيد من ارتفاع الشاشة يذهب للصف السفلي حتى لا يبقى فراغ أسفل اللوحة
       const extra = Math.max(0, Math.floor(h / scale - tall));
       const next = { wide: true, scale, side, gap, x: (w - full * scale) / 2, height: h, extra };
       setView((v) => (v.wide && Math.abs(v.scale - scale) < 0.001 && v.side === side && v.extra === extra && Math.abs(v.x - next.x) < 1 ? v : next));
@@ -189,31 +189,28 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
                 </label>
               </div>
   );
-  const chartCards = (
-          <div className="flex shrink-0" style={{ height: CHART_H + view.extra, gap: view.gap }}>
-            <div className={`${card} flex-[740] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
-              {monthHead}
-              <LineChart width={740} points={MOCK_MONTH} extra={view.extra} goal={goal} />
-            </div>
-            <div className={`${card} flex-[550] min-w-0 pt-3 overflow-hidden`} data-zoom-skip="">
-              {weekHead}
-              <LineChart width={550} points={MOCK_MONTH.slice(-7)} extra={view.extra} goal={goal} />
-            </div>
-          </div>
-  );
-  const timesInner = (
-    <div className={card} style={{ width: TIMES_W, height: TIMES_H }} data-zoom-skip=""><ReadingTimePattern /></div>
-  );
-  const sideScale = view.side / TIMES_W;
-  const timesCard = (
-    <div className="shrink-0 overflow-hidden" style={{ width: view.side, height: TIMES_H * sideScale }}>
-      <div style={{ transform: `scale(${sideScale})`, transformOrigin: 'top right' }} className="w-fit">
-        {timesInner}
+  /* الصف السفلي: الأسبوعي فوق الشهري، وبجانبهما مؤشر النمط الزمني بنسبته */
+  const lowH = LOW_H + view.extra;
+  const patternW = Math.round((lowH * PATTERN_W) / PATTERN_H);
+  const chartW = Math.round(WIDTH - view.gap - patternW);
+  const chartH = Math.round((lowH - view.gap) / 2);
+  const lowCards = (
+    <div className="flex shrink-0" style={{ height: lowH, gap: view.gap }}>
+      <div className="flex flex-col shrink-0" style={{ width: chartW, gap: view.gap }}>
+        <div className={`${card} pt-3 overflow-hidden`} style={{ height: chartH }} data-zoom-skip="">
+          {weekHead}
+          <LineChart width={chartW} points={MOCK_MONTH.slice(-7)} height={chartH - 50} goal={goal} />
+        </div>
+        <div className={`${card} pt-3 overflow-hidden`} style={{ height: chartH }} data-zoom-skip="">
+          {monthHead}
+          <LineChart width={chartW} points={MOCK_MONTH} height={chartH - 42} goal={goal} />
+        </div>
       </div>
+      <div className={`${card} shrink-0`} style={{ width: patternW }} data-zoom-skip=""><ReadingTimePattern /></div>
     </div>
   );
-  const plan = <div className="flex-1 min-w-0 min-h-0 flex [&>*]:!w-full [&>*]:!pt-0"><DayPlanPanel state={state} onUpdateState={onUpdateState} /></div>;
   const flows = <MarqumFlowFiles state={state} khatmah={khatmah} />;
+  const calendar = <MarqumCalendar state={state} goal={goal} />;
 
   if (phone) {
     return (
@@ -228,15 +225,15 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
             <div className="mt-6 leading-[20px]">{progressBar}</div>
           </div>
         </Fit>
-        <Fit w={560} h={460}>
-          <div className="pt-3">{monthHead}<LineChart width={560} points={MOCK_MONTH} goal={goal} /></div>
-        </Fit>
         <Fit w={560} h={430}>
           <div className="pt-3">{weekHead}<LineChart width={560} points={MOCK_MONTH.slice(-7)} goal={goal} /></div>
         </Fit>
-        <Fit w={TIMES_W} h={TIMES_H}>{timesInner}</Fit>
+        <Fit w={560} h={460}>
+          <div className="pt-3">{monthHead}<LineChart width={560} points={MOCK_MONTH} goal={goal} /></div>
+        </Fit>
+        <Fit w={PATTERN_W} h={PATTERN_H}><ReadingTimePattern /></Fit>
         <div className="bg-white shrink-0 p-3" data-zoom-skip="">{flows}</div>
-        <div className="bg-white shrink-0 p-2 h-[520px] flex" data-zoom-skip="">{plan}</div>
+        <Fit w={560} h={620}>{calendar}</Fit>
       </div>
     );
   }
@@ -248,25 +245,14 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
           style={{ left: view.x, width: view.wide ? WIDTH + view.gap + view.side : WIDTH, gap: view.gap, flexDirection: view.wide ? 'row' : 'column', transform: `scale(${view.scale})`, transformOrigin: '0 0' }}>
           <div className="flex flex-col shrink-0" style={{ width: WIDTH, gap: view.gap }}>
             {topCard}
-            {chartCards}
+            {lowCards}
           </div>
-          {view.wide ? (
-            <div className="flex flex-col shrink-0" style={{ width: view.side, height: TOP_H + view.gap + CHART_H + view.extra, gap: view.gap }}>
-              {timesCard}
-              <div className={`${card} flex-1 min-h-0 flex flex-col gap-3 p-3 overflow-hidden`} data-zoom-skip="">
-                <div className="max-h-[45%] overflow-y-auto shrink-0">{flows}</div>
-                {plan}
-              </div>
-            </div>
-          ) : (
-            <div className="flex shrink-0" style={{ height: TIMES_H, gap: view.gap }}>
-              {timesCard}
-              <div className={`${card} flex-1 min-w-0 flex gap-3 p-3 overflow-hidden`} data-zoom-skip="">
-                <div className="w-[320px] shrink-0 overflow-y-auto">{flows}</div>
-                {plan}
-              </div>
-            </div>
-          )}
+          <div className="flex shrink-0" style={view.wide
+            ? { width: view.side, height: TOP_H + view.gap + lowH, gap: view.gap, flexDirection: 'column' }
+            : { width: WIDTH, height: 640, gap: view.gap }}>
+            <div className={`${card} mq-flows p-4 overflow-y-auto shrink-0 ${view.wide ? 'max-h-[42%]' : 'w-[560px]'}`} data-zoom-skip="">{flows}</div>
+            <div className={`${card} flex-1 min-w-0 min-h-0`} data-zoom-skip="">{calendar}</div>
+          </div>
         </div>
       </div>
     </div>
