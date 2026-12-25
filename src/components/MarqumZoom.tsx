@@ -23,12 +23,13 @@ export function MarqumZoom({ children, className = '' }: { children: React.React
     const box = root.current!.getBoundingClientRect();
     const r = card.getBoundingClientRect();
     const parentScale = r.width / card.offsetWidth || 1;
-    const k = Math.min((box.width * 0.86) / r.width, (box.height * 0.82) / r.height, 3.5);
-    // على الجوال البطاقة العريضة لا تكبر وهي واقفة، فتُدار بعرض الشاشة لتُقرأ والجوال مائل
-    const turned = Math.min((box.width * 0.94) / r.height, (box.height * 0.88) / r.width, 3.5);
-    const turn = box.width < 768 && k < 1.2 && turned > k * 1.3;
-    const dx = (box.left + box.width / 2 - (r.left + r.width / 2)) / parentScale;
-    const dy = (box.top + box.height / 2 - (r.top + r.height / 2)) / parentScale;
+    // البطاقة لا تُدار أبدًا. العريضة لها ترتيب طولي للجوال (data-zoom-tall="عرض,ارتفاع") تأخذه وهي مكبرة
+    const phone = box.width < 768;
+    const [tallW, tallH] = (phone && card.dataset.zoomTall ? card.dataset.zoomTall.split(',') : []).map(Number);
+    const w = tallW ? tallW * parentScale : r.width, h = tallH ? tallH * parentScale : r.height;
+    const k = Math.min((box.width * (phone ? 0.95 : 0.86)) / w, (box.height * (phone ? 0.96 : 0.82)) / h, 3.5);
+    const dx = (box.left + box.width / 2 - (r.left + w / 2)) / parentScale;
+    const dy = (box.top + box.height / 2 - (r.top + h / 2)) / parentScale;
     const undo: Array<() => void> = [];
     const set = (el: HTMLElement, style: Partial<CSSStyleDeclaration>) => {
       const before = el.getAttribute('style');
@@ -55,12 +56,13 @@ export function MarqumZoom({ children, className = '' }: { children: React.React
       }
     }
     card.setAttribute('data-zoom-on', '');
-    set(card, { transform: `translate(${dx}px, ${dy}px) scale(${turn ? turned : k})${turn ? ' rotate(90deg)' : ''}`, position: getComputedStyle(card).position === 'static' ? 'relative' : '', zIndex: '30' });
+    set(card, { transform: `translate(${dx}px, ${dy}px) scale(${k})`, ...(tallW ? { width: `${tallW}px`, height: `${tallH}px` } : {}), position: getComputedStyle(card).position === 'static' ? 'relative' : '', zIndex: '30' });
     zoomed.current = {
       card,
       restore: () => {
         card.removeAttribute('data-zoom-on');
         card.style.transform = '';
+        if (tallW) { card.style.width = `${r.width / parentScale}px`; card.style.height = `${r.height / parentScale}px`; }
         const done = () => undo.forEach((f) => f());
         window.setTimeout(done, 460);
       },

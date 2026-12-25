@@ -125,9 +125,9 @@ function phoneView(w: number, h: number): View {
   return { ...PHONE, s, calH, h: PHONE.cal.y + calH + 43, x: (w - PAGE_W * s) / 2 };
 }
 
-const Piece: React.FC<{ x: number; y: number; w: number; h: number; k?: number; zoom?: boolean; children: React.ReactNode }> = ({ x, y, w, h, k = 1, zoom, children }) => (
+const Piece: React.FC<{ x: number; y: number; w: number; h: number; k?: number; zoom?: boolean; tall?: string; children: React.ReactNode }> = ({ x, y, w, h, k = 1, zoom, tall, children }) => (
   <div className="absolute" style={{ left: x, top: y, width: w, height: h, transform: k === 1 ? undefined : `scale(${k})`, transformOrigin: '0 0' }}>
-    <div dir="rtl" className="relative w-full h-full overflow-hidden bg-white text-[#222] rounded-[3px]" {...(zoom ? {} : { 'data-zoom-skip': '' })}>
+    <div dir="rtl" className="relative w-full h-full overflow-hidden bg-white text-[#222] rounded-[3px]" {...(zoom ? { 'data-zoom-tall': tall } : { 'data-zoom-skip': '' })}>
       {/* section لا div: قاعدة عامة تلوّن كل div مباشر داخل data-zoom-skip بالأبيض */}
       <section className="absolute inset-0">{children}</section>
     </div>
@@ -164,6 +164,8 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
 
   const topCard = (
     <>
+      {/* مكبرةً على الجوال: الكتاب فوق والمربعات تحته بعرضه (.mq-parts في index.css) */}
+      <section className="mq-parts absolute left-0 top-0 pointer-events-none" style={{ width: TOP.w, height: TOP.h }}>
       <div className="absolute text-[20px] leading-[24px] text-[#666]" style={{ right: 23, top: 8 }}>الأجزاء</div>
       {PART_STARTS.map((start, i) => {
         const length = (i === 29 ? 605 : PART_STARTS[i + 1]) - start;
@@ -175,6 +177,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
             style={{ left: 936 + (6 - (i % 7)) * 85.9, top: 69 + Math.floor(i / 7) * 124, width: 78, height: 110, background, color: fill >= 60 ? '#fff' : '#666' }}>{i + 1}</div>
         );
       })}
+      </section>
       <div className="absolute rounded-full bg-[#f2f2f2] overflow-hidden" style={{ left: 68, top: 87, width: 797, height: 16 }}>
         <div className="h-full rounded-full" style={{ width: `${(done * 100) / 604}%`, background: '#45d35c' }} />
       </div>
@@ -222,7 +225,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
 
   const board = (
     <div dir="ltr" className="absolute top-0" style={{ left: view.x, width: view.w, height: view.h, transform: `scale(${view.s})`, transformOrigin: '0 0' }}>
-      <Piece {...view.top} {...TOP} zoom={phone}>{topCard}</Piece>
+      <Piece {...view.top} {...TOP} zoom={phone} tall="908,1640">{topCard}</Piece>
       <Piece {...view.charts} {...CHARTS} zoom>{chartsCard}</Piece>
       <Piece {...view.pattern} {...PATTERN} zoom>
         <div className="absolute top-0 right-0" style={{ width: 700, height: 788 }}><ReadingTimePattern /></div>

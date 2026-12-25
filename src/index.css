@@ -379,8 +379,10 @@ html:not(.dark) .marqum-page .marqum-mono [class*="bg-[#1A1917]"]{background:#2F
 html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1917]"]{background:#fff!important;color:#1A1917!important}
 html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1917]"] :is([class*="text-[#FAF9F6]"],[class*="text-[#A7ACA8]"],[class*="text-white"]){color:#1A1917!important}
 .marqum-zoom{position:relative}
-.marqum-zoom [data-zoom-anim]{transition:transform .45s cubic-bezier(.25,.8,.25,1),opacity .35s ease,box-shadow .35s ease}
-.marqum-zoom [data-zoom-on]{box-shadow:0 30px 70px -20px rgba(3,34,33,.35)}
+.marqum-zoom [data-zoom-anim]{transition:transform .45s cubic-bezier(.25,.8,.25,1),opacity .35s ease,width .45s cubic-bezier(.25,.8,.25,1),height .45s cubic-bezier(.25,.8,.25,1)}
+.marqum-zoom [data-zoom-on]{box-shadow:none;outline:none}
+.mq-parts{transform-origin:0 0;transition:transform .45s cubic-bezier(.25,.8,.25,1)}
+@media (max-width:767px){.marqum-zoom [data-zoom-on] .mq-parts{transform:translate(-1253.4px,680px) scale(1.385)}}
 @media (max-width:767px){.marqum-phone .marqum-mono{padding-top:4px}.marqum-phone .marqum-mono .grid.grid-cols-2{grid-template-columns:repeat(4,minmax(0,1fr))}
 /* the three charts stand side by side on the phone too */
 .marqum-phone .marqum-mono .grid.grid-cols-1{grid-template-columns:repeat(3,minmax(0,1fr))}}
