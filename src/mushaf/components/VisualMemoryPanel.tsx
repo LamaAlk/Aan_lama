@@ -369,7 +369,7 @@ export function VisualMemoryPanel({ level }: { level: VisualLevel }) {
           </div>
           <PassagePicker passage={passage} onChange={setPassage} />
           {level === 'all' && <SizeField label="حجم النص الملون" value={focusSize} max={MAX_FOCUS} onChange={(n) => { setFocusSize(n); keep(FOCUS_SIZE_KEY, String(n)); }} />}
-          <SizeField label={level === 'all' ? 'حجم باقي النص' : 'حجم النص'} value={size} max={MAX_SIZE} onChange={applySize} />
+          <SizeField label={level === 'all' ? 'حجم باقي النص' : 'حجم النص'} value={size} max={MAX_SIZE} onChange={(n) => { setSize(n); keep(SIZE_KEY, String(n)); }} />
           {level === 'all' && (
             <label className="flex items-center gap-1.5 text-[11px] text-[#767B78] whitespace-nowrap">
               صوت القارئ
