@@ -72,7 +72,7 @@ export const AanSlides: React.FC<{
         : `perspective(1600px) translate3d(${a * 16}%, 0, ${-a * 260}px) rotateY(${-a * 16}deg)`;
       el.style.filter = o < 0 ? `brightness(${1 - a * 0.42})` : 'none';
       el.style.borderRadius = `${Math.min(1, a * 5) * 34}px`;
-      el.style.boxShadow = o > 0 && o < 1.2 ? '0 40px 110px rgba(0,0,0,.38)' : 'none';
+      el.style.boxShadow = o > 0 && o < 0.995 ? '0 40px 110px rgba(0,0,0,.38)' : 'none';
       el.style.visibility = 'visible';
     });
   };
