@@ -366,7 +366,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     seed.visible = g < 0.03;
     seed.position.set(0.0, 0.075 - 0.09 * smooth(g / 0.02), 0);
     ground.scale.setScalar(0.42 + 0.58 * smooth(g / 0.75));
-    frame = 1.02 + 1.5 * smooth(g / 0.6) + 1.1 * smooth((g - 0.45) / 0.55);
+    frame = 1.02 + 1.74 * smooth(g / 0.62) + 0.86 * smooth((g - 0.45) / 0.55);
     low = 0.25 * frame;
   };
 
