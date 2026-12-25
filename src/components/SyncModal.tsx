@@ -22,6 +22,8 @@ import {
   importUserDataFromJson,
   resetToTemplateState,
 } from '../utils/storage';
+import { backupDeviceData } from '../utils/deviceBackup';
+import { withKhatmaPlan, withoutReadings } from '../utils/khatmaSchedule';
 import { DeviceFontMenu } from './DeviceFontMenu';
 import { DEDICATION } from './social/WelcomeGate';
 
@@ -39,6 +41,9 @@ export const SyncModal: React.FC<SyncModalProps> = ({
   onUpdateState,
 }) => {
   const [templateResetDone, setTemplateResetDone] = useState<boolean>(false);
+  const [deadline, setDeadline] = useState('');
+  const [askReset, setAskReset] = useState(false);
+  const [khatmaNote, setKhatmaNote] = useState('');
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const stylesInputRef = useRef<HTMLInputElement | null>(null);
@@ -301,6 +306,25 @@ export const SyncModal: React.FC<SyncModalProps> = ({
             />
           </div>
           {importStatus && <p className="text-[11px] font-medium pt-1">{importStatus}</p>}
+        </div>
+
+        {/* الختمة: تصفير القراءات، وجدول ليلي حتى موعد */}
+        <div className="p-3.5 apple-well rounded-2xl space-y-2 text-xs font-medium">
+          <span>الختمة</span>
+          <div className="flex items-center gap-2">
+            <span className="shrink-0">أختم قبل يوم</span>
+            <input type="date" aria-label="موعد الختمة" value={deadline} onChange={(e) => setDeadline(e.target.value)}
+              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#282631] font-mono" />
+            <button type="button" disabled={!deadline} onClick={() => { onUpdateState((prev) => withKhatmaPlan(prev, deadline)); setKhatmaNote('الجدول في تقويم مرقوم'); }}
+              className="py-1.5 px-3 bg-[#1D1D1F] text-white rounded-xl cursor-pointer disabled:opacity-40">أنشئ الجدول</button>
+          </div>
+          <button type="button" className="w-full py-2 px-3 bg-[#1D1D1F] text-white rounded-xl cursor-pointer"
+            onClick={() => {
+              if (!askReset) { setAskReset(true); return; }
+              setAskReset(false);
+              void backupDeviceData(state, 'reset-readings').then(() => { onUpdateState(withoutReadings); setKhatmaNote('صُفّرت القراءات، ونسخة منها على هذا الجهاز'); });
+            }}>{askReset ? 'تأكيد: تصفير كل القراءات والأذكار المسجلة' : 'تصفير القراءات'}</button>
+          {khatmaNote && <p>{khatmaNote} ✓</p>}
         </div>
 
         {/* Reset Template */}

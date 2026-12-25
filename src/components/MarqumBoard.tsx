@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { AppState } from '../types';
 import { computeKhatmahAnalytics, getPagesReadInSession } from '../utils/khatmahAnalytics';
+import { PART_STARTS } from '../utils/khatmaSchedule';
 import { localDateString } from '../utils/quranLog';
 import { MarqumCalendar } from './MarqumCalendar';
 import { MarqumFlowFiles } from './MarqumFlowFiles';
@@ -13,7 +14,6 @@ const TOP = { w: 1543, h: 704 }, CHARTS = { w: 620, h: 788 }, PATTERN = { w: 915
 type Point = { label: string; value: number };
 const DEFAULT_GOAL = 40;
 const GREEN = '#22b35e';
-const PART_STARTS = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
 const ar = (n: number) => n.toLocaleString('ar-SA', { useGrouping: false });
 
 /* بيانات توضيحية لشهر نوفمبر، بقيم صورتها — تظهر فقط ما دام لا يوجد قراءة مسجلة خلال الشهر */

@@ -32,6 +32,7 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
   const [fromPage, setFromPage] = useState<number>(state.page || 1);
   const [toPage, setToPage] = useState<number>(Math.min(604, (state.page || 1) + 3));
   const [durationMins, setDurationMins] = useState<number>(10);
+  const [timeUnknown, setTimeUnknown] = useState<boolean>(false);
   const [updateBookmarkPos, setUpdateBookmarkPos] = useState<boolean>(true);
 
   // Adhkar state
@@ -94,9 +95,15 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
         date: dateStr,
       };
 
+      if (timeUnknown) {
+        // لا وقت ولا مدة مخترعة: تُحسب الصفحات ليومها فقط
+        const at = dateStr === new Date().toLocaleDateString('en-CA') ? buildTimestamp(dateStr, '00:01') : buildTimestamp(dateStr, '12:00');
+        Object.assign(newSession, { title: `قراءة قرآن · ص ${safeFrom}–${safeTo} · ${surahLabel}`, timeUnknown: true, startTime: at, endTime: at, durationSeconds: 0 });
+      }
+
       onUpdateState((prev) => {
         const nextLogs = { ...(prev.logs || {}) };
-        for (let p = safeFrom; p <= safeTo; p++) {
+        if (!timeUnknown) for (let p = safeFrom; p <= safeTo; p++) {
           nextLogs[p] = {
             dur: perPageSec,
             date: dateStr,
@@ -380,6 +387,10 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
                   className="accent-[#444846] w-3.5 h-3.5 rounded"
                 />
                 <span>تحديث علامة توقف الختمة إلى ص {safeTo}</span>
+              </label>
+              <label className="flex items-center gap-2 text-[11px] cursor-pointer select-none">
+                <input type="checkbox" checked={timeUnknown} onChange={(e) => setTimeUnknown(e.target.checked)} className="accent-[#444846] w-3.5 h-3.5 rounded" />
+                <span>لا أعرف الوقت والمدة</span>
               </label>
             </>
           )}
