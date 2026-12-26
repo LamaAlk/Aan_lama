@@ -12,6 +12,7 @@
  * proportions instead of being stretched; the black tab is her exact path, scaled evenly.
  */
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import leatherGrain from '../../assets/flow/leather-grain.webp';
 import surahBook from '../../assets/flow/surah-book.webp';
 
 export type FlowKind = 'ayah' | 'ayat' | 'surah' | 'dua' | 'note';
@@ -113,93 +114,6 @@ export const FlowCountTab: React.FC<{
   );
 };
 
-/** One three-layer card. `children` is the content layer's inside. */
-/** The grey back layer's top-left corner, free since the tabs moved to the right: the card's ×. */
-export const greyCornerOf = () => ({ top: BACK_TOP + BACK.tabH + 2, left: 10 });
-
-export const FlowLayeredCard: React.FC<{
-  kind: FlowKind;
-  count: number | string;
-  countActive?: boolean;
-  onCountClick?: () => void;
-  playing?: boolean;
-  isDark?: boolean;
-  countPopover?: React.ReactNode;
-  children: React.ReactNode;
-}> = ({ kind, count, countActive, onCountClick, playing, isDark, countPopover, children }) => {
-  const [boxRef, box] = useSize<HTMLDivElement>();
-  const [frontRef, front] = useSize<HTMLDivElement>();
-  const gid = React.useId().replace(/:/g, '');
-  const backH = Math.max(0, box.h - BACK_TOP);
-  const backTabW = Math.max(104, Math.round(box.w * 0.3));
-  const frontTabW = Math.max(70, Math.round(front.w * 0.21));
-  return (
-    <div ref={boxRef} className="relative w-full" style={{ paddingTop: FRONT_TOP }}>
-      {/* 1 — back layer with the classification */}
-      {box.w > 0 && (
-        <svg
-          className="pointer-events-none absolute left-0"
-          style={{ top: BACK_TOP, transform: 'scaleX(-1)' }}
-          width={box.w}
-          height={backH}
-          viewBox={`0 0 ${box.w} ${backH}`}
-          aria-hidden="true"
-        >
-          <defs>
-            <linearGradient id={gid} x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0" stopColor={isDark ? '#3A3732' : '#BDBDBD'} />
-              <stop offset="0.68" stopColor={isDark ? '#3A3732' : '#BDBDBD'} />
-              <stop offset="1" stopColor={isDark ? '#55514A' : '#E8E8E8'} />
-            </linearGradient>
-          </defs>
-          <path d={folderPath(box.w, backH, { ...BACK, tabW: backTabW })} fill={`url(#${gid})`} />
-        </svg>
-      )}
-      <span
-        className="pointer-events-none absolute z-[1] flex items-center font-alexandria font-semibold text-[11px] leading-none text-[#2B2B2B] dark:text-[#EDE7DB]"
-        style={{ top: BACK_TOP, height: BACK.tabH, right: 52 }}
-      >
-        {FLOW_KIND_LABEL[kind]}
-      </span>
-
-      {/* 1.5 — black tab with the repetition count */}
-      <FlowCountTab
-        count={count}
-        active={countActive}
-        onClick={onCountClick}
-        title="الضغط لتعديل عدد مرات التكرار"
-        className="z-[1]"
-        style={{ top: BADGE_TOP, right: 8 }}
-      />
-      {countPopover}
-
-      {/* 2 — content layer */}
-      <div ref={frontRef} className="relative z-[2] w-full">
-        {front.w > 0 && (
-          <svg
-            className="pointer-events-none absolute inset-0 overflow-visible"
-            width={front.w}
-            height={front.h}
-            viewBox={`0 0 ${front.w} ${front.h}`}
-            aria-hidden="true"
-            style={{ filter: 'drop-shadow(0 2px 6px rgba(22,21,19,0.10))', transform: 'scaleX(-1)' }}
-          >
-            <path
-              d={folderPath(front.w, front.h, { ...FRONT, tabW: frontTabW })}
-              fill={isDark ? '#1D1B18' : '#FFFFFF'}
-              stroke={playing ? '#85A5DB' : 'none'}
-              strokeWidth={playing ? 2 : 0}
-            />
-          </svg>
-        )}
-        <div className="relative px-4 pb-2.5" style={{ paddingTop: FRONT.tabH + 6 }}>
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-};
-
 /** Her book (the surah cover) with the surah's name written on it. */
 export const SurahBookCover: React.FC<{ name: string; onClick?: () => void; className?: string }> = ({
   name,
@@ -221,7 +135,7 @@ export const SurahBookCover: React.FC<{ name: string; onClick?: () => void; clas
 );
 
 /** The dark folder (5) behind a gathered group. */
-const GROUP_FOLDER = { tabH: 26, slant: 26, rTab: 10, rTop: 22, rBottom: 22 };
+const GROUP_FOLDER = { tabH: 26, slant: 26, rTab: 10, rTop: 16, rBottom: 14 };
 
 export interface GatheredCard {
   kind: FlowKind;
@@ -259,7 +173,6 @@ export const FlowGatheredStack: React.FC<{
     notes ? `ملاحظات ${toAr(notes)}` : '',
   ].filter(Boolean);
   const shown = layers.length ? layers : [''];
-  const cover = cards.find((c) => c.kind === 'surah' && c.surahName);
   const W = size.w;
   const H = GATHERED_H;
   const folderTabW = edgeName ? Math.round(W * 0.66) : Math.max(110, Math.round(W * 0.265));
@@ -309,33 +222,21 @@ export const FlowGatheredStack: React.FC<{
             </div>
           );
         })}
-      {/* what the blur reads: the book of a surah, or a dark mark */}
-      <div className="aan-paper pointer-events-none absolute z-[6] right-[14%] bottom-[22px]" style={{ '--lift': '-12px', '--tilt': '0deg' } as React.CSSProperties}>
-        {cover ? (
-          <img src={surahBook} alt="" className="w-[58px] h-[78px] object-contain" />
-        ) : (
-          <div className="w-[64px] h-[64px] rounded-full bg-[#171717]" />
-        )}
-      </div>
-
-      {/* 6 — frosted glass on top, cut as the front of a folder: its tab on the left, the buttons in the lower part */}
+      {/* 6 — غلاف كتاب جلدي: الكعب يمينًا بأضلاعه لأنه كتاب عربي، وتحته حواف الورق */}
       {W > 0 && (
-        <div
-          className="pointer-events-none absolute z-[7] left-0 bottom-0"
-          style={{
-            width: W,
-            height: GLASS_H,
-            clipPath: `path('${folderPath(W, GLASS_H, { ...GLASS, tabW: Math.round(W * 0.34) })}')`,
-            // زجاج مدخّن: الأوراق البيضاء تتوهّج من خلفه فيظهر شكل المجلد
-            background: 'linear-gradient(180deg, rgba(110,106,99,0.42), rgba(52,50,46,0.74) 46%, rgba(23,23,23,0.92))',
-            backdropFilter: 'blur(18px) saturate(1.2)',
-            WebkitBackdropFilter: 'blur(18px) saturate(1.2)',
-          }}
-        />
+        <div className="pointer-events-none absolute z-[7] inset-x-0 bottom-0" style={{ height: COVER_H + PAGES_H }} aria-hidden="true">
+          <div className="absolute" style={{ left: 8, right: 10, bottom: 6, height: PAGES_H + 6, borderRadius: '10px 4px 4px 10px', background: 'repeating-linear-gradient(180deg,#efebe2 0 1.5px,#b9b3a6 1.5px 2.5px)' }} />
+          <div className="absolute inset-x-0 top-0" style={{ height: COVER_H, borderRadius: '9px 12px 12px 9px', backgroundColor: '#1c1c1c', backgroundImage: `linear-gradient(170deg,rgba(255,255,255,.13),rgba(255,255,255,0) 42%,rgba(0,0,0,.35)),url(${leatherGrain})`, backgroundSize: 'auto,128px', backgroundBlendMode: 'normal,soft-light', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.2), 0 2px 3px rgba(0,0,0,.45)' }}>
+            <div className="absolute inset-y-0 right-0" style={{ width: SPINE_W, borderRadius: '0 12px 12px 0', background: 'linear-gradient(90deg,rgba(0,0,0,.75) 0 2px,rgba(255,255,255,.12) 3px,rgba(255,255,255,.05) 24%,rgba(255,255,255,.17) 55%,rgba(0,0,0,.5))' }} />
+            {[0.22, 0.5, 0.78].map((y) => (
+              <div key={y} className="absolute right-0" style={{ width: SPINE_W - 3, top: COVER_H * y - 3, height: 7, borderRadius: 4, background: 'linear-gradient(180deg,#575757,#2a2a2a 45%,#070707)' }} />
+            ))}
+          </div>
+        </div>
       )}
       <div
-        className={`aan-folder-front absolute z-[8] left-0 right-0 bottom-0 flex flex-col items-center justify-center px-4 ${active ? 'is-active' : ''}`}
-        style={{ height: GLASS_H }}
+        className={`aan-folder-front absolute z-[8] left-0 flex flex-col items-center justify-center px-4 ${active ? 'is-active' : ''}`}
+        style={{ height: COVER_H, bottom: PAGES_H, right: SPINE_W }}
       >
         {children}
       </div>
@@ -343,9 +244,8 @@ export const FlowGatheredStack: React.FC<{
   );
 };
 
-/** The glass front of a gathered file. */
-const GLASS_H = 132;
-const GLASS = { tabH: 16, slant: 16, rTab: 14, rTop: 16, rBottom: 22 };
+/** غلاف الملف: ارتفاعه، وعرض كعبه، وما يظهر تحته من حواف الورق */
+const COVER_H = 118, SPINE_W = 40, PAGES_H = 16;
 
 /** Phone: how tall a gathered file's drawing is, and how much of each one shows above the next. */
 export const GATHERED_H = 196;
@@ -386,7 +286,7 @@ export const FlowPackedFile: React.FC<{
       style={{ filter: PACKED_SHADOW }}
     >
       <FlowGatheredStack cards={cards} isDark={isDark} active={playing} edgeName={name} className="cursor-pointer">
-        <span className="absolute top-0 right-5 flex items-center text-[12px] font-alexandria text-[#686259] dark:text-[#A69E91]" style={{ height: 44 }}>{toAr(cards.length)} بطاقة</span>
+        <span className="absolute top-0 right-4 flex items-center font-alexandria text-[#EDE7DB]" style={{ height: 40, fontSize: 13 }}>{toAr(cards.length)} بطاقة</span>
       </FlowGatheredStack>
     </div>
   );

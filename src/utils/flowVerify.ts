@@ -14,6 +14,8 @@ import { SURAHS_META } from './quranData';
 export const skeleton = (t: string) =>
   t
     .replace(/[ً-ٰٟۖ-ۭ]/g, '')
+    // الكشيدة في رسم المصحف ليست حرفًا: إِلَـٰهِ وإِلَٰهِ واحد
+    .replace(/\u0640/g, '')
     .replace(/ة/g, 'ه')
     .replace(/[^ء-ي]/g, '')
     .replace(/[اأإآٱىيوءؤئ]/g, '');

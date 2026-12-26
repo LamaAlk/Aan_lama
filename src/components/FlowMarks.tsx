@@ -56,7 +56,7 @@ export const VerseCheckMark: React.FC<{ verified?: boolean; onUseMushaf: () => v
         className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 bg-[#FCEFE3] text-[#A1521B] text-[9.5px] font-alexandria cursor-pointer"
         dir="rtl"
       >
-        ⚠︎ لا يطابق المصحف · تصحيح
+        تصحيح
       </button>
     );
   return null;
