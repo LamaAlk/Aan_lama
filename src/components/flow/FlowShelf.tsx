@@ -119,14 +119,14 @@ export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, 
   bookProps?: (id: string) => React.HTMLAttributes<HTMLElement>;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const [area, setArea] = useState({ w: 0, h: 0 });
+  const [area, setArea] = useState({ w: 0, h: 0, screen: 0 });
   const [painting, setPainting] = useState(false);
   const [page, setPage] = useState(0);
   const [nearId, setNearId] = useState<string | null>(null);
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
-    const read = () => setArea({ w: el.clientWidth, h: el.clientHeight });
+    const read = () => setArea({ w: el.clientWidth, h: el.clientHeight, screen: window.innerHeight });
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);
@@ -152,8 +152,8 @@ export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, 
   return (
     <div ref={root} dir="rtl" className="relative w-full h-full overflow-hidden">
       {phone ? (
-        <FlowCabinet w={area.w} h={area.h} books={books} shelves={shelves} home={home} hiddenId={selectedId} page={page} onPage={setPage}
-          onPick={onSelect} onShelves={onShelves} onAdd={onAdd} newShelf={() => { onShelves([...shelves, { id: `s_${Date.now()}`, name: nextName() }]); setPage(Math.floor(shelves.length / 5)); }}
+        <FlowCabinet w={area.w} h={area.screen} books={books} shelves={shelves} home={home} hiddenId={selectedId} page={page} onPage={setPage}
+          onPick={onSelect}
           vases={vases} onVase={onVase} bookProps={bookProps} />
       ) : (
       <div className="h-full overflow-y-auto px-3 pt-16 pb-20">
@@ -199,13 +199,13 @@ export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, 
       )}
 
       {pulled && area.h > 0 && (
-        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 px-3 bg-[#F5F3EC]/95 dark:bg-[#141311]/95"
+        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 px-3 bg-[#F5F3EC]/95 dark:bg-[#141311]/95 max-md:!bg-transparent"
           onClick={(e) => { if (e.target === e.currentTarget) onSelect(null); }}>
           <div key={pulled.id} className="cursor-pointer" onClick={(e) => { if (!(e.target as HTMLElement).closest('button,input')) onOpen(pulled.id); }}>
             <Pulled book={pulled} width={pulledW}>{renderCover(pulled.id)}</Pulled>
           </div>
           <Swatches label="لون الدفتر" colors={BOOK_COLORS} value={pulled.color || DEFAULT_COVER} onPick={(c) => onColor(pulled.id, c)} />
-          <div className="flex items-center gap-4 font-alexandria text-[13px] text-[#4A4742] dark:text-[#CFC8BA]">
+          <div className="max-md:hidden flex items-center gap-4 font-alexandria text-[13px] text-[#4A4742] dark:text-[#CFC8BA]">
             <label className="flex items-center gap-1">
               الرف
               <select value={home(pulled)} onChange={(e) => onMove(pulled.id, e.target.value)} className="bg-transparent font-bold cursor-pointer">

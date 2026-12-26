@@ -1378,10 +1378,10 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           const card = node.items.find((it) => it.id === openCard) ?? node.items[0];
           const hasAudio = (it: AyahFlowItem) => it.kind !== 'dua' && it.kind !== 'note';
           return (
-            <div key={node.id} dir="rtl" className="absolute inset-0 z-[45] flex flex-col md:flex-row gap-2 md:gap-6 px-3 md:px-8 pt-[66px] md:pt-20 pb-2 md:pb-5 overflow-hidden bg-[#F5F3EC] dark:bg-[#141311]">
+            <div key={node.id} dir="rtl" className="absolute inset-0 z-[45] flex flex-col md:flex-row gap-2 md:gap-6 px-3 md:px-8 pt-[66px] md:pt-20 pb-2 md:pb-5 overflow-hidden bg-[#F5F3EC] dark:bg-[#141311] max-md:!bg-transparent max-md:!pt-12">
               {/* اللوحة: يمين الدفتر على الشاشة الواسعة، وفوقه على الجوال */}
               {card && (
-                <div className={`shrink-0 min-h-[124px] md:w-[250px] md:h-full flex md:flex-col items-center md:items-stretch md:justify-center gap-3 md:gap-6 font-alexandria text-[#1B1A18] dark:text-[#F3EFE7] ${closingId === node.id ? 'opacity-0 transition-opacity' : ''}`}>
+                <div className={`max-md:hidden shrink-0 min-h-[124px] md:w-[250px] md:h-full flex md:flex-col items-center md:items-stretch md:justify-center gap-3 md:gap-6 font-alexandria text-[#1B1A18] dark:text-[#F3EFE7] ${closingId === node.id ? 'opacity-0 transition-opacity' : ''}`}>
                   {(card.repetitions || 1) > 1 && card.kind !== 'note' && <RepRing item={card} onChange={(patch) => patchItem(node.id, card.id, patch)} className="w-[120px] md:w-[210px] md:order-last md:self-center" />}
                   <div className="min-w-0 flex-1 md:flex-none flex flex-col gap-2 md:gap-3">
                     <h2 className="truncate font-bold leading-tight" style={{ fontSize: 18 }}>{groupLabel(node.title, groupNumber)}</h2>
@@ -1536,7 +1536,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         lineHeight: 36,
                         extra: isCover ? undefined : item.virtue,
                         render: ({ chunk, first, last, isExtra }) => (
-                          <div className="@container group/card h-full flex flex-col px-4 pt-2.5 pb-2.5">
+                          <div className="@container group/card h-full flex flex-col px-4 max-md:px-2 pt-2.5 pb-2.5">
                             <div dir="rtl" className="relative shrink-0 h-8 flex items-center gap-2">
                               <h3 className="min-w-0 truncate font-alexandria font-bold text-[#1B1A18] dark:text-[#F3EFE7]" style={{ fontSize: 14 }}>{isExtra ? `فضل ${title || FLOW_KIND_LABEL[cardKind]}` : title || FLOW_KIND_LABEL[cardKind]}</h3>
                               <button type="button" data-rep-popover="true" onClick={() => setOpenRepBadgeKey((cur) => (cur === repKey ? null : repKey))} title="الضغط لتعديل عدد مرات التكرار" aria-label={`التكرار ${item.repetitions || 1}`}
@@ -1550,13 +1550,13 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                               {isCover ? (
                                 <SurahBookCover name={item.surahName} onClick={() => onOpenVerseInQuran?.(item.surahNumber, 1)} />
                               ) : isExtra ? (
-                                <p className="font-alexandria text-[15px] leading-[30px] text-center text-[#5F6562] dark:text-[#A69E91] select-text">{chunk}</p>
+                                <p className="font-alexandria text-[15px] leading-[30px] @max-[230px]:text-[14px] @max-[230px]:leading-[28px] text-center text-[#5F6562] dark:text-[#A69E91] select-text">{chunk}</p>
                               ) : isWritten ? (
-                                <p className="font-alexandria text-[17px] leading-[36px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text">{chunk}</p>
+                                <p className="font-alexandria text-[17px] leading-[36px] @max-[230px]:text-[15px] @max-[230px]:leading-[30px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text">{chunk}</p>
                               ) : item.text ? (
                                 <>
                                   <FlowAyahBracket side="right" className={`w-3 h-7 shrink-0 text-[#2A2825]/80 dark:text-[#E8E2D6]/80 ${first ? '' : 'invisible'}`} />
-                                  <p className="flex-1 font-quran text-[17px] leading-[36px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text">{chunk}</p>
+                                  <p className="flex-1 font-quran text-[17px] leading-[36px] @max-[230px]:text-[15px] @max-[230px]:leading-[30px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text">{chunk}</p>
                                   <FlowAyahBracket side="left" className={`w-3 h-7 shrink-0 text-[#2A2825]/80 dark:text-[#E8E2D6]/80 ${last ? '' : 'invisible'}`} />
                                 </>
                               ) : (
@@ -1593,6 +1593,17 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     />
                   )}
               </div>
+              {/* على الجوال: أزرار الصوت تحت الدفتر إن كان فيه ما يُتلى */}
+              {node.items.some(hasAudio) && (
+                <div className="md:hidden shrink-0 h-14 flex items-center justify-center gap-4">
+                  <button type="button" aria-label={isPlaying ? 'إيقاف' : 'تشغيل'} onClick={() => handleTogglePlayGroup(node, isPlaying || !card || !node.items.slice(node.items.indexOf(card)).some(hasAudio) ? undefined : card.id)}
+                    className="w-14 h-14 rounded-full grid place-items-center bg-white/70 backdrop-blur-md text-[#1B1A18] cursor-pointer">
+                    {isPlaying ? <Pause className="w-6 h-6 fill-current" /> : <Play className="w-6 h-6 fill-current" />}
+                  </button>
+                  <button type="button" aria-label="تكرار مستمر" aria-pressed={isLooped} onClick={() => toggleGroupLoop(node.id)}
+                    className={`w-11 h-11 rounded-full grid place-items-center backdrop-blur-md cursor-pointer ${isLooped ? 'bg-[#2F6F6A] text-white' : 'bg-white/70 text-[#1B1A18]'}`}><Repeat className="w-5 h-5" /></button>
+                </div>
+              )}
             </div>
           );
         })}

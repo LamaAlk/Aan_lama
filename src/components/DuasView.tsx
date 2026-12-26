@@ -1451,7 +1451,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
           {/* Lama: the additions open from «+» as a frame — إضافة · البحث من القرآن · البحث من الأذكار */}
           {!showFlowAdd && (
             <button type="button" onClick={() => setShowFlowAdd(true)} aria-label="إضافة إلى ذكر فلو" title="إضافة"
-              className="absolute z-40 top-14 left-3 w-10 h-10 grid place-items-center rounded-full bg-[#161513] dark:bg-[#F3EFE7] text-white dark:text-[#161513] shadow-lg cursor-pointer hover:scale-105 transition-transform">
+              className="absolute z-40 top-14 max-md:top-0 left-3 w-10 h-10 grid place-items-center rounded-full bg-[#161513] dark:bg-[#F3EFE7] text-white dark:text-[#161513] shadow-lg cursor-pointer hover:scale-105 transition-transform">
               <Plus className="w-5 h-5" />
             </button>
           )}

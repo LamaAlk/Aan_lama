@@ -47,7 +47,7 @@ const Rose: React.FC<{ x: number; y: number; r: number; c: string[] }> = ({ x, y
   </g>
 );
 
-export const FlowVase: React.FC<{ vase: Vase; index: number; h: number; onOpen?: () => void }> = ({ vase, index, h, onOpen }) => {
+export const FlowVase: React.FC<{ vase: Vase; index: number; h: number; onOpen?: () => void; bare?: boolean }> = ({ vase, index, h, onOpen, bare }) => {
   const { said, name } = vase, c = ROSES[index % ROSES.length], pot = POTS[index % POTS.length];
   const count = said === 0 ? 0 : said < 10 ? 1 : said < 33 ? 2 : said < 100 ? 3 : said < 300 ? 5 : said < 1000 ? 7 : 9;
   // ما لم يُقل صغير كله، وما قيل يكبر حتى يملأ ارتفاع الرف
@@ -74,7 +74,7 @@ export const FlowVase: React.FC<{ vase: Vase; index: number; h: number; onOpen?:
         <path d="M37 65h2c-.6 6 5.500 9 5.500 19 0 9-4.500 18-7 18h-4c4-5 6-12 6-18 0-9-3-12-2.500-19z" fill="#000" opacity=".14" />
         <rect x="23.500" y="63" width="17" height="3.600" rx="1.800" fill={pot} /><rect x="23.500" y="65" width="17" height="1.600" rx=".8" fill="#000" opacity=".16" />
       </svg>
-      <span className="max-w-full rounded-[2px] px-1 bg-white/90 text-[#3B362D] text-center" style={{ fontSize: 9, lineHeight: '11px' }}>{name}</span>
+      {!bare && <span className="max-w-full rounded-[2px] px-1 bg-white/90 text-[#3B362D] text-center" style={{ fontSize: 9, lineHeight: '11px' }}>{name}</span>}
     </button>
   );
 };

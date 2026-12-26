@@ -537,3 +537,12 @@ select:focus, select:focus-visible { outline: none; }
 .flow-sheet-r { background: linear-gradient(90deg, rgba(0,0,0,.13), rgba(0,0,0,.035) 14px, rgba(0,0,0,0) 34px), #fff; }
 .dark .flow-sheet-r { background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 14px, rgba(0,0,0,0) 34px), #1d1b18; }
 .flow-book { isolation: isolate; }
+
+/* خزانة ذكر فلو على الجوال تملأ الشاشة: الشريطان فوقها ضبابيان بطبقة بيضاء شفافة */
+@media (max-width: 767px) {
+  body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"],
+  body:has(.aan-cabinet) .raqim-topbar.frost-dark {
+    background: rgba(255, 255, 255, 0.7) !important;
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+}

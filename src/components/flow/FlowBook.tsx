@@ -25,13 +25,14 @@ export interface BookCard {
 }
 
 /** تقسيم النص على أوراق حسب ما تسعه الورقة فعلًا */
-function split(text: string, cls: string, lineHeight: number, w: number, h: number): string[] {
+function split(text: string, cls: string, lineHeight: number, w: number, h: number, size?: number): string[] {
   const words = text.trim().split(/[ \n\t]+/).filter(Boolean);
   if (words.length < 6) return [text];
   const p = document.createElement('p');
   p.dir = 'rtl';
   p.className = cls;
   p.style.cssText = `position:fixed;top:0;left:-9999px;visibility:hidden;width:${w}px;line-height:${lineHeight}px`;
+  if (size) p.style.fontSize = `${size}px`;
   document.body.appendChild(p);
   const room = Math.max(2, Math.floor(h / lineHeight)) * lineHeight + 2;
   const out: string[] = [];
@@ -71,8 +72,9 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     const el = box.current;
     if (!el) return;
     const read = () => {
-      const wide = el.clientWidth >= 560;
-      const w = Math.floor(Math.min(360, wide ? el.clientWidth / 2.1 : el.clientWidth * 0.9, (el.clientHeight - 60) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
+      // الدفتر يفتح صفحتين على كل الشاشات
+      const wide = true;
+      const w = Math.floor(Math.min(360, el.clientWidth / (el.clientWidth < 560 ? 2.06 : 2.1), (el.clientHeight - 60) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
       setSize((s) => (s.w === w && s.h === h && s.wide === wide ? s : { w, h, wide }));
     };
     read();
@@ -83,9 +85,11 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   }, []);
 
   const stamp = cards.map((c) => `${c.key}:${c.text}:${c.extra ?? ''}`).join('|');
+  /** ورقة ضيقة (الجوال): خط أصغر وهوامش أقل */
+  const small = size.w > 0 && size.w <= 230;
   const parts = useMemo(() => (size.w ? cards.map((c) => ({
-    text: split(c.text, c.textClass, c.lineHeight, size.w - SIDE, size.h - CHROME),
-    extra: c.extra ? split(c.extra, 'font-alexandria text-[15px]', 30, size.w - SIDE, size.h - CHROME) : [],
+    text: split(c.text, c.textClass, small ? 30 : c.lineHeight, size.w - (small ? 48 : SIDE), size.h - CHROME, small ? 15 : undefined),
+    extra: c.extra ? split(c.extra, 'font-alexandria text-[15px]', small ? 28 : 30, size.w - (small ? 48 : SIDE), size.h - CHROME, small ? 14 : undefined) : [],
   })) : []), [stamp, size, fonts]); // eslint-disable-line react-hooks/exhaustive-deps
   const cardPages = parts.flatMap((p, i) => {
     const c = cards[i];
@@ -285,7 +289,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
               <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderRadius: '10px 0 0 10px', ...coverBackground(color) }} />
             </div>
           </div>}
-          <div dir="rtl" className="h-10 mt-3 flex items-center justify-center gap-2 font-alexandria text-[#4A4742] dark:text-[#CFC8BA]" style={{ fontSize: 13, width: size.w }}>
+          <div dir="rtl" className="h-10 mt-3 flex items-center justify-center gap-2 font-alexandria text-[#4A4742] dark:text-[#CFC8BA] max-md:!text-[#F1E4D3]" style={{ fontSize: 13, width: size.w }}>
             <button type="button" aria-label="الورقة السابقة" disabled={at === 0} onClick={() => go(at - step)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronRight size={20} /></button>
             <span className="min-w-[70px] text-center tabular-nums">{where}</span>
             <button type="button" aria-label="الورقة التالية" disabled={at + step >= count} onClick={() => go(at + step)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronLeft size={20} /></button>
