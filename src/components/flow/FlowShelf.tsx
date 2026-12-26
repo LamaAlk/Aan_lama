@@ -30,7 +30,7 @@ const tall = (id: string) => 0.86 + ([...id].reduce((a, c) => a + c.charCodeAt(0
 const TURN = [62, 38, 26], REST = 18;
 
 /** كتاب واقف على الرف مجسمًا: الكعب للأمام، والغلاف عن يساره لأنه كتاب عربي */
-function StandingBook({ book, h, near, onPick, onNear, hidden, extra }: { book: ShelfBook; h: number; near: number; onPick: () => void; onNear: (on: boolean) => void; hidden: boolean; extra?: React.HTMLAttributes<HTMLElement> }) {
+const StandingBook: React.FC<{ book: ShelfBook; h: number; near: number; onPick: () => void; onNear: (on: boolean) => void; hidden: boolean; extra?: React.HTMLAttributes<HTMLElement> }> = ({ book, h, near, onPick, onNear, hidden, extra }) => {
   const color = book.color || DEFAULT_COVER, ink = inkOn(color);
   const t = Math.round(Math.min(46, 24 + book.count * 0.8)), cw = Math.round(h * BOOK_RATIO);
   const deg = TURN[near] ?? REST, a = (deg * Math.PI) / 180;
@@ -40,7 +40,7 @@ function StandingBook({ book, h, near, onPick, onNear, hidden, extra }: { book: 
     <button type="button" {...extra} aria-label={`دفتر ${book.name}`} title={book.name} onClick={onPick}
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') onNear(true); }} onPointerLeave={() => onNear(false)} onFocus={() => onNear(true)} onBlur={() => onNear(false)}
       className={`relative shrink-0 cursor-pointer font-alexandria font-bold focus:outline-none ${hidden ? 'invisible' : ''}`}
-      style={{ width, height: h, perspective: 900, perspectiveOrigin: '50% 30%', color: ink, transition: 'width .45s cubic-bezier(.2,.8,.3,1)' }}>
+      style={{ width, height: h, perspective: 900, perspectiveOrigin: '50% -35%', color: ink, transition: 'width .45s cubic-bezier(.2,.8,.3,1)' }}>
       <span aria-hidden="true" className="absolute top-0 h-full flex flex-col items-center justify-center text-center px-2 overflow-hidden motion-reduce:!transition-none"
         style={{ width: cw, left: edge - cw, transformOrigin: '100% 50%', transform: `rotateY(${deg - 90}deg)`, transition: move, borderRadius: '5px 0 0 3px', ...coverBackground(color, 120) }}>
         <span className="line-clamp-3" style={{ fontSize: 13, lineHeight: 1.4 }}>{book.name}</span>
@@ -52,9 +52,12 @@ function StandingBook({ book, h, near, onPick, onNear, hidden, extra }: { book: 
         ))}
         <span className="truncate" style={{ writingMode: 'vertical-rl', maxHeight: '72%', fontSize: 12 }}>{book.name}</span>
       </span>
+      {/* أعلى الكتاب: حواف الورق بين الغلافين */}
+      <span aria-hidden="true" className="absolute top-0 motion-reduce:!transition-none"
+        style={{ width: t, height: cw - 3, left: edge, transformOrigin: '0 0', transform: `rotateY(${deg}deg) rotateX(-90deg)`, transition: move, background: `linear-gradient(90deg,${color} 0 2px,transparent 2px calc(100% - 2px),${color} calc(100% - 2px)),repeating-linear-gradient(90deg,#f3efe6 0 2px,#cfc8b9 2px 3px)` }} />
     </button>
   );
-}
+};
 
 function Swatches({ label, colors, value, onPick }: { label: string; colors: string[]; value: string; onPick: (c: string) => void }) {
   return (
@@ -132,7 +135,7 @@ export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, 
 
   // الرفوف تملأ الشاشة (بعد الشريطين العلوي والسفلي ورأس الخزانة)، ولا تقل عن حد يُقرأ
   const rowH = Math.round(Math.max(124, Math.min(200, (area.h - 168) / Math.max(3, shelves.length) - 8)));
-  const bookH = rowH - 44;
+  const bookH = rowH - 60;
   const home = (b: ShelfBook) => (shelves.some((s) => s.id === b.shelfId) ? b.shelfId : shelves[0]?.id);
   const pulled = books.find((b) => b.id === selectedId);
   const pulledW = Math.round(Math.max(170, Math.min(NOTEBOOK_W, area.w - 40, (area.h - 250) * BOOK_RATIO)));
@@ -161,7 +164,9 @@ export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, 
                     <button type="button" aria-label={`إزالة ${shelf.name}`} title="إزالة الرف" onClick={() => onShelves(shelves.filter((s) => s.id !== shelf.id))} className="w-7 h-7 grid place-items-center cursor-pointer"><X size={14} /></button>
                   )}
                 </div>
-                <div className="flex-1 min-h-0 flex items-end gap-[5px] px-3 overflow-x-auto overflow-y-hidden" style={{ scrollbarWidth: 'none' }}>
+                {/* سطح الرف كما يُرى من أعلى قليلًا */}
+                <div aria-hidden="true" className="absolute inset-x-0 bottom-3 h-7" style={{ clipPath: 'polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%)', background: `linear-gradient(180deg, color-mix(in srgb, ${caseColor} 66%, #000), color-mix(in srgb, ${caseColor} 92%, #000))` }} />
+                <div className="relative flex-1 min-h-0 flex items-end gap-[5px] px-3 pb-1.5 overflow-x-auto overflow-y-hidden" style={{ scrollbarWidth: 'none' }}>
                   {here.map((book, i) => {
                     const at = here.findIndex((b) => b.id === nearId);
                     return (
