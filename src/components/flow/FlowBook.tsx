@@ -10,7 +10,7 @@ import { BOOK_RATIO, DEFAULT_COVER, NOTEBOOK_W, FlowNotebookCover, coverBackgrou
 
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 /** ارتفاع ما فوق النص وتحته في الورقة، وهامشا النص يمينًا ويسارًا */
-const CHROME = 80, SIDE = 68;
+const CHROME = 136, SIDE = 68;
 const FLIP_MS = 1400;
 
 export interface BookCard {

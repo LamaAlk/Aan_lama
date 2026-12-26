@@ -38,7 +38,8 @@ import { LibraryVerseItem } from '../data/libraryData';
 import { SURAHS_META } from '../utils/quranData';
 import { DuaRefsMark, VerseCheckMark } from './FlowMarks';
 import { FlowBook, type BookCard } from './flow/FlowBook';
-import { cardTitle, numberedText, RepCounter } from './flow/FlowCardParts';
+import { cardTitle, numberedText } from './flow/FlowCardParts';
+import { TallyCounter } from './flow/FlowTally';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, Headphones, ImagePlus } from 'lucide-react';
 import { FlowNotebookCover, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
@@ -1532,7 +1533,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                 <p className="font-alexandria text-[11.5px] text-center text-[#8A857C] py-3">يُجلب النص من المصحف…</p>
                               )}
                             </div>
-                            <div dir="ltr" className="shrink-0 min-h-[44px] grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                            <div dir="ltr" className="shrink-0 min-h-[44px] flex items-end justify-between gap-2">
                               {isWritten ? (
                                 isNote ? <span /> : <span className="flex justify-start"><DuaRefsMark refs={item.refs} text={item.text} onChange={(refs) => patchItem(node.id, item.id, { refs })} /></span>
                               ) : (
@@ -1552,8 +1553,11 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                   <VerseCheckMark verified={item.verified} onUseMushaf={() => handleUseMushafText(node.id, item)} />
                                 </div>
                               )}
-                              {isNote ? <span /> : <RepCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} />}
-                              <div className="flex justify-end">{controls}</div>
+                              {/* العداد في الزاوية اليمنى من أسفل الورقة */}
+                              <div className="flex items-end gap-2">
+                                <span className="pb-2">{controls}</span>
+                                {!isNote && <span className="mr-2"><TallyCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} /></span>}
+                              </div>
                             </div>
                           </div>
                         ),
