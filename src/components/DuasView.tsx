@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { vasesOf } from './flow/FlowVase';
 import { APPEARANCE_EVENT, takeAppearanceRequest } from '../utils/openAppearance';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookHeart, Headphones, BookOpen, BookOpenText, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, FolderClosed, FolderOpen, GitBranch, Heart, ImagePlus, LayoutGrid, Loader2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X } from 'lucide-react';
@@ -363,6 +364,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
     () => state.ayahFlow || createDefaultAyahFlowState(),
     [state.ayahFlow]
   );
+  const flowVases = useMemo(() => vasesOf(state.misbahas, state.customDhikrGroups), [state.misbahas, state.customDhikrGroups]);
   const handleUpdateAyahFlow = React.useCallback(
     (updater: (prev: AyahFlowState) => AyahFlowState) => {
       onUpdateState((prev) => ({
@@ -1443,6 +1445,8 @@ export const DuasView: React.FC<DuasViewProps> = ({
             onToggleReciterSettings={() => setShowFlowReciterSettings((v) => !v)}
             onCloseReciterSettings={() => setShowFlowReciterSettings(false)}
             onOpenVerseInQuran={onJumpToPage ? handleOpenSurahAyahInQuran : undefined}
+            vases={flowVases}
+            onOpenVase={(v) => onOpenDhikrInMisbaha?.(v.text, v.target)}
           />
           {/* Lama: the additions open from «+» as a frame — إضافة · البحث من القرآن · البحث من الأذكار */}
           {!showFlowAdd && (

@@ -5,6 +5,7 @@
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
+import { FlowVase, type Vase } from './FlowVase';
 import { BOOK_RATIO, NOTEBOOK_W, DEFAULT_COVER, coverBackground, inkOn } from './FlowLayers';
 
 export interface Shelf {
@@ -98,7 +99,10 @@ function Pulled({ book, width, children }: { book: ShelfBook; width: number; chi
   );
 }
 
-export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, onSelect, onOpen, onColor, onCaseColor, onShelves, onMove, onAdd, renderCover, bookProps }: {
+export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, onSelect, onOpen, onColor, onCaseColor, onShelves, onMove, onAdd, renderCover, bookProps, vases = [], onVase }: {
+  /** فازات الورد، تتوزع على الرفوف */
+  vases?: Vase[];
+  onVase?: (vase: Vase) => void;
   books: ShelfBook[];
   shelves: Shelf[];
   caseColor?: string;
@@ -152,7 +156,7 @@ export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, 
             <button type="button" onClick={() => onShelves([...shelves, { id: `s_${Date.now()}`, name: nextName() }])} className="cursor-pointer">رف جديد</button>
           </div>
 
-          {shelves.map((shelf) => {
+          {shelves.map((shelf, row) => {
             const here = books.filter((b) => home(b) === shelf.id);
             return (
               <section key={shelf.id} aria-label={shelf.name} className="relative flex flex-col rounded-lg overflow-hidden" style={{ height: rowH, backgroundColor: caseColor, boxShadow: 'inset 0 8px 14px -8px rgba(30,20,10,.3)' }}>
@@ -174,6 +178,9 @@ export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, 
                         onPick={() => onSelect(book.id)} onNear={(on) => setNearId((cur) => (on ? book.id : cur === book.id ? null : cur))} extra={bookProps?.(book.id)} />
                     );
                   })}
+                  <div className="ms-auto shrink-0 flex items-end ps-2">
+                    {vases.map((v, i) => (i % shelves.length === row ? <FlowVase key={v.name} vase={v} index={i} h={bookH} onOpen={() => onVase?.(v)} /> : null))}
+                  </div>
                 </div>
                 <div aria-hidden="true" className="h-3 shrink-0" style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${caseColor} 80%, #000), color-mix(in srgb, ${caseColor} 62%, #000))` }} />
               </section>
