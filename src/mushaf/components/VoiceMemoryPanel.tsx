@@ -267,10 +267,6 @@ export function VoiceMemoryPanel() {
         ))}
       </div>
 
-      <button type="button" onClick={() => setScheduling(true)} className="shrink-0 h-12 rounded-md bg-white dark:bg-[#171512] text-[13px] font-semibold cursor-pointer">
-        جدولة التمرين{schedule ? ` (${new Date(schedule.at).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' })})` : ''}
-      </button>
-
       {picking && (
         <div dir="rtl" role="dialog" aria-modal="true" aria-label="اختيار القرّاء" onClick={() => setPicking(false)} className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[420px] max-h-full overflow-y-auto rounded-md bg-white dark:bg-[#1B1916] p-4 flex flex-col gap-3 shadow-2xl">
