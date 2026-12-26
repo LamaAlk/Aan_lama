@@ -21,6 +21,7 @@ import { loadAyahWords } from '../utils/wordAudio';
 import { KaleemCalibration, loadVoiceThreshold } from '../../components/KaleemCalibration';
 import { loadPassage, PASSAGE_KEY } from './VoiceMemoryPanel';
 import { INKS } from './VisualMemoryPanel';
+import { KaleemGuide } from './KaleemGuide';
 import { loadSupervisor, SchedulePopup, SupervisorPopup, useAanBridge } from './KaleemExtras';
 import {
   AlertCircle,
@@ -1106,7 +1107,24 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   };
   const notice = micError || audioError;
   const tag = 'text-[11px] text-[#767B78] whitespace-nowrap';
-  const action = 'h-12 px-1 rounded-md hover:bg-black/5 dark:hover:bg-white/10 text-[13px] font-semibold leading-4 cursor-pointer';
+  const [guide, setGuide] = useState(false);
+  const title = kind === 'echo' ? 'ذاكرة النطق' : `اختبار · ${TEST_NAMES[kind]}`;
+  const how = kind === 'echo' ? 'يقرأ القارئ الآية مرة، ثم تُقرأ بعده' : 'تُقرأ الكلمات المخفية، ولا يقرأ القارئ إلا عند الخطأ أو التوقف';
+  // التقرير والمشرف والجدول أيقونات في شريط «آن» العلوي (MushafFrame)
+  const canReport = hasSession || savedReports.length > 0;
+  useEffect(() => { window.parent?.postMessage({ type: 'aan:kaleem-state', report: canReport }, window.location.origin); }, [canReport]);
+  const toolRef = useRef<(tool: string) => void>(() => {});
+  toolRef.current = (tool) => {
+    if (tool === 'report' && canReport) handleViewReport();
+    else if (tool === 'supervisor' || tool === 'schedule') setPopup(tool);
+  };
+  useEffect(() => {
+    const onTool = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.data?.type === 'aan:kaleem-tool') toolRef.current(String(e.data.tool));
+    };
+    window.addEventListener('message', onTool);
+    return () => window.removeEventListener('message', onTool);
+  }, []);
 
   return (
     <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col gap-2 p-2 overflow-hidden bg-[#F1F1F1] dark:bg-[#11100D]">
@@ -1183,11 +1201,16 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         </select>
       </div>
 
-      <h1 className="shrink-0 text-center text-[13px] font-bold leading-4">{kind === 'echo' ? 'ذاكرة النطق · يقرأ القارئ الآية مرة، ثم تُقرأ بعده' : `اختبار · ${TEST_NAMES[kind]}`}</h1>
+      <div className="shrink-0 flex items-center justify-center gap-1.5">
+        <h1 className="text-[10.5px] font-bold leading-5">{title} · {how}</h1>
+        <button type="button" onClick={() => setGuide(true)} aria-label="شرح الشاشة والأيقونات" title="شرح الشاشة والأيقونات"
+          className="relative shrink-0 w-5 h-5 rounded-full bg-white dark:bg-[#23201B] text-[12px] font-bold leading-none flex items-center justify-center cursor-pointer after:absolute after:-inset-2.5">!</button>
+      </div>
+      {guide && <KaleemGuide title={title} how={how} echo={kind === 'echo'} onClose={() => setGuide(false)} />}
 
       {/* السورة */}
       <main className="relative flex-1 min-w-0 min-h-0 rounded-md mushaf-paper flex flex-col overflow-hidden">
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-9 pt-4 pb-20 flex">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-9 py-4 flex">
           <div className="max-w-3xl w-full m-auto">
             {isLoadingText ? (
               <div className="py-16 flex flex-col items-center justify-center gap-2 text-[#7A6F5D]">
@@ -1348,40 +1371,37 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         </div>
 
         {notice && <p className="absolute top-2 inset-x-3 text-center text-xs text-[#B91C1C]">{notice}</p>}
+      </main>
 
-        {!isListening && !hasSession && <button type="button" onClick={onShowIntro} className="absolute bottom-4 left-3 text-[11px] text-[#767B78] cursor-pointer">أنماط الحفظ</button>}
-        {!isListening && !hasSession && <button
-          type="button"
-          onClick={() => setShowCalibration(true)}
-          className="absolute bottom-4 right-3 text-[11px] text-[#767B78] cursor-pointer"
-        >
-          التهيئة
-        </button>}
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2 whitespace-nowrap">
+      {/* تحت المصحف: التهيئة · أنا مستعد · أنماط الحفظ */}
+      <div className="relative shrink-0 h-11 flex items-center justify-center">
+        {!isListening && !hasSession && <button type="button" onClick={() => setShowCalibration(true)} className="absolute right-1 h-11 px-2 text-[11px] text-[#5F6562] dark:text-[#A39A8B] cursor-pointer">التهيئة</button>}
+        {!isListening && !hasSession && <button type="button" onClick={onShowIntro} className="absolute left-1 h-11 px-2 text-[11px] text-[#5F6562] dark:text-[#A39A8B] cursor-pointer">أنماط الحفظ</button>}
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <button
             type="button"
             onClick={isListening ? stopListening : startListening}
             aria-label={isListening ? 'إيقاف التلاوة' : 'أنا مستعد'}
-            className={`h-11 px-5 rounded-full shadow-lg text-sm font-semibold inline-flex items-center gap-2 text-white cursor-pointer ${isListening ? 'bg-[#DC2626]' : 'bg-[#2F6F6A]'}`}
+            className={`h-11 px-5 rounded-full text-sm font-semibold inline-flex items-center gap-2 text-white cursor-pointer ${isListening ? 'bg-[#DC2626]' : 'bg-[#2F6F6A]'}`}
           >
             {isListening ? <Square className="w-3.5 h-3.5 fill-current" /> : <Mic className="w-4 h-4" />}
             <span>{isListening ? 'إيقاف' : 'أنا مستعد'}</span>
           </button>
           {hasSession && (
-            <button type="button" onClick={() => { stopAll(); handleViewReport(); }} className="h-11 px-4 rounded-full bg-white dark:bg-[#23201B] shadow text-sm font-semibold cursor-pointer">
+            <button type="button" onClick={() => { stopAll(); handleViewReport(); }} className="h-11 px-4 rounded-full bg-white dark:bg-[#23201B] text-sm font-semibold cursor-pointer">
               إنهاء ورؤية التقرير
             </button>
           )}
           {hasSession && (
-            <button type="button" onClick={() => { stopAll(); resetSession(); }} aria-label="إعادة من البداية" title="إعادة" className="w-9 h-9 rounded-full bg-white dark:bg-[#23201B] shadow inline-flex items-center justify-center cursor-pointer">
+            <button type="button" onClick={() => { stopAll(); resetSession(); }} aria-label="إعادة من البداية" title="إعادة" className="w-9 h-9 rounded-full bg-white dark:bg-[#23201B] inline-flex items-center justify-center cursor-pointer">
               <RotateCcw className="w-4 h-4" />
             </button>
           )}
         </div>
-      </main>
+      </div>
 
       {/* عدد الكلمات البرتقالية، الحمراء، المدة */}
-      <div className={`shrink-0 h-14 grid grid-cols-3 items-center text-center tabular-nums`}>
+      <div className="shrink-0 h-14 grid grid-cols-3 items-center text-center tabular-nums">
         {([
           ['الكلمات البرتقالية', toArabicDigits(stumbleCount), 'text-[#EA580C]'],
           ['الكلمات الحمراء', toArabicDigits(stopCount), 'text-[#DC2626]'],
@@ -1392,19 +1412,6 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
             <div className="text-[11px] truncate">{label}</div>
           </div>
         ))}
-      </div>
-
-      {/* استعراض التقرير · تعيين مشرف · جدولة التمرين */}
-      <div className="shrink-0 grid grid-cols-3 gap-2">
-        <button type="button" onClick={handleViewReport} disabled={!hasSession && savedReports.length === 0} className={`${action} disabled:opacity-40 disabled:cursor-default`}>
-          استعراض التقرير
-        </button>
-        <button type="button" onClick={() => setPopup('supervisor')} className={action}>
-          تعيين مشرف{supervisor ? ` (${supervisor.name})` : ''}
-        </button>
-        <button type="button" onClick={() => setPopup('schedule')} className={action}>
-          جدولة التمرين{schedule ? ` (${new Date(schedule.at).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' })})` : ''}
-        </button>
       </div>
 
       {popup === 'supervisor' && <SupervisorPopup bridge={bridge} current={supervisor} onSave={setSupervisorUid} onClose={() => setPopup('')} />}

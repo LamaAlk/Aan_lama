@@ -1481,7 +1481,7 @@ export default function App() {
 
             {/* Pinned 40px Bar Directly Below Quran Page(s): [Wheel + Finger-Trace + Normal Mode] | [Page Nav Bar] | [40%-smaller Font/Bookmark/Theme Controls on Left] */}
             <div className="shrink-0 px-1.5 sm:px-2.5 md:px-3 relative z-20">
-              <div className="quran-bar h-[40px] max-md:h-auto max-md:flex-wrap max-md:justify-start w-full flex items-center gap-2 sm:gap-2.5 px-2 bg-[#FAF7F0]/95 mono:bg-white/95 dark:bg-[#171512]/95 border-t border-[#E6DEC9]/80 mono:border-neutral-200 dark:border-[#2B2620]">
+              <div className="quran-bar h-[46px] max-md:h-auto max-md:flex-wrap max-md:justify-start w-full flex items-center gap-2 sm:gap-2.5 px-2 bg-[#FAF7F0]/95 mono:bg-white/95 dark:bg-[#171512]/95 border-t border-[#E6DEC9]/80 mono:border-neutral-200 dark:border-[#2B2620]">
                 <ReadingWheel
                   activeWordIdx={pageWordProgress.activeWordIdx}
                   totalWords={pageWordProgress.totalWords}

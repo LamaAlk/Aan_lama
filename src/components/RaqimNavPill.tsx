@@ -39,6 +39,8 @@ type Page = 'library' | 'marqum' | 'soon';
 
 /** Every word at one height; the ratio is each trimmed image's width ÷ height. */
 const WORD_H = 18;
+/** مساحة اسم الصفحة واحدة لكل الصفحات (بعرض أطول اسم)، فلا تتحرك الأيقونات بجانبه */
+const NAME_W = Math.round((348 / 96) * WORD_H);
 const MARK_H = 16;
 
 /** A page with no lettering is named in the app's own font. */
@@ -134,8 +136,8 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
       {/* 2. 20 px, then the pages: the open page's name and the three marks */}
       {/* on a phone the three marks sit above the page's name */}
       <span className="raqim-pages flex items-center">
-      <span role="heading" aria-level={1} aria-label={name.label} className="ms-5 text-[#4D553F] dark:text-[#A9B88F]">
-        {name.src ? <Art src={name.src} ratio={name.ratio!} h={WORD_H} /> : <span className="text-[15px] font-bold">{name.label}</span>}
+      <span role="heading" aria-level={1} aria-label={name.label} className="ms-5 shrink-0 flex items-center justify-center text-[#4D553F] dark:text-[#A9B88F]" style={{ width: NAME_W, height: WORD_H }}>
+        {name.src ? <Art src={name.src} ratio={name.ratio!} h={WORD_H} /> : <span className="text-[15px] font-bold leading-none whitespace-nowrap">{name.label}</span>}
       </span>
       <span className="ms-4 flex items-center gap-3">
         {MARKS.map((m) => (

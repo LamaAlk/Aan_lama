@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookMarked, ClipboardCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
+import { BookMarked, CalendarClock, ClipboardCheck, FileText, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
 import { EarIcon, EyeIcon, MouthIcon } from './SenseIcons';
 import { PageRail } from './PageRail';
 import { keepPlace, keptPlace } from '../utils/place';
@@ -26,6 +26,14 @@ const KALEEM_MODES: Array<{ id: KaleemMode; label: string; icon: React.ReactNode
 /** أيقونة الاختبارات تتوسع إلى أربعة */
 type TestKind = 'full' | 'partial' | 'partial-visual' | 'full-visual';
 const TESTS: Array<[TestKind, string, string]> = [['full', 'إخفاء', 'كامل'], ['partial', 'إخفاء', 'جزئي'], ['partial-visual', 'جزئي', 'بصري'], ['full-visual', 'كامل', 'بصري']];
+
+/** أدوات التلاوة، تظهر داخل خلفية القسم المفتوح (ذاكرة النطق أو الاختبارات) */
+const TOOLS = [
+  { id: 'report', label: 'استعراض التقرير', short: 'التقرير', icon: <FileText className="w-4 h-4" /> },
+  { id: 'supervisor', label: 'تعيين مشرف', short: 'المشرف', icon: <UserCheck className="w-4 h-4" /> },
+  { id: 'schedule', label: 'جدولة التمرين', short: 'الجدول', icon: <CalendarClock className="w-4 h-4" /> },
+] as const;
+const NAMED_KEY = 'kaleem_tools_named_v1';
 
 interface MushafFrameProps {
   section: MushafSection;
@@ -80,6 +88,28 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   const [kaleemMode, setKaleemMode] = useState<KaleemMode>(() => keptPlace<KaleemMode>('kaleem', 'recitation'));
   const [test, setTest] = useState<TestKind>(() => keptPlace<TestKind>('test', 'full'));
   useEffect(() => { keepPlace('kaleem', kaleemMode); keepPlace('test', test); }, [kaleemMode, test]);
+  const [canReport, setCanReport] = useState(false);
+  // أول زيارة: أسماء الأدوات بخط صغير فوقها ثم تختفي، وتبقى في علامة التعجب
+  const [named, setNamed] = useState(false);
+  const toolsShown = active && section === 'kaleem' && (kaleemMode === 'recitation' || kaleemMode === 'test');
+  useEffect(() => {
+    if (!toolsShown) return;
+    try {
+      if (localStorage.getItem(NAMED_KEY)) return;
+      localStorage.setItem(NAMED_KEY, '1');
+    } catch { return; }
+    setNamed(true);
+    const t = window.setTimeout(() => setNamed(false), 9000);
+    return () => window.clearTimeout(t);
+  }, [toolsShown]);
+  const tools = TOOLS.map(({ id, label, short, icon }) => (
+    <button key={id} type="button" aria-label={label} title={label} disabled={id === 'report' && !canReport}
+      onClick={() => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-tool', tool: id }, window.location.origin)}
+      className={`min-w-7 shrink-0 rounded-md flex flex-col items-center justify-center cursor-pointer md:!text-white disabled:opacity-40 disabled:cursor-default ${named ? 'h-10' : 'h-7'}`}>
+      {named && <span className="font-bold leading-none mb-1 whitespace-nowrap" style={{ fontSize: 8 }}>{short}</span>}
+      {icon}
+    </button>
+  ));
   const sendMode = (mode: KaleemMode, kind = test) => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-mode', mode, test: kind }, window.location.origin);
   // مقدمة كليم تفتح قسمًا بالنقر على نمطه
   const openFromIntro = useRef<(mode: KaleemMode, kind?: TestKind) => void>(() => {});
@@ -90,6 +120,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   };
   useEffect(() => {
     const onOpen = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.source === frameRef.current?.contentWindow && e.data?.type === 'aan:kaleem-state') { setCanReport(Boolean(e.data.report)); return; }
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow || e.data?.type !== 'aan:kaleem-open') return;
       if (KALEEM_MODES.some((m) => m.id === e.data.mode)) openFromIntro.current(e.data.mode, TESTS.find(([k]) => k === e.data.test)?.[0]);
     };
@@ -100,7 +131,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
     <PageRail label="أقسام كليم">
       <div className="flex flex-col items-center gap-1.5 max-md:gap-0 py-1.5">
         {KALEEM_MODES.map(({ id, label, icon }) => (
-          <React.Fragment key={id}>
+          <span key={id} className={kaleemMode === id && (id === 'recitation' || id === 'test') ? 'kaleem-group flex flex-col max-md:flex-row items-center gap-1 max-md:gap-0 rounded-md md:bg-[#1A1917]' : 'contents'}>
           {id === 'test' && <span className="h-px w-4 my-1 bg-white/60" />}
           <button type="button" aria-label={label} aria-pressed={kaleemMode === id} title={label}
             onClick={() => { setKaleemMode(id); sendMode(id); }}
@@ -110,11 +141,12 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
           {id === 'test' && kaleemMode === 'test' && TESTS.map(([kind, a, b]) => (
             <button key={kind} type="button" aria-label={`${a} ${b}`} aria-pressed={test === kind}
               onClick={() => { setTest(kind); sendMode('test', kind); }}
-              className={`kaleem-level w-8 max-md:w-[27px] min-h-[26px] py-0.5 shrink-0 rounded-md text-[9px] leading-[11px] font-semibold cursor-pointer ${test === kind ? 'md:!bg-[#2F6F6A] md:!text-white' : ''}`}>
+              className={`kaleem-level w-8 max-md:w-[27px] min-h-[26px] py-0.5 shrink-0 rounded-md text-[9px] leading-[11px] font-semibold cursor-pointer ${test === kind ? 'md:!bg-[#2F6F6A] md:!text-white' : 'md:!text-white'}`}>
               {a}<br />{b}
             </button>
           ))}
-          </React.Fragment>
+          {kaleemMode === id && (id === 'recitation' || id === 'test') && tools}
+          </span>
         ))}
       </div>
     </PageRail>
