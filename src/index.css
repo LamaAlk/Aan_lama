@@ -524,13 +524,33 @@ select:focus, select:focus-visible { outline: none; }
 .aan-notebook-front :is(button, button span) { color: var(--ink) !important; }
 .aan-notebook-front button:hover, .aan-notebook-front button[aria-pressed="true"] { background: rgba(255,255,255,.18); }
 
-/* فتح الدفتر: الغلاف ثم الأوراق تدور حول الكعب يمينًا، والدفتر ينسحب يمينًا حتى يخرج الغلاف من الشاشة */
-.aan-open-leaf { transform-style: preserve-3d; transform-origin: 100% 50%; animation: aan-open-leaf .9s cubic-bezier(.4,.05,.25,1) both; }
-@keyframes aan-open-leaf { from { transform: rotateY(0deg); visibility: visible; } 99% { visibility: visible; } to { transform: rotateY(180deg); visibility: hidden; } }
-.aan-open-page { background: url('./assets/flow/paper-l.webp') center / 100% 100% #faf8f4; border-radius: 6px; box-shadow: inset 0 -1px 2px rgba(50,50,50,.1), inset 1px 0 1px rgba(150,150,150,.2); backface-visibility: visible; }
-.aan-open-slide { animation: aan-open-slide .9s cubic-bezier(.4,.05,.25,1) both; }
-@keyframes aan-open-slide { from { transform: none; } to { transform: translateX(var(--slide)); } }
-@media (prefers-reduced-motion: reduce) { .aan-open-leaf { animation: none; visibility: hidden; } .aan-open-slide { animation-duration: 0s; } }
+/* فتح الدفتر مجسمًا (FlowOpening): يميل بسمكه، وينفتح غلافه ثم ورقاته حول الكعب، ثم يستقيم */
+.aan-o-book { animation: aan-o-book var(--ms) cubic-bezier(.45,.05,.3,1) both; }
+@keyframes aan-o-book {
+  0% { transform: translateX(var(--from)) rotateX(8deg) rotateY(30deg) scale(.82); }
+  22% { transform: translateX(var(--from)) rotateX(26deg) rotateY(22deg) scale(.9); }
+  65% { transform: translateX(0) rotateX(24deg) rotateY(5deg) scale(.95); }
+  100% { transform: translateX(0) rotateX(0deg) rotateY(0deg) scale(1); }
+}
+.aan-o-flip { animation: aan-o-flip calc(var(--ms) * .5) cubic-bezier(.45,.05,.35,1) both; }
+@keyframes aan-o-flip { from { transform: translateZ(var(--z0)) rotateY(0deg); } to { transform: translateZ(var(--z1)) rotateY(180deg); } }
+.aan-o-flip .aan-o-bend { animation: aan-o-bend calc(var(--ms) * .5) ease-in-out both; animation-delay: inherit; }
+.aan-o-flip div { animation-delay: inherit; }
+@keyframes aan-o-bend { 0%, 100% { transform: rotateY(0deg); } 45% { transform: rotateY(-9deg); } }
+.aan-o-flip .aan-o-shade { opacity: 0; animation: aan-o-shade calc(var(--ms) * .5) ease-in-out both; animation-delay: inherit; }
+@keyframes aan-o-shade { 0%, 100% { opacity: 0; } 50% { opacity: .3; } }
+.aan-o-cast { animation: aan-o-cast var(--ms) ease-out both; }
+@keyframes aan-o-cast { 0%, 20% { opacity: 1; } 75%, 100% { opacity: 0; } }
+.aan-o-board { animation: aan-o-board var(--ms) ease-in-out both; }
+@keyframes aan-o-board { 0%, 62% { transform: translateZ(var(--T)); } 100% { transform: translateZ(-1px); } }
+.aan-o-side { animation: aan-o-side var(--ms) linear both; }
+@keyframes aan-o-side { 0%, 68% { opacity: 1; } 90%, 100% { opacity: 0; } }
+.aan-o-rings { animation: aan-o-rings var(--ms) linear both; }
+@keyframes aan-o-rings { 0%, 72% { opacity: 0; } 94%, 100% { opacity: 1; } }
+/* على الجوال: الدفتر ينسحب يمينًا حتى يخرج الغلاف من الشاشة وتبقى صفحة واحدة */
+.aan-open-slide { animation: aan-open-slide var(--open-ms, .9s) cubic-bezier(.4,.05,.25,1) both; }
+@keyframes aan-open-slide { from, 20% { transform: none; } to { transform: translateX(var(--slide)); } }
+@media (prefers-reduced-motion: reduce) { .aan-open-slide { animation-duration: 0s; } }
 
 /* أوراق الملف المفتوح: ورقة بيضاء يميل ظلها عند الكعب يمينًا، وتحتها حواف بقية الأوراق */
 .flow-sheet { background: url('./assets/flow/paper-l.webp') center / 100% 100% #faf8f4; overflow: hidden; }

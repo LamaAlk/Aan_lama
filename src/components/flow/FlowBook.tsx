@@ -6,7 +6,8 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { PageFlip } from 'page-flip';
 import { BinderBar, BinderRings, Holes } from './FlowBinder';
 import { BookX, ChevronLeft, ChevronRight } from 'lucide-react';
-import { BOOK_RATIO, DEFAULT_COVER, NOTEBOOK_W, FlowNotebookCover, coverBackground } from './FlowLayers';
+import { BOOK_RATIO, DEFAULT_COVER, NOTEBOOK_W, coverBackground } from './FlowLayers';
+import { FlowOpening, OPEN_MS } from './FlowOpening';
 
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 /** ارتفاع ما فوق النص وتحته في الورقة، وهامشا النص يمينًا ويسارًا */
@@ -68,6 +69,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   const [fonts, setFonts] = useState(0);
   const [index, setIndex] = useState(0);
   const [turn, setTurn] = useState<Turn | null>(null);
+  const [opening, setOpening] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -281,11 +283,11 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
       onClick={(e) => { if (e.target === e.currentTarget) onEmptyClick?.(); }}>
       {size.h > 0 && (
         <div dir="ltr" className={`relative flex flex-col items-center ${spread ? '' : 'aan-open-slide'}`}
-          style={{ width: size.w * step, '--slide': `${Math.max(0, (window.innerWidth - size.w) / 2 - 6)}px` } as React.CSSProperties}>
+          style={{ width: size.w * step, '--slide': `${Math.max(0, (window.innerWidth - size.w) / 2 - 6)}px`, '--open-ms': `${OPEN_MS}ms` } as React.CSSProperties}>
           <div role="group" aria-roledescription="كتاب" aria-label={`البطاقة ${where}`} tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'ArrowLeft') go(at + step); if (e.key === 'ArrowRight') go(at - step); }}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-            className="flow-book relative shrink-0 focus:outline-none" style={{ width: size.w * step, height: size.h, touchAction: 'pan-y' }}>
+            className="flow-book relative shrink-0 focus:outline-none" style={{ width: size.w * step, height: size.h, touchAction: 'pan-y', visibility: opening ? 'hidden' : undefined }}>
             {/* الغلاف مفتوحًا تحت الورقتين */}
             {spread && <div aria-hidden="true" className="absolute" style={{ inset: '-8px -9px -12px', borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.45)', ...coverBackground(color) }} />}
             <BinderBar x={spread ? size.w : size.w + u * 0.45} w={size.w} h={size.h} />
@@ -294,17 +296,9 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             {turn && <div ref={next} aria-hidden="true" className={`${spread ? '' : 'flow-sheet '}absolute inset-0 invisible`}>{sheets(turn.to)}</div>}
             <div ref={mount} aria-hidden="true" className={`absolute inset-0 z-20 ${turn ? '' : 'hidden'}`} style={{ clipPath: 'inset(-16px 0)' }} />
           </div>
-          {/* على الجوال: الغلاف ينفتح يمينًا من الكعب مجسمًا، وتلحقه ورقات، وينسحب الدفتر حتى تبقى صفحة واحدة */}
-          {!spread && (
-            <div aria-hidden="true" className="pointer-events-none absolute top-0 left-0 z-30" style={{ width: size.w, height: size.h, perspective: 1000 }}>
-              {[3, 2, 1].map((n) => <div key={n} className="aan-open-leaf aan-open-page absolute inset-0" style={{ animationDelay: `${0.12 + (3 - n) * 0.09}s` }} />)}
-              <div className="aan-open-leaf absolute inset-0">
-                <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
-                  <FlowNotebookCover color={color} count={cards.length} title={title} />
-                </div>
-                <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderRadius: 8, ...coverBackground(color) }} />
-              </div>
-            </div>
+          {opening && (
+            <FlowOpening w={size.w} h={size.h} spread={spread} color={color} title={title} count={cards.length}
+              left={page(spread ? at + 1 : at)} right={spread ? page(at) : null} onDone={() => setOpening(false)} />
           )}
           <div dir="rtl" className="h-10 mt-3 flex items-center justify-center gap-2 font-alexandria text-[#4a4a4d]" style={{ fontSize: 13, width: size.w }}>
             <button type="button" aria-label="الورقة السابقة" disabled={at === 0} onClick={() => go(at - step)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronRight size={20} /></button>
