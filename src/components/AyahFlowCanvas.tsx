@@ -1338,6 +1338,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         {nodes.filter((n) => opened[n.id]).slice(0, 1).map((node) => {
           const groupNumber = nodes.indexOf(node) + 1;
           const isNodePlaying = activePlayback?.entry.nodeId === node.id;
+          const isLooped = Boolean(loopedGroupIds[node.id]);
           return (
             <div key={node.id} className="absolute inset-0 z-[45] flex flex-col px-3 pt-14 pb-2 bg-[#F5F3EC] dark:bg-[#141311]">
               <div className="relative flex-1 min-h-0 w-full flex flex-col items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
