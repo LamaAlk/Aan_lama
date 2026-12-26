@@ -205,10 +205,12 @@ export function preloadCovers(): Promise<void> {
 function withCoversApart(state: AppState): AppState {
   const fresh: Record<string, string> = {};
   const projects = (state.projects || []).map((p) => {
-    const url = p.notebook?.coverCustomImageUrl;
+    // حقل باقٍ من ميزة الدفاتر المحذوفة: لم يعد في النوع، لكنه في بيانات من استعملها
+    const notebook = (p as { notebook?: { coverCustomImageUrl?: string } }).notebook;
+    const url = notebook?.coverCustomImageUrl;
     if (!url || !url.startsWith('data:') || url.length < 60_000) return p;
     if (!storedCovers.has(url)) { fresh[p.id] = url; return p; }
-    return { ...p, notebook: { ...p.notebook!, coverCustomImageUrl: COVER_IN_DB } };
+    return { ...p, notebook: { ...notebook, coverCustomImageUrl: COVER_IN_DB } };
   });
   if (Object.keys(fresh).length) {
     void coversRead
