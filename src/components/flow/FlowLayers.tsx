@@ -91,7 +91,7 @@ export const FlowNotebookCover: React.FC<{
         <div className="w-full font-bold" style={{ fontSize: 24 }}>{title}</div>
         <span className="opacity-60" style={{ fontSize: 12 }}>{toAr(count)} بطاقة</span>
       </div>
-      <div className="mt-auto mb-12 w-full relative flex justify-center">{children}</div>
+      <div className="mt-auto mb-[100px] w-full flex justify-center">{children}</div>
     </div>
   </div>
 );
