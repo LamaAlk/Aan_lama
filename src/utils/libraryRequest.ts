@@ -2,7 +2,7 @@
  * Ask the library page to show one of its sections (e.g. from the top bar).
  * The request is kept until the library is on screen to pick it up.
  */
-export type LibrarySectionRequest = 'ayah_flow' | 'dhikr' | 'duas' | 'verses' | 'groups';
+export type LibrarySectionRequest = 'ayah_flow' | 'dhikr' | 'verses' | 'groups';
 
 export const LIBRARY_SECTION_EVENT = 'raqim:library-section';
 

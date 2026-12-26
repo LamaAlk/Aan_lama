@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { APPEARANCE_EVENT, takeAppearanceRequest } from '../utils/openAppearance';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookHeart, Headphones, BookOpen, BookOpenText, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, FolderClosed, FolderOpen, GitBranch, Heart, ImagePlus, LayoutGrid, Loader2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X } from 'lucide-react';
+import {  Headphones, BookOpen, BookOpenText, Check, ChevronDown,     Copy,  FolderOpen, GitBranch, Heart, ImagePlus,  Loader2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X } from 'lucide-react';
 import {
   AppState,
   AyahFlowState,
@@ -32,7 +32,6 @@ import {
 } from '../utils/quranData';
 import { compressBackgroundImageFile } from '../utils/atelierTextures';
 import { soundPlayer } from '../utils/storage';
-import { FramedDuaCard } from './FramedDuaCard';
 import { DeviceFontMenu } from './DeviceFontMenu';
 import { AlphaOverlayControl, SeamlessAlphaPbrLayer } from './AlphaOverlayControl';
 import { AyahFlowCanvas, AyahFlowCanvasHandle } from './AyahFlowCanvas';
@@ -295,7 +294,7 @@ const MisbahaTabIcon: React.FC<{ className?: string }> = ({ className = 'w-3.5 h
   </svg>
 );
 
-type LibrarySection = 'duas' | 'dhikr' | 'verses' | 'groups' | 'ayah_flow';
+type LibrarySection = 'dhikr' | 'verses' | 'groups' | 'ayah_flow';
 
 interface DuasViewProps {
   state: AppState;
@@ -339,7 +338,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
     filteredVerses: [],
   });
 
-  const [librarySection, setLibrarySection] = useState<LibrarySection>(() => takePendingLibrarySection() ?? 'duas');
+  const [librarySection, setLibrarySection] = useState<LibrarySection>(() => takePendingLibrarySection() ?? 'ayah_flow');
   // The top bar asks for a section (آيه Flow / ذكر).
   React.useEffect(() => {
     const onReq = (e: Event) => {
@@ -351,8 +350,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
   }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
-  const [viewMode, setViewMode] = useState<'explore' | 'groups' | 'grid' | 'reader'>('explore');
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [, setOpenGroups] = useState<Record<string, boolean>>({});
   const [openCollectionIds, setOpenCollectionIds] = useState<Record<string, boolean>>({
     col_tahsin: true,
   });
@@ -372,12 +370,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
     },
     [onUpdateState]
   );
-  const [readerDuaId, setReaderDuaId] = useState<string | null>(null);
-  const [spreadModalItem, setSpreadModalItem] = useState<{
-    dua: CustomDuaItem;
-    frameKey?: 'embroidery' | 'watercolor';
-    bgToken?: string;
-  } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showAddDhikrModal, setShowAddDhikrModal] = useState(false);
@@ -391,8 +383,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
     return () => window.removeEventListener(APPEARANCE_EVENT, open);
   }, []);
   const [showSearchPopover, setShowSearchPopover] = useState(false);
-  const [exploreSeed, setExploreSeed] = useState<number>(() => Math.floor(Math.random() * 10000) + 1);
-  const [isExplorePaused, setIsExplorePaused] = useState(false);
 
   const activeBgTokens = useMemo(
     () => getEffectiveSelectedBackgrounds(prefs),
@@ -486,20 +476,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
     state.libraryDhikrDate === todayStr && state.libraryDhikrCounts
       ? state.libraryDhikrCounts
       : {};
-
-  // Filtered Lists
-  const filteredDuas = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return duas.filter((d) => {
-      if (onlyFavorites && !d.isFavorite) return false;
-      if (!q) return true;
-      return (
-        d.title.toLowerCase().includes(q) ||
-        d.text.toLowerCase().includes(q) ||
-        (d.category || '').toLowerCase().includes(q)
-      );
-    });
-  }, [duas, onlyFavorites, searchQuery]);
 
   const filteredDhikr = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -761,48 +737,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
     };
   }, []);
 
-  // Randomized Explore Matrix for Duas
-  const exploreColumns = useMemo(() => {
-    const aspectVariants = [
-      'aspect-[3/4.6]',
-      'aspect-[3/4]',
-      'aspect-[4/4.5]',
-      'aspect-[3/4.25]',
-    ];
-    const items = filteredDuas.map((dua, i) => {
-      let hash = exploreSeed * 2654435761;
-      for (let c = 0; c < dua.id.length; c++) {
-        hash = (hash * 31 + dua.id.charCodeAt(c) + i) >>> 0;
-      }
-      const bgToken = activeBgTokens[hash % Math.max(1, activeBgTokens.length)];
-      const frameKey: 'embroidery' | 'watercolor' =
-        bgToken === 'frame:watercolor' ? 'watercolor' : 'embroidery';
-      const aspectClass = aspectVariants[(hash + i) % aspectVariants.length];
-      return { dua, sortKey: hash, frameKey, bgToken, aspectClass };
-    });
-    items.sort((a, b) => a.sortKey - b.sortKey);
-
-    const cols: Array<typeof items> = [[], [], [], []];
-    items.forEach((item, idx) => {
-      cols[idx % 4].push(item);
-    });
-    return cols;
-  }, [filteredDuas, exploreSeed, activeBgTokens]);
-
-  const groupedDuas = useMemo(() => {
-    const map = new Map<string, CustomDuaItem[]>();
-    filteredDuas.forEach((d) => {
-      const cat = d.category?.trim() || 'أدعية عامة';
-      const arr = map.get(cat) || [];
-      arr.push(d);
-      map.set(cat, arr);
-    });
-    return Array.from(map.entries()).map(([category, items]) => ({
-      category,
-      items,
-    }));
-  }, [filteredDuas]);
-
   // Curated Collections for the "مجموعات (مثل التحصين)" section
   interface LibraryCollection {
     id: string;
@@ -972,32 +906,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
 
   const hasActiveFilter = searchQuery.trim().length > 0 || onlyFavorites;
 
-  const isGroupOpen = (category: string) => {
-    if (hasActiveFilter) return true;
-    return !!openGroups[category];
-  };
-
-  const toggleGroup = (category: string) => {
-    setOpenGroups((prev) => ({
-      ...prev,
-      [category]: !prev[category],
-    }));
-  };
-
-  const expandAllGroups = () => {
-    const next: Record<string, boolean> = {};
-    groupedDuas.forEach((g) => {
-      next[g.category] = true;
-    });
-    setOpenGroups(next);
-  };
-
-  const collapseAllGroups = () => {
-    setOpenGroups({});
-  };
-
-  const anyGroupOpen = groupedDuas.some((g) => isGroupOpen(g.category));
-
   const updatePrefs = (patch: Partial<DuaStylePreferences>) => {
     onUpdateState((prev) => ({
       ...prev,
@@ -1119,11 +1027,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
       ),
       sessions: [newSession, ...(prev.sessions || [])],
     }));
-    setSpreadModalItem((cur) =>
-      cur && cur.dua.id === dua.id
-        ? { ...cur, dua: { ...cur.dua, reciteCount: (cur.dua.reciteCount || 0) + 1 } }
-        : cur
-    );
   };
 
   const handleToggleFavorite = (duaId: string) => {
@@ -1133,11 +1036,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
         item.id === duaId ? { ...item, isFavorite: !item.isFavorite } : item
       ),
     }));
-    setSpreadModalItem((cur) =>
-      cur && cur.dua.id === duaId
-        ? { ...cur, dua: { ...cur.dua, isFavorite: !cur.dua.isFavorite } }
-        : cur
-    );
   };
 
   const handleToggleLibraryFavorite = (itemId: string) => {
@@ -1153,16 +1051,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
     });
   };
 
-  const handleDeleteDua = (duaId: string) => {
-    onUpdateState((prev) => ({
-      ...prev,
-      customDuas: (prev.customDuas || []).filter((item) => item.id !== duaId),
-    }));
-    if (spreadModalItem?.dua.id === duaId) {
-      setSpreadModalItem(null);
-    }
-  };
-
   const handleCopyText = async (id: string, title: string, text: string) => {
     try {
       await navigator.clipboard.writeText(title ? `${title}\n\n${text}` : text);
@@ -1171,10 +1059,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
     } catch {
       // Clipboard fallback ignored
     }
-  };
-
-  const handleCopyDua = async (dua: CustomDuaItem) => {
-    await handleCopyText(dua.id, dua.title, dua.text);
   };
 
   // Dhikr handlers (tracks count & logs SessionRecord with shortTitle so it displays in Stats charts)
@@ -1370,15 +1254,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
     setNewVerseMode('text');
     setShowAddVerseModal(false);
   };
-
-  const activeReaderIdx = useMemo(() => {
-    if (!filteredDuas.length) return 0;
-    if (!readerDuaId) return 0;
-    const found = filteredDuas.findIndex((d) => d.id === readerDuaId);
-    return found >= 0 ? found : 0;
-  }, [filteredDuas, readerDuaId]);
-
-  const activeReaderDua = filteredDuas[activeReaderIdx];
   const hasCustomCanvasBg = Boolean(
     prefs.canvasBackgroundColor && prefs.canvasBackgroundColor !== 'auto'
   );
@@ -1389,9 +1264,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
     : '#F6F4EF';
 
   const activeSectionCountLabel =
-    librarySection === 'duas'
-      ? `${filteredDuas.length} دعاء`
-      : librarySection === 'dhikr'
+    librarySection === 'dhikr'
       ? `${filteredDhikr.length} ورد`
       : librarySection === 'verses'
       ? `${filteredVerses.length} آية`
@@ -1482,363 +1355,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
       ) : (
       <div className="relative z-10 flex-1 min-w-0 min-h-0 overflow-y-auto px-3 sm:px-5 pt-11 pb-8">
         <div className="max-w-6xl mx-auto">
-          {/* ========================================================= */}
-          {/* TAB 1: أدعية                                               */}
-          {/* ========================================================= */}
-          {librarySection === 'duas' &&
-            (filteredDuas.length === 0 ? (
-              <div className="py-16 text-center rounded-2xl bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] p-6 space-y-2">
-                <p className="text-xs font-alexandria text-[#686259] dark:text-[#A69E91]">
-                  {duas.length === 0
-                    ? 'محفوظ فارغ حالياً — يمكنك إضافة دعاء جديد'
-                    : 'لا توجد أدعية مطابقة للبحث الحالي'}
-                </p>
-                {duas.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setOnlyFavorites(false);
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311] text-[11px] font-alexandria font-semibold cursor-pointer"
-                  >
-                    عرض الكل
-                  </button>
-                )}
-              </div>
-            ) : viewMode === 'explore' ? (
-              filteredDuas.length < 4 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pb-8">
-                  {exploreColumns.flat().map(({ dua, frameKey, bgToken, aspectClass }, idx) => (
-                    <FramedDuaCard
-                      key={`${exploreSeed}_${dua.id}`}
-                      dua={dua}
-                      prefs={prefs}
-                      variantIndex={idx}
-                      aspectClass={aspectClass}
-                      overrideBackground={bgToken}
-                      displayMode="single"
-                      isCopied={copiedId === dua.id}
-                      isDark={isDarkTheme}
-                      lightAngleDeg={pbrLightAngleDeg}
-                      onRecite={handleReciteDua}
-                      onCopy={handleCopyDua}
-                      onToggleFavorite={handleToggleFavorite}
-                      onDelete={handleDeleteDua}
-                      onOpenSpread={(d, f, tok) =>
-                        setSpreadModalItem({
-                          dua: d,
-                          frameKey: f || frameKey,
-                          bgToken: tok || bgToken,
-                        })
-                      }
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="relative h-[calc(100vh-145px)] min-h-[440px] overflow-hidden rounded-2xl">
-                  <div
-                    aria-hidden="true"
-                    style={
-                      hasCustomCanvasBg
-                        ? { background: `linear-gradient(to bottom, ${customCanvasHex}, transparent)` }
-                        : undefined
-                    }
-                    className="pointer-events-none absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-[#F4F4F6] dark:from-[#141318] to-transparent z-10"
-                  />
-                  <div
-                    aria-hidden="true"
-                    style={
-                      hasCustomCanvasBg
-                        ? { background: `linear-gradient(to top, ${customCanvasHex}, transparent)` }
-                        : undefined
-                    }
-                    className="pointer-events-none absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-[#F4F4F6] dark:from-[#141318] to-transparent z-10"
-                  />
-
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 h-full">
-                    {exploreColumns.map((rawColItems, colIdx) => {
-                      const colItems = [...rawColItems];
-                      if (colItems.length > 0) {
-                        while (colItems.length < 3) {
-                          colItems.push(...rawColItems);
-                        }
-                      }
-                      const colDurations = [62, 78, 68, 86];
-                      const colDelays = [-8, -28, -16, -42];
-                      const duration = colDurations[colIdx % colDurations.length];
-                      const delay = colDelays[colIdx % colDelays.length];
-
-                      return (
-                        <div key={colIdx} className="explore-col-wrap h-full overflow-hidden">
-                          <div
-                            className={`explore-col-track flex flex-col ${
-                              isExplorePaused ? 'is-paused' : ''
-                            }`}
-                            style={{
-                              animationDuration: `${duration}s`,
-                              animationDelay: `${delay}s`,
-                            }}
-                          >
-                            <div className="flex flex-col gap-3 pb-3">
-                              {colItems.map(({ dua, frameKey, bgToken, aspectClass }, idx) => (
-                                <FramedDuaCard
-                                  key={`a_${exploreSeed}_${colIdx}_${idx}_${dua.id}`}
-                                  dua={dua}
-                                  prefs={prefs}
-                                  variantIndex={colIdx + idx}
-                                  aspectClass={aspectClass}
-                                  overrideBackground={bgToken}
-                                  displayMode="single"
-                                  isCopied={copiedId === dua.id}
-                                  isDark={isDarkTheme}
-                                  lightAngleDeg={pbrLightAngleDeg}
-                                  onRecite={handleReciteDua}
-                                  onCopy={handleCopyDua}
-                                  onToggleFavorite={handleToggleFavorite}
-                                  onDelete={handleDeleteDua}
-                                  onOpenSpread={(d, f, tok) =>
-                                    setSpreadModalItem({
-                                      dua: d,
-                                      frameKey: f || frameKey,
-                                      bgToken: tok || bgToken,
-                                    })
-                                  }
-                                />
-                              ))}
-                            </div>
-
-                            <div className="flex flex-col gap-3 pb-3">
-                              {colItems.map(({ dua, frameKey, bgToken, aspectClass }, idx) => (
-                                <FramedDuaCard
-                                  key={`b_${exploreSeed}_${colIdx}_${idx}_${dua.id}`}
-                                  dua={dua}
-                                  prefs={prefs}
-                                  variantIndex={colIdx + idx}
-                                  aspectClass={aspectClass}
-                                  overrideBackground={bgToken}
-                                  displayMode="single"
-                                  isCopied={copiedId === dua.id}
-                                  isDark={isDarkTheme}
-                                  lightAngleDeg={pbrLightAngleDeg}
-                                  onRecite={handleReciteDua}
-                                  onCopy={handleCopyDua}
-                                  onToggleFavorite={handleToggleFavorite}
-                                  onDelete={handleDeleteDua}
-                                  onOpenSpread={(d, f, tok) =>
-                                    setSpreadModalItem({
-                                      dua: d,
-                                      frameKey: f || frameKey,
-                                      bgToken: tok || bgToken,
-                                    })
-                                  }
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )
-            ) : viewMode === 'groups' ? (
-              <div className="space-y-3 pb-8">
-                {groupedDuas.map(({ category, items }) => {
-                  const isOpen = isGroupOpen(category);
-
-                  return (
-                    <section key={category} className="space-y-2">
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => toggleGroup(category)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            toggleGroup(category);
-                          }
-                        }}
-                        className="w-full rounded-xl px-4 py-3 bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#161513] dark:text-[#F3EFE7] flex items-center justify-between gap-3 cursor-pointer select-none transition-colors hover:border-[#8B6F47]/55"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="w-8 h-8 rounded-lg bg-[#F6F4EF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#302D28] text-[#8B6F47] dark:text-[#C5A572] flex items-center justify-center shrink-0">
-                            {isOpen ? (
-                              <FolderOpen className="w-4 h-4" />
-                            ) : (
-                              <FolderClosed className="w-4 h-4" />
-                            )}
-                          </span>
-
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2.5 flex-wrap">
-                              <h2 className="text-xs sm:text-sm font-bold font-alexandria truncate">
-                                {category}
-                              </h2>
-                              <span className="text-[10.5px] font-mono tabular-nums text-[#686259] dark:text-[#A69E91] shrink-0">
-                                · {items.length}
-                              </span>
-                            </div>
-                            {!isOpen && (
-                              <p className="text-[10.5px] text-[#686259] dark:text-[#A69E91] truncate mt-0.5">
-                                {items
-                                  .slice(0, 3)
-                                  .map((it) => it.title)
-                                  .join(' · ')}
-                                {items.length > 3 ? ` · +${items.length - 3}` : ''}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openAddForGroup(category);
-                            }}
-                            className="h-7 px-2.5 rounded-md bg-[#F6F4EF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#302D28] text-[#161513] dark:text-[#F3EFE7] text-[10px] font-alexandria font-medium flex items-center gap-1 cursor-pointer hover:border-[#8B6F47]"
-                            title={`إضافة فرع إلى ${category}`}
-                          >
-                            <Plus className="w-3 h-3" />
-                            <span className="hidden sm:inline">إضافة</span>
-                          </button>
-                          <span className="w-7 h-7 rounded-md bg-[#F6F4EF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#302D28] text-[#686259] dark:text-[#A69E91] flex items-center justify-center transition-transform duration-200">
-                            <ChevronDown
-                              className={`w-4 h-4 transition-transform duration-200 ${
-                                isOpen ? 'rotate-180' : ''
-                              }`}
-                            />
-                          </span>
-                        </div>
-                      </div>
-
-                      <AnimatePresence initial={false}>
-                        {isOpen && (
-                          <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: 'auto' }}
-                            exit={{ opacity: 0, height: 0 }}
-                            transition={{ duration: 0.22, ease: 'easeOut' }}
-                            className="overflow-hidden"
-                          >
-                            <div className="relative mr-3 sm:mr-5 pt-1 pb-2 pr-4 sm:pr-5">
-                              <span
-                                aria-hidden="true"
-                                className="absolute right-0 top-0 bottom-4 w-px bg-[#DFDBD0] dark:bg-[#2E2A25]"
-                              />
-
-                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                                {items.map((dua, idx) => (
-                                  <motion.div
-                                    key={dua.id}
-                                    initial={{ opacity: 0, y: -10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -8 }}
-                                    transition={{
-                                      delay: Math.min(idx * 0.035, 0.25),
-                                      duration: 0.18,
-                                    }}
-                                  >
-                                    <FramedDuaCard
-                                      dua={dua}
-                                      prefs={prefs}
-                                      variantIndex={idx}
-                                      cardIndexBadge={idx + 1}
-                                      displayMode="single"
-                                      isCopied={copiedId === dua.id}
-                                      isDark={isDarkTheme}
-                                      lightAngleDeg={pbrLightAngleDeg}
-                                      onRecite={handleReciteDua}
-                                      onCopy={handleCopyDua}
-                                      onToggleFavorite={handleToggleFavorite}
-                                      onDelete={handleDeleteDua}
-                                      onOpenSpread={(d, f) =>
-                                        setSpreadModalItem({ dua: d, frameKey: f })
-                                      }
-                                    />
-                                  </motion.div>
-                                ))}
-                              </div>
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </section>
-                  );
-                })}
-              </div>
-            ) : viewMode === 'reader' && activeReaderDua ? (
-              <div className="max-w-4xl mx-auto space-y-3 pb-8">
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const prevIdx = Math.max(0, activeReaderIdx - 1);
-                      if (filteredDuas[prevIdx]) setReaderDuaId(filteredDuas[prevIdx].id);
-                    }}
-                    disabled={activeReaderIdx === 0}
-                    className="h-7 px-3 rounded-lg bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#161513] dark:text-[#F3EFE7] text-[10px] font-alexandria font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-35"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                    <span>الدعاء السابق</span>
-                  </button>
-
-                  <span className="text-[10.5px] font-mono font-bold tabular-nums text-[#686259] dark:text-[#A69E91]">
-                    {activeReaderIdx + 1} / {filteredDuas.length}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextIdx = Math.min(filteredDuas.length - 1, activeReaderIdx + 1);
-                      if (filteredDuas[nextIdx]) setReaderDuaId(filteredDuas[nextIdx].id);
-                    }}
-                    disabled={activeReaderIdx >= filteredDuas.length - 1}
-                    className="h-7 px-3 rounded-lg bg-[#FFFFFF] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#161513] dark:text-[#F3EFE7] text-[10px] font-alexandria font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-35"
-                  >
-                    <span>الدعاء التالي</span>
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <FramedDuaCard
-                  dua={activeReaderDua}
-                  prefs={prefs}
-                  variantIndex={activeReaderIdx}
-                  displayMode="spread"
-                  isCopied={copiedId === activeReaderDua.id}
-                  isDark={isDarkTheme}
-                  lightAngleDeg={pbrLightAngleDeg}
-                  onRecite={handleReciteDua}
-                  onCopy={handleCopyDua}
-                  onToggleFavorite={handleToggleFavorite}
-                  onDelete={handleDeleteDua}
-                />
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-8">
-                {filteredDuas.map((dua, idx) => (
-                  <FramedDuaCard
-                    key={dua.id}
-                    dua={dua}
-                    prefs={prefs}
-                    variantIndex={idx}
-                    displayMode="single"
-                    isCopied={copiedId === dua.id}
-                    isDark={isDarkTheme}
-                    lightAngleDeg={pbrLightAngleDeg}
-                    onRecite={handleReciteDua}
-                    onCopy={handleCopyDua}
-                    onToggleFavorite={handleToggleFavorite}
-                    onDelete={handleDeleteDua}
-                    onOpenSpread={(d, f) => setSpreadModalItem({ dua: d, frameKey: f })}
-                  />
-                ))}
-              </div>
-            ))}
-
           {/* ========================================================= */}
           {/* TAB 2: ذكر (بطاقات الذكر بنسق المعرض الاحترافي + التفاصيل) */}
           {/* ========================================================= */}
@@ -2519,75 +2035,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
 
         </div>
 
-        {/* Middle: Contextual View Modes (Duas) */}
-        {librarySection === 'duas' && (
-          <div className="flex flex-col items-center gap-1 w-full px-0">
-            <div className="w-4 h-px bg-[#E5E1D8] dark:bg-[#2C2A26] mb-0.5" />
-            {(
-              [
-                { id: 'explore', label: 'استعراض حر', icon: <BookHeart className="w-3 h-3" /> },
-                { id: 'groups', label: 'حسب التصنيف', icon: <FolderOpen className="w-3 h-3" /> },
-                { id: 'grid', label: 'شبكة البطاقات', icon: <LayoutGrid className="w-3 h-3" /> },
-                { id: 'reader', label: 'وضع القراءة', icon: <BookOpenText className="w-3 h-3" /> },
-              ] as const
-            ).map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                onClick={() => setViewMode(mode.id)}
-                data-tip={mode.label}
-                aria-label={mode.label}
-                className={`w-6 h-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-                  viewMode === mode.id
-                    ? 'bg-[#EFECE5] dark:bg-[#24211D] text-[#964112] dark:text-[#C5A572]'
-                    : 'text-[#686259] dark:text-[#A69E91] hover:bg-[#EFECE5]/70 dark:hover:bg-[#24211D]/70'
-                }`}
-              >
-                {mode.icon}
-              </button>
-            ))}
-
-            {viewMode === 'explore' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setIsExplorePaused((p) => !p)}
-                  data-tip={isExplorePaused ? 'استئناف الحركة' : 'إيقاف الحركة'}
-                  aria-label={isExplorePaused ? 'استئناف الحركة' : 'إيقاف الحركة'}
-                  className="w-6 h-6 rounded-md flex items-center justify-center text-[#686259] dark:text-[#A69E91] hover:bg-[#EFECE5] dark:hover:bg-[#24211D] cursor-pointer"
-                >
-                  {isExplorePaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setExploreSeed((s) => s + 1)}
-                  data-tip="ترتيب عشوائي"
-                  aria-label="ترتيب عشوائي"
-                  className="w-6 h-6 rounded-md flex items-center justify-center text-[#686259] dark:text-[#A69E91] hover:bg-[#EFECE5] dark:hover:bg-[#24211D] cursor-pointer"
-                >
-                  <Shuffle className="w-3 h-3" />
-                </button>
-              </>
-            )}
-
-            {viewMode === 'groups' && (
-              <button
-                type="button"
-                onClick={() => (anyGroupOpen ? collapseAllGroups() : expandAllGroups())}
-                data-tip={anyGroupOpen ? 'طي جميع المجموعات' : 'فتح جميع المجموعات'}
-                aria-label={anyGroupOpen ? 'طي جميع المجموعات' : 'فتح جميع المجموعات'}
-                className="w-6 h-6 rounded-md flex items-center justify-center text-[#686259] dark:text-[#A69E91] hover:bg-[#EFECE5] dark:hover:bg-[#24211D] cursor-pointer"
-              >
-                {anyGroupOpen ? (
-                  <ChevronsDownUp className="w-3 h-3" />
-                ) : (
-                  <ChevronsUpDown className="w-3 h-3" />
-                )}
-              </button>
-            )}
-          </div>
-        )}
-
         {/* Bottom: Style Settings & Add Item */}
         <div className="flex flex-col items-center gap-1 w-full px-0">
           <div className="w-4 h-px bg-[#E5E1D8] dark:bg-[#2C2A26] mb-0.5" />
@@ -2653,54 +2100,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
           </div>
         )}
       </PageRail>
-
-      {/* Dual-Page Spread Modal */}
-      {spreadModalItem && (
-        <div
-          className="fixed inset-0 z-50 bg-[#141311]/55 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
-          onClick={() => setSpreadModalItem(null)}
-        >
-          <div
-            className="w-full max-w-4xl bg-[#FAF9F6] dark:bg-[#191816] border border-[#E5E1D8] dark:border-[#2C2A26] rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3 my-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="px-2 py-0.5 rounded-md border border-[#E5E1D8] dark:border-[#302D28] bg-[#FFFFFF] dark:bg-[#201D1A] text-[#8B6F47] dark:text-[#C5A572] text-[10px] font-alexandria font-semibold truncate">
-                  {spreadModalItem.dua.category || 'محفوظ'}
-                </span>
-                <span className="text-[11px] font-alexandria font-bold text-[#161513] dark:text-[#F3EFE7] truncate">
-                  {spreadModalItem.dua.title}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSpreadModalItem(null)}
-                className="w-7 h-7 rounded-lg bg-[#FFFFFF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#302D28] text-[#161513] dark:text-[#F3EFE7] flex items-center justify-center cursor-pointer shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <div className="max-w-3xl mx-auto">
-              <FramedDuaCard
-                dua={spreadModalItem.dua}
-                prefs={prefs}
-                overrideFrame={spreadModalItem.frameKey}
-                overrideBackground={spreadModalItem.bgToken}
-                displayMode="spread"
-                isCopied={copiedId === spreadModalItem.dua.id}
-                isDark={isDarkTheme}
-                lightAngleDeg={pbrLightAngleDeg}
-                onRecite={handleReciteDua}
-                onCopy={handleCopyDua}
-                onToggleFavorite={handleToggleFavorite}
-                onDelete={handleDeleteDua}
-              />
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Add Custom Dua Modal */}
       {showAddModal && (
