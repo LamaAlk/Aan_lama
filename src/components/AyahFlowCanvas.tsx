@@ -1556,7 +1556,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                               {/* العداد في الزاوية اليمنى من أسفل الورقة */}
                               <div className="flex items-end gap-2">
                                 <span className="pb-2">{controls}</span>
-                                {!isNote && <span className="mr-2"><TallyCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} /></span>}
+                                {!isNote && <span className="mr-4"><TallyCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} /></span>}
                               </div>
                             </div>
                           </div>
