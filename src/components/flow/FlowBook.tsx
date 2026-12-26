@@ -1,0 +1,244 @@
+/**
+ * كتاب الملف المفتوح في ذكر فلو: كل بطاقة ورقة، والتقليب بمحرك تقليب المصحف نفسه (StPageFlip)
+ * وبالاتجاه نفسه: السحب إلى اليمين يفتح التالية. النص الطويل يُقسم على أوراق متتابعة فلا تمرير داخل الورقة.
+ */
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { PageFlip } from 'page-flip';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+
+const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+/** ارتفاع ما فوق النص وتحته في الورقة، وهامشا النص يمينًا ويسارًا */
+const CHROME = 132, SIDE = 68;
+const FLIP_MS = 1100;
+
+export interface BookCard {
+  key: string;
+  text: string;
+  textClass: string;
+  lineHeight: number;
+  /** نص بعد البطاقة في أوراق مستقلة، مثل الفضل */
+  extra?: string;
+  render: (p: { chunk: string; first: boolean; last: boolean; isExtra: boolean }) => React.ReactNode;
+}
+
+/** تقسيم النص على أوراق حسب ما تسعه الورقة فعلًا */
+function split(text: string, cls: string, lineHeight: number, w: number, h: number): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 6) return [text];
+  const p = document.createElement('p');
+  p.dir = 'rtl';
+  p.className = cls;
+  p.style.cssText = `position:fixed;top:0;left:-9999px;visibility:hidden;width:${w}px;line-height:${lineHeight}px`;
+  document.body.appendChild(p);
+  const room = Math.max(2, Math.floor(h / lineHeight)) * lineHeight + 2;
+  const out: string[] = [];
+  let at = 0;
+  while (at < words.length) {
+    let lo = 1, hi = words.length - at;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      p.textContent = words.slice(at, at + mid).join(' ');
+      if (p.offsetHeight <= room) lo = mid; else hi = mid - 1;
+    }
+    // رقم الآية لا يبدأ ورقة
+    while (at + lo < words.length && /^[﴿۝]/.test(words[at + lo]) && lo > 1) lo -= 1;
+    out.push(words.slice(at, at + lo).join(' '));
+    at += lo;
+  }
+  p.remove();
+  return out;
+}
+
+type Turn = { to: number; dir: 'next' | 'prev'; drag: boolean };
+type Point = { x: number; y: number };
+interface FlipInside {
+  calc: { getPosition(): Point } | null;
+  animateFlippingTo(from: Point, to: Point, turned: boolean): void;
+}
+
+export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmptyClick?: () => void; className?: string }> = ({ cards, activeKey, onEmptyClick, className = '' }) => {
+  const box = useRef<HTMLDivElement>(null), mount = useRef<HTMLDivElement>(null), live = useRef<HTMLDivElement>(null), next = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [fonts, setFonts] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [turn, setTurn] = useState<Turn | null>(null);
+
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const read = () => {
+      const w = Math.min(360, el.clientWidth), h = Math.min(w, el.clientHeight - 48);
+      setSize((s) => (s.w === w && s.h === h ? s : { w, h }));
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    void document.fonts?.ready.then(() => setFonts(1));
+    return () => ro.disconnect();
+  }, []);
+
+  const stamp = cards.map((c) => `${c.key}:${c.text}:${c.extra ?? ''}`).join('|');
+  const parts = useMemo(() => (size.w ? cards.map((c) => ({
+    text: split(c.text, c.textClass, c.lineHeight, size.w - SIDE, size.h - CHROME),
+    extra: c.extra ? split(c.extra, 'font-alexandria text-[15px]', 30, size.w - SIDE, size.h - CHROME) : [],
+  })) : []), [stamp, size, fonts]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pages = parts.flatMap((p, i) => {
+    const c = cards[i];
+    if (!c) return [];
+    return [...p.text.map((chunk) => ({ chunk, isExtra: false })), ...p.extra.map((chunk) => ({ chunk, isExtra: true }))]
+      .map((x, n, all) => ({ key: c.key, id: `${c.key}#${n}`, node: () => c.render({ ...x, first: n === 0, last: n === all.length - 1 }) }));
+  });
+  const count = pages.length;
+  const at = Math.min(index, Math.max(0, count - 1));
+
+  // تبقى الورقة نفسها مفتوحة بعد نقل البطاقات أو حذفها أو تغير المقاس
+  const shown = useRef('');
+  const ids = pages.map((p) => p.id).join('|');
+  useLayoutEffect(() => {
+    const i = pages.findIndex((p) => p.id === shown.current);
+    if (shown.current && i >= 0 && i !== at) setIndex(i);
+    setTurn(null);
+  }, [ids]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (pages[at]) shown.current = pages[at].id; }, [at, ids]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const go = (to: number, drag = false) => {
+    if (turn || to === at || to < 0 || to >= count) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setIndex(to); return; }
+    setTurn({ to, dir: to > at ? 'next' : 'prev', drag });
+  };
+  const goRef = useRef(go);
+  goRef.current = go;
+  // التلاوة تفتح ورقة ما يُتلى
+  useEffect(() => {
+    if (!activeKey || pages[at]?.key === activeKey) return;
+    goRef.current(pages.findIndex((p) => p.key === activeKey));
+  }, [activeKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const flip = useRef<PageFlip | null>(null);
+  const finger = useRef<{ id: number; x: number; y: number; t: number; dx: number; on: boolean; up: boolean } | null>(null);
+  const release = useRef<() => void>(() => undefined);
+  const follow = useRef<() => void>(() => undefined);
+
+  useLayoutEffect(() => {
+    const place = mount.current;
+    if (!turn || !place || !live.current || !next.current) return;
+    const { w, h } = size, { dir, drag, to } = turn;
+    const copy = (el: HTMLElement) => {
+      const sheet = document.createElement('div');
+      sheet.className = 'flow-sheet';
+      sheet.innerHTML = el.innerHTML;
+      return sheet;
+    };
+    const host = document.createElement('div');
+    host.style.cssText = `width:${w}px;height:${h}px;position:relative;direction:ltr`;
+    place.appendChild(host);
+    const out = copy(live.current), into = copy(next.current), start = dir === 'next' ? 1 : 0;
+    let begun = false, turned = false, over = false;
+    const finish = () => {
+      if (over) return;
+      over = true;
+      if (turned) setIndex(to);
+      setTurn(null);
+    };
+    const pf = new PageFlip(host, {
+      width: w, height: h, size: 'fixed', minWidth: w, maxWidth: w, minHeight: h, maxHeight: h, startPage: start,
+      drawShadow: true, maxShadowOpacity: 0.5, flippingTime: FLIP_MS, usePortrait: true, autoSize: false, showCover: false,
+      useMouseEvents: false, showPageCorners: false, disableFlipByClick: false, mobileScrollSupport: false, startZIndex: 10,
+    });
+    pf.on('flip', () => { if (begun) turned = true; });
+    pf.on('changeState', (e) => { if (begun && e.data === 'read') finish(); });
+    pf.loadFromHTML(dir === 'next' ? [into, out] : [out, into]);
+    pf.update();
+    pf.turnToPage(start);
+    flip.current = pf;
+
+    const point = (): Point => {
+      const dx = finger.current?.dx ?? 0;
+      return { x: dir === 'next' ? Math.min(w - 4, Math.max(8, dx * 1.2)) : Math.max(8, Math.min(w - 8, w + dx * 1.2)), y: h - 6 };
+    };
+    follow.current = () => { if (begun && !over && drag) pf.userMove(point(), true); };
+    release.current = () => {
+      if (!begun || over) return;
+      const f = finger.current, far = Math.abs(f?.dx ?? 0), quick = far > 24 && performance.now() - (f?.t ?? 0) < 320;
+      const right = dir === 'next' ? (f?.dx ?? 0) > 0 : (f?.dx ?? 0) < 0;
+      const inside = pf.getFlipController() as unknown as FlipInside;
+      finger.current = null;
+      const commit = right && (quick || far > w * 0.24);
+      const from = inside.calc?.getPosition();
+      if (!from) { turned = commit; finish(); return; }
+      inside.animateFlippingTo(from, { x: commit ? -w : w, y: h }, commit);
+    };
+    const timer = window.setTimeout(() => {
+      begun = true;
+      if (drag) {
+        pf.startUserTouch({ x: dir === 'next' ? 6 : w - 6, y: h - 6 });
+        pf.userMove({ x: dir === 'next' ? 14 : w - 14, y: h - 6 }, true);
+        follow.current();
+        if (!finger.current || finger.current.up) release.current();
+      } else if (dir === 'next') pf.flipPrev('bottom');
+      else pf.flipNext('bottom');
+    }, 20);
+    // لا تعلق الورقة في منتصفها مهما حدث
+    const guard = drag ? 0 : window.setTimeout(() => { turned = true; finish(); }, FLIP_MS + 700);
+    return () => {
+      over = true;
+      window.clearTimeout(timer);
+      window.clearTimeout(guard);
+      flip.current = null;
+      follow.current = release.current = () => undefined;
+      try { pf.destroy(); } catch { /* أُزيلت من قبل */ }
+      place.innerHTML = '';
+    };
+  }, [turn]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const down = (e: React.PointerEvent) => {
+    const t = e.target as HTMLElement;
+    if (e.button !== 0 || turn || t.closest('button,input,a,[data-rep-popover]') || (e.pointerType === 'mouse' && t.closest('p'))) return;
+    finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, on: false, up: false };
+  };
+  const move = (e: React.PointerEvent) => {
+    const f = finger.current;
+    if (!f || f.id !== e.pointerId || f.up) return;
+    f.dx = e.clientX - f.x;
+    if (!f.on) {
+      if (Math.abs(f.dx) < 8 || Math.abs(f.dx) < Math.abs(e.clientY - f.y)) return;
+      f.on = true;
+      const to = at + (f.dx > 0 ? 1 : -1);
+      if (to < 0 || to >= count) { finger.current = null; return; }
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      go(to, true);
+    } else follow.current();
+  };
+  const up = (e: React.PointerEvent) => {
+    const f = finger.current;
+    if (!f || f.id !== e.pointerId) return;
+    if (!f.on) { finger.current = null; return; }
+    f.up = true;
+    release.current();
+  };
+
+  const page = (i: number) => pages[i]?.node() ?? null;
+  const cardNo = pages[at] ? cards.findIndex((c) => c.key === pages[at].key) + 1 : 0;
+  return (
+    <div ref={box} className={`w-full h-full min-h-0 flex flex-col items-center justify-end ${className}`}
+      onClick={(e) => { if (e.target === e.currentTarget) onEmptyClick?.(); }}>
+      {size.h > 0 && (
+        <div className="aan-cards-out w-full flex flex-col items-center">
+          <div role="group" aria-roledescription="كتاب" aria-label={`البطاقة ${toAr(cardNo)} من ${toAr(cards.length)}`} tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'ArrowLeft') go(at + 1); if (e.key === 'ArrowRight') go(at - 1); }}
+            onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+            className="flow-book relative shrink-0 focus:outline-none" style={{ width: size.w, height: size.h, touchAction: 'pan-y' }}>
+            <div ref={live} className="flow-sheet absolute inset-0">{page(at)}</div>
+            {turn && <div ref={next} aria-hidden="true" className="flow-sheet absolute inset-0 invisible">{page(turn.to)}</div>}
+            <div ref={mount} aria-hidden="true" className={`absolute inset-0 z-20 ${turn ? '' : 'hidden'}`} />
+          </div>
+          <div dir="rtl" className="h-10 mt-1 flex items-center justify-center gap-2 font-alexandria text-[#4A4742] dark:text-[#CFC8BA]" style={{ fontSize: 13 }}>
+            <button type="button" aria-label="الورقة السابقة" disabled={at === 0} onClick={() => go(at - 1)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronRight size={20} /></button>
+            <span className="min-w-[70px] text-center tabular-nums">{toAr(cardNo)} / {toAr(cards.length)}</span>
+            <button type="button" aria-label="الورقة التالية" disabled={at >= count - 1} onClick={() => go(at + 1)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronLeft size={20} /></button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

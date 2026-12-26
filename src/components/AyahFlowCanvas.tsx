@@ -39,10 +39,11 @@ import {
 import { LibraryVerseItem } from '../data/libraryData';
 import { SURAHS_META } from '../utils/quranData';
 import { DuaRefsMark, VerseCheckMark } from './FlowMarks';
-import { SidePages } from './flow/SidePages';
+import { FlowBook, type BookCard } from './flow/FlowBook';
+import { cardTitle, numberedText, RepCounter } from './flow/FlowCardParts';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
-import { FlowGatheredStack, FlowPackedFile, FlowKind, FlowLayeredCard, SurahBookCover, greyCornerOf, GATHERED_H, PACKED_EDGE, PACKED_STEP, PACKED_TOP, PACKED_SHADOW, type GatheredCard } from './flow/FlowLayers';
+import { FlowGatheredStack, FlowPackedFile, FlowKind, FLOW_KIND_LABEL, SurahBookCover, GATHERED_H, PACKED_EDGE, PACKED_STEP, PACKED_TOP, PACKED_SHADOW, type GatheredCard } from './flow/FlowLayers';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
 import { CARDS_VERSION, renewCards } from '../data/tahsinCard';
@@ -1198,7 +1199,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
             }
             return;
           }
-          if (it.verified !== undefined && it.text) return;
+          if (it.verified === true && it.text) return;
           checkingRef.current.add(key);
           todo.push({ nodeId: n.id, item: it });
         })
@@ -1731,19 +1732,22 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   {/* Aan_lama — layered file cards (1 · 1.5 · 2), then the  */}
                   {/* group gathered under frosted glass (5 · 6).            */}
                   {/* ======================================================= */}
-                  {docked && <div className="aan-cards-scroll relative z-0 flex-1 min-h-0 w-full -mb-[56px] overflow-y-auto overflow-x-hidden flex flex-col" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
-                  <div className={`mt-auto mx-auto w-full max-w-[360px] shrink-0 flex flex-col items-center pt-6 pb-[56px] ${closingId === node.id ? 'aan-cards-in' : 'aan-cards-out'}`}>
+                  {docked && <div className="relative z-0 flex-1 min-h-0 w-full flex flex-col items-center justify-end" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
                   {node.items.length === 0 ? (
                     <button
                       type="button"
                       onClick={() => openAyahPicker({ mode: 'add-to-group', nodeId: node.id })}
-                      className="w-full py-8 rounded-[14px] bg-[#FFFFFF] dark:bg-[#1D1B18] border border-dashed border-[#BDBDBD] dark:border-[#34302A] text-xs font-alexandria text-[#7D7972] dark:text-[#A69E91] hover:border-[#85A5DB] hover:text-[#4B79C8] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                      className="mb-6 w-full max-w-[360px] py-8 rounded-[14px] bg-[#FFFFFF] dark:bg-[#1D1B18] border border-dashed border-[#BDBDBD] dark:border-[#34302A] text-xs font-alexandria text-[#7D7972] dark:text-[#A69E91] hover:border-[#85A5DB] hover:text-[#4B79C8] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <Plus className="w-4 h-4" />
                       <span>إضافة أول بطاقة — آية أو سورة أو دعاء أو ملاحظة، أو صورة تُحوَّل إلى نص</span>
                     </button>
                   ) : (
-                    node.items.map((item, idx) => {
+                    <FlowBook
+                      className={closingId === node.id ? 'aan-cards-in' : ''}
+                      onEmptyClick={() => toggleOpened(node.id)}
+                      activeKey={activePlayback?.entry.nodeId === node.id ? activePlayback.entry.itemId : undefined}
+                      cards={node.items.map((item, idx): BookCard => {
                       const isItemPlaying =
                         activePlayback?.entry.nodeId === node.id &&
                         activePlayback?.entry.itemId === item.id;
@@ -1814,7 +1818,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       const doneToday = item.doneOn === todayKey();
                       const editActions = (
                         <div className="flex items-center justify-end gap-0.5 opacity-60 group-hover/card:opacity-100 transition-opacity">
-                          <button type="button" onClick={() => patchItem(node.id, item.id, { doneOn: doneToday ? undefined : todayKey() })}
+                          <button type="button" onClick={() => patchItem(node.id, item.id, doneToday ? { doneOn: undefined, tapped: undefined } : { doneOn: todayKey() })}
                             title={doneToday ? 'قُرئت اليوم — الضغط للتراجع' : 'تمت القراءة'} aria-pressed={doneToday}
                             className={`h-5 px-1 rounded flex items-center justify-center gap-0.5 text-[10px] cursor-pointer ${doneToday ? 'text-[#165645] dark:text-[#7FB99F]' : 'text-[#8A857C] hover:text-[#161513] dark:hover:text-[#F3EFE7]'}`}>
                             <Check className="w-2.5 h-2.5" />{doneToday && 'تمت'}
@@ -1844,7 +1848,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         <div
                           dir="rtl"
                           data-rep-popover="true"
-                          className="absolute top-[55px] right-[8px] w-[176px] rounded-xl bg-[#FFFFFF] dark:bg-[#1E1C19] border border-[#E5E1D8] dark:border-[#302D28] shadow-xl p-2.5 space-y-2 z-50"
+                          className="absolute top-[40px] right-[12px] w-[176px] rounded-xl bg-[#FFFFFF] dark:bg-[#1E1C19] border border-[#E5E1D8] dark:border-[#302D28] shadow-xl p-2.5 space-y-2 z-50"
                         >
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-[10.5px] font-alexandria font-bold text-[#4A4742] dark:text-[#CFC8BA]">عدد التكرار</span>
@@ -1875,129 +1879,72 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         </div>
                       ) : null;
 
-                      return (
-                        <React.Fragment key={item.id}>
-                          {idx > 0 && (
-                            <div className="h-[30px]" />
-                          )}
-                          <div
-                            data-flow-card={`${node.id}|${idx}`}
-                            data-out={packed ? 'true' : undefined}
-                            onPointerDown={(e) => startCardDrag(e, node.id, idx)}
-                            style={{ touchAction: cardDrag ? 'none' : undefined }}
-                            className={`group/card relative w-full raqim-flow-card cursor-grab active:cursor-grabbing transition-opacity ${
-                              cardDrag && cardDrag.nodeId === node.id && cardDrag.from === idx ? 'opacity-40' : ''
-                            }`}
-                          >
-                            {cardDrag && cardDrag.nodeId === node.id && cardDrag.over === idx && cardDrag.from !== idx && (
-                              <div className={`absolute inset-x-2 ${cardDrag.from < idx ? '-bottom-[15px]' : '-top-[15px]'} h-[3px] rounded-full bg-[#5B85CF] z-30 pointer-events-none`} />
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteItem(node.id, item.id)}
-                              title="حذف البطاقة"
-                              aria-label="حذف البطاقة"
-                              style={greyCornerOf()}
-                              className="absolute z-40 w-4 h-4 rounded-full text-[#6E6E6E] dark:text-[#B8B0A2] hover:bg-[#D3D0CA] hover:text-[#2B2B2B] flex items-center justify-center cursor-pointer"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                            <FlowLayeredCard
-                              kind={cardKind}
-                              isDark={isDark}
-                              playing={isItemPlaying}
-                              count={isAyahPlayingHere && activePlayback ? `${activePlayback.entry.repIndex}/${activePlayback.entry.totalReps}` : item.repetitions || 1}
-                              countActive={isAyahPlayingHere}
-                              onCountClick={() => setOpenRepBadgeKey((cur) => (cur === repKey ? null : repKey))}
-                              countPopover={repPopover}
-                            >
+                      const title = cardTitle(item);
+                      const reps = isAyahPlayingHere && activePlayback ? `${toAr(activePlayback.entry.repIndex)}/${toAr(activePlayback.entry.totalReps)}` : `× ${toAr(item.repetitions || 1)}`;
+                      const body = isCover ? '' : isDua ? `«${item.text}»` : isNote ? item.text : numberedText(item);
+                      return {
+                        key: item.id,
+                        text: body,
+                        textClass: `${isWritten ? 'font-alexandria' : 'font-quran'} text-[17px] text-center`,
+                        lineHeight: 36,
+                        extra: isCover ? undefined : item.virtue,
+                        render: ({ chunk, first, last, isExtra }) => (
+                          <div className="group/card h-full flex flex-col px-4 pt-2.5 pb-2.5">
+                            <div dir="rtl" className="relative shrink-0 h-8 flex items-center gap-2">
+                              <h3 className="min-w-0 truncate font-alexandria font-bold text-[#1B1A18] dark:text-[#F3EFE7]" style={{ fontSize: 14 }}>{isExtra ? `فضل ${title || FLOW_KIND_LABEL[cardKind]}` : title || FLOW_KIND_LABEL[cardKind]}</h3>
+                              <button type="button" data-rep-popover="true" onClick={() => setOpenRepBadgeKey((cur) => (cur === repKey ? null : repKey))} title="الضغط لتعديل عدد مرات التكرار" aria-label={`التكرار ${item.repetitions || 1}`}
+                                className={`shrink-0 h-8 px-1.5 font-alexandria font-bold tabular-nums cursor-pointer ${isAyahPlayingHere ? 'text-[#4B79C8]' : 'text-[#767B78] dark:text-[#A69E91]'}`} style={{ fontSize: 13 }}>{reps}</button>
+                              <span className="ms-auto shrink-0">{editActions}</span>
+                              <button type="button" onClick={() => handleDeleteItem(node.id, item.id)} title="حذف البطاقة" aria-label="حذف البطاقة"
+                                className="shrink-0 -me-2 w-9 h-9 flex items-center justify-center text-[#8A857C] hover:text-[#B93829] cursor-pointer"><X className="w-4 h-4" /></button>
+                              {repPopover}
+                            </div>
+                            <div dir="rtl" className="flex-1 min-h-0 flex items-center justify-center gap-1.5">
                               {isCover ? (
-                                /* long surah: her book with the surah's name, and the playback buttons */
-                                <div dir="ltr" className="flex items-center justify-between gap-3 py-1">
-                                  <SurahBookCover name={item.surahName} onClick={() => onOpenVerseInQuran?.(item.surahNumber, 1)} />
-                                  <div className="flex-1 flex flex-col items-end gap-2">
-                                    {editActions}
-                                    {controls}
-                                  </div>
-                                </div>
-                              ) : (
+                                <SurahBookCover name={item.surahName} onClick={() => onOpenVerseInQuran?.(item.surahNumber, 1)} />
+                              ) : isExtra ? (
+                                <p className="font-alexandria text-[15px] leading-[30px] text-center text-[#5F6562] dark:text-[#A69E91] select-text">{chunk}</p>
+                              ) : isWritten ? (
+                                <p className="font-alexandria text-[17px] leading-[36px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text">{chunk}</p>
+                              ) : item.text ? (
                                 <>
-                                  <div dir="ltr" className="flex items-center justify-between gap-2 min-h-[18px]">
-                                    <span className="text-[13px] font-sans tabular-nums text-[#C6C3BD] dark:text-[#66615A] leading-none min-w-[20px] text-left">{idx + 1}</span>
-                                    {editActions}
-                                  </div>
-                                  <div dir="rtl" className="my-2 flex items-center justify-center gap-2 px-1">
-                                    {!isWritten && <FlowAyahBracket side="right" className="w-4 h-7 text-[#2A2825]/80 dark:text-[#E8E2D6]/80 shrink-0" />}
-                                    {isWritten ? (
-                                      <SidePages lineHeight={36}>
-                                      <div className="flex flex-col items-center">
-                                      <p className={`font-alexandria text-[17px] leading-[36px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text ${isNote ? 'text-[#4A4742] dark:text-[#CFC8BA]' : ''}`}>
-                                        {isNote ? item.text : `«${item.text}»`}
-                                      </p>
-                                      {item.virtue ? (
-                                        <p className="mt-1 font-alexandria text-[11px] leading-[1.9] text-center text-[#8A857C] dark:text-[#8C857A]">{item.virtue}</p>
-                                      ) : null}
-                                      </div>
-                                      </SidePages>
-                                    ) : item.text ? (
-                                      <SidePages lineHeight={36}>
-                                      <p className={`font-quran text-[17px] leading-[36px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text`}>
-                                        {item.text}
-                                      </p>
-                                      </SidePages>
-                                    ) : (
-                                      <p className="font-alexandria text-[11.5px] text-center text-[#8A857C] py-3">يُجلب النص من المصحف…</p>
-                                    )}
-                                    {!isWritten && <FlowAyahBracket side="left" className="w-4 h-7 text-[#2A2825]/80 dark:text-[#E8E2D6]/80 shrink-0" />}
-                                  </div>
-                                  {!isWritten && item.virtue ? (
-                                    <p dir="rtl" className="-mt-1 mb-1 font-alexandria text-[11px] leading-[1.9] text-center text-[#8A857C] dark:text-[#8C857A]">{item.virtue}</p>
-                                  ) : null}
-                                  <div dir="ltr" className="flex items-center justify-between gap-2 pt-0.5 min-h-[20px]">
-                                    {isWritten ? (
-                                      isNote ? <span /> : <DuaRefsMark refs={item.refs} text={item.text} onChange={refs=>patchItem(node.id,item.id,{refs})}/>
-                                    ) : (
-                                      <div className="inline-flex items-center gap-1.5">
-                                        {item.refs?.length ? <DuaRefsMark refs={item.refs} text={item.text} /> : null}
-                                        <button
-                                          type="button"
-                                          onClick={() => openAyahPicker({ mode: 'edit-item', nodeId: node.id, itemId: item.id }, item)}
-                                          title="تعديل السورة والآية"
-                                          className="inline-flex items-center gap-1.5 text-[#4A4742] dark:text-[#BDB6A8] hover:text-[#161513] dark:hover:text-[#F3EFE7] transition-colors cursor-pointer"
-                                        >
-                                          <FlowSurahRosette number={item.ayahNumber} className="w-4 h-4 text-[#4A4742] dark:text-[#BDB6A8]" />
-                                          <span dir="rtl" className="font-quran text-[12px] leading-none">
-                                            {item.surahName}{isRun ? ` ${toAr(item.ayahNumber)}–${toAr(item.ayahEnd as number)}` : ''}
-                                          </span>
-                                        </button>
-                                        {onOpenVerseInQuran && (
-                                          <button
-                                            type="button"
-                                            onClick={() => onOpenVerseInQuran(item.surahNumber, item.ayahNumber)}
-                                            title={`فتح سورة ${item.surahName} آية ${item.ayahNumber} في المصحف`}
-                                            aria-label={`فتح في المصحف — ${item.surahName}`}
-                                            className="w-5 h-5 rounded flex items-center justify-center text-[#8B6F47] dark:text-[#C5A572] hover:bg-[#EFECE5] dark:hover:bg-[#2A2620] transition-colors cursor-pointer"
-                                          >
-                                            <BookOpen className="w-3 h-3" />
-                                          </button>
-                                        )}
-                                        <VerseCheckMark verified={item.verified} onUseMushaf={() => handleUseMushafText(node.id, item)} />
-                                      </div>
-                                    )}
-                                    {controls}
-                                  </div>
+                                  <FlowAyahBracket side="right" className={`w-3 h-7 shrink-0 text-[#2A2825]/80 dark:text-[#E8E2D6]/80 ${first ? '' : 'invisible'}`} />
+                                  <p className="flex-1 font-quran text-[17px] leading-[36px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text">{chunk}</p>
+                                  <FlowAyahBracket side="left" className={`w-3 h-7 shrink-0 text-[#2A2825]/80 dark:text-[#E8E2D6]/80 ${last ? '' : 'invisible'}`} />
                                 </>
+                              ) : (
+                                <p className="font-alexandria text-[11.5px] text-center text-[#8A857C] py-3">يُجلب النص من المصحف…</p>
                               )}
-                            </FlowLayeredCard>
+                            </div>
+                            <div dir="ltr" className="shrink-0 min-h-[44px] grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                              {isWritten ? (
+                                isNote ? <span /> : <DuaRefsMark refs={item.refs} text={item.text} onChange={(refs) => patchItem(node.id, item.id, { refs })} />
+                              ) : (
+                                <div className="inline-flex items-center gap-1.5">
+                                  {item.refs?.length ? <DuaRefsMark refs={item.refs} text={item.text} /> : null}
+                                  <button type="button" onClick={() => openAyahPicker({ mode: 'edit-item', nodeId: node.id, itemId: item.id }, item)} title="تعديل السورة والآية" aria-label="تعديل السورة والآية"
+                                    className="w-6 h-8 flex items-center justify-center text-[#4A4742] dark:text-[#BDB6A8] cursor-pointer">
+                                    <FlowSurahRosette number={item.ayahNumber} className="w-4 h-4" />
+                                  </button>
+                                  {onOpenVerseInQuran && (
+                                    <button type="button" onClick={() => onOpenVerseInQuran(item.surahNumber, item.ayahNumber)}
+                                      title={`فتح سورة ${item.surahName} آية ${item.ayahNumber} في المصحف`} aria-label={`فتح في المصحف — ${item.surahName}`}
+                                      className="w-6 h-8 flex items-center justify-center text-[#8B6F47] dark:text-[#C5A572] cursor-pointer">
+                                      <BookOpen className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                  <VerseCheckMark verified={item.verified} onUseMushaf={() => handleUseMushafText(node.id, item)} />
+                                </div>
+                              )}
+                              {isNote ? <span /> : <RepCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} />}
+                              <div className="flex justify-end">{controls}</div>
+                            </div>
                           </div>
-                        </React.Fragment>
-                      );
-                    })
+                        ),
+                      };
+                      })}
+                    />
                   )}
-
-                  {/* stem into the gathered group */}
-                  <div className="h-[30px]" />
-                  </div>
                   </div>}
 
                   {/* ======================================================= */}
