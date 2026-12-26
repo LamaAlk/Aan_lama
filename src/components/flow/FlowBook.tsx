@@ -9,9 +9,9 @@ import { BOOK_RATIO, DEFAULT_COVER, NOTEBOOK_W, coverBackground, inkOn } from '.
 import { FlowOpening, OPEN_MS } from './FlowOpening';
 
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
-/** مساحة النص في الورقة: العنوان ١٥٪، المسبحة ٢٢٫٥٪، الإعدادات ٧٪، وعلى الجانبين الهوامش وقوسا الآية */
+/** مساحة النص في الورقة: العنوان ١٥٪، الإعدادات ٧٪ وتحتها ٧ بكسل، وعلى الجانبين الهوامش وقوسا الآية */
 const textWidth = (w: number) => Math.round(w * 0.79) - 38;
-const textHeight = (h: number) => Math.floor(h * 0.555) - 8;
+const textHeight = (h: number) => Math.floor((h - 7) * 0.78) - 8;
 const FLIP_MS = 1400;
 /** مساحة الغلاف يسار الدفتر، وارتفاع حاوية الفهرس */
 const STRAP = 150, LIST_H = 150, ROW_H = 34;
@@ -70,7 +70,10 @@ interface FlipInside {
 
 export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmptyClick?: () => void; className?: string; title: string; color?: string;  onCard?: (key: string) => void;
   /** أزرار الشريط الجلدي؛ وجوده يضع ظهر الجلد خلف الدفتر */
-  strap?: React.ReactNode }> = ({ cards, activeKey, onEmptyClick, className = '', title, color = DEFAULT_COVER, onCard, strap }) => {
+  strap?: React.ReactNode;
+  /** على الغلاف فوق الفهرس وتحته */
+  above?: React.ReactNode;
+  below?: React.ReactNode }> = ({ cards, activeKey, onEmptyClick, className = '', title, color = DEFAULT_COVER, onCard, strap, above, below }) => {
   const strapped = !!strap;
   const box = useRef<HTMLDivElement>(null), mount = useRef<HTMLDivElement>(null), live = useRef<HTMLDivElement>(null), next = useRef<HTMLDivElement>(null);
   /** wide: يتسع المكان لورقتين متقابلتين؛ وعلى الجوال ورقة واحدة */
@@ -324,6 +327,8 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
               <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -10, height: size.h + 20, borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', ...coverBackground(color) }} />
               <div className="aan-strap-in absolute top-0 flex items-center justify-center gap-1.5" style={{ left: -STRAP, width: STRAP, height: size.h, color: inkOn(color) }}>
                 {/* العناوين والفهرس: الورقة المفتوحة في وسط الحاوية */}
+                <div className="w-[100px] h-full min-h-0 flex flex-col items-center justify-center gap-1.5">
+                {above}
                 <nav ref={list} dir="rtl" aria-label="الفهرس" className="aan-index relative w-[100px] shrink-0 overflow-y-auto overscroll-contain rounded-lg bg-black/20 font-alexandria"
                   style={{ height: LIST_H, paddingBlock: (LIST_H - ROW_H) / 2 }}>
                   {[{ key: '', label: 'الفهرس', count: undefined }, ...cards].map((c) => {
@@ -342,6 +347,8 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
                     );
                   })}
                 </nav>
+                {below}
+                </div>
                 {strap}
               </div>
             </>

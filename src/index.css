@@ -598,8 +598,8 @@ html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][ar
 .dark .aan-ruled { background-image: repeating-linear-gradient(180deg, transparent 0 calc(var(--lh) - 1px), rgba(255,255,255,.12) calc(var(--lh) - 1px) var(--lh)); }
 
 /* هوامش ورقة الذكر: جهة الكعب أوسع */
-.aan-card { padding: 0 13% 0 8%; }
-.flow-sheet-r .aan-card { padding: 0 8% 0 13%; }
+.aan-card { padding: 0 13% 7px 8%; }
+.flow-sheet-r .aan-card { padding: 0 8% 7px 13%; }
 
 /* ظهر الورقة أثناء قلبها */
 .flow-book .flow-back .flow-sheet { transform: none !important; }

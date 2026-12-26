@@ -1394,6 +1394,19 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                           onClose={() => toggleOpened(node.id)}
                         />
                       }
+                      above={node.items.some(hasAudio) ? (
+                        <div dir="rtl" role="listbox" aria-label="قائمة القرّاء" className="aan-index w-[100px] flex-1 min-h-[40px] max-h-[96px] overflow-y-auto overscroll-contain rounded-lg bg-black/20 font-alexandria">
+                          {activeGroupReciters.map((r) => (
+                            <button key={r.id} type="button" role="option" aria-selected={r.id === startReciterForPlayback.id} title={r.nameAr} onClick={() => setSelectedReciter(r.id)}
+                              className={`w-full h-6 px-1 truncate text-center cursor-pointer ${r.id === startReciterForPlayback.id ? 'bg-white/90 text-[#1B1A18]' : ''}`} style={{ fontSize: 10 }}>
+                              {r.nameAr}
+                            </button>
+                          ))}
+                        </div>
+                      ) : undefined}
+                      below={card && card.kind !== 'note' ? (
+                        <TallyCounter item={card} onChange={(patch) => patchItem(node.id, card.id, patch)} onReps={() => setOpenRepBadgeKey(`${node.id}__${card.id}`)} />
+                      ) : undefined}
                       color={greyOf(node.color, node.id)}
                       title={groupLabel(node.title, groupNumber)}
                       onEmptyClick={() => toggleOpened(node.id)}
@@ -1463,10 +1476,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                 <p className="font-alexandria text-[11.5px] text-center text-[#8A857C] py-3">يُجلب النص من المصحف…</p>
                               )}
                             </div>
-                            </div>
-                            {/* نطاق المسبحة أسفل اليمين */}
-                            <div dir="ltr" className="shrink-0 h-[22.5%] flex items-end justify-end pb-[2px]">
-                              {!isNote && <TallyCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} onReps={() => setOpenRepBadgeKey(repKey)} />}
                             </div>
                             {/* الرموز كلها تحت آخر سطر (السطر الأخير على ٩٤٪ من ارتفاع الورقة) */}
                             <div dir="ltr" className="shrink-0 h-[7%] flex items-center">
