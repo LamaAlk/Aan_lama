@@ -8,8 +8,6 @@ import React, {
   useState,
 } from 'react';
 import {
-  ArrowDown,
-  ArrowUp,
   Check,
   Copy,
   Edit3,
@@ -722,23 +720,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       [onChangeFlowState]
     );
 
-    const handleMoveItem = useCallback(
-      (nodeId: string, itemIndex: number, dir: -1 | 1) => {
-        onChangeFlowState((prev) => ({
-          ...prev,
-          nodes: prev.nodes.map((n) => {
-            if (n.id !== nodeId) return n;
-            const targetIdx = itemIndex + dir;
-            if (targetIdx < 0 || targetIdx >= n.items.length) return n;
-            const nextItems = [...n.items];
-            const [moved] = nextItems.splice(itemIndex, 1);
-            nextItems.splice(targetIdx, 0, moved);
-            return { ...n, items: nextItems };
-          }),
-        }));
-      },
-      [onChangeFlowState]
-    );
 
     /** drag-to-reorder: move the card at `from` to `to` inside one file */
     const handleReorderItem = useCallback(
@@ -1469,24 +1450,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         </div>
                       );
 
-                      const doneToday = item.doneOn === todayKey();
                       const editActions = (
                         <div className="flex items-center justify-end gap-0.5 opacity-60 group-hover/card:opacity-100 transition-opacity">
-                          <button type="button" onClick={() => patchItem(node.id, item.id, doneToday ? { doneOn: undefined, tapped: undefined } : { doneOn: todayKey() })}
-                            title={doneToday ? 'قُرئت اليوم — الضغط للتراجع' : 'تمت القراءة'} aria-pressed={doneToday}
-                            className={`h-5 px-1 rounded flex items-center justify-center gap-0.5 text-[10px] cursor-pointer ${doneToday ? 'text-[#165645] dark:text-[#7FB99F]' : 'text-[#8A857C] hover:text-[#161513] dark:hover:text-[#F3EFE7]'}`}>
-                            <Check className="w-2.5 h-2.5" />{doneToday && 'تمت'}
-                          </button>
-                          {node.items.length > 1 && idx > 0 && (
-                            <button type="button" onClick={() => handleMoveItem(node.id, idx, -1)} title="تحريك للأعلى" className="w-5 h-5 rounded flex items-center justify-center text-[#8A857C] hover:text-[#161513] dark:hover:text-[#F3EFE7] cursor-pointer">
-                              <ArrowUp className="w-2.5 h-2.5" />
-                            </button>
-                          )}
-                          {node.items.length > 1 && idx < node.items.length - 1 && (
-                            <button type="button" onClick={() => handleMoveItem(node.id, idx, 1)} title="تحريك للأسفل" className="w-5 h-5 rounded flex items-center justify-center text-[#8A857C] hover:text-[#161513] dark:hover:text-[#F3EFE7] cursor-pointer">
-                              <ArrowDown className="w-2.5 h-2.5" />
-                            </button>
-                          )}
                           {!isWritten && (
                             <button type="button" onClick={() => openAyahPicker({ mode: 'edit-item', nodeId: node.id, itemId: item.id }, item)} title="تعديل الآية" className="w-5 h-5 rounded flex items-center justify-center text-[#8A857C] hover:text-[#161513] dark:hover:text-[#F3EFE7] cursor-pointer">
                               <Edit3 className="w-2.5 h-2.5" />
@@ -1549,7 +1514,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                     className="w-6 h-8 flex items-center justify-center text-[#4A4742] dark:text-[#BDB6A8] cursor-pointer">
                                     <FlowSurahRosette number={item.ayahNumber} className="w-4 h-4" />
                                   </button>
-                                  <SourceMark surah={item.surahName} from={item.ayahNumber} to={item.ayahEnd ?? item.ayahNumber}
+                                  <SourceMark verified={item.verified} surah={item.surahName} from={item.ayahNumber} to={item.ayahEnd ?? item.ayahNumber}
                                     onOpen={onOpenVerseInQuran ? () => onOpenVerseInQuran(item.surahNumber, item.ayahNumber) : undefined} />
                                   <VerseCheckMark verified={item.verified} onUseMushaf={() => handleUseMushafText(node.id, item)} />
                                 </div>

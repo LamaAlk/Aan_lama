@@ -31,13 +31,14 @@ export const Popup: React.FC<{ onClose: () => void; children: React.ReactNode }>
 };
 
 /** مصدر الآية: رسالة منبثقة باسم السورة ورقم الآيات، ومنها يُفتح المصحف */
-export const SourceMark: React.FC<{ surah: string; from: number; to: number; onOpen?: () => void }> = ({ surah, from, to, onOpen }) => {
+export const SourceMark: React.FC<{ surah: string; from: number; to: number; verified?: boolean; onOpen?: () => void }> = ({ surah, from, to, verified, onOpen }) => {
   const [open, setOpen] = useState(false);
   const ar = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
   return (
     <span className="inline-flex">
-      <button type="button" onClick={() => setOpen(true)} title="المصدر" aria-label="المصدر" className="w-6 h-6 flex items-center justify-center text-[#8B6F47] dark:text-[#C5A572] cursor-pointer">
+      <button type="button" onClick={() => setOpen(true)} title={verified ? 'المصدر — مطابقة للمصحف' : 'المصدر'} aria-label={verified ? 'المصدر، مطابقة للمصحف' : 'المصدر'} className="relative w-6 h-6 flex items-center justify-center text-[#8B6F47] dark:text-[#C5A572] cursor-pointer">
         <BookOpen className="w-3.5 h-3.5" />
+        {verified && <Check aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-3 h-3 text-[#1E9E4A]" strokeWidth={4} />}
       </button>
       {open && (
         <Popup onClose={() => setOpen(false)}>
@@ -74,28 +75,10 @@ export const DuaRefsMark: React.FC<{refs?:DuaReference[];text?:string;onChange?:
  </div>;
 };
 
-/**
- * A verse's check against the mushaf: a quiet sage tick when it matches; when it differs, a warning with the way to
- * put the mushaf's own text in its place. Nothing while it hasn't been checked (e.g. offline).
- */
-export const VerseCheckMark: React.FC<{ verified?: boolean; onUseMushaf: () => void }> = ({ verified, onUseMushaf }) => {
-  if (verified === true)
-    return (
-      <span title="مطابقة للمصحف" aria-label="مطابقة للمصحف" className="inline-flex items-center" style={{ color: SAGE }}>
-        <Check className="w-3 h-3" strokeWidth={3} />
-      </span>
-    );
-  if (verified === false)
-    return (
-      <button
-        type="button"
-        onClick={onUseMushaf}
-        title="النص لا يطابق المصحف — اضغط لوضع نص المصحف مكانه"
-        className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 bg-[#FCEFE3] text-[#A1521B] text-[9.5px] font-alexandria cursor-pointer"
-        dir="rtl"
-      >
-        تصحيح
-      </button>
-    );
-  return null;
-};
+/** آية لا يطابق نصها المصحف: زر يضع نص المصحف مكانه. المطابقة تظهر علامةً خضراء على أيقونة المصدر */
+export const VerseCheckMark: React.FC<{ verified?: boolean; onUseMushaf: () => void }> = ({ verified, onUseMushaf }) => (verified === false ? (
+  <button type="button" onClick={onUseMushaf} title="النص لا يطابق المصحف — اضغط لوضع نص المصحف مكانه" dir="rtl"
+    className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 bg-[#FCEFE3] text-[#A1521B] text-[9.5px] font-alexandria cursor-pointer">
+    تصحيح
+  </button>
+) : null);
