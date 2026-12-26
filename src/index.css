@@ -526,3 +526,7 @@ select:focus, select:focus-visible { outline: none; }
 .aan-folder .aan-paper { transform-origin: 50% 100%; transition: transform .45s cubic-bezier(.2,1.3,.4,1); }
 .aan-folder:active .aan-paper, .aan-folder.is-open .aan-paper { transform: translateY(var(--lift)) rotate(var(--tilt)); }
 @media (hover: hover) { .aan-folder:hover .aan-paper { transform: translateY(var(--lift)) rotate(var(--tilt)); } }
+/* الأزرار والكتابة على الزجاج المدخّن بيضاء */
+.aan-folder-front :is(button, button span) { color: #fff !important; }
+.aan-folder-front button:hover, .aan-folder-front button[aria-pressed="true"] { background: rgba(255,255,255,.18); }
+.aan-folder-front.is-active button span.tabular-nums { color: #A9C6F5 !important; }

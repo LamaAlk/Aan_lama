@@ -326,16 +326,15 @@ export const FlowGatheredStack: React.FC<{
             width: W,
             height: GLASS_H,
             clipPath: `path('${folderPath(W, GLASS_H, { ...GLASS, tabW: Math.round(W * 0.34) })}')`,
-            background: isDark
-              ? 'linear-gradient(165deg, rgba(120,113,103,0.50), rgba(40,37,33,0.42) 40%, rgba(28,26,23,0.55))'
-              : 'linear-gradient(165deg, rgba(255,255,255,0.82), rgba(255,255,255,0.34) 45%, rgba(236,233,226,0.55))',
+            // زجاج مدخّن: الأوراق البيضاء تتوهّج من خلفه فيظهر شكل المجلد
+            background: 'linear-gradient(180deg, rgba(110,106,99,0.42), rgba(52,50,46,0.74) 46%, rgba(23,23,23,0.92))',
             backdropFilter: 'blur(18px) saturate(1.2)',
             WebkitBackdropFilter: 'blur(18px) saturate(1.2)',
           }}
         />
       )}
       <div
-        className={`absolute z-[8] left-0 right-0 bottom-0 flex flex-col items-center justify-center px-4 ${active ? 'text-[#4B79C8]' : ''}`}
+        className={`aan-folder-front absolute z-[8] left-0 right-0 bottom-0 flex flex-col items-center justify-center px-4 ${active ? 'is-active' : ''}`}
         style={{ height: GLASS_H }}
       >
         {children}
