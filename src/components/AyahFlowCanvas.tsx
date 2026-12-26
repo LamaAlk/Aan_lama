@@ -43,7 +43,7 @@ import { FlowBook, type BookCard } from './flow/FlowBook';
 import { cardTitle, numberedText, RepCounter } from './flow/FlowCardParts';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
-import { FlowGatheredStack, FlowPackedFile, FlowKind, FLOW_KIND_LABEL, BOOK_RATIO, SurahBookCover, GATHERED_H, PACKED_EDGE, PACKED_STEP, PACKED_TOP, PACKED_SHADOW, type GatheredCard } from './flow/FlowLayers';
+import { FlowNotebookCover, FlowPackedFile, FlowKind, FLOW_KIND_LABEL, BOOK_RATIO, NOTEBOOK_W, SurahBookCover, GATHERED_H, PACKED_EDGE, PACKED_STEP, PACKED_TOP, PACKED_SHADOW } from './flow/FlowLayers';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
 import { CARDS_VERSION, renewCards } from '../data/tahsinCard';
@@ -69,19 +69,6 @@ export interface DraggedVerse {
   surahName: string;
   text: string;
 }
-
-/** The cards of a file, as its gathered drawing needs them. */
-const gatheredCards = (node: AyahFlowNode): GatheredCard[] =>
-  node.items.map((it) => {
-      const meta = SURAHS_META.find((m) => m.number === it.surahNumber);
-      const k: FlowKind =
-        it.kind === 'note' ? 'note'
-        : it.kind === 'dua' ? 'dua'
-        : it.ayahNumber === 1 && meta && (it.ayahEnd ?? 1) === meta.versesCount ? 'surah'
-        : it.ayahEnd != null && it.ayahEnd !== it.ayahNumber ? 'ayat'
-        : 'ayah';
-      return { kind: k, count: it.repetitions || 1, surahName: k === 'surah' && (it.ayahEnd ?? 1) > 15 ? it.surahName : undefined };
-  });
 
 export interface AyahFlowCanvasHandle {
   /** Adds a verse to a group (the last group when none is given). */
@@ -1676,13 +1663,11 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     data-flow-node="true"
                     data-packed-file={node.id}
                     className="sticky w-full max-w-[360px] shrink-0 last:!mb-0 [&>*]:origin-top [&>*]:transition-transform [&>*]:duration-300 [&>*]:ease-out"
-                    style={{ ['--rise' as string]: `${Math.min(order, 8) * 35}ms`, zIndex: order + 1, top: PACKED_TOP + Math.min(order, 6) * PACKED_EDGE, marginBottom: `calc(${PACKED_STEP}px - min(360px, 100vw - 24px) / ${BOOK_RATIO})` }}
+                    style={{ ['--rise' as string]: `${Math.min(order, 8) * 35}ms`, zIndex: order + 1, top: PACKED_TOP + Math.min(order, 6) * PACKED_EDGE, marginBottom: `calc(${PACKED_STEP}px - min(${NOTEBOOK_W}px, 100vw - 24px) / ${BOOK_RATIO})` }}
                   >
                     <FlowPackedFile
                       name={groupLabel(node.title, groupNumber)}
-                      cards={gatheredCards(node)}
-                      isDark={isDark}
-                      playing={isNodePlaying}
+                      count={node.items.length}
                       onOpen={() => openPackedFile(node.id)}
                     />
                   </div>
@@ -1745,6 +1730,11 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   ) : (
                     <FlowBook
                       className={closingId === node.id ? 'aan-cards-in' : ''}
+                      onClose={() => toggleOpened(node.id)}
+                      footer={isNodePlaying && activePlayback ? (
+                        <button type="button" onClick={() => onToggleReciterSettings?.()} title="اختيار القراء" className="min-w-0 truncate cursor-pointer">{activePlayback.entry.reciter.nameAr}</button>
+                      ) : null}
+                      title={groupLabel(node.title, groupNumber)}
                       onEmptyClick={() => toggleOpened(node.id)}
                       activeKey={activePlayback?.entry.nodeId === node.id ? activePlayback.entry.itemId : undefined}
                       cards={node.items.map((item, idx): BookCard => {
@@ -1948,28 +1938,20 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   </div>}
 
                   {/* ======================================================= */}
-                  {/* The cards gathered: dark folder (5) + frosted glass (6) */}
+                  {/* The closed notebook (the open one takes the whole height) */}
                   {/* ======================================================= */}
-                  <div className={docked ? 'relative z-10 shrink-0 pb-2' : 'w-full'}
-                    style={{
-                      ...(packed ? { filter: PACKED_SHADOW } : {}),
-                      // الورقة والغلاف بمقاس واحد، ويصغران معًا على الشاشة القصيرة
-                      ...(docked ? { width: `min(360px, 100cqw, (100cqh - 56px) / 2 * ${BOOK_RATIO})` } : {}),
-                    }}>
-                  <FlowGatheredStack
-                    isDark={isDark}
-                    active={isNodePlaying || isDragging}
-                    raised={docked || isNodePlaying}
+                  {!docked && <div className="w-full" style={packed ? { filter: PACKED_SHADOW } : undefined}>
+                  <FlowNotebookCover
                     onPointerDown={(e) => {
-                      if (docked || (e.target as HTMLElement).closest('button,input')) return;
+                      if ((e.target as HTMLElement).closest('button,input')) return;
                       handleNodeDragStart(e, node);
                     }}
                     onClick={(e) => {
                       // اللوحة تتولى النقر على الحاسوب (انظر handleCanvasPointerUp)؛ هذا للجوال
-                      if ((docked || packed) && !(e.target as HTMLElement).closest('button,input')) toggleOpened(node.id);
+                      if (packed && !(e.target as HTMLElement).closest('button,input')) toggleOpened(node.id);
                     }}
-                    cards={gatheredCards(node)}
-                    edgeName={editingTitleNodeId === node.id ? (
+                    count={node.items.length}
+                    title={editingTitleNodeId === node.id ? (
                       <input
                         type="text"
                         autoFocus
@@ -1981,7 +1963,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                           if (e.key === 'Enter') commitTitleEdit();
                           if (e.key === 'Escape') setEditingTitleNodeId(null);
                         }}
-                        className="w-full h-7 px-2 rounded-md bg-white/15 text-white text-[15px] font-alexandria font-semibold focus:outline-none"
+                        className="w-full h-9 px-2 rounded-md bg-white/15 text-white text-center text-[20px] font-alexandria font-bold focus:outline-none"
                       />
                     ) : (
                       <button
@@ -1992,14 +1974,14 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                           setEditingTitleDraft(groupLabel(node.title, groupNumber));
                         }}
                         title="الضغط لتعديل اسم المجموعة"
-                        className="max-w-full truncate cursor-text hover:opacity-75"
+                        className="max-w-full break-words cursor-text hover:opacity-75"
                       >
                         {groupLabel(node.title, groupNumber)}
                       </button>
                     )}
                   >
                     {/* group actions */}
-                    <div dir="ltr" className="absolute top-[22px] left-3 right-3 flex items-center justify-end">
+                    <div dir="ltr" className="absolute top-[18px] left-3 right-3 flex items-center justify-end">
                       <div className="flex items-center gap-0.5 opacity-70 hover:opacity-100 transition-opacity">
                         <button type="button" onClick={() => handleAddGroupBranch(node.id)} title="تفريع مجموعة أسفلها" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#4B79C8] cursor-pointer">
                           <GitBranchPlus className="w-3.5 h-3.5" />
@@ -2055,8 +2037,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         </button>
                       </div>
                     </div>
-                  </FlowGatheredStack>
-                  </div>
+                  </FlowNotebookCover>
+                  </div>}
                 </div>
               );
               return docked && viewportRef.current ? createPortal(column, viewportRef.current, node.id) : column;

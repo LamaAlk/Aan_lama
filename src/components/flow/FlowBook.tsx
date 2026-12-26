@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PageFlip } from 'page-flip';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { BookX, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BOOK_RATIO } from './FlowLayers';
 
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
@@ -57,7 +57,7 @@ interface FlipInside {
   animateFlippingTo(from: Point, to: Point, turned: boolean): void;
 }
 
-export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmptyClick?: () => void; className?: string }> = ({ cards, activeKey, onEmptyClick, className = '' }) => {
+export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmptyClick?: () => void; className?: string; title?: string; onClose?: () => void; footer?: React.ReactNode }> = ({ cards, activeKey, onEmptyClick, className = '', title, onClose, footer }) => {
   const box = useRef<HTMLDivElement>(null), mount = useRef<HTMLDivElement>(null), live = useRef<HTMLDivElement>(null), next = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [fonts, setFonts] = useState(0);
@@ -68,7 +68,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     const el = box.current;
     if (!el) return;
     const read = () => {
-      const w = Math.floor(Math.min(360, el.clientWidth, (el.clientHeight - 48) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
+      const w = Math.floor(Math.min(440, el.clientWidth, (el.clientHeight - 80) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
       setSize((s) => (s.w === w && s.h === h ? s : { w, h }));
     };
     read();
@@ -221,10 +221,11 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   const page = (i: number) => pages[i]?.node() ?? null;
   const cardNo = pages[at] ? cards.findIndex((c) => c.key === pages[at].key) + 1 : 0;
   return (
-    <div ref={box} className={`w-full h-full min-h-0 flex flex-col items-center justify-end ${className}`}
+    <div ref={box} className={`w-full h-full min-h-0 flex flex-col items-center justify-center ${className}`}
       onClick={(e) => { if (e.target === e.currentTarget) onEmptyClick?.(); }}>
       {size.h > 0 && (
         <div className="aan-cards-out w-full flex flex-col items-center">
+          {title && <h2 dir="rtl" className="h-8 max-w-full truncate font-alexandria font-bold text-[#1B1A18] dark:text-[#F3EFE7]" style={{ fontSize: 17 }}>{title}</h2>}
           <div role="group" aria-roledescription="كتاب" aria-label={`البطاقة ${toAr(cardNo)} من ${toAr(cards.length)}`} tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'ArrowLeft') go(at + 1); if (e.key === 'ArrowRight') go(at - 1); }}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
@@ -237,6 +238,8 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             <button type="button" aria-label="الورقة السابقة" disabled={at === 0} onClick={() => go(at - 1)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronRight size={20} /></button>
             <span className="min-w-[70px] text-center tabular-nums">{toAr(cardNo)} / {toAr(cards.length)}</span>
             <button type="button" aria-label="الورقة التالية" disabled={at >= count - 1} onClick={() => go(at + 1)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronLeft size={20} /></button>
+            {footer}
+            {onClose && <button type="button" aria-label="إغلاق الدفتر" title="إغلاق الدفتر" onClick={onClose} className="w-11 h-10 grid place-items-center cursor-pointer"><BookX size={18} /></button>}
           </div>
         </div>
       )}

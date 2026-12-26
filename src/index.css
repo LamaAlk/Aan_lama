@@ -520,14 +520,9 @@ select:focus, select:focus-visible { outline: none; }
 .aan-cards-in { animation: aan-cards-out .28s cubic-bezier(.5,0,.8,.4) reverse both; }
 @keyframes aan-cards-out { from { transform: translateY(100%); opacity: .2; } to { transform: none; opacity: 1; } }
 
-/* ملف زجاجي: ترتفع الأوراق من خلف الزجاج عند المرور أو حين يكون الملف مفتوحاً */
-.aan-folder .aan-paper { transform-origin: 50% 100%; transition: transform .45s cubic-bezier(.2,1.3,.4,1); }
-.aan-folder:active .aan-paper, .aan-folder.is-open .aan-paper { transform: translateY(var(--lift)) rotate(var(--tilt)); }
-@media (hover: hover) { .aan-folder:hover .aan-paper { transform: translateY(var(--lift)) rotate(var(--tilt)); } }
-/* الأزرار والكتابة على الزجاج المدخّن بيضاء */
-.aan-folder-front :is(button, button span) { color: #fff !important; }
-.aan-folder-front button:hover, .aan-folder-front button[aria-pressed="true"] { background: rgba(255,255,255,.18); }
-.aan-folder-front.is-active button span.tabular-nums { color: #A9C6F5 !important; }
+/* الأزرار والكتابة على غلاف الدفتر بيضاء */
+.aan-notebook-front :is(button, button span) { color: #fff !important; }
+.aan-notebook-front button:hover, .aan-notebook-front button[aria-pressed="true"] { background: rgba(255,255,255,.18); }
 
 /* أوراق الملف المفتوح: ورقة بيضاء يميل ظلها عند الكعب يمينًا، وتحتها حواف بقية الأوراق */
 .flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.13), rgba(0,0,0,.035) 14px, rgba(0,0,0,0) 34px), #fff; overflow: hidden; }
