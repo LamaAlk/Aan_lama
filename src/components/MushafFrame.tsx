@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BookMarked, CalendarClock, ClipboardCheck, FileText, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
 import { EarIcon, EyeIcon, MouthIcon } from './SenseIcons';
 import { PageRail } from './PageRail';
+import { TESTS, type TestKind } from './TestIcons';
 import { keepPlace, keptPlace } from '../utils/place';
 
 /**
@@ -23,9 +24,6 @@ const KALEEM_MODES: Array<{ id: KaleemMode; label: string; icon: React.ReactNode
   { id: 'test', label: 'الاختبارات', icon: <ClipboardCheck className="w-4 h-4" /> },
 ];
 
-/** أيقونة الاختبارات تتوسع إلى أربعة */
-type TestKind = 'full' | 'partial' | 'partial-visual' | 'full-visual';
-const TESTS: Array<[TestKind, string, string]> = [['full', 'إخفاء', 'كامل'], ['partial', 'إخفاء', 'جزئي'], ['partial-visual', 'جزئي', 'بصري'], ['full-visual', 'كامل', 'بصري']];
 
 /** أدوات التلاوة، تظهر داخل خلفية القسم المفتوح (ذاكرة النطق أو الاختبارات) */
 const TOOLS = [
@@ -33,7 +31,7 @@ const TOOLS = [
   { id: 'supervisor', label: 'تعيين مشرف', short: 'المشرف', icon: <UserCheck className="w-4 h-4" /> },
   { id: 'schedule', label: 'جدولة التمرين', short: 'الجدول', icon: <CalendarClock className="w-4 h-4" /> },
 ] as const;
-const NAMED_KEY = 'kaleem_tools_named_v1';
+const NAMED_KEYS: Partial<Record<KaleemMode, string>> = { recitation: 'kaleem_tools_named_v1', test: 'kaleem_tests_named_v1' };
 
 interface MushafFrameProps {
   section: MushafSection;
@@ -93,15 +91,20 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   const [named, setNamed] = useState(false);
   const toolsShown = active && section === 'kaleem' && (kaleemMode === 'recitation' || kaleemMode === 'test');
   useEffect(() => {
-    if (!toolsShown) return;
+    const key = NAMED_KEYS[kaleemMode];
+    setNamed(false);
+    if (!toolsShown || !key) return;
     try {
-      if (localStorage.getItem(NAMED_KEY)) return;
-      localStorage.setItem(NAMED_KEY, '1');
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
     } catch { return; }
     setNamed(true);
     const t = window.setTimeout(() => setNamed(false), 9000);
     return () => window.clearTimeout(t);
-  }, [toolsShown]);
+  }, [toolsShown, kaleemMode]);
+  // على الجوال تُمرَّر الاختبارات إلى الظاهر من الشريط
+  const testsRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => { if (toolsShown && kaleemMode === 'test') testsRef.current?.scrollIntoView({ inline: 'end', block: 'nearest', behavior: 'smooth' }); }, [toolsShown, kaleemMode]);
   const tools = TOOLS.map(({ id, label, short, icon }) => (
     <button key={id} type="button" aria-label={label} title={label} disabled={id === 'report' && !canReport}
       onClick={() => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-tool', tool: id }, window.location.origin)}
@@ -122,7 +125,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
     const onOpen = (e: MessageEvent) => {
       if (e.origin === window.location.origin && e.source === frameRef.current?.contentWindow && e.data?.type === 'aan:kaleem-state') { setCanReport(Boolean(e.data.report)); return; }
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow || e.data?.type !== 'aan:kaleem-open') return;
-      if (KALEEM_MODES.some((m) => m.id === e.data.mode)) openFromIntro.current(e.data.mode, TESTS.find(([k]) => k === e.data.test)?.[0]);
+      if (KALEEM_MODES.some((m) => m.id === e.data.mode)) openFromIntro.current(e.data.mode, TESTS.find((t) => t.kind === e.data.test)?.kind);
     };
     window.addEventListener('message', onOpen);
     return () => window.removeEventListener('message', onOpen);
@@ -138,13 +141,19 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
             className={`w-7 h-7 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${kaleemMode === id ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
             {icon}
           </button>
-          {id === 'test' && kaleemMode === 'test' && TESTS.map(([kind, a, b]) => (
-            <button key={kind} type="button" aria-label={`${a} ${b}`} aria-pressed={test === kind}
-              onClick={() => { setTest(kind); sendMode('test', kind); }}
-              className={`kaleem-level w-8 max-md:w-[27px] min-h-[26px] py-0.5 shrink-0 rounded-md text-[9px] leading-[11px] font-semibold cursor-pointer ${test === kind ? 'md:!bg-[#2F6F6A] md:!text-white' : 'md:!text-white'}`}>
-              {a}<br />{b}
-            </button>
-          ))}
+          {id === 'test' && kaleemMode === 'test' && (
+            <span ref={testsRef} className="flex flex-col max-md:flex-row items-center gap-1 max-md:gap-[3px]">
+              {TESTS.map(({ kind, label: name, short, icon: src }) => (
+                <button key={kind} type="button" aria-label={name} aria-pressed={test === kind} title={name}
+                  onClick={() => { setTest(kind); sendMode('test', kind); }}
+                  className="kaleem-level relative shrink-0 rounded-md flex flex-col items-center justify-center cursor-pointer px-[2px] pt-[2px] pb-[5px]">
+                  {named && <span className="font-bold leading-none mb-0.5 whitespace-nowrap text-[#1A1917]" style={{ fontSize: 7.5 }}>{short}</span>}
+                  <img src={src} alt="" draggable={false} className="block w-[29px] h-[21.5px]" />
+                  {test === kind && <span aria-hidden="true" className="absolute bottom-[1px] inset-x-1 h-[2px] rounded-full bg-[#15803D]" />}
+                </button>
+              ))}
+            </span>
+          )}
           {kaleemMode === id && (id === 'recitation' || id === 'test') && tools}
           </span>
         ))}

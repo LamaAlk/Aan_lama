@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { AlarmClock, CalendarClock, ClipboardCheck, FileText, Headphones, Mic, RotateCcw, UserCheck } from 'lucide-react';
+import { TESTS } from '../../components/TestIcons';
 import { EarIcon, EyeIcon, MouthIcon } from '../../components/SenseIcons';
 
 /** شرح شاشة ذاكرة النطق والاختبارات: كل خيار وأيقونة */
@@ -16,6 +17,14 @@ export const KaleemGuide: React.FC<{ title: string; how: string; echo: boolean; 
       [<CalendarClock className={i} />, 'الجدول', 'تحديد موعد للتمرين'],
       [<ClipboardCheck className={i} />, 'الاختبارات', 'أربعة اختبارات، ولا يقرأ القارئ فيها إلا عند الخطأ أو التوقف'],
     ]],
+    ['الاختبارات', TESTS.map(({ kind, label, icon }): [React.ReactNode, string, string] => [
+      <img key={kind} src={icon} alt="" className="block w-8 h-6" />, label, {
+        full: 'كل الكلمات مخفية، وتُقرأ من الحفظ',
+        partial: 'كلمة ظاهرة وكلمة مخفية',
+        'partial-visual': 'كلمة ظاهرة وكلمة مخفية، ولكل آية لونها',
+        'full-visual': 'كل الكلمات مغطاة بلون آيتها، وأرقام الآيات ظاهرة',
+      }[kind],
+    ])],
     ['صف الخيارات', [
       [<b className="text-[13px]">1–6</b>, 'المقطع', 'السورة، ثم رقم أول آية وآخر آية'],
       [<Headphones className={i} />, 'القارئ', 'صوت القارئ، وأول خيار في قائمته يشغّل التصحيح الصوتي التلقائي أو يوقفه'],
@@ -45,7 +54,7 @@ export const KaleemGuide: React.FC<{ title: string; how: string; echo: boolean; 
               <h3 className="text-[13px] font-bold leading-7 text-[#2F6F6A] dark:text-[#8FC7BF]">{name}</h3>
               {rows.map(([icon, label, text]) => (
                 <div key={label} className="flex items-start gap-2.5 py-1">
-                  {icon && <span className="shrink-0 w-7 h-6 flex items-center justify-center">{icon}</span>}
+                  {icon && <span className="shrink-0 w-8 h-6 flex items-center justify-center">{icon}</span>}
                   <p className="min-w-0 text-[13px] leading-6"><b>{label}:</b> {text}</p>
                 </div>
               ))}
