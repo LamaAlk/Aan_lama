@@ -91,7 +91,6 @@ interface AyahFlowCanvasProps {
   onCloseReciterSettings: () => void;
   onPlaybackChange?: (isPlaying: boolean) => void;
   onOpenVerseInQuran?: (surahNumber: number, ayahNumber: number) => void;
-  /** فازات أذكار المسبحة على الرفوف */
 }
 
 interface QueueEntry {
