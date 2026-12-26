@@ -441,9 +441,8 @@ export interface AyahFlowPlaybackSettings {
 export interface AyahFlowState {
   /** رقم دفعة البطاقات الجاهزة التي وصلت (data/tahsinCard) */
   cardsVersion?: number;
-  /** رفوف الخزانة ولونها */
+  /** رفوف الخزانة */
   shelves?: Array<{ id: string; name: string }>;
-  shelfColor?: string;
   nodes: AyahFlowNode[];
   playback: AyahFlowPlaybackSettings;
 }

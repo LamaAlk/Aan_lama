@@ -38,9 +38,9 @@ import { LibraryVerseItem } from '../data/libraryData';
 import { SURAHS_META } from '../utils/quranData';
 import { DuaRefsMark, VerseCheckMark } from './FlowMarks';
 import { FlowBook, type BookCard } from './flow/FlowBook';
-import { cardTitle, numberedText, RepCounter, RepRing } from './flow/FlowCardParts';
+import { cardTitle, numberedText, RepCounter } from './flow/FlowCardParts';
 import FlowImageImport from './FlowImageImport';
-import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
+import { ChevronDown, FolderOpen, Headphones, ImagePlus } from 'lucide-react';
 import { FlowNotebookCover, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
 import { FlowShelf, DEFAULT_SHELVES } from './flow/FlowShelf';
 import type { Vase } from './flow/FlowVase';
@@ -1242,11 +1242,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           onVase={onOpenVase}
           books={nodes.map((n, i) => ({ id: n.id, name: groupLabel(n.title, i + 1), count: n.items.length, color: n.color, shelfId: n.shelfId }))}
           shelves={flowState.shelves?.length ? flowState.shelves : DEFAULT_SHELVES}
-          caseColor={flowState.shelfColor}
-          onShelves={(shelves) => onChangeFlowState((prev) => ({ ...prev, shelves }))}
-          onCaseColor={(shelfColor) => onChangeFlowState((prev) => ({ ...prev, shelfColor }))}
           onMove={(id, shelfId) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === id ? { ...n, shelfId } : n)) }))}
-          onAdd={handleAddGroupBranch}
           selectedId={shelfId}
           onSelect={setShelfId}
           onOpen={toggleOpened}
@@ -1378,38 +1374,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           const card = node.items.find((it) => it.id === openCard) ?? node.items[0];
           const hasAudio = (it: AyahFlowItem) => it.kind !== 'dua' && it.kind !== 'note';
           return (
-            <div key={node.id} dir="rtl" className="absolute inset-0 z-[45] flex flex-col md:flex-row gap-2 md:gap-6 px-3 md:px-8 pt-[66px] md:pt-20 pb-2 md:pb-5 overflow-hidden bg-[#F5F3EC] dark:bg-[#141311] max-md:!bg-transparent max-md:!pt-12">
-              {/* اللوحة: يمين الدفتر على الشاشة الواسعة، وفوقه على الجوال */}
-              {card && (
-                <div className={`max-md:hidden shrink-0 min-h-[124px] md:w-[250px] md:h-full flex md:flex-col items-center md:items-stretch md:justify-center gap-3 md:gap-6 font-alexandria text-[#1B1A18] dark:text-[#F3EFE7] ${closingId === node.id ? 'opacity-0 transition-opacity' : ''}`}>
-                  {(card.repetitions || 1) > 1 && card.kind !== 'note' && <RepRing item={card} onChange={(patch) => patchItem(node.id, card.id, patch)} className="w-[120px] md:w-[210px] md:order-last md:self-center" />}
-                  <div className="min-w-0 flex-1 md:flex-none flex flex-col gap-2 md:gap-3">
-                    <h2 className="truncate font-bold leading-tight" style={{ fontSize: 18 }}>{groupLabel(node.title, groupNumber)}</h2>
-                    {node.items.some(hasAudio) ? (
-                      <>
-                        <div className="flex items-center gap-2">
-                          <button type="button" onClick={() => handleTogglePlayGroup(node, isPlaying || !node.items.slice(node.items.indexOf(card)).some(hasAudio) ? undefined : card.id)}
-                            className="h-11 px-5 rounded-full bg-[#1B1A18] dark:bg-[#F3EFE7] text-white dark:text-[#1B1A18] font-bold flex items-center gap-2 cursor-pointer" style={{ fontSize: 14 }}>
-                            {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}{isPlaying ? 'إيقاف' : 'تشغيل'}
-                          </button>
-                          <button type="button" onClick={() => toggleGroupLoop(node.id)} aria-pressed={isLooped} aria-label="تكرار مستمر" title={isLooped ? 'إيقاف التكرار المستمر' : 'تكرار مستمر'}
-                            className={`w-11 h-11 rounded-full grid place-items-center cursor-pointer ${isLooped ? 'bg-[#2F6F6A] text-white' : 'bg-white dark:bg-[#24211D]'}`}><Repeat className="w-4 h-4" /></button>
-                          <button type="button" onClick={() => onToggleReciterSettings?.()} title="اختيار القرّاء" className="min-w-0 truncate h-11 cursor-pointer text-[#5F6562] dark:text-[#A69E91]" style={{ fontSize: 12 }}>
-                            {isNodePlaying && activePlayback ? activePlayback.entry.reciter.nameAr : 'القرّاء'}
-                          </button>
-                        </div>
-                        <div role="group" aria-label="قراءة مختلفة" className="flex flex-wrap items-center gap-1.5" style={{ fontSize: 12 }}>
-                          <span className="max-md:hidden w-full text-[#5F6562] dark:text-[#A69E91]">قراءة مختلفة</span>
-                          {([['ayah', 'كل آية'], ['card', 'كل بطاقة'], ['rep', 'كل كرة']] as const).map(([mode, label]) => (
-                            <button key={mode} type="button" aria-pressed={rotation === mode} title={`قراءة مختلفة ${label}`} onClick={() => pickRotation(mode)}
-                              className={`h-9 px-2.5 rounded-lg font-semibold whitespace-nowrap cursor-pointer ${rotation === mode ? 'bg-[#2F6F6A] text-white' : 'bg-white dark:bg-[#24211D]'}`}>{label}</button>
-                          ))}
-                        </div>
-                      </>
-                    ) : <p className="text-[#5F6562] dark:text-[#A69E91]" style={{ fontSize: 13 }}>{toAr(node.items.length)} بطاقة للقراءة</p>}
-                  </div>
-                </div>
-              )}
+            <div key={node.id} dir="rtl" className="absolute inset-0 z-[45] flex flex-col gap-2 px-3 md:px-8 pt-12 md:pt-20 pb-2 md:pb-5 overflow-hidden landscape:md:right-[29%]">
               <div className="relative flex-1 min-h-0 min-w-0 w-full flex flex-col items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
                   {node.items.length === 0 ? (
                     <button
@@ -1583,7 +1548,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                   <VerseCheckMark verified={item.verified} onUseMushaf={() => handleUseMushafText(node.id, item)} />
                                 </div>
                               )}
-                              {isNote || (item.repetitions || 1) > 1 ? <span /> : <RepCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} />}
+                              {isNote ? <span /> : <RepCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} />}
                               <div className="flex justify-end">{controls}</div>
                             </div>
                           </div>
@@ -1595,13 +1560,15 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
               </div>
               {/* على الجوال: أزرار الصوت تحت الدفتر إن كان فيه ما يُتلى */}
               {node.items.some(hasAudio) && (
-                <div className="md:hidden shrink-0 h-14 flex items-center justify-center gap-4">
+                <div className="shrink-0 h-14 flex items-center justify-center gap-4">
                   <button type="button" aria-label={isPlaying ? 'إيقاف' : 'تشغيل'} onClick={() => handleTogglePlayGroup(node, isPlaying || !card || !node.items.slice(node.items.indexOf(card)).some(hasAudio) ? undefined : card.id)}
                     className="w-14 h-14 rounded-full grid place-items-center bg-white/70 backdrop-blur-md text-[#1B1A18] cursor-pointer">
                     {isPlaying ? <Pause className="w-6 h-6 fill-current" /> : <Play className="w-6 h-6 fill-current" />}
                   </button>
                   <button type="button" aria-label="تكرار مستمر" aria-pressed={isLooped} onClick={() => toggleGroupLoop(node.id)}
                     className={`w-11 h-11 rounded-full grid place-items-center backdrop-blur-md cursor-pointer ${isLooped ? 'bg-[#2F6F6A] text-white' : 'bg-white/70 text-[#1B1A18]'}`}><Repeat className="w-5 h-5" /></button>
+                  <button type="button" aria-label="اختيار القرّاء" title="اختيار القرّاء" onClick={() => onToggleReciterSettings?.()}
+                    className="w-11 h-11 rounded-full grid place-items-center bg-white/70 backdrop-blur-md text-[#1B1A18] cursor-pointer"><Headphones className="w-5 h-5" /></button>
                 </div>
               )}
             </div>
@@ -1692,6 +1659,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                 </div>
               </label>
 
+              <label className="flex items-center gap-2 p-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 cursor-pointer"><input type="checkbox" checked={rotation === 'card'} onChange={() => pickRotation('card')} className="accent-neutral-800"/><span className="text-xs font-bold">كل بطاقة بقارئ مختلف</span></label>
               <label className="flex items-start gap-2 p-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 cursor-pointer"><input type="checkbox" checked={!!playback.rotateReciterPerAyah} onChange={toggleRotatePerAyah} className="mt-1 accent-neutral-800"/><span className="text-xs"><strong>كل آية بقارئ مختلف</strong><br/>تشغيل الآيات بالترتيب، وتدوير القراء من المجموعة المختارة بعد كل آية.</span></label>
               {/* Quiet Basmalah Rule Note */}
               <div className="px-2.5 py-1.5 rounded-lg border border-[#EFECE5] dark:border-[#282520] text-[10px] font-alexandria text-[#7D756A] dark:text-[#A69E91]">

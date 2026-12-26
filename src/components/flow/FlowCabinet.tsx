@@ -1,23 +1,35 @@
 /**
- * ذكر فلو على الجوال: خزانة خشبية بأربعة رفوف تملأ الشاشة خلف الشريطين، والدفاتر مرسومة بمنظور الصورة نفسها.
- * العين أعلى الخزانة وفي منتصفها: كلما نزل الرف ظهر من أعلى الدفتر أكثر،
- * وكلما بعد الدفتر عن الوسط ظهر جانبه المواجه للوسط.
+ * ذكر فلو: الخزانة تملأ الشاشة، والدفاتر مرسومة بمنظور صورتها.
+ * بالطول (الجوال): خزانة بأربعة رفوف. بالعرض (الايباد والكمبيوتر): لوح خشب كالطاولة يُفتح عليه الدفتر،
+ * وعن يمينه خزانة بخمسة رفوف تُرى من الأمام.
  */
 import React from 'react';
 import { FlowVase, type Vase } from './FlowVase';
 import { DEFAULT_COVER, inkOn } from './FlowLayers';
 import type { Shelf, ShelfBook } from './FlowShelf';
 import cabinet from '../../assets/flow/cabinet.webp';
+import board from '../../assets/flow/board.webp';
 
-/** قياسات الصورة (٨٥٢×١٨٤٦): سقف كل خانة، وحافة سطح رفها، وعمق السطح الظاهر */
-const IW = 852, IH = 1846, EYE = -270;
-const ROWS = [
-  { top: 207, front: 551, depth: 17 },
-  { top: 572, front: 910, depth: 25 },
-  { top: 928, front: 1249, depth: 27 },
-  { top: 1268, front: 1598, depth: 30 },
-];
-const LEFT = 20, RIGHT = 832;
+/** قياسات كل صورة: سقف كل خانة وحافة سطح رفها وعمقه الظاهر، وطرفا الرف، وارتفاع العين */
+const TALL = {
+  img: cabinet, iw: 852, ih: 1846, eye: -270, left: 20, right: 832, center: 426, dots: 1640,
+  rows: [
+    { top: 207, front: 551, depth: 17 },
+    { top: 572, front: 910, depth: 25 },
+    { top: 928, front: 1249, depth: 27 },
+    { top: 1268, front: 1598, depth: 30 },
+  ],
+};
+const WIDE = {
+  img: board, iw: 1536, ih: 1024, eye: 130, left: 1112, right: 1494, center: 1303, dots: 920,
+  rows: [
+    { top: 130, front: 270, depth: 8 },
+    { top: 285, front: 421, depth: 10 },
+    { top: 436, front: 573, depth: 13 },
+    { top: 587, front: 723, depth: 15 },
+    { top: 737, front: 880, depth: 19 },
+  ],
+};
 /** موضع الكعب وظهر الدفتر من عمق الرف، ومقدار انضمام العمق نحو الوسط */
 const F0 = 0.14, F1 = 0.9, CONVERGE = 0.056;
 
@@ -38,7 +50,8 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
   onVase?: (vase: Vase) => void;
   bookProps?: (id: string) => React.HTMLAttributes<HTMLElement>;
 }) {
-  const sx = w / IW, sy = h / IH, cx = w / 2, eye = EYE * sy;
+  const L = w > h ? WIDE : TALL, ROWS = L.rows;
+  const sx = w / L.iw, sy = h / L.ih, cx = L.center * sx, eye = L.eye * sy;
   const pages = Math.max(1, Math.ceil(shelves.length / ROWS.length));
   const at = Math.min(page, pages - 1);
 
@@ -52,9 +65,9 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
     const vaseW = 52;
     const here = shelf ? books.filter((b) => home(b) === shelf.id) : [];
     const thick = here.map((b) => Math.min(60, 36 + b.count));
-    const space = (RIGHT - LEFT) * sx - 20 - mine.length * vaseW;
+    const space = (L.right - L.left) * sx - 20 - mine.length * vaseW;
     const fit = Math.min(1, space / (thick.reduce((a, t) => a + t + 2, 0) || 1));
-    let x = RIGHT * sx - 10;
+    let x = L.right * sx - 10;
     const placed = here.map((book, i) => {
       const t = thick[i] * fit, H = room * (0.8 + (seed(book.id) % 6) * 0.02);
       const x1 = x, x0 = x1 - t;
@@ -65,7 +78,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
   });
 
   return (
-    <div dir="rtl" className="aan-cabinet fixed inset-0 select-none" style={{ backgroundImage: `url(${cabinet})`, backgroundSize: '100% 100%' }}>
+    <div dir="rtl" className="aan-cabinet fixed inset-0 select-none" style={{ backgroundImage: `url(${L.img})`, backgroundSize: '100% 100%' }}>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 font-alexandria font-bold">
         <defs>
           <linearGradient id="cab-round" x1="0" y1="0" x2="1" y2="0">
@@ -83,7 +96,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
         {rows.map(({ row, D, yb, placed }) => (
           <g key={row}>
             {/* الأبعد عن الوسط يُرسم أولًا ليحجب الأقرب جانبه */}
-            {[...placed].sort((a, b) => Math.abs(b.x0 + b.x1 - w) - Math.abs(a.x0 + a.x1 - w)).map(({ book, x0, x1, H }) => {
+            {[...placed].sort((a, b) => Math.abs(b.x0 + b.x1 - 2 * cx) - Math.abs(a.x0 + a.x1 - 2 * cx)).map(({ book, x0, x1, H }) => {
               if (book.id === hiddenId) return null;
               const color = book.color || DEFAULT_COVER, ink = inkOn(color), t = x1 - x0;
               const yt = yb - H, back = D * (F1 - F0), s = 1 - CONVERGE * (F1 - F0);
@@ -130,7 +143,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
 
       {/* الفازات عند الطرف الآخر من الرف، في منتصف عمقه، بلا كتابة */}
       {rows.map(({ row, D, room, mine, vaseW }) => (
-        <div key={row} className="absolute flex items-end" style={{ left: 26 * sx, top: ROWS[row].front * sy - D * 0.5 - room * 0.62, height: room * 0.62 }}>
+        <div key={row} className="absolute flex items-end" style={{ left: (L.left + 6) * sx, top: ROWS[row].front * sy - D * 0.5 - room * 0.62, height: room * 0.62 }}>
           {mine.map((v) => (
             <div key={v.name} style={{ width: vaseW, display: 'flex', justifyContent: 'center', filter: 'drop-shadow(0 2px 2px rgba(0,0,0,.55))' }}>
               <FlowVase vase={v} index={vases.indexOf(v)} h={room * 0.62} onOpen={() => onVase?.(v)} bare />
@@ -140,7 +153,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
       ))}
 
       {pages > 1 && (
-        <div className="absolute inset-x-0 flex items-center justify-center gap-4" style={{ top: 1640 * sy }}>
+        <div className="absolute flex items-center justify-center gap-4" style={{ top: L.dots * sy, left: L.left * sx, width: (L.right - L.left) * sx }}>
           {Array.from({ length: pages }, (_, i) => (
             <button key={i} type="button" aria-label={`خزانة ${i + 1}`} aria-pressed={i === at} onClick={() => onPage(i)} className="w-3 h-3 rounded-full bg-[#F1E4D3] opacity-35 aria-pressed:opacity-100 cursor-pointer" />
           ))}

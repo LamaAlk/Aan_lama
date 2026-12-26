@@ -74,7 +74,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     const read = () => {
       // الدفتر يفتح صفحتين على كل الشاشات
       const wide = true;
-      const w = Math.floor(Math.min(360, el.clientWidth / (el.clientWidth < 560 ? 2.06 : 2.1), (el.clientHeight - 60) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
+      const w = Math.floor(Math.min(440, el.clientWidth / (el.clientWidth < 560 ? 2.06 : 2.1), (el.clientHeight - 60) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
       setSize((s) => (s.w === w && s.h === h && s.wide === wide ? s : { w, h, wide }));
     };
     read();
@@ -276,7 +276,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
             className="flow-book relative shrink-0 focus:outline-none" style={{ width: size.w * step, height: size.h, touchAction: 'pan-y' }}>
             {/* الغلاف مفتوحًا تحت الورقتين */}
-            {spread && <div aria-hidden="true" className="absolute" style={{ inset: '-8px -9px -12px', borderRadius: 10, zIndex: -1, ...coverBackground(color) }} />}
+            {spread && <div aria-hidden="true" className="absolute" style={{ inset: '-8px -9px -12px', borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.45)', ...coverBackground(color) }} />}
             <div ref={live} className={`${spread ? '' : 'flow-sheet '}absolute inset-0`} style={{ zIndex: 1 }}>{sheets(at)}</div>
             {turn && <div ref={next} aria-hidden="true" className={`${spread ? '' : 'flow-sheet '}absolute inset-0 invisible`}>{sheets(turn.to)}</div>}
             <div ref={mount} aria-hidden="true" className={`absolute inset-0 z-20 ${turn ? '' : 'hidden'}`} style={{ clipPath: 'inset(-16px 0)' }} />
@@ -289,7 +289,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
               <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderRadius: '10px 0 0 10px', ...coverBackground(color) }} />
             </div>
           </div>}
-          <div dir="rtl" className="h-10 mt-3 flex items-center justify-center gap-2 font-alexandria text-[#4A4742] dark:text-[#CFC8BA] max-md:!text-[#F1E4D3]" style={{ fontSize: 13, width: size.w }}>
+          <div dir="rtl" className="h-10 mt-3 flex items-center justify-center gap-2 font-alexandria text-[#F1E4D3]" style={{ fontSize: 13, width: size.w }}>
             <button type="button" aria-label="الورقة السابقة" disabled={at === 0} onClick={() => go(at - step)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronRight size={20} /></button>
             <span className="min-w-[70px] text-center tabular-nums">{where}</span>
             <button type="button" aria-label="الورقة التالية" disabled={at + step >= count} onClick={() => go(at + step)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronLeft size={20} /></button>
