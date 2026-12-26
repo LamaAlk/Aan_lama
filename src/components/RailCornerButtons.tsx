@@ -12,7 +12,7 @@ const barBtn =
   'w-[30px] h-[30px] rounded-full bg-[#F5F2ED] dark:bg-[#1C1A17] text-[#3A3A3A] dark:text-[#EAE4DA] border border-[#D1D1D1]/45 dark:border-[#C5A572]/20 shadow-[0_4px_16px_rgba(0,0,0,0.06),0_1px_3px_rgba(0,0,0,0.05)] flex items-center justify-center cursor-pointer hover:opacity-75 transition-opacity disabled:opacity-35 disabled:cursor-default';
 
 const railBtn =
-  'w-6 h-6 rounded-md bg-[#FFFFFF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#1A1917] dark:text-[#F3EFE7] hover:border-[#C5A572] flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-35 disabled:cursor-default disabled:hover:border-[#E5E1D8]';
+  'w-5 h-5 rounded-md bg-[#FFFFFF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#1A1917] dark:text-[#F3EFE7] hover:border-[#C5A572] flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-35 disabled:cursor-default disabled:hover:border-[#E5E1D8]';
 
 export const RailCornerButtons: React.FC<{ variant?: 'round' | 'bar' | 'rail' }> = ({ variant = 'round' }) => {
   const cls = variant === 'bar' ? barBtn : variant === 'rail' ? railBtn : btn;
@@ -50,7 +50,7 @@ export const RailCornerButtons: React.FC<{ variant?: 'round' | 'bar' | 'rail' }>
           title={full ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'}
           className={cls}
         >
-          {full ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+          {full ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
         </button>
       )}
       {canFullscreen() && variant === 'rail' && (
@@ -62,7 +62,7 @@ export const RailCornerButtons: React.FC<{ variant?: 'round' | 'bar' | 'rail' }>
           title={locked ? 'فك تقييد ملء الشاشة' : 'تقييد ملء الشاشة: ما يطلع منه إلا إذا فكيتيه'}
           className={`${cls} ${locked ? '!bg-[#13501B] !text-white dark:!bg-[#8FC79D] dark:!text-[#141311]' : ''}`}
         >
-          {locked ? <Lock className="w-3.5 h-3.5" /> : <LockOpen className="w-3.5 h-3.5" />}
+          {locked ? <Lock className="w-3 h-3" /> : <LockOpen className="w-3 h-3" />}
         </button>
       )}
       {variant !== 'bar' && (
@@ -74,7 +74,7 @@ export const RailCornerButtons: React.FC<{ variant?: 'round' | 'bar' | 'rail' }>
         title="تراجع (Ctrl+Z)"
         className={cls}
       >
-        <Undo2 className="w-3.5 h-3.5" />
+        <Undo2 className="w-3 h-3" />
       </button>
       )}
     </>
