@@ -42,7 +42,7 @@ import { cardTitle, numberedText, RepCounter } from './flow/FlowCardParts';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
 import { FlowNotebookCover, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
-import { FlowShelf } from './flow/FlowShelf';
+import { FlowShelf, DEFAULT_SHELVES } from './flow/FlowShelf';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
 import { CARDS_VERSION, renewCards } from '../data/tahsinCard';
@@ -631,13 +631,14 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       [activePlayback, startSequencePlayback, stopPlayback]
     );
 
-    const handleAddGroupBranch = useCallback(() => {
+    const handleAddGroupBranch = useCallback((shelfId?: string) => {
       onChangeFlowState((prev) => {
         const rightMostX = prev.nodes.length > 0 ? Math.max(...prev.nodes.map((n) => n.x)) + COLUMN_FOOTPRINT_W + 72 : 80;
         const newGroup: AyahFlowNode = {
           id: makeId('flow_grp'),
           kind: 'group',
           parentId: null,
+          shelfId,
           title: toAr(prev.nodes.length + 1),
           x: Math.round(rightMostX),
           y: prev.nodes.length > 0 ? prev.nodes[0].y : 44,
@@ -986,7 +987,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         addFile,
         togglePlayFullFlow: handleTogglePlayFullFlow,
         stopPlayback,
-        addGroupBranch: handleAddGroupBranch,
+        addGroupBranch: () => handleAddGroupBranch(),
       }),
       [
         handleAddGroupBranch,
@@ -1211,7 +1212,13 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         {shareNode && <CardShareDialog node={shareNode} onClose={() => setShareNode(null)} />}
         {/* رف الدفاتر */}
         <FlowShelf
-          books={nodes.map((n, i) => ({ id: n.id, name: groupLabel(n.title, i + 1), color: n.color }))}
+          books={nodes.map((n, i) => ({ id: n.id, name: groupLabel(n.title, i + 1), count: n.items.length, color: n.color, shelfId: n.shelfId }))}
+          shelves={flowState.shelves?.length ? flowState.shelves : DEFAULT_SHELVES}
+          caseColor={flowState.shelfColor}
+          onShelves={(shelves) => onChangeFlowState((prev) => ({ ...prev, shelves }))}
+          onCaseColor={(shelfColor) => onChangeFlowState((prev) => ({ ...prev, shelfColor }))}
+          onMove={(id, shelfId) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === id ? { ...n, shelfId } : n)) }))}
+          onAdd={handleAddGroupBranch}
           selectedId={shelfId}
           onSelect={setShelfId}
           onOpen={toggleOpened}
@@ -1275,7 +1282,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     {/* group actions */}
                     <div dir="ltr" className="absolute top-[18px] left-3 right-3 flex items-center justify-end">
                       <div className="flex items-center gap-0.5 opacity-70 hover:opacity-100 transition-opacity">
-                        <button type="button" onClick={handleAddGroupBranch} title="دفتر جديد" aria-label="دفتر جديد" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#4B79C8] cursor-pointer">
+                        <button type="button" onClick={() => handleAddGroupBranch(node.shelfId)} title="دفتر جديد" aria-label="دفتر جديد" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#4B79C8] cursor-pointer">
                           <Plus className="w-3.5 h-3.5" />
                         </button>
                         <button type="button" onClick={() => setShareNode(node)} title="مشاركة" aria-label="مشاركة البطاقة" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#15803D] cursor-pointer">

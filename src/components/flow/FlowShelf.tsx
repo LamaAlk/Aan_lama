@@ -1,32 +1,88 @@
 /**
- * ذكر فلو: الدفاتر واقفة على رف بكعوبها، والمختار يُسحب منه ويلتف فيظهر غلافه.
- * النقر على كعب يختاره، وعلى الغلاف المختار يفتحه؛ والتنقل أيضًا بالأسهم والسحب والعجلة.
+ * ذكر فلو: خزانة رفوف، لكل رف اسمه، والدفاتر متراصة فيه بكعوبها.
+ * النقر على كعب يسحب الدفتر ويلفه فيظهر غلافه، والنقر على الغلاف يفتحه.
+ * تُخصَّص ألوان الدفاتر ولون الخزانة.
  */
-import React, { useLayoutEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Plus, X } from 'lucide-react';
 import { BOOK_RATIO, NOTEBOOK_W, DEFAULT_COVER, coverBackground, inkOn } from './FlowLayers';
 
-const COLORS = ['#1c1c1c', '#5a1a22', '#1f3a5f', '#24503c', '#8a5a2b', '#b9848c', '#6b6478', '#d8ccb4'];
-const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
-const GAP = 6;
-
+export interface Shelf {
+  id: string;
+  name: string;
+}
 export interface ShelfBook {
   id: string;
   name: string;
+  count: number;
   color?: string;
+  shelfId?: string;
 }
 
-export function FlowShelf({ books, selectedId, onSelect, onOpen, onColor, renderCover, bookProps }: {
+export const DEFAULT_SHELVES: Shelf[] = [{ id: 's1', name: 'رف ١' }, { id: 's2', name: 'رف ٢' }, { id: 's3', name: 'رف ٣' }];
+const CASE_COLOR = '#d9d2c3';
+const BOOK_COLORS = ['#1c1c1c', '#5a1a22', '#1f3a5f', '#24503c', '#8a5a2b', '#b9848c', '#6b6478', '#d8ccb4'];
+const CASE_COLORS = ['#d9d2c3', '#e7b9c6', '#b9cdb9', '#b7c6da', '#8a6a4d', '#efece5', '#2f2b27'];
+/** اختلاف ثابت في أطوال الدفاتر كما على الرف */
+const tall = (id: string) => 0.86 + ([...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 8) * 0.02;
+
+function Swatches({ label, colors, value, onPick }: { label: string; colors: string[]; value: string; onPick: (c: string) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex items-center justify-center flex-wrap gap-2">
+      {colors.map((c) => (
+        <button key={c} type="button" aria-label={`${label} ${c}`} aria-pressed={value === c} onClick={() => onPick(c)}
+          className="w-6 h-6 rounded-full cursor-pointer aria-pressed:scale-125 transition-transform" style={{ backgroundColor: c, boxShadow: '0 1px 3px rgba(0,0,0,.3)' }} />
+      ))}
+      <label title="لون آخر" className="relative w-6 h-6 rounded-full cursor-pointer overflow-hidden" style={{ background: 'conic-gradient(#e5484d,#f5a524,#46a758,#0090ff,#8e4ec6,#e5484d)' }}>
+        <input type="color" aria-label={`${label}: لون آخر`} value={value} onChange={(e) => onPick(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer" />
+      </label>
+    </div>
+  );
+}
+
+/** الدفتر المسحوب من الرف: يلتف من كعبه إلى غلافه */
+function Pulled({ book, width, children }: { book: ShelfBook; width: number; children: React.ReactNode }) {
+  const [out, setOut] = useState(false);
+  useEffect(() => {
+    const f = requestAnimationFrame(() => requestAnimationFrame(() => setOut(true)));
+    return () => cancelAnimationFrame(f);
+  }, []);
+  const h = Math.round(width / BOOK_RATIO), t = Math.round(h * 0.11);
+  const color = book.color || DEFAULT_COVER;
+  return (
+    <div style={{ width, height: h, perspective: 1800 }}>
+      <div className="relative w-full h-full transition-transform duration-700 ease-out motion-reduce:transition-none"
+        style={{ transformStyle: 'preserve-3d', transform: out ? `translateZ(${-t / 2}px) rotateY(90deg)` : `translateZ(${-width / 2}px) rotateY(0deg)` }}>
+        <div aria-hidden="true" className="absolute top-0 h-full flex items-center justify-center overflow-hidden font-alexandria font-bold"
+          style={{ width: t, left: '50%', marginLeft: -t / 2, transform: `translateZ(${width / 2}px)`, backfaceVisibility: 'hidden', borderRadius: 5, color: inkOn(color), ...coverBackground(color, 90) }}>
+          <span className="truncate" style={{ writingMode: 'vertical-rl', maxHeight: '70%' }}>{book.name}</span>
+        </div>
+        <div className="absolute inset-0" style={{ transform: `rotateY(-90deg) translateZ(${t / 2}px)`, backfaceVisibility: 'hidden' }}>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, onSelect, onOpen, onColor, onCaseColor, onShelves, onMove, onAdd, renderCover, bookProps }: {
   books: ShelfBook[];
+  shelves: Shelf[];
+  caseColor?: string;
   selectedId: string | null;
-  onSelect: (id: string) => void;
+  onSelect: (id: string | null) => void;
   onOpen: (id: string) => void;
   onColor: (id: string, color: string) => void;
+  onCaseColor: (color: string) => void;
+  onShelves: (shelves: Shelf[]) => void;
+  onMove: (bookId: string, shelfId: string) => void;
+  onAdd: (shelfId: string) => void;
   renderCover: (id: string) => React.ReactNode;
-  bookProps?: (id: string) => React.HTMLAttributes<HTMLDivElement>;
+  bookProps?: (id: string) => React.HTMLAttributes<HTMLElement>;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [area, setArea] = useState({ w: 0, h: 0 });
+  const [painting, setPainting] = useState(false);
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -36,126 +92,84 @@ export function FlowShelf({ books, selectedId, onSelect, onOpen, onColor, render
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  useEffect(() => {
+    if (!selectedId) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onSelect(null); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [selectedId, onSelect]);
 
-  const at = Math.max(0, books.findIndex((b) => b.id === selectedId));
-  const go = (to: number) => { const b = books[Math.max(0, Math.min(books.length - 1, to))]; if (b) onSelect(b.id); };
-  // ٢٤٠: الشريطان العلوي والسفلي والألوان والعداد
-  const h = Math.round(Math.max(200, Math.min(NOTEBOOK_W / BOOK_RATIO, area.h - 240, (area.w - 96) / BOOK_RATIO)));
-  const w = Math.round(h * BOOK_RATIO);
-  const t = Math.round(h * 0.13);
-
-  const swipe = useRef<{ x: number; at: number } | null>(null);
-  const swiped = useRef(false);
-  const wheel = useRef(0);
-  const selected = books[at];
+  // الرفوف تملأ الشاشة (بعد الشريطين العلوي والسفلي ورأس الخزانة)، ولا تقل عن حد يُقرأ
+  const rowH = Math.round(Math.max(124, Math.min(200, (area.h - 168) / Math.max(3, shelves.length) - 8)));
+  const bookH = rowH - 44;
+  const home = (b: ShelfBook) => (shelves.some((s) => s.id === b.shelfId) ? b.shelfId : shelves[0]?.id);
+  const pulled = books.find((b) => b.id === selectedId);
+  const pulledW = Math.round(Math.max(170, Math.min(NOTEBOOK_W, area.w - 40, (area.h - 250) * BOOK_RATIO)));
+  const ink = inkOn(caseColor);
+  const nextName = () => `رف ${String(shelves.length + 1).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)])}`;
 
   return (
-    <div
-      ref={root}
-      tabIndex={0}
-      aria-label="رف الدفاتر"
-      onKeyDown={(e) => {
-        if ((e.target as HTMLElement).closest('input')) return;
-        if (e.key === 'ArrowLeft') go(at + 1);
-        if (e.key === 'ArrowRight') go(at - 1);
-        if (e.key === 'Enter' && e.target === e.currentTarget && selected) onOpen(selected.id);
-      }}
-      onWheel={(e) => {
-        wheel.current += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? -e.deltaX : e.deltaY;
-        if (Math.abs(wheel.current) >= 80) { go(at + Math.sign(wheel.current)); wheel.current = 0; }
-      }}
-      className="relative w-full h-full flex flex-col items-center justify-center gap-4 overflow-hidden focus:outline-none"
-    >
-      {area.h > 0 && (
-        <>
-          <div
-            className="relative w-full shrink-0"
-            style={{ height: h + 40, touchAction: 'pan-y' }}
-            onPointerDown={(e) => { swiped.current = false; swipe.current = (e.target as HTMLElement).closest('button,input') ? null : { x: e.clientX, at }; }}
-            onPointerMove={(e) => {
-              const s = swipe.current;
-              if (!s) return;
-              const dx = e.clientX - s.x;
-              if (Math.abs(dx) < 12) return;
-              swiped.current = true;
-              // عربي: السحب إلى اليمين يأتي بالتالي
-              go(s.at + Math.round(dx / (t + GAP)));
-            }}
-            onPointerUp={() => { swipe.current = null; }}
-            onPointerLeave={() => { swipe.current = null; }}
-            onClickCapture={(e) => { if (swiped.current) { swiped.current = false; e.stopPropagation(); } }}
-          >
-            {/* لوح الرف */}
-            <div aria-hidden="true" className="absolute inset-x-0 bg-gradient-to-b from-[#d9d2c3] to-[#b7ae9b] dark:from-[#3a352d] dark:to-[#26231e]" style={{ top: h + 16, height: 14, boxShadow: '0 12px 18px -8px rgba(30,24,14,.35)' }} />
-            {books.map((book, i) => {
-              const out = i === at;
-              const color = book.color || DEFAULT_COVER;
-              // من اليمين إلى اليسار: الأعلى رقمًا يقف يسارًا
-              const x = -(i - at) * (t + GAP) - Math.sign(i - at) * ((w - t) / 2 + GAP);
-              if (Math.abs(x) > area.w / 2 + w) return null;
-              return (
-                <div
-                  key={book.id}
-                  {...bookProps?.(book.id)}
-                  onClick={(e) => {
-                    if ((e.target as HTMLElement).closest('button,input')) return;
-                    if (out) onOpen(book.id); else onSelect(book.id);
-                  }}
-                  className="absolute top-4 cursor-pointer select-none transition-transform duration-500 ease-out motion-reduce:transition-none"
-                  style={{ left: '50%', marginLeft: -(out ? w : t) / 2, width: out ? w : t, height: h, transform: `translateX(${x}px)`, perspective: 1800, zIndex: out ? 2 : 1 }}
-                >
-                  <div
-                    className="relative w-full h-full transition-transform duration-700 ease-out motion-reduce:transition-none"
-                    style={{ transformStyle: 'preserve-3d', transform: out ? `translateZ(${-t / 2}px) rotateY(90deg)` : `translateZ(${-w / 2}px) rotateY(0deg)` }}
-                  >
-                    {/* الكعب */}
-                    <div
-                      role="button"
-                      tabIndex={out ? -1 : 0}
-                      aria-label={`دفتر ${book.name}`}
-                      aria-hidden={out}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onSelect(book.id); } }}
-                      className="absolute top-0 h-full flex items-center justify-center overflow-hidden font-alexandria font-bold"
-                      style={{ width: t, left: '50%', marginLeft: -t / 2, transform: `translateZ(${w / 2}px)`, backfaceVisibility: 'hidden', borderRadius: 5, color: inkOn(color), ...coverBackground(color, 90) }}
-                    >
-                      {['7%', '13%', '85%', '91%'].map((top) => (
-                        <span key={top} aria-hidden="true" className="absolute inset-x-0" style={{ top, height: 5, background: 'linear-gradient(180deg,rgba(255,255,255,.28),rgba(0,0,0,.45))' }} />
-                      ))}
-                      <span className="truncate" style={{ writingMode: 'vertical-rl', maxHeight: '66%', fontSize: Math.max(13, Math.round(t * 0.34)) }}>{book.name}</span>
-                    </div>
-                    {/* الغلاف */}
-                    <div
-                      className="absolute top-0 h-full"
-                      ref={(el) => { el?.toggleAttribute('inert', !out); }} // الغلاف المطوي لا يُركَّز عليه
-                      style={{ width: w, left: '50%', marginLeft: -w / 2, transform: `rotateY(-90deg) translateZ(${t / 2}px)`, backfaceVisibility: 'hidden', filter: 'drop-shadow(0 18px 18px rgba(20,16,10,.35))' }}
-                    >
-                      {renderCover(book.id)}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+    <div ref={root} dir="rtl" className="relative w-full h-full overflow-hidden">
+      <div className="h-full overflow-y-auto px-3 pt-16 pb-20">
+        <div className="mx-auto w-full max-w-[760px] flex flex-col gap-2">
+          <div className="flex items-center justify-end gap-3 font-alexandria text-[12px] text-[#4A4742] dark:text-[#CFC8BA]">
+            {painting && <Swatches label="لون الخزانة" colors={CASE_COLORS} value={caseColor} onPick={onCaseColor} />}
+            <button type="button" aria-expanded={painting} onClick={() => setPainting((p) => !p)} className="cursor-pointer">لون الخزانة</button>
+            <button type="button" onClick={() => onShelves([...shelves, { id: `s_${Date.now()}`, name: nextName() }])} className="cursor-pointer">رف جديد</button>
           </div>
 
-          {selected && (
-            <div dir="rtl" className="relative flex flex-col items-center gap-2 font-alexandria text-[#4A4742] dark:text-[#CFC8BA]">
-              <div className="flex items-center gap-2" style={{ fontSize: 13 }}>
-                <button type="button" aria-label="الدفتر السابق" disabled={at === 0} onClick={() => go(at - 1)} className="w-11 h-9 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronRight size={20} /></button>
-                <span className="min-w-[60px] text-center tabular-nums">{toAr(at + 1)} / {toAr(books.length)}</span>
-                <button type="button" aria-label="الدفتر التالي" disabled={at >= books.length - 1} onClick={() => go(at + 1)} className="w-11 h-9 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronLeft size={20} /></button>
-              </div>
-              <div role="group" aria-label="لون الدفتر" className="flex items-center gap-2 flex-wrap justify-center px-3">
-                {COLORS.map((c) => (
-                  <button key={c} type="button" aria-label={`لون ${c}`} aria-pressed={(selected.color || DEFAULT_COVER) === c} onClick={() => onColor(selected.id, c)}
-                    className="w-6 h-6 rounded-full cursor-pointer aria-pressed:scale-125 transition-transform" style={{ backgroundColor: c }} />
-                ))}
-                <label title="لون آخر" className="relative w-6 h-6 rounded-full cursor-pointer overflow-hidden" style={{ background: 'conic-gradient(#e5484d,#f5a524,#46a758,#0090ff,#8e4ec6,#e5484d)' }}>
-                  <input type="color" aria-label="لون آخر" value={selected.color || DEFAULT_COVER} onChange={(e) => onColor(selected.id, e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer" />
-                </label>
-              </div>
-            </div>
-          )}
-        </>
+          {shelves.map((shelf) => {
+            const here = books.filter((b) => home(b) === shelf.id);
+            return (
+              <section key={shelf.id} aria-label={shelf.name} className="relative flex flex-col rounded-lg overflow-hidden" style={{ height: rowH, backgroundColor: caseColor, boxShadow: 'inset 0 8px 14px -8px rgba(30,20,10,.3)' }}>
+                <div className="h-8 shrink-0 flex items-center gap-2 px-3 font-alexandria" style={{ color: ink }}>
+                  <input aria-label="اسم الرف" value={shelf.name} onChange={(e) => onShelves(shelves.map((s) => (s.id === shelf.id ? { ...s, name: e.target.value } : s)))}
+                    className="min-w-0 flex-1 bg-transparent text-[13px] font-bold focus:outline-none" />
+                  <button type="button" aria-label={`دفتر جديد في ${shelf.name}`} title="دفتر جديد" onClick={() => onAdd(shelf.id)} className="w-7 h-7 grid place-items-center cursor-pointer"><Plus size={15} /></button>
+                  {here.length === 0 && shelves.length > 1 && (
+                    <button type="button" aria-label={`إزالة ${shelf.name}`} title="إزالة الرف" onClick={() => onShelves(shelves.filter((s) => s.id !== shelf.id))} className="w-7 h-7 grid place-items-center cursor-pointer"><X size={14} /></button>
+                  )}
+                </div>
+                <div className="flex-1 min-h-0 flex items-end gap-[2px] px-3 overflow-x-auto overflow-y-hidden" style={{ scrollbarWidth: 'none' }}>
+                  {here.map((book) => {
+                    const color = book.color || DEFAULT_COVER;
+                    const t = Math.round(Math.min(46, 24 + book.count * 0.8));
+                    return (
+                      <button key={book.id} type="button" {...bookProps?.(book.id)} aria-label={`دفتر ${book.name}`} title={book.name} onClick={() => onSelect(book.id)}
+                        className={`relative shrink-0 flex items-center justify-center overflow-hidden font-alexandria font-bold cursor-pointer transition-transform duration-300 hover:-translate-y-2 motion-reduce:transition-none ${book.id === selectedId ? 'invisible' : ''}`}
+                        style={{ width: t, height: Math.round(bookH * tall(book.id)), borderRadius: '4px 4px 1px 1px', color: inkOn(color), ...coverBackground(color, 90) }}>
+                        {['8%', '88%'].map((top) => (
+                          <span key={top} aria-hidden="true" className="absolute inset-x-0" style={{ top, height: 4, background: 'linear-gradient(180deg,rgba(255,255,255,.3),rgba(0,0,0,.45))' }} />
+                        ))}
+                        <span className="truncate" style={{ writingMode: 'vertical-rl', maxHeight: '72%', fontSize: 12 }}>{book.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div aria-hidden="true" className="h-3 shrink-0" style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${caseColor} 80%, #000), color-mix(in srgb, ${caseColor} 62%, #000))` }} />
+              </section>
+            );
+          })}
+        </div>
+      </div>
+
+      {pulled && area.h > 0 && (
+        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 px-3 bg-[#F5F3EC]/95 dark:bg-[#141311]/95"
+          onClick={(e) => { if (e.target === e.currentTarget) onSelect(null); }}>
+          <div className="cursor-pointer" onClick={(e) => { if (!(e.target as HTMLElement).closest('button,input')) onOpen(pulled.id); }}>
+            <Pulled key={pulled.id} book={pulled} width={pulledW}>{renderCover(pulled.id)}</Pulled>
+          </div>
+          <Swatches label="لون الدفتر" colors={BOOK_COLORS} value={pulled.color || DEFAULT_COVER} onPick={(c) => onColor(pulled.id, c)} />
+          <div className="flex items-center gap-4 font-alexandria text-[13px] text-[#4A4742] dark:text-[#CFC8BA]">
+            <label className="flex items-center gap-1">
+              الرف
+              <select value={home(pulled)} onChange={(e) => onMove(pulled.id, e.target.value)} className="bg-transparent font-bold cursor-pointer">
+                {shelves.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </label>
+            <button type="button" onClick={() => onSelect(null)} className="cursor-pointer">إرجاع إلى الرف</button>
+          </div>
+        </div>
       )}
     </div>
   );

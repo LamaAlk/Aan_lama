@@ -397,6 +397,8 @@ export interface AyahFlowNode {
   items: AyahFlowItem[];
   /** لون غلاف الدفتر */
   color?: string;
+  /** رفه في الخزانة */
+  shelfId?: string;
 }
 
 /** What a task of «خطة اليوم» points at. notebook and pdf are ready for when محفوظ holds them. */
@@ -437,6 +439,9 @@ export interface AyahFlowPlaybackSettings {
 export interface AyahFlowState {
   /** رقم دفعة البطاقات الجاهزة التي وصلت (data/tahsinCard) */
   cardsVersion?: number;
+  /** رفوف الخزانة ولونها */
+  shelves?: Array<{ id: string; name: string }>;
+  shelfColor?: string;
   nodes: AyahFlowNode[];
   playback: AyahFlowPlaybackSettings;
 }
