@@ -73,9 +73,9 @@ export function barkTexture(): THREE.CanvasTexture {
   return t;
 }
 
-/** عشب قصير من أعلى، وقناع دائري تذوب به أطراف الأرض */
-export function groundTextures(): { color: THREE.CanvasTexture; shape: THREE.CanvasTexture } {
-  const N = 1024, rnd = chance(53), col = canvasOf(N, N), cut = canvasOf(256, 256);
+/** عشب قصير من أعلى */
+export function groundTexture(): THREE.CanvasTexture {
+  const N = 1024, rnd = chance(53), col = canvasOf(N, N);
   col.x.fillStyle = '#8ba653'; col.x.fillRect(0, 0, N, N);
   for (let i = 0; i < 90; i++) {
     const px = rnd() * N, py = rnd() * N, rr = 40 + rnd() * 120, g = col.x.createRadialGradient(px, py, 0, px, py, rr);
@@ -87,11 +87,8 @@ export function groundTextures(): { color: THREE.CanvasTexture; shape: THREE.Can
     col.x.strokeStyle = ['rgba(86,118,42,.5)', 'rgba(170,192,98,.45)', 'rgba(116,148,60,.5)'][i % 3];
     col.x.lineWidth = 1 + rnd(); col.x.beginPath(); col.x.moveTo(px, py); col.x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); col.x.stroke();
   }
-  const fade = cut.x.createRadialGradient(128, 128, 0, 128, 128, 127);
-  fade.addColorStop(0, '#fff'); fade.addColorStop(0.38, '#e6e6e6'); fade.addColorStop(0.7, '#6a6a6a'); fade.addColorStop(1, '#000');
-  cut.x.fillStyle = fade; cut.x.fillRect(0, 0, 256, 256);
-  const color = new THREE.CanvasTexture(col.c), shape = new THREE.CanvasTexture(cut.c);
+  const color = new THREE.CanvasTexture(col.c);
   color.colorSpace = THREE.SRGBColorSpace;
   color.anisotropy = 8;
-  return { color, shape };
+  return color;
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FRUITS, growth, SPRAYS, SPRAYS_PER_DHIKR, TREE_FULL } from './dhikrTree';
-import { barkTexture, groundTextures, leafTextures } from './dhikrTreeTextures';
+import { barkTexture, groundTexture, leafTextures } from './dhikrTreeTextures';
 
 /* شجرة الذكر ثلاثية الأبعاد. الهيكل المكتمل يُبنى مرة واحدة ببذرة عشوائية ثابتة، ثم يُحسب شكله
    عند أي عدد: الأغصان تطول وتغلظ، والأوراق تتفتح، ثم الأزهار، ثم ثمرة لكل مئة. */
@@ -134,6 +134,8 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   sun.shadow.bias = -0.0006;
   sun.shadow.radius = 3;
   Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 2.7, bottom: -2.7, near: 0.5, far: 17 });
+  // الشمس فوق الشجرة مباشرة، فينزل ظلها عموديًا على الأرض
+  sun.position.set(0, 8.6, 0);
   sun.target.position.set(0, 1.6, 0);
   scene.add(sky, sun, sun.target);
 
@@ -277,27 +279,30 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   picked.forEach((_, i) => fruitMesh.setColorAt(i, tint.set('#8fae3c')));
   tree.add(blossomMesh, fruitMesh);
 
-  // ---- أرض عشبية تذوب أطرافها، ويمتد عليها ظل الشجرة
-  const soilTex = groundTextures();
+  // ---- أرض دائرية مقصوصة لها سُمك، ويقع ظل الشجرة عليها عموديًا
+  const soil = groundTexture();
   const ground = new THREE.Group();
-  const lawn = new THREE.Mesh(new THREE.CircleGeometry(4.6, 64), new THREE.MeshStandardMaterial({ map: soilTex.color, alphaMap: soilTex.shape, transparent: true, depthWrite: false, roughness: 1 }));
-  lawn.rotation.x = -Math.PI / 2;
-  lawn.receiveShadow = true;
-  lawn.renderOrder = -1;
-  const BLADES = 420, blade = new THREE.ConeGeometry(0.012, 0.13, 3);
-  blade.translate(0, 0.06, 0);
+  const earth = new THREE.MeshStandardMaterial({ color: '#8a6744', roughness: 1 });
+  // وحدة نصف قطرها 1 وسمكها 1 وسطحها عند الصفر؛ تُمدّ بنصف القطر والسُمك المطلوبين
+  const slabGeo = new THREE.CylinderGeometry(1, 1, 1, 96);
+  slabGeo.translate(0, -0.5, 0);
+  const slab = new THREE.Mesh(slabGeo, [earth, new THREE.MeshStandardMaterial({ map: soil, roughness: 1 }), earth]);
+  slab.receiveShadow = true;
+  const BLADES = 260, blade = new THREE.ConeGeometry(0.012, 0.11, 3);
+  blade.translate(0, 0.05, 0);
   const grass = new THREE.InstancedMesh(blade, sway(new THREE.MeshStandardMaterial({ roughness: 0.9 })), BLADES);
   grass.receiveShadow = true;
   grass.frustumCulled = false;
   const lean = new THREE.Euler();
   for (let i = 0; i < BLADES; i++) {
-    const far = 0.22 + 2.3 * rnd() ** 0.8, a = rnd() * Math.PI * 2, k = 0.5 + rnd() * 0.8;
+    const far = 0.2 + 0.76 * Math.sqrt(rnd()), a = rnd() * Math.PI * 2, k = 0.5 + rnd() * 0.7;
     lean.set((rnd() - 0.5) * 0.7, rnd() * 6.3, (rnd() - 0.5) * 0.7);
-    grass.setMatrixAt(i, new THREE.Matrix4().compose(new V(Math.cos(a) * far, 0, Math.sin(a) * far), new THREE.Quaternion().setFromEuler(lean), new V(k, k * (1.1 - far * 0.25), k)));
+    grass.setMatrixAt(i, new THREE.Matrix4().compose(new V(Math.cos(a) * far, 0, Math.sin(a) * far), new THREE.Quaternion().setFromEuler(lean), new V(k, k, k)));
     grass.setColorAt(i, tint.set(['#7f9f45', '#6d8f3b', '#93b055', '#5f8236'][i % 4]));
   }
-  ground.add(lawn, grass);
+  ground.add(slab, grass);
   scene.add(ground);
+  let radius = 1;
 
   const seed = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), new THREE.MeshStandardMaterial({ color: '#a8723c', roughness: 0.5 }));
   seed.scale.set(0.8, 1.2, 0.8);
@@ -308,13 +313,11 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   const wingShape = new THREE.Shape();
   wingShape.moveTo(0, 0.012); wingShape.bezierCurveTo(0.02, 0.09, 0.1, 0.1, 0.1, 0.05); wingShape.bezierCurveTo(0.1, 0.02, 0.05, 0.005, 0.03, 0); wingShape.bezierCurveTo(0.08, -0.005, 0.08, -0.06, 0.045, -0.06); wingShape.bezierCurveTo(0.02, -0.06, 0.005, -0.02, 0, -0.012);
   const wing = new THREE.ShapeGeometry(wingShape, 6); wing.rotateX(-Math.PI / 2);
-  const flies = ['#f2a03d', '#7aa7e8', '#f4d35e', '#e07a9b'].map((c, i) => {
-    const m = new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.7 });
-    const g = new THREE.Group(), l = new THREE.Mesh(wing, m), r = new THREE.Mesh(wing, m), rs = new THREE.Group();
-    rs.add(r); rs.scale.x = -1; g.add(l, rs);
-    scene.add(g);
-    return { g, l, r, from: 0.6 + 0.12 * i, i };
-  });
+  const fly = new THREE.Group();
+  const wingMat = new THREE.MeshStandardMaterial({ color: '#f2a03d', side: THREE.DoubleSide, roughness: 0.7 });
+  const wingL = new THREE.Mesh(wing, wingMat), wingR = new THREE.Mesh(wing, wingMat), mirror = new THREE.Group();
+  mirror.add(wingR); mirror.scale.x = -1; fly.add(wingL, mirror);
+  scene.add(fly);
 
   // ---- بريق المراحل: ذرات ضوء تصعد عند كل مئة
   const SPARKS = 90, sparkLife = new Float32Array(SPARKS).fill(9), sparkAt = Array.from({ length: SPARKS }, () => ({ p: new V(), v: new V() }));
@@ -409,7 +412,8 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     seed.position.set(0.0, 0.075 - 0.09 * smooth(count), 0);
     // القصيرة تبقى قصيرة في المشهد، ولا تُقرَّب حتى تملأه
     frame = Math.max(tall, wide * 1.2, tall + (3 - tall) * 0.55);
-    ground.scale.setScalar(0.42 + 0.58 * smooth(g / 0.9));
+    radius = Math.max(0.55, wide * 0.72);
+    grass.scale.setScalar(radius);
   };
 
   // ---- الحركة
@@ -424,15 +428,17 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     renderer.setSize(w, h, false);
     dirty = true;
   };
-  const aimAt = (aspect: number) => {
+  /** يضبط سُمك الأرض ليظهر على الشاشة بعدد البكسلات المطلوب */
+  const TILT = 0.27;
+  const aimAt = (aspect: number, height: number, thick: number) => {
     camera.aspect = aspect;
     const top = frame * 1.05, bottom = -(frame * 0.16 + 0.12), half = Math.max((top - bottom) / 2, (wide * 1.08) / aspect), y = Math.max((top + bottom) / 2, bottom + half);
     const dist = half / Math.tan((camera.fov * Math.PI) / 360) + wide * 0.4;
-    // الشمس من اليمين وعلى ارتفاع متوسط، فيمتد الظل طويلًا إلى اليسار
-    sun.position.set(Math.sin(turn + 1.72) * 5.6, 6.1, Math.cos(turn + 1.72) * 5.6);
-    camera.position.set(Math.sin(turn) * dist, y + dist * 0.27, Math.cos(turn) * dist);
+    camera.position.set(Math.sin(turn) * dist, y + dist * TILT, Math.cos(turn) * dist);
     camera.lookAt(0, y, 0);
     camera.updateProjectionMatrix();
+    const perPixel = (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / height;
+    slab.scale.set(radius, thick * perPixel * Math.hypot(1, TILT), radius);
   };
   const draw = (now: number) => {
     if (!alive) return;
@@ -471,18 +477,17 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     sparkPos.needsUpdate = sparkCol.needsUpdate = true;
     sparks.visible = motes > 0 || pop < 4;
     sparks.material.size = 0.03 * frame + 0.02;
-    flies.forEach(({ g, l, r, from, i }) => {
-      g.visible = growth(shown) >= from;
-      if (!g.visible) return;
-      const t = wind.value * 0.32 + i * 1.9, flap = 0.35 + 0.75 * Math.abs(Math.sin(wind.value * 7 + i));
-      g.position.set(Math.cos(t) * (wide * 0.95 + 0.12 * Math.sin(t * 2.3)), 0.6 + 0.45 * i + 0.25 * Math.sin(t * 3.1), Math.sin(t) * (wide * 0.95 + 0.12 * Math.cos(t * 1.7)));
-      g.rotation.y = -t + Math.PI;
-      l.rotation.z = flap; r.rotation.z = flap;
-    });
+    fly.visible = growth(shown) >= 0.6;
+    if (fly.visible) {
+      const t = wind.value * 0.32, flap = 0.35 + 0.75 * Math.abs(Math.sin(wind.value * 7));
+      fly.position.set(Math.cos(t) * (wide * 0.95 + 0.12 * Math.sin(t * 2.3)), 0.6 + 0.25 * Math.sin(t * 3.1), Math.sin(t) * (wide * 0.95 + 0.12 * Math.cos(t * 1.7)));
+      fly.rotation.y = -t + Math.PI;
+      wingL.rotation.z = wingR.rotation.z = flap;
+    }
     // المشهد بملء الشاشة، والشجرة كاملة في مكانها المحدد منه
     const box = region(), full = canvas.getBoundingClientRect(), rw = Math.max(40, box?.width || full.width), rh = Math.max(40, box?.height || full.height);
     camera.setViewOffset(rw, rh, box ? full.left - box.left : 0, box ? full.top - box.top : 0, full.width, full.height);
-    aimAt(rw / rh);
+    aimAt(rw / rh, rh, 25);
     if (frames % 3 === 0 || moving || size !== drawn) renderer.shadowMap.needsUpdate = true;
     drawn = size;
     renderer.render(scene, camera);
@@ -495,9 +500,9 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       renderer.setSize(w, h, false);
       shape(nw);
       sparks.visible = false;
-      flies.forEach(({ g }) => { g.visible = false; });
+      fly.visible = false;
       camera.clearViewOffset();
-      aimAt(w / h);
+      aimAt(w / h, h, h * 0.05);
       renderer.shadowMap.needsUpdate = true;
       renderer.render(scene, camera);
       return canvas.toDataURL('image/webp', 0.88);
@@ -513,7 +518,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
         if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose());
         if (o instanceof THREE.InstancedMesh) o.dispose();
       });
-      [sparkTex, barkTex, leafTex.color, leafTex.shape, soilTex.color, soilTex.shape].forEach((x) => x.dispose());
+      [sparkTex, barkTex, leafTex.color, leafTex.shape, soil].forEach((x) => x.dispose());
       renderer.dispose();
       renderer.forceContextLoss();
     },

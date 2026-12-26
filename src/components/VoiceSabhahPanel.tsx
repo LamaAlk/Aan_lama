@@ -107,7 +107,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   const onCountRef = useRef(onCount);
   onCountRef.current = onCount;
 
-  const cycles = target > 0 ? Math.floor(count / target) : 0;
 
   // Live Engine & Sound Levels State
   const [mode, setMode] = useState<EngineMode>('idle');
@@ -849,7 +848,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           )}
 
           <div className="w-full h-full shrink-0 md:h-auto md:shrink md:flex-1 md:min-h-0 flex flex-col md:flex-row items-stretch gap-3 md:gap-5">
-          <MisbahaStage preview={preview} heading={<>
+          <MisbahaStage preview={preview} onTap={handleSabhahRingTap} heading={<>
             <DhikrHeading text={activePhraseText} target={target} onTarget={onTarget}>
               {/* Lama: the dhikr coloured by her five sound levels (the lam of «الله» purple) */}
               {activePhraseText.split(' ').map((word, w) => {
@@ -885,7 +884,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           <RingWithMic voice live={isActiveCapture} onVoice={onClose}>
           <MisbahaRing label="تسبيح أو إعلان نهاية الذكر" count={count} goal={target} onTap={handleSabhahRingTap}
             tone={matchPulse ? 'green' : isEnrollingFlow ? 'red' : undefined}
-            note={isEnrollingFlow ? `تدريب ${toArabicDigits(calibrationSegments.length)} / ${toArabicDigits(CALIBRATION_REPS)}` : cycles > 0 ? `/ ${target} · ${cycles} دورة` : undefined}
+            note={isEnrollingFlow ? `تدريب ${toArabicDigits(calibrationSegments.length)} / ${toArabicDigits(CALIBRATION_REPS)}` : undefined}
             className="w-[min(38vw,20dvh)] min-w-[128px] aspect-square md:w-[min(170px,22dvh)]" />
           </RingWithMic>
 

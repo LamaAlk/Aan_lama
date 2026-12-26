@@ -230,7 +230,6 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
   );
   const goal = Math.max(1, activeMis.goal || 100);
   const preview = useTreePreview(treeOf(activeMis), pressesOf(activeMis));
-  const completedRounds = Math.floor(activeMis.count / goal);
 
   return (
     <div className="relative flex flex-row w-full h-full overflow-hidden select-none text-[#1A1917] dark:text-[#F3EFE7] transition-colors">
@@ -240,10 +239,9 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
           onSelect={handleSelectGrouped} onTarget={handleSetGoal} onCount={handleVoiceCount} />
       ) : (
       <div className="relative flex-1 min-w-0 h-full flex flex-col px-2.5 md:px-5 pt-2.5 md:pt-[56px] pb-2.5 md:pb-4">
-        <MisbahaStage preview={preview} heading={<DhikrHeading text={activeMis.title} target={goal} onTarget={handleSetGoal} />}>
+        <MisbahaStage preview={preview} onTap={handleIncrement} heading={<DhikrHeading text={activeMis.title} target={goal} onTarget={handleSetGoal} />}>
           <RingWithMic voice={false} onVoice={toggleVoice}>
             <MisbahaRing label="تسبيح" count={activeMis.count} goal={goal} onTap={handleIncrement}
-              note={completedRounds > 0 ? `/ ${goal} · ${completedRounds} دورة` : undefined}
               className="w-[min(42vw,23dvh)] min-w-[140px] aspect-square md:w-[min(180px,24dvh)]" />
           </RingWithMic>
           {dhikrList}
