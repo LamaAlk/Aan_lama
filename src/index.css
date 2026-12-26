@@ -519,3 +519,5 @@ select:focus, select:focus-visible { outline: none; }
 .aan-cards-out { animation: aan-cards-out .32s cubic-bezier(.2,.9,.3,1) both; }
 .aan-cards-in { animation: aan-cards-out .28s cubic-bezier(.5,0,.8,.4) reverse both; }
 @keyframes aan-cards-out { from { transform: translateY(100%); opacity: .2; } to { transform: none; opacity: 1; } }
+/* أعلى القائمة يتلاشى بدل القص الحاد؛ وأسفلها يمتد خلف الملف فتدخل البطاقات فيه */
+.aan-cards-scroll { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px); mask-image: linear-gradient(to bottom, transparent, #000 24px); }

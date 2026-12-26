@@ -1731,8 +1731,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   {/* Aan_lama — layered file cards (1 · 1.5 · 2), then the  */}
                   {/* group gathered under frosted glass (5 · 6).            */}
                   {/* ======================================================= */}
-                  {docked && <div className="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden flex flex-col" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
-                  <div className={`mt-auto mx-auto w-full max-w-[360px] shrink-0 flex flex-col items-center pt-2 ${closingId === node.id ? 'aan-cards-in' : 'aan-cards-out'}`}>
+                  {docked && <div className="aan-cards-scroll relative z-0 flex-1 min-h-0 w-full -mb-[56px] overflow-y-auto overflow-x-hidden flex flex-col" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
+                  <div className={`mt-auto mx-auto w-full max-w-[360px] shrink-0 flex flex-col items-center pt-6 pb-[56px] ${closingId === node.id ? 'aan-cards-in' : 'aan-cards-out'}`}>
                   {node.items.length === 0 ? (
                     <button
                       type="button"
