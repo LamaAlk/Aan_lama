@@ -160,18 +160,20 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     if (!turn || !place || !live.current || !next.current) return;
     const { w, h } = size, { dir, drag, to } = turn;
     const W = spread ? w * 2 : w;
+    // في الورقة الواحدة: المحرك كعبه يسار، فيُعكس كله ويُعكس محتوى الورقة ليبقى مقروءًا، فيصير الكعب يمينًا
+    const mirror = !spread, fwd = mirror ? dir === 'next' : dir === 'prev';
     const copy = (el: Element, right = false) => {
       const sheet = document.createElement('div');
-      sheet.className = right ? 'flow-sheet flow-sheet-r' : 'flow-sheet';
-      sheet.innerHTML = el.innerHTML;
+      if (mirror) sheet.innerHTML = `<div class="flow-sheet absolute inset-0" style="transform:scaleX(-1)">${el.innerHTML}</div>`;
+      else { sheet.className = right ? 'flow-sheet flow-sheet-r' : 'flow-sheet'; sheet.innerHTML = el.innerHTML; }
       return sheet;
     };
     const host = document.createElement('div');
-    host.style.cssText = `width:${W}px;height:${h}px;position:relative;direction:ltr`;
+    host.style.cssText = `width:${W}px;height:${h}px;position:relative;direction:ltr;${mirror ? 'transform:scaleX(-1)' : ''}`;
     place.appendChild(host);
     // في الفتحة: الورقة اليسرى ثم اليمنى
     const both = (el: HTMLElement) => (spread ? [copy(el.children[0]), copy(el.children[1], true)] : [copy(el)]);
-    const out = both(live.current), into = both(next.current), start = dir === 'next' ? step : 0;
+    const out = both(live.current), into = both(next.current), start = fwd ? 0 : step;
     let begun = false, turned = false, over = false;
     const finish = () => {
       if (over) return;
@@ -186,14 +188,15 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     });
     pf.on('flip', () => { if (begun) turned = true; });
     pf.on('changeState', (e) => { if (begun && e.data === 'read') finish(); });
-    pf.loadFromHTML(dir === 'next' ? [...into, ...out] : [...out, ...into]);
+    pf.loadFromHTML(fwd ? [...out, ...into] : [...into, ...out]);
     pf.update();
     pf.turnToPage(start);
     flip.current = pf;
 
     const point = (): Point => {
       const dx = finger.current?.dx ?? 0, dy = finger.current?.dy ?? 0;
-      return { x: dir === 'next' ? Math.min(W - 4, Math.max(8, dx * 1.2)) : Math.max(8, Math.min(W - 8, W + dx * 1.2)), y: Math.max(h * 0.5, Math.min(h - 6, h - 6 - Math.abs(dx) * 0.3 + dy)) };
+      const x = dir === 'next' ? Math.min(W - 4, Math.max(8, dx * 1.2)) : Math.max(8, Math.min(W - 8, W + dx * 1.2));
+      return { x: mirror ? W - x : x, y: Math.max(h * 0.5, Math.min(h - 6, h - 6 - Math.abs(dx) * 0.3 + dy)) };
     };
     follow.current = () => { if (begun && !over && drag) pf.userMove(point(), true); };
     release.current = () => {
@@ -210,12 +213,13 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     const timer = window.setTimeout(() => {
       begun = true;
       if (drag) {
-        pf.startUserTouch({ x: dir === 'next' ? 6 : W - 6, y: h - 6 });
-        pf.userMove({ x: dir === 'next' ? 14 : W - 14, y: h - 6 }, true);
+        const edge = (by: number) => ({ x: fwd ? W - by : by, y: h - 6 });
+        pf.startUserTouch(edge(6));
+        pf.userMove(edge(14), true);
         follow.current();
         if (!finger.current || finger.current.up) release.current();
-      } else if (dir === 'next') pf.flipPrev('bottom');
-      else pf.flipNext('bottom');
+      } else if (fwd) pf.flipNext('bottom');
+      else pf.flipPrev('bottom');
     }, 20);
     // لا تعلق الورقة في منتصفها مهما حدث
     const guard = drag ? 0 : window.setTimeout(() => { turned = true; finish(); }, FLIP_MS + 700);
