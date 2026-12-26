@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookMarked, CalendarClock, ChevronDown, ChevronRight, FileText, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
+import { BookMarked, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FileText, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
 import { EarIcon, EyeIcon, MouthIcon } from './SenseIcons';
 import { PageRail } from './PageRail';
 import { TESTS, type TestKind } from './TestIcons';
@@ -107,8 +107,8 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   const tools = TOOLS.map(({ id, label, short, icon }) => (
     <button key={id} type="button" aria-label={label} title={label} disabled={id === 'report' && !canReport}
       onClick={() => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-tool', tool: id }, window.location.origin)}
-      className={`min-w-7 max-md:min-w-[23px] shrink-0 rounded-md flex flex-col items-center justify-center cursor-pointer md:!text-white disabled:opacity-40 disabled:cursor-default ${named ? 'h-10' : 'h-7'}`}>
-      {named && <span className="font-bold leading-none mb-1 whitespace-nowrap" style={{ fontSize: 8 }}>{short}</span>}
+      className={`min-w-7 max-md:min-w-[min(5.5vw,28px)] shrink-0 rounded-md flex flex-col items-center justify-center cursor-pointer md:!text-white disabled:opacity-40 disabled:cursor-default ${named ? 'h-10' : 'h-7'}`}>
+      {named && <span className="font-bold leading-none mb-1 whitespace-nowrap" style={{ fontSize: 7 }}>{short}</span>}
       {icon}
     </button>
   ));
@@ -132,19 +132,23 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   const kaleemTools = active && section === 'kaleem' && (
     <PageRail label="أقسام كليم">
       <div key={kaleemMode === 'test' ? 'tests' : 'senses'} className="kaleem-swap w-full flex flex-col max-md:flex-row items-center gap-1.5 max-md:gap-0 py-1.5">
-        <span aria-hidden="true" className="md:hidden shrink-0 w-px h-7 ms-1 me-1.5 bg-[#1A1917]" />
+        <span aria-hidden="true" className="md:hidden shrink-0 w-px h-7 ms-0.5 me-1 bg-[#1A1917]" />
         {kaleemMode === 'test' ? (
           <>
             <button type="button" aria-label="الرجوع من الاختبارات إلى أنماط الحفظ" title="الرجوع إلى أنماط الحفظ"
               onClick={() => { setKaleemMode(lastSense.current); sendMode(lastSense.current); }}
-              className="kaleem-word shrink-0 h-9 max-md:h-10 px-0.5 max-md:me-1.5 rounded-md text-[15px] md:text-[10px] cursor-pointer">إختبار</button>
-            <span className="shrink-0 flex flex-col max-md:flex-row items-center gap-1.5 max-md:gap-[5px]">
+              className="kaleem-word shrink-0 h-10 max-md:me-1 rounded-md flex flex-col max-md:flex-row items-center justify-center text-[14.5px] md:text-[10px] cursor-pointer">
+              <ChevronLeft className="md:hidden w-4 h-4 -me-0.5" />
+              <ChevronUp className="max-md:hidden w-4 h-4" />
+              <span>إختبار</span>
+            </button>
+            <span className="shrink-0 flex flex-col max-md:flex-row items-center gap-1.5 max-md:gap-[1.5px]">
               {TESTS.map(({ kind, label: name, short, icon: src }) => (
                 <button key={kind} type="button" aria-label={name} aria-pressed={test === kind} title={name}
                   onClick={() => { setTest(kind); sendMode('test', kind); }}
                   className="kaleem-level relative shrink-0 rounded-md flex flex-col items-center justify-center cursor-pointer px-[2px] pt-[2px] pb-[5px]">
                   {named && <span className="kaleem-name font-bold leading-none mb-0.5 text-center whitespace-nowrap md:whitespace-normal md:max-w-[30px]" style={{ fontSize: 7.5 }}>{short}</span>}
-                  <img src={src} alt="" draggable={false} className="block w-[30px] h-[22.2px]" />
+                  <img src={src} alt="" draggable={false} className="block w-[30px] max-md:w-[min(7.3vw,30px)] h-auto" />
                   {test === kind && <span aria-hidden="true" className="absolute bottom-[1px] inset-x-1 h-[2px] rounded-full bg-[#15803D]" />}
                 </button>
               ))}
@@ -158,7 +162,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
                 <span key={id} className={holds ? 'kaleem-group shrink-0 flex flex-col max-md:flex-row items-center gap-1 max-md:gap-0 rounded-md md:bg-[#1A1917]' : 'contents'}>
                   <button type="button" aria-label={label} aria-pressed={on} title={label}
                     onClick={() => { setKaleemMode(id); sendMode(id); }}
-                    className={`w-7 max-md:w-[26px] h-7 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${on ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
+                    className={`w-7 max-md:w-[min(6.6vw,28px)] h-7 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${on ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
                     {icon}
                   </button>
                   {holds && tools}
@@ -166,8 +170,8 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
               );
             })}
             <button type="button" aria-label="الاختبارات" title="الاختبارات" onClick={() => { setKaleemMode('test'); sendMode('test'); }}
-              className="kaleem-word shrink-0 max-md:ms-auto max-md:sticky max-md:left-0 h-10 px-0.5 rounded-md flex flex-col max-md:flex-row items-center justify-center gap-0.5 text-[15px] md:text-[10px] cursor-pointer">
-              <ChevronRight className="md:hidden w-4 h-4" />
+              className="kaleem-word shrink-0 max-md:ms-auto max-md:sticky max-md:left-0 h-10 rounded-md flex flex-col max-md:flex-row items-center justify-center text-[14.5px] md:text-[10px] cursor-pointer">
+              <ChevronRight className="md:hidden w-4 h-4 -me-0.5" />
               <span>إختبار</span>
               <ChevronDown className="max-md:hidden w-4 h-4" />
             </button>
