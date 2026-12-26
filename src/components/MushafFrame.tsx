@@ -107,7 +107,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   const tools = TOOLS.map(({ id, label, short, icon }) => (
     <button key={id} type="button" aria-label={label} title={label}
       onClick={() => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-tool', tool: id }, window.location.origin)}
-      className="kaleem-tool min-w-10 h-10 shrink-0 rounded-md flex flex-col items-center justify-center gap-1 cursor-pointer">
+      className="kaleem-tool w-[34px] max-md:w-auto max-md:min-w-9 h-10 shrink-0 rounded-md flex flex-col items-center justify-center gap-1 cursor-pointer">
       {icon}
       <span className="font-bold leading-none whitespace-nowrap" style={{ fontSize: 8.5 }}>{short}</span>
     </button>

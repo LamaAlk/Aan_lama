@@ -120,7 +120,7 @@ const Report: React.FC<{ onClose: () => void; onPickSupervisor: () => void; onOp
         <div className="shrink-0 p-3 pt-0 grid grid-cols-[1fr_auto_auto] gap-2">
           {supervisor
             ? <button type="button" disabled={empty || sending} onClick={() => void send()} className={`${button} min-w-0 px-2 truncate bg-[#2F6F6A] text-white`}>{sending ? 'جارٍ الإرسال…' : `إرسال إلى ${supervisor.name}`}</button>
-            : <button type="button" onClick={onPickSupervisor} className={`${button} px-2 bg-[#2F6F6A] text-white`}>تعيين مشرف لإرسال التقرير</button>}
+            : <button type="button" onClick={onPickSupervisor} className={`${button} px-2 bg-[#2F6F6A] text-white`}>تعيين مشرف</button>}
           <button type="button" disabled={empty} onClick={() => void copy()} className={`${button} px-4 bg-[#F1F1F1] dark:bg-[#23201B]`}>نسخ</button>
           <button type="button" onClick={onClose} className={`${button} px-4 bg-[#F1F1F1] dark:bg-[#23201B]`}>إغلاق</button>
         </div>
