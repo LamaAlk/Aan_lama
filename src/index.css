@@ -549,3 +549,8 @@ select:focus, select:focus-visible { outline: none; }
     -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   }
 }
+
+/* قلب الورقة: ظل أوضح تحت الورقة المرفوعة وعلى ثنيتها */
+.flow-book .stf__hardShadow, .flow-book .stf__hardInnerShadow { opacity: 1; }
+.flow-book .stf__outerShadow, .flow-book .stf__innerShadow { filter: contrast(1.35) brightness(.8); }
+.flow-book .stf__item.--soft { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }

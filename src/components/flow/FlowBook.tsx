@@ -10,7 +10,7 @@ import { BOOK_RATIO, DEFAULT_COVER, NOTEBOOK_W, FlowNotebookCover, coverBackgrou
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 /** ارتفاع ما فوق النص وتحته في الورقة، وهامشا النص يمينًا ويسارًا */
 const CHROME = 108, SIDE = 68;
-const FLIP_MS = 1100;
+const FLIP_MS = 1400;
 
 export interface BookCard {
   key: string;
@@ -151,7 +151,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   }, [activeKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const flip = useRef<PageFlip | null>(null);
-  const finger = useRef<{ id: number; x: number; y: number; t: number; dx: number; on: boolean; up: boolean } | null>(null);
+  const finger = useRef<{ id: number; x: number; y: number; t: number; dx: number; dy: number; on: boolean; up: boolean } | null>(null);
   const release = useRef<() => void>(() => undefined);
   const follow = useRef<() => void>(() => undefined);
 
@@ -181,7 +181,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     };
     const pf = new PageFlip(host, {
       width: w, height: h, size: 'fixed', minWidth: w, maxWidth: w, minHeight: h, maxHeight: h, startPage: start,
-      drawShadow: true, maxShadowOpacity: 0.5, flippingTime: FLIP_MS, usePortrait: !spread, autoSize: false, showCover: false,
+      drawShadow: true, maxShadowOpacity: 1, flippingTime: FLIP_MS, usePortrait: !spread, autoSize: false, showCover: false,
       useMouseEvents: false, showPageCorners: false, disableFlipByClick: false, mobileScrollSupport: false, startZIndex: 10,
     });
     pf.on('flip', () => { if (begun) turned = true; });
@@ -192,8 +192,8 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     flip.current = pf;
 
     const point = (): Point => {
-      const dx = finger.current?.dx ?? 0;
-      return { x: dir === 'next' ? Math.min(W - 4, Math.max(8, dx * 1.2)) : Math.max(8, Math.min(W - 8, W + dx * 1.2)), y: h - 6 };
+      const dx = finger.current?.dx ?? 0, dy = finger.current?.dy ?? 0;
+      return { x: dir === 'next' ? Math.min(W - 4, Math.max(8, dx * 1.2)) : Math.max(8, Math.min(W - 8, W + dx * 1.2)), y: Math.max(h * 0.5, Math.min(h - 6, h - 6 - Math.abs(dx) * 0.3 + dy)) };
     };
     follow.current = () => { if (begun && !over && drag) pf.userMove(point(), true); };
     release.current = () => {
@@ -233,12 +233,13 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   const down = (e: React.PointerEvent) => {
     const t = e.target as HTMLElement;
     if (e.button !== 0 || turn || t.closest('button,input,a,[data-rep-popover]') || (e.pointerType === 'mouse' && t.closest('p'))) return;
-    finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, on: false, up: false };
+    finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, dy: 0, on: false, up: false };
   };
   const move = (e: React.PointerEvent) => {
     const f = finger.current;
     if (!f || f.id !== e.pointerId || f.up) return;
     f.dx = e.clientX - f.x;
+    f.dy = e.clientY - f.y;
     if (!f.on) {
       if (Math.abs(f.dx) < 8 || Math.abs(f.dx) < Math.abs(e.clientY - f.y)) return;
       f.on = true;
