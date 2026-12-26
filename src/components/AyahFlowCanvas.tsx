@@ -1368,7 +1368,9 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           const card = node.items.find((it) => it.id === openCard) ?? node.items[0];
           const hasAudio = (it: AyahFlowItem) => it.kind !== 'dua' && it.kind !== 'note';
           return (
-            <div key={node.id} dir="rtl" className="absolute inset-0 z-[45] flex flex-col gap-2 px-3 md:px-8 pt-12 md:pt-20 pb-2 md:pb-5 overflow-hidden landscape:md:right-[29%]">
+            <React.Fragment key={node.id}>
+            <div aria-hidden="true" className="aan-open-veil fixed inset-0 z-[44]" onClick={() => toggleOpened(node.id)} />
+            <div dir="rtl" className="absolute inset-0 z-[45] flex flex-col gap-2 px-3 md:px-8 pt-12 md:pt-20 pb-2 md:pb-5 overflow-hidden landscape:md:right-[29%]">
               <div className="relative flex-1 min-h-0 min-w-0 w-full flex flex-col items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
                   {node.items.length === 0 ? (
                     <button
@@ -1572,6 +1574,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                 </div>
               )}
             </div>
+            </React.Fragment>
           );
         })}
 
