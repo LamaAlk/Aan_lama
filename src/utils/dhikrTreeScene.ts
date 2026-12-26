@@ -55,7 +55,7 @@ function growSkeleton(rnd: () => number): Branch[] {
   const all: Branch[] = [];
   const add = (b: Omit<Branch, 'from' | 'size'>) => { const x = { ...b, from: new V(), size: 0 }; all.push(x); return x; };
   const none = new V();
-  const trunk = add({ parent: null, at: 0, dir: new V(0.1, 1, 0.04).normalize(), bend: new V(-0.12, 0, 0.05), wave: new V(0.05, 0, -0.03), len: 2.15, rad: 0.25, birth: -0.06, span: 0.8, depth: 0 });
+  const trunk = add({ parent: null, at: 0, dir: new V(0.1, 1, 0.04).normalize(), bend: new V(-0.12, 0, 0.05), wave: new V(0.05, 0, -0.03), len: 2.55, rad: 0.25, birth: -0.06, span: 0.8, depth: 0 });
   const tangent = (b: Branch, t: number) => tangentOf(b, t, new V());
   const side = (axis: THREE.Vector3, turn: number, open: number) => {
     const u = new V(Math.cos(turn), 0, Math.sin(turn));
@@ -282,7 +282,8 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   // ---- أرض دائرية مقصوصة لها سُمك، ويقع ظل الشجرة عليها عموديًا
   const soil = groundTexture();
   const ground = new THREE.Group();
-  const earth = new THREE.MeshStandardMaterial({ color: '#8a6744', roughness: 1 });
+  // سُمك أبيض
+  const earth = new THREE.MeshBasicMaterial({ color: '#f8f8f6', toneMapped: false });
   // وحدة نصف قطرها 1 وسمكها 1 وسطحها عند الصفر؛ تُمدّ بنصف القطر والسُمك المطلوبين
   const slabGeo = new THREE.CylinderGeometry(1, 1, 1, 96);
   slabGeo.translate(0, -0.5, 0);
@@ -300,7 +301,11 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     grass.setMatrixAt(i, new THREE.Matrix4().compose(new V(Math.cos(a) * far, 0, Math.sin(a) * far), new THREE.Quaternion().setFromEuler(lean), new V(k, k, k)));
     grass.setColorAt(i, tint.set(['#7f9f45', '#6d8f3b', '#93b055', '#5f8236'][i % 4]));
   }
-  ground.add(slab, grass);
+  // أرضية شفافة تحت القرص لا يظهر منها إلا الظل الخارج عن الدائرة
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.ShadowMaterial({ opacity: 0.16, depthWrite: false }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  ground.add(floor, slab, grass);
   scene.add(ground);
   let radius = 1;
 
@@ -309,28 +314,27 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
   seed.castShadow = true;
   scene.add(seed);
 
-  // ---- الفراشات
-  const wingShape = new THREE.Shape();
-  wingShape.moveTo(0, 0.012); wingShape.bezierCurveTo(0.02, 0.09, 0.1, 0.1, 0.1, 0.05); wingShape.bezierCurveTo(0.1, 0.02, 0.05, 0.005, 0.03, 0); wingShape.bezierCurveTo(0.08, -0.005, 0.08, -0.06, 0.045, -0.06); wingShape.bezierCurveTo(0.02, -0.06, 0.005, -0.02, 0, -0.012);
-  const wing = new THREE.ShapeGeometry(wingShape, 6); wing.rotateX(-Math.PI / 2);
-  const fly = new THREE.Group();
-  const wingMat = new THREE.MeshStandardMaterial({ color: '#f2a03d', side: THREE.DoubleSide, roughness: 0.7 });
-  const wingL = new THREE.Mesh(wing, wingMat), wingR = new THREE.Mesh(wing, wingMat), mirror = new THREE.Group();
-  mirror.add(wingR); mirror.scale.x = -1; fly.add(wingL, mirror);
-  scene.add(fly);
-
-  // ---- بريق المراحل: ذرات ضوء تصعد عند كل مئة
+  // ---- بريق المراحل: لمعات تصعد عند كل مئة
   const SPARKS = 90, sparkLife = new Float32Array(SPARKS).fill(9), sparkAt = Array.from({ length: SPARKS }, () => ({ p: new V(), v: new V() }));
   const sparkGeo = new THREE.BufferGeometry(), sparkPos = new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3), sparkCol = new THREE.BufferAttribute(new Float32Array(SPARKS * 4), 4);
   sparkGeo.setAttribute('position', sparkPos); sparkGeo.setAttribute('color', sparkCol);
   const dot = document.createElement('canvas'); dot.width = dot.height = 64;
   const pen = dot.getContext('2d');
-  if (pen) { const g = pen.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.35, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); pen.fillStyle = g; pen.fillRect(0, 0, 64, 64); }
+  if (pen) {
+    // لمعة: قلب صغير وشعاعان متقاطعان
+    const g = pen.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.16, 'rgba(255,255,255,.9)'); g.addColorStop(0.45, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    pen.fillStyle = g; pen.fillRect(0, 0, 64, 64);
+    pen.fillStyle = '#fff';
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      pen.beginPath(); pen.moveTo(32 - 31 * dx, 32 - 31 * dy); pen.lineTo(32 + 4 * dy, 32 + 4 * dx); pen.lineTo(32 + 31 * dx, 32 + 31 * dy); pen.lineTo(32 - 4 * dy, 32 - 4 * dx); pen.fill();
+    }
+  }
   const sparkTex = new THREE.CanvasTexture(dot);
-  const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ size: 0.12, map: sparkTex, vertexColors: true, transparent: true, depthWrite: false }));
+  const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ size: 0.16, map: sparkTex, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false }));
   sparks.frustumCulled = false;
   scene.add(sparks);
-  const GOLD = [new THREE.Color('#e9a820'), new THREE.Color('#f6cf5a'), new THREE.Color('#d98324')];
+  // أبيض، أصفر مبيضّ، أخضر نيون مبيضّ
+  const GLINT = [new THREE.Color('#ffffff'), new THREE.Color('#fff59a'), new THREE.Color('#b6ff9e')];
   const light = (k: number, frame: number) => {
     const a = Math.random() * Math.PI * 2, r = (0.1 + 0.42 * Math.random()) * frame, s = sparkAt[k];
     s.p.set(Math.cos(a) * r, Math.random() * 0.55 * frame, Math.sin(a) * r);
@@ -411,8 +415,8 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     seed.visible = count < 1;
     seed.position.set(0.0, 0.075 - 0.09 * smooth(count), 0);
     // القصيرة تبقى قصيرة في المشهد، ولا تُقرَّب حتى تملأه
-    frame = Math.max(tall, wide * 1.2, tall + (3 - tall) * 0.55);
-    radius = Math.max(0.55, wide * 0.72);
+    frame = Math.max(tall, wide * 1.2, tall + (3.3 - tall) * 0.55);
+    radius = Math.max(0.46, wide * 0.6);
     grass.scale.setScalar(radius);
   };
 
@@ -439,6 +443,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     camera.updateProjectionMatrix();
     const perPixel = (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / height;
     slab.scale.set(radius, thick * perPixel * Math.hypot(1, TILT), radius);
+    floor.position.y = -slab.scale.y;
   };
   const draw = (now: number) => {
     if (!alive) return;
@@ -471,19 +476,12 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       if (k < motes && sparkLife[k] > 1 && pop > 1) { light(k, frame); s.v.multiplyScalar(0.55); sparkLife[k] *= 5; }
       s.p.addScaledVector(s.v, dt * (sparkLife[k] > 0 ? 1 : 0));
       sparkPos.setXYZ(k, s.p.x, s.p.y, s.p.z);
-      const c = GOLD[k % 3], a = sparkLife[k] <= 0 || sparkLife[k] >= 1 ? 0 : Math.sin(sparkLife[k] * Math.PI);
+      const c = GLINT[k % 3], a = sparkLife[k] <= 0 || sparkLife[k] >= 1 ? 0 : Math.sin(sparkLife[k] * Math.PI);
       sparkCol.setXYZW(k, c.r, c.g, c.b, a);
     }
     sparkPos.needsUpdate = sparkCol.needsUpdate = true;
     sparks.visible = motes > 0 || pop < 4;
-    sparks.material.size = 0.03 * frame + 0.02;
-    fly.visible = growth(shown) >= 0.6;
-    if (fly.visible) {
-      const t = wind.value * 0.32, flap = 0.35 + 0.75 * Math.abs(Math.sin(wind.value * 7));
-      fly.position.set(Math.cos(t) * (wide * 0.95 + 0.12 * Math.sin(t * 2.3)), 0.6 + 0.25 * Math.sin(t * 3.1), Math.sin(t) * (wide * 0.95 + 0.12 * Math.cos(t * 1.7)));
-      fly.rotation.y = -t + Math.PI;
-      wingL.rotation.z = wingR.rotation.z = flap;
-    }
+    sparks.material.size = 0.05 * frame + 0.03;
     // المشهد بملء الشاشة، والشجرة كاملة في مكانها المحدد منه
     const box = region(), full = canvas.getBoundingClientRect(), rw = Math.max(40, box?.width || full.width), rh = Math.max(40, box?.height || full.height);
     camera.setViewOffset(rw, rh, box ? full.left - box.left : 0, box ? full.top - box.top : 0, full.width, full.height);
@@ -500,7 +498,6 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       renderer.setSize(w, h, false);
       shape(nw);
       sparks.visible = false;
-      fly.visible = false;
       camera.clearViewOffset();
       aimAt(w / h, h, h * 0.05);
       renderer.shadowMap.needsUpdate = true;

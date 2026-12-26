@@ -192,7 +192,7 @@ export default function App() {
   const rightPageHandleRef = useRef<MushafPageHandle | null>(null);
 
   // Reading preferences
-  const [readingMode, setReadingMode] = useState<ReadingMode>('trace');
+  const [readingMode, setReadingMode] = useState<ReadingMode>('full');
   const [fontSize, setFontSize] = useState<number>(34);
   const [theme, setTheme] = useState<ReadingTheme>(() => loadTheme());
 

@@ -36,3 +36,34 @@ export function treeStage(n: number): { name: string; leaves: string } {
     leaves,
   };
 }
+
+/** مراحل لمى الخمس: المستخدم يحدد أقصى عدد ضغطات فقط، والمراحل تُحسب منه.
+ * at = نصيب المرحلة من الأقصى، tree = حجمها في المشهد (عند الأقصى 10000 يتطابقان) */
+export const TREE_STAGES = [
+  { name: 'نبتة', at: 0.001, tree: 10 },
+  { name: 'شتلة', at: 0.01, tree: 100 },
+  { name: 'براعم', at: 0.05, tree: 500 },
+  { name: 'مكتملة', at: 0.1, tree: TREE_FULL },
+  { name: 'مثمرة', at: 1, tree: TREE_FRUITS_FULL },
+] as const;
+export const TREE_MAX_MIN = 100;
+export const TREE_MAX_MAX = 1_000_000;
+
+export const stagePresses = (max: number) => TREE_STAGES.map((s, i) => Math.max(i + 1, Math.round(max * s.at)));
+
+/** يحوّل بين سلّم وسلّم، خطًّا بين كل مرحلتين */
+function between(n: number, from: readonly number[], to: readonly number[]) {
+  let a = 0, b = 0;
+  for (let i = 0; i < from.length; i++) {
+    if (n <= from[i]) return b + ((n - a) / (from[i] - a)) * (to[i] - b);
+    a = from[i];
+    b = to[i];
+  }
+  return b;
+}
+const SIZES = TREE_STAGES.map((s) => s.tree);
+export const toTree = (presses: number, max: number) => between(Math.max(0, presses), stagePresses(max), SIZES);
+export const fromTree = (tree: number, max: number) => Math.round(between(tree, SIZES, stagePresses(max)));
+
+/** حروف الذكر بلا تشكيل ولا مسافات */
+export const dhikrLetters = (text: string) => (text.match(/[\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/g) ?? []).length;

@@ -271,13 +271,13 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
           aria-pressed={isTraceActive}
           aria-label="التمرير بالإصبع"
           title={isTraceActive ? 'التمرير بالإصبع مفعّل' : 'تفعيل التمرير بالإصبع'}
-          className={`w-[44px] h-[44px] flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+          className={`w-[40px] h-[40px] rounded-full overflow-hidden -translate-y-[12px] bg-white dark:bg-[#23201B] shadow-[0_3px_10px_-2px_rgba(0,0,0,0.28)] flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
             isTraceActive
               ? 'text-[#00C853] dark:text-[#3DF08A]'
               : 'text-[#1C1917] mono:text-black dark:text-[#F2ECE0]'
           }`}
         >
-          <FingerReadIcon h={42} small />
+          <FingerReadIcon h={30} small />
         </button>
 
         <button

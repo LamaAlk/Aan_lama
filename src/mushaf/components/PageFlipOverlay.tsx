@@ -217,6 +217,9 @@ function cloneLiveSheetElement(sourceEl: HTMLElement | null, fallbackPage: numbe
   return wrapper;
 }
 
+/** مدة قلب الورقة */
+const FLIP_MS = 1300;
+
 type SessionMode = 'idle' | 'hover' | 'drag' | 'programmatic';
 
 /**
@@ -544,7 +547,7 @@ export const PageFlipOverlay = forwardRef<PageFlipOverlayHandle, PageFlipOverlay
 
           clearTimers();
 
-          const flippingTime = 800;
+          const flippingTime = FLIP_MS;
           const corner: FlipCorner = req.corner ?? 'bottom';
 
           let deck: HTMLElement[];
@@ -667,7 +670,7 @@ export const PageFlipOverlay = forwardRef<PageFlipOverlayHandle, PageFlipOverlay
       sessionModeRef.current = 'hover';
       setIsCanvasActive(true);
 
-      const pf = mountOrUpdateDeck(deck, startIdx, isDouble, 800);
+      const pf = mountOrUpdateDeck(deck, startIdx, isDouble, FLIP_MS);
       if (!pf) {
         closeSession();
         return;
@@ -714,7 +717,7 @@ export const PageFlipOverlay = forwardRef<PageFlipOverlayHandle, PageFlipOverlay
 
       if (sessionModeRef.current === 'idle') {
         const { deck, startIdx } = buildInteractiveDeck();
-        const pf = mountOrUpdateDeck(deck, startIdx, isDouble, 800);
+        const pf = mountOrUpdateDeck(deck, startIdx, isDouble, FLIP_MS);
         if (!pf) return;
       }
 
@@ -780,8 +783,8 @@ export const PageFlipOverlay = forwardRef<PageFlipOverlayHandle, PageFlipOverlay
         if (!stageRect) return;
 
         // Check if cursor moved outside the corner zone -> release hover curl smoothly
-        const cornerZoneW = 112;
-        const cornerZoneH = 112;
+        const cornerZoneW = 72;
+        const cornerZoneH = 72;
         const inLeftCorner =
           canGoNext && pos.x <= cornerZoneW && (pos.y <= cornerZoneH || pos.y >= stageRect.height - cornerZoneH);
         const inRightCorner =
@@ -875,18 +878,8 @@ export const PageFlipOverlay = forwardRef<PageFlipOverlayHandle, PageFlipOverlay
             pf.flipNext(corner);
           }
         } else {
-          // Dragged by hand: the leaf follows the finger, and once it is past a third of the way it
-          // carries on to the end by itself; otherwise it goes back.
-          let carried = false;
-          const fc = pf.getFlipController() as any;
-          const at = fc?.calc?.getPosition?.();
-          const rect = fc?.getBoundsRect?.();
-          if (at && rect && at.x < rect.pageWidth * 0.4 && typeof fc.animateFlippingTo === 'function') {
-            pf.userStop(pos, true);
-            fc.animateFlippingTo(at, { x: -rect.pageWidth, y: fc.calc.getCorner() === 'bottom' ? rect.height : 0 }, true);
-            carried = true;
-          }
-          if (!carried) pf.userStop(pos, false);
+          // Dragged by hand: the leaf follows the finger; past half the way it turns, otherwise it goes back.
+          pf.userStop(pos, false);
         }
       } catch {
         closeSession();
@@ -897,7 +890,7 @@ export const PageFlipOverlay = forwardRef<PageFlipOverlayHandle, PageFlipOverlay
         if (sessionModeRef.current === 'drag') {
           closeSession();
         }
-      }, 1150);
+      }, FLIP_MS + 500);
     };
 
     const handleStagePointerLeave = () => {
@@ -959,7 +952,7 @@ export const PageFlipOverlay = forwardRef<PageFlipOverlayHandle, PageFlipOverlay
                   title="اسحب أو انقر لتقليب الصفحة التالية"
                   onPointerEnter={(e) => handleCornerHoverEnter('left', 'bottom', e)}
                   onPointerDown={(e) => handleCornerPointerDown('left', 'bottom', e)}
-                  className="pointer-events-auto absolute bottom-0 left-0 w-24 h-24 cursor-grab active:cursor-grabbing touch-none bg-transparent focus-visible:outline-none"
+                  className="pointer-events-auto absolute bottom-0 left-0 w-14 h-14 cursor-grab active:cursor-grabbing touch-none bg-transparent focus-visible:outline-none"
                 />
                 <button
                   type="button"
@@ -967,7 +960,7 @@ export const PageFlipOverlay = forwardRef<PageFlipOverlayHandle, PageFlipOverlay
                   title="اسحب أو انقر لتقليب الصفحة التالية"
                   onPointerEnter={(e) => handleCornerHoverEnter('left', 'top', e)}
                   onPointerDown={(e) => handleCornerPointerDown('left', 'top', e)}
-                  className="pointer-events-auto absolute top-0 left-0 w-20 h-20 cursor-grab active:cursor-grabbing touch-none bg-transparent focus-visible:outline-none"
+                  className="pointer-events-auto absolute top-0 left-0 w-12 h-12 cursor-grab active:cursor-grabbing touch-none bg-transparent focus-visible:outline-none"
                 />
                 {isNormalMode && (
                   <div
@@ -981,7 +974,7 @@ export const PageFlipOverlay = forwardRef<PageFlipOverlayHandle, PageFlipOverlay
                         e
                       )
                     }
-                    className="pointer-events-auto absolute top-20 bottom-24 left-0 w-9 cursor-grab active:cursor-grabbing touch-none"
+                    className="pointer-events-auto absolute top-20 bottom-24 left-0 w-5 cursor-grab active:cursor-grabbing touch-none"
                   />
                 )}
               </>
@@ -996,7 +989,7 @@ export const PageFlipOverlay = forwardRef<PageFlipOverlayHandle, PageFlipOverlay
                   title="اسحب أو انقر للعودة للصفحة السابقة"
                   onPointerEnter={(e) => handleCornerHoverEnter('right', 'bottom', e)}
                   onPointerDown={(e) => handleCornerPointerDown('right', 'bottom', e)}
-                  className="pointer-events-auto absolute bottom-0 right-0 w-24 h-24 cursor-grab active:cursor-grabbing touch-none bg-transparent focus-visible:outline-none"
+                  className="pointer-events-auto absolute bottom-0 right-0 w-14 h-14 cursor-grab active:cursor-grabbing touch-none bg-transparent focus-visible:outline-none"
                 />
                 <button
                   type="button"
@@ -1004,7 +997,7 @@ export const PageFlipOverlay = forwardRef<PageFlipOverlayHandle, PageFlipOverlay
                   title="اسحب أو انقر للعودة للصفحة السابقة"
                   onPointerEnter={(e) => handleCornerHoverEnter('right', 'top', e)}
                   onPointerDown={(e) => handleCornerPointerDown('right', 'top', e)}
-                  className="pointer-events-auto absolute top-0 right-0 w-20 h-20 cursor-grab active:cursor-grabbing touch-none bg-transparent focus-visible:outline-none"
+                  className="pointer-events-auto absolute top-0 right-0 w-12 h-12 cursor-grab active:cursor-grabbing touch-none bg-transparent focus-visible:outline-none"
                 />
                 {isNormalMode && (
                   <div
@@ -1018,7 +1011,7 @@ export const PageFlipOverlay = forwardRef<PageFlipOverlayHandle, PageFlipOverlay
                         e
                       )
                     }
-                    className="pointer-events-auto absolute top-20 bottom-24 right-0 w-9 cursor-grab active:cursor-grabbing touch-none"
+                    className="pointer-events-auto absolute top-20 bottom-24 right-0 w-5 cursor-grab active:cursor-grabbing touch-none"
                   />
                 )}
               </>

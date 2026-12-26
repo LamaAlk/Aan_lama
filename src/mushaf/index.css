@@ -78,7 +78,6 @@
   .mono .quran-stage { background-color: #F0F0F0; background-image: none; }
   .mono .quran-sheet { background-color: #FFFFFF; box-shadow: none; }
   .mono .book-curve-single { background: none; }
-  .mono .quran-lit { background-color: #F1F1F1; box-shadow: none; }
   .mono .quran-stat { background-color: #FFFFFF; }
   .mono .quran-bar { background-color: transparent; border-color: transparent; }
 }
@@ -534,3 +533,7 @@ input[type='range'].mushaf-slider:active::-webkit-slider-thumb {
 
 /* لمى: بلا إطار أسود حول القوائم بعد النقر عليها */
 select:focus, select:focus-visible { outline: none; }
+
+/* لمى: أثناء التتبع بالإصبع السطر أبيض وبقية الصفحة رمادية */
+:root:not(.dark) .quran-sheet:has(.quran-lit) { background-color: #EAEAEA; background-image: none; }
+:root:not(.dark) .quran-lit { background-color: #FFFFFF; box-shadow: 0 1px 8px rgba(0, 0, 0, 0.08); }

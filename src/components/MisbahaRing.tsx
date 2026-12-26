@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic } from 'lucide-react';
 import type { DhikrTreeScene } from '../utils/dhikrTreeScene';
-import { PREVIEW_SECONDS, previewCount, treeStage } from '../utils/dhikrTree';
+import {
+  PREVIEW_SECONDS, TREE_MAX_MAX, TREE_MAX_MIN, TREE_STAGES, dhikrLetters, fromTree, previewCount, stagePresses, toTree, treeStage,
+} from '../utils/dhikrTree';
 
 const BEADS = 33;
 
@@ -44,10 +46,12 @@ export const MisbahaRing: React.FC<{
   );
 };
 
-const SIZES = [30, 100, 1000];
+const MAX_KEY = 'misbaha_tree_max_v1';
+const clampMax = (n: number) => Math.min(TREE_MAX_MAX, Math.max(TREE_MAX_MIN, Math.round(n)));
+const ar = (n: number) => n.toLocaleString('ar-SA');
 
-/** صور ثابتة لحجم الشجرة عند 30 و100 و1000 ضغطة */
-function useSizeShots(open: boolean) {
+/** صور ثابتة لحجم الشجرة في كل مرحلة */
+function useStageShots(open: boolean) {
   const [shots, setShots] = useState<string[]>([]);
   useEffect(() => {
     if (!open || shots.length) return;
@@ -56,7 +60,7 @@ function useSizeShots(open: boolean) {
       if (!live) return;
       try {
         const scene = createDhikrTree(document.createElement('canvas'), 0, () => false, () => null, false);
-        setShots(SIZES.map((n) => scene.still(n, 240, 264)));
+        setShots(TREE_STAGES.map((s) => scene.still(s.tree, 120, 132)));
         scene.dispose();
       } catch {
         // الجهاز لا يدعم الرسم ثلاثي الأبعاد: تبقى الأعداد وحدها
@@ -67,31 +71,62 @@ function useSizeShots(open: boolean) {
   return shots;
 }
 
-/** علامة التعجب: ما بلغته الشجرة وأحجامها، مخفية حتى لا تشغل المسبّح. ووقت التسريع تظهر الأعداد وحدها */
-const TreeStage: React.FC<{ tree: number; presses: number; playing: boolean }> = ({ tree, presses, playing }) => {
+/** إعدادات الشجرة: أقصى مدى يحدده المستخدم، ومنه خمس مراحل بعدد ضغطاتها وحروفها */
+const TreeSettings: React.FC<{ preview: TreePreview; text: string }> = ({ preview: { presses, max, setMax }, text }) => {
   const [open, setOpen] = useState(false);
-  const shots = useSizeShots(open);
+  const [draft, setDraft] = useState(String(max));
+  useEffect(() => setDraft(String(max)), [max, open]);
+  const shots = useStageShots(open);
+  const letters = dhikrLetters(text);
+  const needs = stagePresses(max);
+  const next = needs.findIndex((n) => presses < n);
+  const current = next === -1 ? needs.length - 1 : next - 1;
   return (
-    <div dir="rtl" className="relative shrink-0 flex items-center justify-center gap-2 text-sm leading-5">
+    <>
+      <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
+        className="absolute top-1 left-1/2 -translate-x-1/2 z-10 h-7 px-3 rounded-full bg-white/70 dark:bg-white/15 text-xs font-bold whitespace-nowrap cursor-pointer">إعدادات الشجرة</button>
       {open && (
-        <div className="absolute bottom-full mb-2 inset-x-0 mx-auto w-[min(340px,94vw)] z-20 flex justify-center gap-1 rounded-2xl bg-white/90 dark:bg-[#1A1917]/90 p-2">
-          {SIZES.map((n, i) => (
-            <figure key={n} className="flex-1 min-w-0 text-center">
-              {shots[i] ? <img src={shots[i]} alt="" draggable={false} className="w-full aspect-[10/11] object-contain" /> : <span className="block w-full aspect-[10/11]" />}
-              <figcaption className="text-xs tabular-nums">{n.toLocaleString('ar-SA')} ضغطة</figcaption>
-            </figure>
-          ))}
+        <div role="dialog" aria-label="إعدادات الشجرة" dir="rtl" onClick={() => setOpen(false)}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/25 p-3">
+          <div onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[360px] max-h-full overflow-y-auto rounded-3xl bg-white dark:bg-[#1A1917] p-3 text-[#1A1917] dark:text-[#F3EFE7] flex flex-col gap-1.5">
+            <label className="flex items-center justify-between gap-2 text-sm font-bold">
+              <span>أقصى مدى (ضغطة)</span>
+              <input type="text" inputMode="numeric" value={draft} onFocus={(e) => e.target.select()}
+                onChange={(e) => setDraft(e.target.value.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, ''))}
+                onBlur={() => { const v = Number(draft) > 0 ? clampMax(Number(draft)) : max; setMax(v); setDraft(String(v)); }}
+                onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                className="w-28 h-9 rounded-xl bg-black/5 dark:bg-white/10 text-center tabular-nums outline-none" />
+            </label>
+            <ol className="flex flex-col gap-1">
+              {TREE_STAGES.map((s, i) => (
+                <li key={s.name} aria-current={i === current ? 'step' : undefined}
+                  className={`flex items-center gap-2 rounded-2xl px-2 ${i === current ? 'bg-[#15803D]/12' : ''}`}>
+                  {shots[i] ? <img src={shots[i]} alt="" draggable={false} className="w-12 h-[52px] object-contain shrink-0" /> : <span className="w-12 h-[52px] shrink-0" />}
+                  <b className="flex-1 text-sm">{s.name}</b>
+                  <span className="text-left text-xs leading-5 tabular-nums">
+                    <span className="block font-bold">{ar(needs[i])} ضغطة</span>
+                    <span className="block opacity-70">{ar(needs[i] * letters)} حرف</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="text-center text-xs tabular-nums opacity-75">بلغت {ar(presses)} ضغطة · {ar(presses * letters)} حرف</p>
+            <button type="button" onClick={() => setOpen(false)} className="self-center h-8 px-6 rounded-full bg-[#15803D] text-white text-sm font-bold cursor-pointer">رجوع</button>
+          </div>
         </div>
       )}
-      <button type="button" aria-label="الضغطات والورق وأحجام الشجرة" aria-expanded={open} onClick={() => setOpen(!open)}
-        className="w-6 h-6 rounded-full flex items-center justify-center bg-white/60 dark:bg-white/15 font-bold cursor-pointer">!</button>
-      {(open || playing) && <>
-        <span className="tabular-nums">{presses.toLocaleString('ar-SA')} ضغطة</span>
-        <span className="tabular-nums opacity-75">{treeStage(tree).leaves}</span>
-      </>}
-    </div>
+    </>
   );
 };
+
+/** وقت التسريع تظهر الأعداد تحت الشجرة */
+const TreeStage: React.FC<{ tree: number; presses: number }> = ({ tree, presses }) => (
+  <div dir="rtl" className="shrink-0 flex items-center justify-center gap-2 text-sm leading-5">
+    <span className="tabular-nums">{ar(presses)} ضغطة</span>
+    <span className="tabular-nums opacity-75">{treeStage(tree).leaves}</span>
+  </div>
+);
 
 const HIDDEN_KEY = 'misbaha_no_tree_v1';
 /** تسريع مراحل الشجرة كلها في دقيقة (لا يغيّر العدد المحفوظ)، وإخفاء الشجرة */
@@ -104,6 +139,11 @@ export function useTreePreview(real: number, presses: number) {
     try { localStorage.setItem(HIDDEN_KEY, on ? '1' : '0'); } catch { /* private window */ }
   };
   const playing = preview !== null;
+  const [max, setMaxState] = useState(() => { try { return clampMax(Number(localStorage.getItem(MAX_KEY)) || 10000); } catch { return 10000; } });
+  const setMax = (n: number) => {
+    setMaxState(n);
+    try { localStorage.setItem(MAX_KEY, String(n)); } catch { /* private window */ }
+  };
   useEffect(() => {
     if (!playing) return;
     const began = performance.now();
@@ -113,7 +153,7 @@ export function useTreePreview(real: number, presses: number) {
     }, 100);
     return () => window.clearInterval(id);
   }, [playing]);
-  return { tree: preview ?? real, presses: preview ?? presses, playing, hidden, hide,
+  return { tree: preview ?? toTree(real, max), presses: preview === null ? presses : fromTree(preview, max), max, setMax, playing, hidden, hide,
     toggle: () => { if (hidden) hide(false); setPreview(playing ? null : 0); } };
 }
 
@@ -157,9 +197,7 @@ export const TreeBackdrop: React.FC<{ preview: TreePreview; id: number }> = ({ p
   }, [id, playing, presses]);
   return (
     <div className="aan-sky fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-      <span className="aan-rays absolute inset-0" />
       <span ref={box} className="absolute inset-0" />
-      <span className="aan-rays aan-rays-front absolute inset-0" />
     </div>
   );
 };
@@ -167,13 +205,16 @@ export const TreeBackdrop: React.FC<{ preview: TreePreview; id: number }> = ({ p
 export type TreePreview = ReturnType<typeof useTreePreview>;
 
 /** ترتيب المسبحتين فوق المشهد: الشجرة تأخذ ما بقي من الارتفاع، واسم الذكر والدائرة والقائمة في أسفل الشاشة */
-export const MisbahaStage: React.FC<{ preview: TreePreview; onTap: () => void; heading: React.ReactNode; children: React.ReactNode }> = ({ preview, onTap, heading, children }) => (
+export const MisbahaStage: React.FC<{ preview: TreePreview; onTap: () => void; text: string; heading: React.ReactNode; children: React.ReactNode }> = ({ preview, onTap, text, heading, children }) => (
   <div className={`${preview.hidden ? '[&>:first-child]:mt-auto [&>:last-child]:mt-auto ' : ''}w-full md:w-auto h-full md:h-auto md:flex-1 min-w-0 md:min-h-0 shrink-0 md:shrink flex flex-col items-center gap-1.5`}>
     {!preview.hidden && (
       <>
         {/* الضغط على الشجرة تسبيحة، كالضغط على الدائرة */}
-        <div data-tree-slot="" onClick={onTap} className="relative w-full flex-1 min-h-[150px] md:min-h-0 cursor-pointer select-none touch-manipulation" />
-        <TreeStage tree={preview.tree} presses={preview.presses} playing={preview.playing} />
+        <div className="relative w-full flex-1 min-h-[150px] md:min-h-0 flex flex-col">
+          <div data-tree-slot="" onClick={onTap} className="w-full flex-1 cursor-pointer select-none touch-manipulation" />
+          <TreeSettings preview={preview} text={text} />
+        </div>
+        {preview.playing && <TreeStage tree={preview.tree} presses={preview.presses} />}
       </>
     )}
     {heading}
