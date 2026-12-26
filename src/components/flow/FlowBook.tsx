@@ -306,7 +306,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
               </div>
             </div>
           )}
-          <div dir="rtl" className="h-10 mt-3 flex items-center justify-center gap-2 font-alexandria text-[#F1E4D3]" style={{ fontSize: 13, width: size.w }}>
+          <div dir="rtl" className="h-10 mt-3 flex items-center justify-center gap-2 font-alexandria text-[#4a4a4d]" style={{ fontSize: 13, width: size.w }}>
             <button type="button" aria-label="الورقة السابقة" disabled={at === 0} onClick={() => go(at - step)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronRight size={20} /></button>
             <span className="min-w-[70px] text-center tabular-nums">{where}</span>
             <button type="button" aria-label="الورقة التالية" disabled={at + step >= count} onClick={() => go(at + step)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronLeft size={20} /></button>

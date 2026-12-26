@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FlowCabinet } from './FlowCabinet';
-import { BOOK_RATIO, NOTEBOOK_W, DEFAULT_COVER, coverBackground, inkOn } from './FlowLayers';
+import { BOOK_RATIO, NOTEBOOK_W, DEFAULT_COVER, BOOK_COLORS, coverBackground, inkOn } from './FlowLayers';
 
 export interface Shelf {
   id: string;
@@ -19,7 +19,6 @@ export interface ShelfBook {
 }
 
 export const DEFAULT_SHELVES: Shelf[] = [{ id: 's1', name: 'رف ١' }, { id: 's2', name: 'رف ٢' }, { id: 's3', name: 'رف ٣' }];
-const BOOK_COLORS = [DEFAULT_COVER, '#fbfaf7', '#1c1c1c', '#5a1a22', '#1f3a5f', '#24503c', '#8a5a2b', '#b9848c', '#6b6478', '#d8ccb4'];
 
 function Swatches({ label, colors, value, onPick }: { label: string; colors: string[]; value: string; onPick: (c: string) => void }) {
   return (
@@ -28,9 +27,6 @@ function Swatches({ label, colors, value, onPick }: { label: string; colors: str
         <button key={c} type="button" aria-label={`${label} ${c}`} aria-pressed={value === c} onClick={() => onPick(c)}
           className="w-6 h-6 rounded-full cursor-pointer aria-pressed:scale-125 transition-transform" style={{ backgroundColor: c, boxShadow: '0 1px 3px rgba(0,0,0,.3)' }} />
       ))}
-      <label title="لون آخر" className="relative w-6 h-6 rounded-full cursor-pointer overflow-hidden" style={{ background: 'conic-gradient(#e5484d,#f5a524,#46a758,#0090ff,#8e4ec6,#e5484d)' }}>
-        <input type="color" aria-label={`${label}: لون آخر`} value={value} onChange={(e) => onPick(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer" />
-      </label>
     </div>
   );
 }

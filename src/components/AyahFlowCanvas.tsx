@@ -42,7 +42,7 @@ import { cardTitle, numberedText } from './flow/FlowCardParts';
 import { TallyCounter } from './flow/FlowTally';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, Headphones, ImagePlus } from 'lucide-react';
-import { FlowNotebookCover, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
+import { FlowNotebookCover, greyOf, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
 import { FlowShelf, DEFAULT_SHELVES } from './flow/FlowShelf';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
@@ -1233,7 +1233,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         {shareNode && <CardShareDialog node={shareNode} onClose={() => setShareNode(null)} />}
         {/* رف الدفاتر */}
         <FlowShelf
-          books={nodes.map((n, i) => ({ id: n.id, name: groupLabel(n.title, i + 1), count: n.items.length, color: n.color, shelfId: n.shelfId }))}
+          books={nodes.map((n, i) => ({ id: n.id, name: groupLabel(n.title, i + 1), count: n.items.length, color: greyOf(n.color, n.id), shelfId: n.shelfId }))}
           shelves={flowState.shelves?.length ? flowState.shelves : DEFAULT_SHELVES}
           onMove={(id, shelfId) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === id ? { ...n, shelfId } : n)) }))}
           selectedId={shelfId}
@@ -1266,7 +1266,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
             const isLooped = Boolean(loopedGroupIds[node.id]);
             return (
               <FlowNotebookCover
-                color={node.color}
+                color={greyOf(node.color, node.id)}
                 count={node.items.length}
                 title={editingTitleNodeId === node.id ? (
                       <input
@@ -1300,17 +1300,17 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     {/* group actions */}
                     <div dir="ltr" className="absolute top-[18px] left-3 right-3 flex items-center justify-end">
                       <div className="flex items-center gap-0.5 opacity-70 hover:opacity-100 transition-opacity">
-                        <button type="button" onClick={() => handleAddGroupBranch(node.shelfId)} title="دفتر جديد" aria-label="دفتر جديد" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#4B79C8] cursor-pointer">
+                        <button type="button" onClick={() => handleAddGroupBranch(node.shelfId)} title="دفتر جديد" aria-label="دفتر جديد" className="w-6 h-6 rounded-md flex items-center justify-center text-[color:var(--ink)] cursor-pointer">
                           <Plus className="w-3.5 h-3.5" />
                         </button>
-                        <button type="button" onClick={() => setShareNode(node)} title="مشاركة" aria-label="مشاركة البطاقة" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#15803D] cursor-pointer">
+                        <button type="button" onClick={() => setShareNode(node)} title="مشاركة" aria-label="مشاركة البطاقة" className="w-6 h-6 rounded-md flex items-center justify-center text-[color:var(--ink)] cursor-pointer">
                           <Share2 className="w-3.5 h-3.5" />
                         </button>
-                        <button type="button" onClick={() => handleDuplicateGroup(node)} title="تكرار المجموعة" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#161513] cursor-pointer">
+                        <button type="button" onClick={() => handleDuplicateGroup(node)} title="تكرار المجموعة" className="w-6 h-6 rounded-md flex items-center justify-center text-[color:var(--ink)] cursor-pointer">
                           <Copy className="w-3.5 h-3.5" />
                         </button>
                         {nodes.length > 1 && (
-                          <button type="button" onClick={() => handleDeleteGroup(node)} title="حذف المجموعة" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#B93829] cursor-pointer">
+                          <button type="button" onClick={() => handleDeleteGroup(node)} title="حذف المجموعة" className="w-6 h-6 rounded-md flex items-center justify-center text-[color:var(--ink)] cursor-pointer">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
@@ -1322,8 +1322,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
 
                     {/* التلاوة الجارية تظهر على غلاف الملف */}
                     {isNodePlaying && activePlayback && (
-                      <button type="button" dir="rtl" onClick={() => onToggleReciterSettings?.()} title="اختيار القراء" className="max-w-full flex items-center gap-2 text-[12px] font-alexandria font-semibold text-[#1A1917] dark:text-[#F3EFE7] cursor-pointer">
-                        <span className="tabular-nums text-[#4B79C8] dark:text-[#8BB0EC]">
+                      <button type="button" dir="rtl" onClick={() => onToggleReciterSettings?.()} title="اختيار القراء" className="max-w-full flex items-center gap-2 text-[12px] font-alexandria font-semibold text-[color:var(--ink)] cursor-pointer">
+                        <span className="tabular-nums opacity-70">
                           {activePlayback.entry.kind === 'basmalah' ? 'البسملة' : `${toAr(activePlayback.entry.repIndex)} / ${toAr(activePlayback.entry.totalReps)}`}
                         </span>
                         <span className="truncate">{activePlayback.entry.reciter.nameAr}</span>
@@ -1339,7 +1339,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                           aria-pressed={isLooped}
                           title={isLooped ? 'إيقاف التكرار المستمر للمجموعة' : 'تكرار مستمر للمجموعة'}
                           aria-label="تكرار مستمر للمجموعة"
-                          className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${isLooped ? 'text-[#4B79C8] bg-[#85A5DB]/15' : 'text-[#242320] dark:text-[#E5DFD3] hover:bg-white/50 dark:hover:bg-white/10'}`}
+                          className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${isLooped ? 'text-[color:var(--ink)] bg-white/25' : 'text-[color:var(--ink)] hover:bg-white/20'}`}
                         >
                           <Repeat className="w-[15px] h-[15px]" />
                         </button>
@@ -1348,7 +1348,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                           onClick={() => handleTogglePlayGroup(node)}
                           title={isGroupScopePlaying ? 'إيقاف التلاوة المتتابعة' : 'تشغيل المجموعة بالتتابع'}
                           aria-label={isGroupScopePlaying ? 'إيقاف التلاوة' : 'تشغيل المجموعة بالتتابع'}
-                          className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${isGroupScopePlaying ? 'text-white bg-[#171717]' : 'text-[#1A1917] dark:text-[#F3EFE7] hover:bg-white/50 dark:hover:bg-white/10'}`}
+                          className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${isGroupScopePlaying ? 'text-white bg-[#171717]' : 'text-[color:var(--ink)] hover:bg-white/20'}`}
                         >
                           {isGroupScopePlaying ? <Pause className="w-[15px] h-[15px] fill-current" /> : <Play className="w-[15px] h-[15px] fill-current" />}
                         </button>
@@ -1384,7 +1384,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       className={closingId === node.id ? 'aan-cards-in' : ''}
                       onClose={() => toggleOpened(node.id)}
                       onCard={setOpenCard}
-                      color={node.color}
+                      color={greyOf(node.color, node.id)}
                       title={groupLabel(node.title, groupNumber)}
                       onEmptyClick={() => toggleOpened(node.id)}
                       activeKey={activePlayback?.entry.nodeId === node.id ? activePlayback.entry.itemId : undefined}

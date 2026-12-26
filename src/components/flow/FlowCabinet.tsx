@@ -1,19 +1,16 @@
 /**
- * ذكر فلو: مكتبة ليلية تملأ الشاشة، رفوف خشب مرئية من الأمام، والدفاتر واقفة نحيفة جدًا.
- * بالطول (الجوال): أربعة رفوف على الشاشة كلها. بالعرض (الايباد والكمبيوتر): لوح خشب كالطاولة يُفتح عليه الدفتر،
+ * ذكر فلو: مكتبة بسيطة بالأبيض والرمادي تملأ الشاشة، والدفاتر الرسمية واقفة متساوية.
+ * بالطول (الجوال): أربعة رفوف على الشاشة كلها. بالعرض (الايباد والكمبيوتر): مساحة خالية يُفتح فيها الدفتر،
  * وعن يمينه المكتبة بخمسة رفوف.
  */
 import React from 'react';
 import { DEFAULT_COVER, inkOn } from './FlowLayers';
 import type { Shelf, ShelfBook } from './FlowShelf';
-import board from '../../assets/flow/board.webp';
 
-/** موضع المكتبة على صورة اللوح (تغطي الخزانة المرسومة فيها) */
+/** موضع المكتبة في العرض الواسع */
 const BOARD = { iw: 1536, ih: 1024, x0: 1096, x1: 1512, y0: 116, y1: 894 };
-const WALL = '#41211f', WOOD = '#83452a', WOOD_LIGHT = '#a2603c';
-const FRAME = 8, BOARD_H = 11;
-
-const seed = (id: string) => [...id].reduce((a, c) => a + c.charCodeAt(0), 0);
+const WALL = '#f5f5f4', SHELF = '#d6d6d4', SHELF_LIGHT = '#e9e9e7';
+const FRAME = 8, BOARD_H = 7;
 
 export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, bookProps }: {
   w: number;
@@ -44,28 +41,25 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
     const yb = box.top + pitch * (row + 1) - BOARD_H - 14; // سطح الرف، وتحته اللوح
     const room = pitch - BOARD_H - 22;
     const here = shelf ? books.filter((b) => home(b) === shelf.id) : [];
-    const thick = here.map((b) => 19 + Math.min(7, Math.floor(b.count / 3)));
-    const fit = Math.min(1, (right - left - 16) / (thick.reduce((a, t) => a + t + 1, 0) || 1));
+    const t = Math.min(26, (right - left - 16) / (here.length || 1) - 2), H = room * 0.86;
     let x = right - 8;
-    const placed = here.map((book, i) => {
-      const t = thick[i] * fit, H = room * (0.76 + (seed(book.id) % 7) * 0.03);
+    const placed = here.map((book) => {
       const x1 = x, x0 = x1 - t;
-      x = x0 - 1;
-      // آخر دفتر في الرف يميل على جاره
-      return { book, x0, x1, H, lean: here.length > 2 && i === here.length - 1 ? -8 : 0 };
+      x = x0 - 2;
+      return { book, x0, x1, H };
     });
     return { row, yb, placed };
   });
 
   return (
-    <div dir="rtl" className="aan-cabinet fixed inset-0 select-none" style={wide ? { backgroundImage: `url(${board})`, backgroundSize: '100% 100%' } : { background: WALL }}>
+    <div dir="rtl" className="aan-cabinet fixed inset-0 select-none" style={{ background: wide ? '#ececeb' : WALL }}>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 font-alexandria font-bold">
         <defs>
           <linearGradient id="cab-round" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#000" stopOpacity=".32" />
-            <stop offset=".3" stopColor="#fff" stopOpacity=".14" />
+            <stop offset="0" stopColor="#000" stopOpacity=".14" />
+            <stop offset=".3" stopColor="#fff" stopOpacity=".07" />
             <stop offset=".7" stopColor="#000" stopOpacity="0" />
-            <stop offset="1" stopColor="#000" stopOpacity=".34" />
+            <stop offset="1" stopColor="#000" stopOpacity=".16" />
           </linearGradient>
         </defs>
         <rect x={box.x} y={box.y} width={box.w} height={box.h} fill={WALL} />
@@ -73,7 +67,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
           const under = yb + BOARD_H;
           return (
             <g key={row}>
-              {placed.map(({ book, x0, x1, H, lean }) => {
+              {placed.map(({ book, x0, x1, H }) => {
                 if (book.id === hiddenId) return null;
                 const color = book.color || DEFAULT_COVER, ink = inkOn(color), t = x1 - x0, yt = yb - H;
                 const size = Math.max(7, Math.min(11.5, t * 0.46));
@@ -82,32 +76,29 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                 const extra = bookProps?.(book.id) as React.SVGProps<SVGGElement> | undefined;
                 return (
                   <g key={book.id} {...extra} role="button" tabIndex={0} aria-label={`دفتر ${book.name}`} className="cursor-pointer focus:outline-none"
-                    transform={lean ? `rotate(${-lean} ${x1} ${yb})` : undefined}
                     onClick={() => onPick(book.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(book.id); } }}>
                     <title>{book.name}</title>
                     <rect x={x0} y={yt} width={t} height={H} rx="1.5" fill={color} />
                     <rect x={x0} y={yt} width={t} height={H} rx="1.5" fill="url(#cab-round)" />
-                    {[0.07, 0.91].map((p) => <rect key={p} x={x0} y={yt + H * p} width={t} height="1.5" fill={ink} opacity=".35" />)}
+                    {[0.06, 0.085, 0.905, 0.93].map((p) => <rect key={p} x={x0} y={yt + H * p} width={t} height="1" fill={ink} opacity=".4" />)}
                     <text x={(x0 + x1) / 2} y={yt + H / 2} fill={ink} fontSize={size} textAnchor="middle" dominantBaseline="central"
                       transform={`rotate(-90 ${(x0 + x1) / 2} ${yt + H / 2})`}>{name}</text>
                   </g>
                 );
               })}
               {/* لوح الرف */}
-              <rect x={box.x} y={yb} width={box.w} height={BOARD_H} fill={WOOD} />
-              <rect x={box.x} y={yb} width={box.w} height="2" fill={WOOD_LIGHT} />
-              <rect x={box.x} y={under} width={box.w} height="5" fill="#000" opacity=".3" />
+              <rect x={box.x} y={yb} width={box.w} height={BOARD_H} fill={SHELF} />
+              <rect x={box.x} y={yb} width={box.w} height="2" fill={SHELF_LIGHT} />
+              <rect x={box.x} y={under} width={box.w} height="4" fill="#000" opacity=".06" />
             </g>
           );
         })}
-        {/* إطار المكتبة الخشبي */}
-        <rect x={box.x + FRAME / 2} y={box.y + FRAME / 2} width={box.w - FRAME} height={box.h - FRAME} rx="4" fill="none" stroke={WOOD} strokeWidth={FRAME} />
       </svg>
 
       {pages > 1 && (
         <div className="absolute flex items-center justify-center gap-4" style={{ top: box.bottom - 10, left: box.x, width: box.w }}>
           {Array.from({ length: pages }, (_, i) => (
-            <button key={i} type="button" aria-label={`خزانة ${i + 1}`} aria-pressed={i === at} onClick={() => onPage(i)} className="w-3 h-3 rounded-full bg-[#F1E4D3] opacity-35 aria-pressed:opacity-100 cursor-pointer" />
+            <button key={i} type="button" aria-label={`خزانة ${i + 1}`} aria-pressed={i === at} onClick={() => onPage(i)} className="w-3 h-3 rounded-full bg-[#555555] opacity-35 aria-pressed:opacity-100 cursor-pointer" />
           ))}
         </div>
       )}
