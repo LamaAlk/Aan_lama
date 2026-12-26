@@ -374,6 +374,10 @@ export interface AyahFlowItem {
   virtue?: string;
   /** The day (YYYY-MM-DD) this card was last read to the end — مرقوم counts a file's completion from it. */
   doneOn?: string;
+  /** عنوان البطاقة المكتوبة إن وُجد */
+  title?: string;
+  /** عد التكرار بالنقر في يومه */
+  tapped?: { day: string; n: number };
 }
 
 export interface DuaReference {
