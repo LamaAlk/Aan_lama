@@ -520,7 +520,7 @@ export default function App() {
       dir="rtl"
       data-theme={isDarkMode ? 'dark' : 'light'}
       data-library-monochrome={activeTab === 'inputs' ? 'true' : undefined}
-      className={`relative flex flex-col h-screen w-screen overflow-hidden font-tajawal transition-colors duration-200 ${
+      className={`relative flex flex-col h-[var(--app-h,100dvh)] w-screen overflow-hidden font-tajawal transition-colors duration-200 ${
         isDarkMode ? 'dark bg-[#141311] text-[#F3EFE6]' : 'bg-[#F6F4EF] text-[#1A1917]'
       }`}
     >
