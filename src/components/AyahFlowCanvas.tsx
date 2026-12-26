@@ -1244,6 +1244,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           shelves={flowState.shelves?.length ? flowState.shelves : DEFAULT_SHELVES}
           onMove={(id, shelfId) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === id ? { ...n, shelfId } : n)) }))}
           selectedId={shelfId}
+          reading={nodes.some((n) => opened[n.id])}
           onSelect={setShelfId}
           onOpen={toggleOpened}
           onColor={(id, color) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === id ? { ...n, color } : n)) }))}

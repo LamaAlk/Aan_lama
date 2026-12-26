@@ -61,7 +61,9 @@ function Pulled({ book, width, children }: { book: ShelfBook; width: number; chi
   );
 }
 
-export function FlowShelf({ books, shelves, selectedId, onSelect, onOpen, onColor, onMove, renderCover, bookProps, vases = [], onVase }: {
+export function FlowShelf({ books, shelves, selectedId, onSelect, onOpen, onColor, onMove, renderCover, bookProps, vases = [], onVase, reading }: {
+  /** دفتر مفتوح الآن: يختفي المسحوب من خلفه */
+  reading?: boolean;
   /** فازات الورد، تتوزع على الرفوف */
   vases?: Vase[];
   onVase?: (vase: Vase) => void;
@@ -105,7 +107,7 @@ export function FlowShelf({ books, shelves, selectedId, onSelect, onOpen, onColo
           onPick={onSelect} vases={vases} onVase={onVase} bookProps={bookProps} />
       )}
 
-      {pulled && area.h > 0 && (
+      {pulled && !reading && area.h > 0 && (
         <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 px-3 landscape:md:right-[29%]"
           onClick={(e) => { if (e.target === e.currentTarget) onSelect(null); }}>
           <div key={pulled.id} className="cursor-pointer" onClick={(e) => { if (!(e.target as HTMLElement).closest('button,input')) onOpen(pulled.id); }}>

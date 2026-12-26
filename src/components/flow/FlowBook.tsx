@@ -5,7 +5,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PageFlip } from 'page-flip';
 import { BookX, ChevronLeft, ChevronRight } from 'lucide-react';
-import { BOOK_RATIO, DEFAULT_COVER, coverBackground } from './FlowLayers';
+import { BOOK_RATIO, DEFAULT_COVER, NOTEBOOK_W, FlowNotebookCover, coverBackground } from './FlowLayers';
 
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 /** ارتفاع ما فوق النص وتحته في الورقة، وهامشا النص يمينًا ويسارًا */
@@ -72,9 +72,9 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     const el = box.current;
     if (!el) return;
     const read = () => {
-      // الدفتر يفتح صفحتين على كل الشاشات
-      const wide = true;
-      const w = Math.floor(Math.min(440, el.clientWidth / (el.clientWidth < 560 ? 2.06 : 2.1), (el.clientHeight - 60) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
+      // بالعرض (اللوح): صفحتان. بالطول: صفحة واحدة بمقاس الدفتر المغلق نفسه
+      const wide = window.innerWidth > window.innerHeight && el.clientWidth >= 560;
+      const w = Math.floor(wide ? Math.min(440, el.clientWidth / 2.1, (el.clientHeight - 60) * BOOK_RATIO) : Math.min(NOTEBOOK_W, el.clientWidth - 16, (el.clientHeight - 78) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
       setSize((s) => (s.w === w && s.h === h && s.wide === wide ? s : { w, h, wide }));
     };
     read();
@@ -270,7 +270,8 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     <div ref={box} className={`w-full h-full min-h-0 flex flex-col items-center justify-center ${className}`}
       onClick={(e) => { if (e.target === e.currentTarget) onEmptyClick?.(); }}>
       {size.h > 0 && (
-        <div dir="ltr" className="relative flex flex-col items-center" style={{ width: size.w * step }}>
+        <div dir="ltr" className={`relative flex flex-col items-center ${spread ? '' : 'aan-open-slide'}`}
+          style={{ width: size.w * step, '--slide': `${Math.max(0, (window.innerWidth - size.w) / 2 - 6)}px` } as React.CSSProperties}>
           <div role="group" aria-roledescription="كتاب" aria-label={`البطاقة ${where}`} tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'ArrowLeft') go(at + step); if (e.key === 'ArrowRight') go(at - step); }}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
@@ -281,14 +282,18 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             {turn && <div ref={next} aria-hidden="true" className={`${spread ? '' : 'flow-sheet '}absolute inset-0 invisible`}>{sheets(turn.to)}</div>}
             <div ref={mount} aria-hidden="true" className={`absolute inset-0 z-20 ${turn ? '' : 'hidden'}`} style={{ clipPath: 'inset(-16px 0)' }} />
           </div>
-          {/* على الجوال: الغلاف ينفتح يمينًا من الكعب */}
-          {!spread && <div aria-hidden="true" className="pointer-events-none absolute top-0 z-30" style={{ left: size.w, width: size.w, height: size.h, perspective: 1900, perspectiveOrigin: '-30% 45%' }}>
-            <div className="aan-cover-leaf absolute inset-0">
-              <div className="absolute inset-0"
-                style={{ backfaceVisibility: 'hidden', borderRadius: '0 10px 10px 0', background: 'linear-gradient(90deg,rgba(0,0,0,.32),rgba(0,0,0,.05) 12%,rgba(255,255,255,.12) 60%,rgba(0,0,0,.1)), #d8cdb6' }} />
-              <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderRadius: '10px 0 0 10px', ...coverBackground(color) }} />
+          {/* على الجوال: الغلاف ينفتح يمينًا من الكعب مجسمًا، وتلحقه ورقات، وينسحب الدفتر حتى تبقى صفحة واحدة */}
+          {!spread && (
+            <div aria-hidden="true" className="pointer-events-none absolute top-0 left-0 z-30" style={{ width: size.w, height: size.h, perspective: 1000 }}>
+              {[3, 2, 1].map((n) => <div key={n} className="aan-open-leaf aan-open-page absolute inset-0" style={{ animationDelay: `${0.12 + (3 - n) * 0.09}s` }} />)}
+              <div className="aan-open-leaf absolute inset-0">
+                <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
+                  <FlowNotebookCover color={color} count={cards.length} title={title} />
+                </div>
+                <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderRadius: 8, ...coverBackground(color) }} />
+              </div>
             </div>
-          </div>}
+          )}
           <div dir="rtl" className="h-10 mt-3 flex items-center justify-center gap-2 font-alexandria text-[#F1E4D3]" style={{ fontSize: 13, width: size.w }}>
             <button type="button" aria-label="الورقة السابقة" disabled={at === 0} onClick={() => go(at - step)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronRight size={20} /></button>
             <span className="min-w-[70px] text-center tabular-nums">{where}</span>

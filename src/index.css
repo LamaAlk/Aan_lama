@@ -524,10 +524,13 @@ select:focus, select:focus-visible { outline: none; }
 .aan-notebook-front :is(button, button span) { color: var(--ink) !important; }
 .aan-notebook-front button:hover, .aan-notebook-front button[aria-pressed="true"] { background: rgba(255,255,255,.18); }
 
-/* غلاف الدفتر المفتوح: يبدأ مطبقًا على الورقة وينفتح يمينًا */
-.aan-cover-leaf { transform-style: preserve-3d; transform-origin: 0 50%; transform: rotateY(-34deg); animation: aan-cover-open 1s cubic-bezier(.35,.05,.2,1) both; }
-@keyframes aan-cover-open { from { transform: rotateY(-179deg); } to { transform: rotateY(-34deg); } }
-@media (prefers-reduced-motion: reduce) { .aan-cover-leaf { animation: none; } }
+/* فتح الدفتر: الغلاف ثم الأوراق تدور حول الكعب يمينًا، والدفتر ينسحب يمينًا حتى يخرج الغلاف من الشاشة */
+.aan-open-leaf { transform-style: preserve-3d; transform-origin: 100% 50%; animation: aan-open-leaf .9s cubic-bezier(.4,.05,.25,1) both; }
+@keyframes aan-open-leaf { from { transform: rotateY(0deg); visibility: visible; } 99% { visibility: visible; } to { transform: rotateY(180deg); visibility: hidden; } }
+.aan-open-page { background: linear-gradient(270deg, #e1ddd8, #fffbf6 12%); border-radius: 6px; box-shadow: inset 0 -1px 2px rgba(50,50,50,.1), inset 1px 0 1px rgba(150,150,150,.2); backface-visibility: visible; }
+.aan-open-slide { animation: aan-open-slide .9s cubic-bezier(.4,.05,.25,1) both; }
+@keyframes aan-open-slide { from { transform: none; } to { transform: translateX(var(--slide)); } }
+@media (prefers-reduced-motion: reduce) { .aan-open-leaf { animation: none; visibility: hidden; } .aan-open-slide { animation-duration: 0s; } }
 
 /* أوراق الملف المفتوح: ورقة بيضاء يميل ظلها عند الكعب يمينًا، وتحتها حواف بقية الأوراق */
 .flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.13), rgba(0,0,0,.035) 14px, rgba(0,0,0,0) 34px), #fff; overflow: hidden; }
@@ -542,7 +545,7 @@ select:focus, select:focus-visible { outline: none; }
 @media (max-width: 767px) {
   body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"],
   body:has(.aan-cabinet) .raqim-topbar.frost-dark {
-    background: rgba(255, 255, 255, 0.7) !important;
+    background: rgba(255, 255, 255, 0.15) !important;
     -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   }
 }
