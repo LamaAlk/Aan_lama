@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { CardEditDialog, CardShareDialog } from './CardDialogs';
+import { addDefaultCards } from '../utils/defaultCards';
 import { APPEARANCE_EVENT, takeAppearanceRequest } from '../utils/openAppearance';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookHeart, Headphones, BookOpen, BookOpenText, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, FolderClosed, FolderOpen, GitBranch, Heart, ImagePlus, LayoutGrid, Loader2, Maximize2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X, ZoomIn, ZoomOut } from 'lucide-react';
@@ -390,6 +392,21 @@ export const DuasView: React.FC<DuasViewProps> = ({
     window.addEventListener(APPEARANCE_EVENT, open);
     return () => window.removeEventListener(APPEARANCE_EVENT, open);
   }, []);
+  // لمى: البطاقات الأساسية، وتعديل البطاقة ومشاركتها
+  React.useEffect(() => {
+    onUpdateState(addDefaultCards);
+  }, [onUpdateState, state.publicLibrarySeen]);
+  const [editDua, setEditDua] = useState<CustomDuaItem | null>(null);
+  const [shareDua, setShareDua] = useState<CustomDuaItem | null>(null);
+  const openShare = setShareDua;
+  const saveDua = (next: CustomDuaItem) => {
+    onUpdateState((prev) => ({
+      ...prev,
+      customDuas: (prev.customDuas || []).map((d) => (d.id === next.id ? next : d)),
+    }));
+    setSpreadModalItem((cur) => (cur && cur.dua.id === next.id ? { ...cur, dua: next } : cur));
+    setEditDua(null);
+  };
   const [showSearchPopover, setShowSearchPopover] = useState(false);
   const [exploreSeed, setExploreSeed] = useState<number>(() => Math.floor(Math.random() * 10000) + 1);
   const [isExplorePaused, setIsExplorePaused] = useState(false);
@@ -1525,6 +1542,8 @@ export const DuasView: React.FC<DuasViewProps> = ({
                       onCopy={handleCopyDua}
                       onToggleFavorite={handleToggleFavorite}
                       onDelete={handleDeleteDua}
+                      onEdit={setEditDua}
+                      onShare={openShare}
                       onOpenSpread={(d, f, tok) =>
                         setSpreadModalItem({
                           dua: d,
@@ -1597,6 +1616,8 @@ export const DuasView: React.FC<DuasViewProps> = ({
                                   onCopy={handleCopyDua}
                                   onToggleFavorite={handleToggleFavorite}
                                   onDelete={handleDeleteDua}
+                                  onEdit={setEditDua}
+                                  onShare={openShare}
                                   onOpenSpread={(d, f, tok) =>
                                     setSpreadModalItem({
                                       dua: d,
@@ -1625,6 +1646,8 @@ export const DuasView: React.FC<DuasViewProps> = ({
                                   onCopy={handleCopyDua}
                                   onToggleFavorite={handleToggleFavorite}
                                   onDelete={handleDeleteDua}
+                                  onEdit={setEditDua}
+                                  onShare={openShare}
                                   onOpenSpread={(d, f, tok) =>
                                     setSpreadModalItem({
                                       dua: d,
@@ -1754,6 +1777,8 @@ export const DuasView: React.FC<DuasViewProps> = ({
                                       onCopy={handleCopyDua}
                                       onToggleFavorite={handleToggleFavorite}
                                       onDelete={handleDeleteDua}
+                                      onEdit={setEditDua}
+                                      onShare={openShare}
                                       onOpenSpread={(d, f) =>
                                         setSpreadModalItem({ dua: d, frameKey: f })
                                       }
@@ -1815,6 +1840,8 @@ export const DuasView: React.FC<DuasViewProps> = ({
                   onCopy={handleCopyDua}
                   onToggleFavorite={handleToggleFavorite}
                   onDelete={handleDeleteDua}
+                  onEdit={setEditDua}
+                  onShare={openShare}
                 />
               </div>
             ) : (
@@ -1833,6 +1860,8 @@ export const DuasView: React.FC<DuasViewProps> = ({
                     onCopy={handleCopyDua}
                     onToggleFavorite={handleToggleFavorite}
                     onDelete={handleDeleteDua}
+                    onEdit={setEditDua}
+                    onShare={openShare}
                     onOpenSpread={(d, f) => setSpreadModalItem({ dua: d, frameKey: f })}
                   />
                 ))}
@@ -2733,11 +2762,16 @@ export const DuasView: React.FC<DuasViewProps> = ({
                 onCopy={handleCopyDua}
                 onToggleFavorite={handleToggleFavorite}
                 onDelete={handleDeleteDua}
+                onEdit={setEditDua}
+                onShare={openShare}
               />
             </div>
           </div>
         </div>
       )}
+
+      {editDua && <CardEditDialog dua={editDua} onSave={saveDua} onClose={() => setEditDua(null)} />}
+      {shareDua && <CardShareDialog dua={shareDua} onClose={() => setShareDua(null)} />}
 
       {/* Add Custom Dua Modal */}
       {showAddModal && (

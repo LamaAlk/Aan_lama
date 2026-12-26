@@ -669,7 +669,7 @@ export default function App() {
         libraryStickers={mergedLibraryStickers}
       />
 
-      <VisitProfile viewerState={displayedState} libraryStickers={mergedLibraryStickers} />
+      <VisitProfile viewerState={displayedState} libraryStickers={mergedLibraryStickers} onUpdateState={handleUpdateState} />
 
       <WelcomeGate deviceHasData={hasLamaData} />
 

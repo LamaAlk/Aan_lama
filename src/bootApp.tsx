@@ -2,6 +2,7 @@
 import {beginBootPhase, bootSync} from './utils/bootProfiler';
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
+import {preloadCovers} from './utils/storage';
 import {cleanupLegacyStorage} from './utils/legacyCleanup';
 import App from './App.tsx';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
@@ -23,11 +24,13 @@ bootSync('entry: installAppInstall', installAppInstall);
 
 bootSync('entry: cleanupLegacyStorage', cleanupLegacyStorage);
 const finishRender = beginBootPhase('entry: React render scheduled');
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </StrictMode>,
-);
-finishRender();
+void preloadCovers().finally(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </StrictMode>,
+  );
+  finishRender();
+});

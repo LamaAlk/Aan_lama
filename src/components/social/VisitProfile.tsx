@@ -23,11 +23,12 @@ import { Btn, Card, NameWithCode, Notice, privacyLabel } from './ui';
 interface Props {
   viewerState: AppState;
   libraryStickers: CommunitySticker[];
+  onUpdateState: (updater: (prev: AppState) => AppState) => void;
 }
 
 type PlanPerm = { id: string; name: string } & PlanSharing;
 
-export const VisitProfile: React.FC<Props> = ({ viewerState, libraryStickers }) => {
+export const VisitProfile: React.FC<Props> = ({ viewerState, libraryStickers, onUpdateState }) => {
   const session = useCloudSession();
   const uid = session.visitingUid;
   const me = session.profile;
@@ -69,6 +70,17 @@ export const VisitProfile: React.FC<Props> = ({ viewerState, libraryStickers }) 
   if (!uid) return null;
 
   const close = () => session.visitProfile(null);
+  /** بطاقة منشورة: نسخة خاصة بي في «محفوظ» */
+  const addCard = (p: SharedPost) => {
+    const id = `dua_custom_post_${p.id}`;
+    onUpdateState((prev) => ((prev.customDuas || []).some((d) => d.id === id) ? prev : {
+      ...prev,
+      customDuas: [{
+        id, title: p.title, text: p.text, imageUrl: p.imageDataUrl, category: 'أدعية خاصة',
+        addedBy: p.authorName, addedAt: new Date().toISOString().slice(0, 10), reciteCount: 0, isFavorite: false,
+      }, ...(prev.customDuas || [])],
+    }));
+  };
   const isMe = me?.uid === uid;
   const isFriend = session.friends.some((f) => f.uid === uid);
   const followable = perms.filter((p) => p.follow !== 'only_me');
@@ -182,7 +194,16 @@ export const VisitProfile: React.FC<Props> = ({ viewerState, libraryStickers }) 
             {posts.length === 0 ? (
               <div className="text-xs text-center py-8 text-[#8A8378]">لا توجد منشورات متاحة لك</div>
             ) : (
-              posts.map((p) => <PostCard key={p.id} post={p} />)
+              posts.map((p) => {
+                const added = (viewerState.customDuas || []).some((d) => d.id === `dua_custom_post_${p.id}`);
+                return (
+                  <PostCard key={p.id} post={p} action={p.planId?.startsWith('card:') && me?.uid !== p.authorUid && (
+                    <Btn tone={added ? 'soft' : 'primary'} disabled={added} onClick={() => addCard(p)}>
+                      {added ? 'عندك في محفوظ' : 'إضافة عندي'}
+                    </Btn>
+                  )} />
+                );
+              })
             )}
           </div>
         )}

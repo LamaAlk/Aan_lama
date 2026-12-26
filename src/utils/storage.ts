@@ -58,7 +58,7 @@ export function loadSavedState(): AppState {
       saveState(freshState);
       return freshState;
     }
-    const parsed = withFont(sanitizeStateEmails(JSON.parse(raw)));
+    const parsed = withFont(withCovers(sanitizeStateEmails(JSON.parse(raw))));
     const todayIso = new Date().toISOString().split('T')[0];
 
     const sanitized: AppState = {
@@ -181,7 +181,59 @@ const putFont = (font: string | null) =>
   fontStore('readwrite', store => (font ? store.put(font, FONT_KEY) : store.delete(FONT_KEY)))
     .catch(err => console.error('Error saving the custom font to IndexedDB:', err));
 
-const stateJson = (state: AppState) => JSON.stringify(sanitizeStateEmails(state));
+/** أغلفة الدفاتر المصوّرة (عدة ميغابايت) تحفظ في IndexedDB مثل الخط، وإلا امتلأ localStorage وتوقف الحفظ كله */
+const COVERS_KEY = 'RAQIM_COVERS_V1';
+const COVER_IN_DB = 'idb:cover';
+let covers: Record<string, string> = {};
+/** ما تأكد حفظه في IndexedDB. قبل التأكيد يبقى الغلاف داخل الحالة حتى لا يضيع */
+const storedCovers = new Set<string>();
+let coversRead: Promise<void> = Promise.resolve();
+let lastState: AppState | null = null;
+
+/** تُقرأ قبل بدء التطبيق، ولا تؤخره أكثر من ثلاث ثوانٍ */
+export function preloadCovers(): Promise<void> {
+  coversRead = fontStore('readonly', (store) => store.get(COVERS_KEY))
+    .then((map) => {
+      if (!map || typeof map !== 'object') return;
+      covers = { ...(map as Record<string, string>), ...covers };
+      Object.values(map as Record<string, string>).forEach((u) => storedCovers.add(u));
+    })
+    .catch((err) => console.error('Error reading the covers from IndexedDB:', err));
+  return Promise.race([coversRead, new Promise<void>((done) => setTimeout(done, 3000))]);
+}
+
+function withCoversApart(state: AppState): AppState {
+  const fresh: Record<string, string> = {};
+  const projects = (state.projects || []).map((p) => {
+    const url = p.notebook?.coverCustomImageUrl;
+    if (!url || !url.startsWith('data:') || url.length < 60_000) return p;
+    if (!storedCovers.has(url)) { fresh[p.id] = url; return p; }
+    return { ...p, notebook: { ...p.notebook!, coverCustomImageUrl: COVER_IN_DB } };
+  });
+  if (Object.keys(fresh).length) {
+    void coversRead
+      .then(() => {
+        covers = { ...covers, ...fresh };
+        return fontStore('readwrite', (store) => store.put(covers, COVERS_KEY));
+      })
+      .then(() => {
+        Object.values(fresh).forEach((u) => storedCovers.add(u));
+        if (lastState) saveState(lastState);
+      })
+      .catch((err) => console.error('Error saving the covers to IndexedDB:', err));
+  }
+  return { ...state, projects };
+}
+
+/** يعيد الأغلفة إلى مكانها. ما لم يُعثر عليه يبقى إشارته كما هي حتى لا يضيع */
+function withCovers(parsed: any): any {
+  for (const p of parsed?.projects || []) {
+    if (p?.notebook?.coverCustomImageUrl === COVER_IN_DB && covers[p.id]) p.notebook.coverCustomImageUrl = covers[p.id];
+  }
+  return parsed;
+}
+
+const stateJson = (state: AppState) => JSON.stringify(sanitizeStateEmails(withCoversApart(state)));
 
 /** Saves the state without the font (localStorage); the font goes to IndexedDB only when it changed. */
 function saveWithFontApart(state: AppState) {
@@ -214,6 +266,7 @@ function withFont(parsed: any): any {
 }
 
 export function saveState(state: AppState): void {
+  lastState = state;
   try {
     saveWithFontApart(state);
   } catch (err) {

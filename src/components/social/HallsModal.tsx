@@ -192,7 +192,7 @@ const HallView: React.FC<{ hallKey: string; onBack: () => void; onVisit: (uid: s
   );
 };
 
-export const PostCard: React.FC<{ post: SharedPost; onVisit?: (uid: string) => void }> = ({ post, onVisit }) => (
+export const PostCard: React.FC<{ post: SharedPost; onVisit?: (uid: string) => void; action?: React.ReactNode }> = ({ post, onVisit, action }) => (
   <Card>
     <div className="flex items-center justify-between gap-2">
       <NameWithCode
@@ -208,6 +208,7 @@ export const PostCard: React.FC<{ post: SharedPost; onVisit?: (uid: string) => v
     {post.imageDataUrl && (
       <img src={post.imageDataUrl} alt={post.title || 'صورة المنشور'} className="w-full max-h-80 object-cover rounded-xl" />
     )}
+    {action}
   </Card>
 );
 
