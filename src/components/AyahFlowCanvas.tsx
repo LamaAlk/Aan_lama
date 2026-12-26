@@ -323,6 +323,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         }
       | {
           type: 'node';
+          followers?: Array<{ id: string; x: number; y: number }>;
           nodeId: string;
           startClientX: number;
           startClientY: number;
@@ -1288,6 +1289,11 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         startClientY: e.clientY,
         startNodeX: node.x,
         startNodeY: node.y,
+        // الملفات التي تحته: فروعه، وما في عموده أسفل منه
+        followers: nodes
+          .filter((n) => n.id !== node.id && (n.parentId === node.id || (Math.abs(n.x - node.x) < CARD_WIDTH && n.y > node.y)))
+          .sort((a, b) => a.y - b.y)
+          .map((n) => ({ id: n.id, x: n.x, y: n.y })),
       };
       setDraggingNodeId(node.id);
     };
@@ -1305,11 +1311,17 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       } else {
         const nextX = Math.round(drag.startNodeX + dx / zoom);
         const nextY = Math.round(drag.startNodeY + dy / zoom);
+        const moved = new Map([[drag.nodeId, { x: nextX, y: nextY }]]);
+        let bottom = nextY + (nodeHeights[drag.nodeId!] || GATHERED_H);
+        drag.followers?.forEach((f) => {
+          // عند الرفع يلحق به على بعد ٣٠، وإلا يبقى في مكانه
+          const at = dy < 0 ? { x: nextX, y: bottom + 30 } : { x: f.x, y: f.y };
+          moved.set(f.id, at);
+          bottom = at.y + (nodeHeights[f.id] || GATHERED_H);
+        });
         onChangeFlowState((prev) => ({
           ...prev,
-          nodes: prev.nodes.map((n) =>
-            n.id === drag.nodeId ? { ...n, x: nextX, y: nextY } : n
-          ),
+          nodes: prev.nodes.map((n) => (moved.has(n.id) ? { ...n, ...moved.get(n.id)! } : n)),
         }));
       }
     };
@@ -1323,6 +1335,11 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       }
       if (viewportRef.current?.hasPointerCapture(e.pointerId)) {
         viewportRef.current.releasePointerCapture(e.pointerId);
+      }
+      if (drag.type === 'node') {
+        // مغناطيس: كل ملف يعود إلى مكانه
+        const home = new Map([[drag.nodeId, { x: drag.startNodeX!, y: drag.startNodeY! }], ...(drag.followers || []).map((f) => [f.id, { x: f.x, y: f.y }] as const)]);
+        onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (home.has(n.id) ? { ...n, ...home.get(n.id)! } : n)) }));
       }
       dragRef.current = null;
       setDraggingNodeId(null);
@@ -1633,31 +1650,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
             }}
             className={packed ? 'flex flex-col items-center px-3 pt-28' : 'absolute top-0 left-0 will-change-transform'}
           >
-            {/* Optional Branching Connectors between Parent & Child Group Columns */}
-            <svg
-              className="pointer-events-none absolute top-0 left-0 overflow-visible"
-              width="1"
-              height="1"
-            >
-              {!packed && connectors.map((c) => (
-                <path
-                  key={c.id}
-                  d={c.d}
-                  fill="none"
-                  stroke={
-                    c.isActive
-                      ? isDark
-                        ? '#C5A572'
-                        : '#557BC0'
-                      : isDark
-                      ? '#557BC0'
-                      : '#85A5DB'
-                  }
-                  strokeWidth={2.5}
-                  strokeLinecap="round"
-                />
-              ))}
-            </svg>
 
             {/* Vertical Group Flow Columns */}
             {(packed ? getOrderedFlowNodes() : nodes).map((node, order) => {
@@ -1698,6 +1690,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   style={packed ? { width: '100%', maxWidth: CARD_WIDTH, zIndex: order + 1 } : {
                     width: CARD_WIDTH,
                     transform: `translate3d(${node.x}px, ${node.y}px, 0)`,
+                    transition: draggingNodeId ? 'none' : 'transform .35s cubic-bezier(.2,1.25,.4,1)',
                   }}
                   onDragOver={(e) => {
                     if (!e.dataTransfer.types.includes(VERSE_DRAG_MIME)) return;
@@ -1873,7 +1866,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       return (
                         <React.Fragment key={item.id}>
                           {idx > 0 && (
-                            <div className={`w-[2px] h-[26px] transition-colors ${isItemPlaying ? 'bg-[#5B85CF] dark:bg-[#7CA0DE]' : 'bg-[#3A3A3A] dark:bg-[#8C857A]'}`} />
+                            <div className="h-[30px]" />
                           )}
                           <div
                             data-flow-card={`${node.id}|${idx}`}
@@ -1924,9 +1917,9 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                   <div dir="rtl" className="my-2 flex items-center justify-center gap-2 px-1">
                                     {!isWritten && <FlowAyahBracket side="right" className="w-4 h-7 text-[#2A2825]/80 dark:text-[#E8E2D6]/80 shrink-0" />}
                                     {isWritten ? (
-                                      <SidePages lineHeight={isNote ? 26 : 28}>
+                                      <SidePages lineHeight={36}>
                                       <div className="flex flex-col items-center">
-                                      <p className={`font-alexandria text-[14px] leading-[2] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text ${isNote ? 'text-[13px] text-[#4A4742] dark:text-[#CFC8BA]' : ''}`}>
+                                      <p className={`font-alexandria text-[17px] leading-[36px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text ${isNote ? 'text-[#4A4742] dark:text-[#CFC8BA]' : ''}`}>
                                         {isNote ? item.text : `«${item.text}»`}
                                       </p>
                                       {item.virtue ? (
@@ -1935,8 +1928,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                       </div>
                                       </SidePages>
                                     ) : item.text ? (
-                                      <SidePages lineHeight={42}>
-                                      <p className={`font-quran text-[19px] leading-[2.2] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text`}>
+                                      <SidePages lineHeight={36}>
+                                      <p className={`font-quran text-[17px] leading-[36px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text`}>
                                         {item.text}
                                       </p>
                                       </SidePages>
@@ -1991,7 +1984,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   )}
 
                   {/* stem into the gathered group */}
-                  <div className={`${packed ? 'hidden ' : ''}w-[2px] h-[30px] transition-colors ${isGroupScopePlaying ? 'bg-[#5B85CF] dark:bg-[#7CA0DE]' : 'bg-[#3A3A3A] dark:bg-[#8C857A]'}`} />
+                  <div className={packed ? 'hidden' : 'h-[30px]'} />
                   </>}
 
                   {/* ======================================================= */}
@@ -2062,6 +2055,16 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       {opened[node.id] ? 'جمع البطاقات' : 'فتح الملف'}
                     </button>
 
+                    {/* التلاوة الجارية تظهر على غلاف الملف */}
+                    {isNodePlaying && activePlayback && (
+                      <button type="button" dir="rtl" onClick={() => onToggleReciterSettings?.()} title="اختيار القراء" className="max-w-full flex items-center gap-2 text-[12px] font-alexandria font-semibold text-[#1A1917] dark:text-[#F3EFE7] cursor-pointer">
+                        <span className="tabular-nums text-[#4B79C8] dark:text-[#8BB0EC]">
+                          {activePlayback.entry.kind === 'basmalah' ? 'البسملة' : `${toAr(activePlayback.entry.repIndex)} / ${toAr(activePlayback.entry.totalReps)}`}
+                        </span>
+                        <span className="truncate">{activePlayback.entry.reciter.nameAr}</span>
+                      </button>
+                    )}
+
                     {/* group playback */}
                     <div dir="ltr" className="absolute bottom-2 left-3 right-3 flex items-center justify-end">
                       <div className="flex items-center gap-1">
@@ -2088,32 +2091,12 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     </div>
                   </FlowGatheredStack>
                   </div>
-                  {/* Quiet Active Recitation Caption below Pill (only visible while playing) */}
-                  {isNodePlaying && activePlayback && (
-                    <div
-                      dir="rtl"
-                      className="mt-2 px-3 py-1 rounded-full bg-[#FFFFFF]/90 dark:bg-[#1D1B18]/90 border border-[#E5E1D8] dark:border-[#2C2924] text-[10.5px] font-alexandria text-[#4A4742] dark:text-[#CFC8BA] flex items-center gap-2 shadow-xs"
-                    >
-                      <span className="font-semibold text-[#4B79C8] dark:text-[#8BB0EC]">
-                        {activePlayback.entry.kind === 'basmalah'
-                          ? 'البسملة (مرة واحدة)'
-                          : `${toAr(activePlayback.entry.repIndex)} / ${toAr(
-                              activePlayback.entry.totalReps
-                            )}`}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="truncate max-w-[190px]">
-                        {activePlayback.entry.reciter.nameAr}
-                      </span>
-                    </div>
-                  )}
                 </div>
               );
             })}
           </div>
         </div>
 
-        <div dir="rtl" className="absolute top-12 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-full bg-black text-white px-3 py-2 shadow-lg text-xs whitespace-nowrap"><button type="button" aria-label="اختيار القراء" onClick={()=>onToggleReciterSettings?.()}><FlowReciterSwapIcon/></button><button type="button" onClick={()=>onToggleReciterSettings?.()} title={startReciterForPlayback.nameAr}>{startReciterForPlayback.nameAr.split(/\s+/).slice(0,2).join(' ')}</button><button type="button" aria-label="تبديل القارئ لكل آية" aria-pressed={!!playback.rotateReciterPerAyah} onClick={toggleRotatePerAyah}><Shuffle size={16}/></button><button type="button" aria-label="تشغيل المسار" onClick={handleTogglePlayFullFlow}>{activePlayback?<Pause size={16}/>:<Play size={16}/>}</button><span title="مدة التلاوة دون الأدعية والتعليمات والبسملة الإضافية؛ تقديرية حتى تُعرف مدد التسجيلات" className="tabular-nums">{estimate.unknown?'≈ ':''}{formatTotal(estimate.seconds)}</span></div>
         {/* Transient Notice Toast */}
         {audioStatusNote && (
           <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-lg bg-[#1A1917] text-[#FAF9F6] dark:bg-[#F3EFE7] dark:text-[#141311] text-[11px] font-alexandria font-semibold shadow-lg pointer-events-none">

@@ -1,5 +1,6 @@
 /**
- * لمى: البطاقة لا يزيد طولها على عرضها. النص الأطول من ذلك ينقسم صفحات تُقلَّب جانبيًا (سحب أو سهمان).
+ * لمى: البطاقة لا يزيد طولها على عرضها. النص الأطول من صفحة يُمرَّر للأسفل،
+ * وما يملأ صفحتين فأكثر ينقسم صفحات تُقلَّب جانبيًا (سحب أو سهمان).
  */
 import React, { useLayoutEffect, useRef, useState } from 'react';
 
@@ -11,7 +12,7 @@ export const SidePages: React.FC<{ lineHeight: number; children: React.ReactNode
   const box = useRef<HTMLDivElement>(null);
   const full = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [size, setSize] = useState({ w: 0, h: 0, scroll: 0 });
   const [pages, setPages] = useState(1);
   const [page, setPage] = useState(0);
   const startX = useRef<number | null>(null);
@@ -22,7 +23,8 @@ export const SidePages: React.FC<{ lineHeight: number; children: React.ReactNode
       // offsetWidth لا يتأثر بتكبير اللوحة
       const w = box.current.offsetWidth;
       const h = Math.max(3, Math.floor((w - CHROME) / lineHeight)) * lineHeight;
-      setSize({ w, h: full.current.offsetHeight > h + 2 ? h : 0 });
+      const tall = full.current.offsetHeight;
+      setSize({ w, h: tall >= 2 * h ? h : 0, scroll: tall > h + 2 && tall < 2 * h ? h : 0 });
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -44,10 +46,11 @@ export const SidePages: React.FC<{ lineHeight: number; children: React.ReactNode
     <div ref={box} className="relative w-full min-w-0">
       <div ref={full} aria-hidden="true" className="invisible absolute inset-x-0 top-0 pointer-events-none select-none">{children}</div>
       <div
-        data-flow-scroll={paged ? 'true' : undefined}
-        className="relative overflow-hidden"
-        style={paged ? { height: size.h, touchAction: 'pan-y' } : undefined}
-        onPointerDown={paged ? (e) => { e.stopPropagation(); startX.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); } : undefined}
+        data-flow-scroll={paged || size.scroll ? 'true' : undefined}
+        className={`relative ${size.scroll ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'}`}
+        style={paged ? { height: size.h, touchAction: 'pan-y' } : size.scroll ? { maxHeight: size.scroll } : undefined}
+        onPointerDown={paged ? (e) => { e.stopPropagation(); startX.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); }
+          : size.scroll ? (e) => e.stopPropagation() : undefined}
         onPointerUp={paged ? (e) => {
           if (startX.current === null) return;
           const moved = e.clientX - startX.current;
