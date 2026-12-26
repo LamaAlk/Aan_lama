@@ -358,7 +358,8 @@ img {
   filter: grayscale(1);
 }
 /* أيقونات الاختبارات بألوانها على أبيض، والمختار تحته خط */
-aside[aria-label="الشريط الجانبي"] .kaleem-group .kaleem-level, aside[aria-label="الشريط الجانبي"] .kaleem-group .kaleem-level[aria-pressed="true"] { background: #fff !important; }
+aside[aria-label="الشريط الجانبي"] .kaleem-group .kaleem-level, aside[aria-label="الشريط الجانبي"] .kaleem-group .kaleem-level[aria-pressed="true"], aside[aria-label="الشريط الجانبي"] .kaleem-group .kaleem-level:hover:not(:disabled) { background: #fff !important; }
+aside[aria-label="الشريط الجانبي"] .kaleem-group .kaleem-level .kaleem-name { color: #1a1917 !important; }
 @keyframes raqim-book-flip{to{transform:rotate(-180deg)}}
 
 /* Left rail: the icons sit on the frosted glass alone — no frame around each button or button group.

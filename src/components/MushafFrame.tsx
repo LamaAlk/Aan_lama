@@ -134,7 +134,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
     <PageRail label="أقسام كليم">
       <div className="flex flex-col items-center gap-1.5 max-md:gap-0 py-1.5">
         {KALEEM_MODES.map(({ id, label, icon }) => (
-          <span key={id} className={kaleemMode === id && (id === 'recitation' || id === 'test') ? 'kaleem-group flex flex-col max-md:flex-row items-center gap-1 max-md:gap-0 rounded-md md:bg-[#1A1917]' : 'contents'}>
+          <span key={id} className={kaleemMode === id && (id === 'recitation' || id === 'test') ? 'kaleem-group shrink-0 flex flex-col max-md:flex-row items-center gap-1 max-md:gap-0 rounded-md md:bg-[#1A1917]' : 'contents'}>
           {id === 'test' && <span className="h-px w-4 my-1 bg-white/60" />}
           <button type="button" aria-label={label} aria-pressed={kaleemMode === id} title={label}
             onClick={() => { setKaleemMode(id); sendMode(id); }}
@@ -142,12 +142,12 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
             {icon}
           </button>
           {id === 'test' && kaleemMode === 'test' && (
-            <span ref={testsRef} className="flex flex-col max-md:flex-row items-center gap-1 max-md:gap-[3px]">
+            <span ref={testsRef} className="shrink-0 flex flex-col max-md:flex-row items-center gap-1 max-md:gap-[3px]">
               {TESTS.map(({ kind, label: name, short, icon: src }) => (
                 <button key={kind} type="button" aria-label={name} aria-pressed={test === kind} title={name}
                   onClick={() => { setTest(kind); sendMode('test', kind); }}
                   className="kaleem-level relative shrink-0 rounded-md flex flex-col items-center justify-center cursor-pointer px-[2px] pt-[2px] pb-[5px]">
-                  {named && <span className="font-bold leading-none mb-0.5 whitespace-nowrap text-[#1A1917]" style={{ fontSize: 7.5 }}>{short}</span>}
+                  {named && <span className="kaleem-name font-bold leading-none mb-0.5 text-center whitespace-nowrap md:whitespace-normal md:max-w-[30px]" style={{ fontSize: 7.5 }}>{short}</span>}
                   <img src={src} alt="" draggable={false} className="block w-[29px] h-[21.5px]" />
                   {test === kind && <span aria-hidden="true" className="absolute bottom-[1px] inset-x-1 h-[2px] rounded-full bg-[#15803D]" />}
                 </button>
