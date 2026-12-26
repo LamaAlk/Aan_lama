@@ -363,7 +363,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({
 
         <div className="text-center text-[11px] leading-relaxed text-[#7A7266] dark:text-[#9A9285]">
           <p style={{ textAlign: 'justify' }}>{DEDICATION}</p>
-                    <p>أختكم لمى الكلبي · <span dir="ltr">lama.alkalbi@outlook.sa</span></p>
+                    <p>أختكم لمى · <span dir="ltr">qurankpis@gmail.com</span></p>
         </div>
       </div>
     </div>

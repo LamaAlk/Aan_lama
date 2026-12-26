@@ -5,7 +5,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import {
-  BarChart3,
   Camera,
   Check,
   Copy,
@@ -52,7 +51,7 @@ import {
 } from '../../utils/userCodeAuth';
 import { UserBarcodeCard } from '../UserBarcodeCard';
 import { GoogleEmailLink, GoogleSignInButton } from './GoogleLink';
-import { Btn, Card, Modal, NameWithCode, Notice, PrivacyPicker, SectionTitle, Tabs, TextField } from './ui';
+import { Btn, Card, Modal, NameWithCode, Notice, SectionTitle, Tabs, TextField } from './ui';
 
 type Section = 'account' | 'friends' | 'privacy';
 /** ما تفتح عليه النافذة من قائمة البروفايل */
@@ -881,10 +880,15 @@ export const FriendsPanel: React.FC<{ onVisit: (uid: string) => void }> = ({ onV
 
 // ─────────────────────────────────────────────────────────────── privacy
 
+const PRIVACY_TABS = [['only_me', 'أنا فقط'], ['friends', 'المتابعون'], ['public', 'العامة']] as const;
+const PLAN_KEYS: Array<[keyof PlanSharing, string]> = [['follow', 'المتابعة'], ['details', 'التفاصيل والمهام'], ['posts', 'المنشورات']];
+
+/** ثلاثة تبويبات: أنا فقط · المتابعون · العامة (غير متاحة حاليًا). الأصل أن كل ما لم يُصرَّح به خاص. */
 export const PrivacyPanel: React.FC<{
   state: AppState;
   onUpdateState: (updater: (prev: AppState) => AppState) => void;
 }> = ({ state, onUpdateState }) => {
+  const [tab, setTab] = useState<'only_me' | 'friends'>('only_me');
 
   const setPlanSharing = (planId: string, key: keyof PlanSharing, v: PrivacyLevel) => {
     onUpdateState((prev) => ({
@@ -896,52 +900,46 @@ export const PrivacyPanel: React.FC<{
   };
 
   const plans = state.projects || [];
+  const chip = 'px-2.5 h-7 rounded-lg text-[11px] font-alexandria';
 
   return (
     <div className="space-y-3">
-      <Notice ok>الأصل أن كل شيء خاص بك، ولا يظهر لأحد إلا ما تختار إتاحته.</Notice>
-
-
-
-      <Card>
-        <div className="flex items-center gap-2 text-xs font-alexandria font-bold">
-          <BarChart3 className="w-3.5 h-3.5" /> الإحصائيات (مرقوم)
-        </div>
-        <p className="text-[11px] text-[#5E584F] dark:text-[#A59D90]">خاصة دائمًا، لا تظهر لأي أحد.</p>
-      </Card>
-
-      <Card>
-        <SectionTitle hint="لكل خطة: من يتابعها (ويصله تنبيه بمنشوراتها)، ومن يطلع على تفاصيلها ومهامها، ومن يرى منشوراتها.">
-          صلاحيات الخطط والمهام
-        </SectionTitle>
-        {plans.length === 0 ? (
-          <div className="text-xs text-center py-3 text-[#8A8378]">لا توجد خطط بعد</div>
-        ) : (
-          <div className="space-y-2.5">
-            {plans.map((p) => {
-              const sh = planSharingOf(p);
-              return (
-                <div key={p.id} className="rounded-xl bg-[#F6F4EF] dark:bg-[#191816] p-2.5 space-y-2">
-                  <div className="text-xs font-alexandria font-bold truncate">{p.name}</div>
-                  {(
-                    [
-                      ['follow', 'المتابعة'],
-                      ['details', 'الاطلاع على التفاصيل'],
-                      ['posts', 'المنشورات'],
-                    ] as Array<[keyof PlanSharing, string]>
-                  ).map(([key, label]) => (
-                    <div key={key} className="grid grid-cols-[92px_1fr] items-center gap-2">
-                      <span className="text-[11px] text-[#5E584F] dark:text-[#A59D90]">{label}</span>
-                      <PrivacyPicker compact value={sh[key]} onChange={(v) => setPlanSharing(p.id, key, v)} />
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
-
+      <div role="tablist" className="grid grid-cols-3 gap-1">
+        {PRIVACY_TABS.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} disabled={id === 'public'} onClick={() => id !== 'public' && setTab(id)}
+            className={`min-h-10 rounded-lg text-[11px] font-semibold leading-4 cursor-pointer disabled:opacity-45 disabled:cursor-default ${tab === id ? 'bg-[#dff5e7] text-[#146c3a]' : 'bg-[#F3F3F3] dark:bg-[#24211D]'}`}>
+            {label}
+            {id === 'public' && <span className="block text-[9px] font-normal">غير متاحة حاليًا</span>}
+          </button>
+        ))}
+      </div>
+      <p className="text-[11px] text-center text-[#5E584F] dark:text-[#A59D90]">
+        {tab === 'only_me' ? 'كل ما لم يُصرَّح به خاص، ولا يظهر لأحد. والإحصائيات (مرقوم) خاصة دائمًا.' : 'المحدَّد بالأخضر فقط يظهر للمتابعين.'}
+      </p>
+      {plans.length === 0 ? (
+        <div className="text-xs text-center py-3 text-[#8A8378]">لا توجد خطط بعد</div>
+      ) : (
+        plans.map((p) => {
+          const sh = planSharingOf(p);
+          const keys = tab === 'only_me' ? PLAN_KEYS.filter(([key]) => sh[key] === 'only_me') : PLAN_KEYS;
+          if (!keys.length) return null;
+          return (
+            <div key={p.id} className="rounded-xl bg-[#F6F4EF] dark:bg-[#191816] p-2.5 space-y-2">
+              <div className="text-xs font-alexandria font-bold truncate">{p.name}</div>
+              <div className="flex flex-wrap gap-1">
+                {keys.map(([key, label]) => tab === 'only_me' ? (
+                  <span key={key} className={`${chip} flex items-center bg-white dark:bg-[#211F1B]`}>{label}</span>
+                ) : (
+                  <button key={key} type="button" aria-pressed={sh[key] === 'friends'} onClick={() => setPlanSharing(p.id, key, sh[key] === 'friends' ? 'only_me' : 'friends')}
+                    className={`${chip} cursor-pointer ${sh[key] === 'friends' ? 'bg-[#dff5e7] text-[#146c3a] font-bold' : 'bg-white dark:bg-[#211F1B]'}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })
+      )}
     </div>
   );
 };

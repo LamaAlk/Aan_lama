@@ -2,8 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
   Bell,
-  Maximize2,
-  Minimize2,
   BookOpen,
   Bookmark,
   CalendarDays,
@@ -12,7 +10,6 @@ import {
   LogOut,
   Moon,
   Plus,
-  QrCode,
   Shield,
   SlidersHorizontal,
   Sun,
@@ -27,8 +24,7 @@ import { duePractice } from '../utils/practiceSchedule';
 import { setUiEdit } from '../ui/uiRules';
 import { UiEditBar } from './UiEditBar';
 import { FlagGlyph } from './social/ui';
-import { canFullscreen, isFullscreen, isInstalledApp, toggleFullscreen } from '../utils/fullscreen';
-import { isAutoFullscreenOn, setAutoFullscreenOn } from '../utils/uiFeedback';
+import { isInstalledApp } from '../utils/fullscreen';
 import type { AccountTarget } from './social/AccountModal';
 import { loadPhoto, ProfileCard, type CardAction } from './social/ProfileCard';
 import { DEDICATION } from './social/WelcomeGate';
@@ -147,8 +143,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
   const [photo, setPhoto] = useState(loadPhoto);
   const [showProfileMenu, setShowProfileMenu] = useState<boolean>(false);
   const [slotEl, setSlotEl] = useState<HTMLDivElement | null>(null);
-  const [fullscreenOn, setFullscreenOn] = useState<boolean>(() => isFullscreen());
-  const [autoFs, setAutoFs] = useState<boolean>(() => isAutoFullscreenOn());
   const [showInstallHint, setShowInstallHint] = useState<boolean>(false);
   // on a tablet or phone that hasn't installed RAQIM yet, the guide comes once by itself
   useEffect(() => {
@@ -156,15 +150,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
     if (!['ipad', 'iphone', 'android'].includes(installPlatform())) return;
     const t = window.setTimeout(() => setShowInstallHint(true), 2500);
     return () => window.clearTimeout(t);
-  }, []);
-  useEffect(() => {
-    const onChange = () => setFullscreenOn(isFullscreen());
-    document.addEventListener('fullscreenchange', onChange);
-    document.addEventListener('webkitfullscreenchange', onChange);
-    return () => {
-      document.removeEventListener('fullscreenchange', onChange);
-      document.removeEventListener('webkitfullscreenchange', onChange);
-    };
   }, []);
   const account = (target: AccountTarget) => { setShowProfileMenu(false); onOpenProfileModal(target); };
   const slotRef = useCallback(
@@ -212,21 +197,14 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
     ...(signedIn
       ? [
         { icon: <UserRound className={icon} />, label: 'الملف الشخصي', onClick: () => account('account') },
-        { icon: <QrCode className={icon} />, label: 'الحصول على الكود', onClick: () => account('code') },
-        { icon: <FlagGlyph className={icon} />, label: 'المجتمع (القاعات والأعلام)', onClick: close(onOpenHalls) },
+        ...(session.isAdmin ? [{ icon: <FlagGlyph className={icon} />, label: 'المجتمع (القاعات والأعلام)', onClick: close(onOpenHalls) }] : []),
       ]
       : [{ icon: <UserRound className={icon} />, label: 'الدخول أو الحصول على كود', onClick: () => account('account') }]),
     { icon: <BookOpen className={icon} />, label: 'دليل الاستخدام', onClick: close(() => window.dispatchEvent(new Event('raqim:open-tour'))) },
-    { icon: <SlidersHorizontal className={icon} />, label: 'الإعدادات العامة والخطوط', onClick: close(onOpenSettings) },
-    ...(!isInstalledApp() ? [{ icon: fullscreenOn ? <Minimize2 className={icon} /> : <Maximize2 className={icon} />,
-      label: fullscreenOn ? 'الخروج من ملء الشاشة' : 'ملء الشاشة (إخفاء شرائط المتصفح)',
-      onClick: close(() => { if (canFullscreen()) void toggleFullscreen(); else setShowInstallHint(true); }) }] : []),
-    ...(!isInstalledApp() && canFullscreen() ? [{ icon: <Maximize2 className={icon} />,
-      label: autoFs ? 'ملء الشاشة تلقائياً: مفعّل' : 'ملء الشاشة تلقائياً: متوقف',
-      onClick: () => { setAutoFullscreenOn(!autoFs); setAutoFs(!autoFs); } }] : []),
+    ...(session.isAdmin ? [{ icon: <SlidersHorizontal className={icon} />, label: 'الإعدادات العامة والخطوط', onClick: close(onOpenSettings) }] : []),
     ...(!isInstalledApp() ? [{ icon: <MonitorSmartphone className={icon} />, label: 'تثبيت آن على الشاشة الرئيسية', onClick: close(() => setShowInstallHint(true)) }] : []),
     { icon: isDarkMode ? <Sun className={icon} /> : <Moon className={icon} />, label: isDarkMode ? 'الوضع الفاتح' : 'الوضع الداكن', onClick: onToggleTheme },
-    ...(hasLamaData ? [{ icon: perspective === 'lama' ? <Shield className={icon} /> : <Eye className={icon} />,
+    ...(session.isAdmin && hasLamaData ? [{ icon: perspective === 'lama' ? <Shield className={icon} /> : <Eye className={icon} />,
       label: perspective === 'lama' ? 'معاينة كمستخدم جديد' : 'الرجوع لملف لمى',
       onClick: () => onChangePerspective(perspective === 'lama' ? 'new_user' : 'lama') }] : []),
     ...(session.isAdmin ? [
@@ -279,7 +257,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
               footer={
                 <div className="px-2 pt-1 text-center text-[11px] leading-relaxed text-[#7A7266] dark:text-[#9A9285]">
                   <p style={{ textAlign: 'justify' }}>{DEDICATION}</p>
-                  <p>أختكم لمى الكلبي · <span dir="ltr">lama.alkalbi@outlook.sa</span></p>
+                  <p>أختكم لمى · <span dir="ltr">qurankpis@gmail.com</span></p>
                 </div>
               } />
           )}

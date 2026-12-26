@@ -7,14 +7,12 @@ import App from './App.tsx';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 import './fonts-offline.css';
 import './index.css';
-import {installUiFeedback} from './utils/uiFeedback';
 import {installUiRules} from './ui/uiRules';
 import {installAppFeel} from './utils/appFeel';
 import {installFullscreenLock} from './utils/fullscreenLock';
 import {installAppInstall} from './utils/installApp';
 
 // soft button clicks + full screen on the first tap
-bootSync('entry: installUiFeedback', installUiFeedback);
 bootSync('entry: installUiRules', installUiRules);
 // the page holds still: no selection handles, drag ghosts, pinch-zoom or page pull
 bootSync('entry: installAppFeel', installAppFeel);

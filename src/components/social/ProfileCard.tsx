@@ -2,12 +2,13 @@
  * بطاقة البروفايل (تصميم لمى): فوق الصورة والاسم والكود، وتحتها أربعة تبويبات:
  * التحديثات، الأصدقاء، الصلاحيات، إعدادات الحساب (وكل ما بقي). بلا إطارات.
  */
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, X } from 'lucide-react';
 import type { AppState } from '../../types';
 import { useCloudSession } from '../../cloud/CloudSession';
 import { compressPicture } from '../../utils/compressPicture';
+import { downloadUserBarcodeCardPng, generateUserQrDataUrl } from '../../utils/userCodeAuth';
 import { FriendsPanel, PrivacyPanel } from './AccountModal';
 
 export const PHOTO_KEY = 'aan-profile-photo';
@@ -26,6 +27,38 @@ const Tile: React.FC<CardAction> = ({ icon, label, onClick }) => (
     <span>{label}</span>
   </button>
 );
+
+/** باركود الكود بجنب الاسم: بالضغط يكبر في وسط الشاشة، ومعه «حفظ كصورة» و«رجوع» */
+const CodeQr: React.FC<{ code: string; name: string }> = ({ code, name }) => {
+  const [url, setUrl] = useState('');
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    let live = true;
+    generateUserQrDataUrl(code, name, '#1D1D1F', '#FFFFFF').then((u) => { if (live) setUrl(u); }).catch(() => {});
+    return () => { live = false; };
+  }, [code, name]);
+  if (!url) return null;
+  return (
+    <>
+      <button type="button" aria-label="تكبير الباركود" onClick={() => setBig(true)} className="shrink-0 w-14 h-14 rounded-md overflow-hidden bg-white cursor-pointer">
+        <img src={url} alt="" className="w-full h-full block" />
+      </button>
+      {big && createPortal(
+        <div dir="rtl" role="dialog" aria-modal="true" aria-label="الباركود" onClick={() => setBig(false)} className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[320px] rounded-2xl bg-white text-[#1A1917] p-4 flex flex-col items-center gap-2">
+            <img src={url} alt={`باركود ${code}`} className="w-full max-w-[280px] aspect-square" />
+            <p className="text-sm font-bold">{name}</p>
+            <p dir="ltr" className="text-sm font-mono tracking-[0.25em]">{code}</p>
+            <button type="button" onClick={() => void downloadUserBarcodeCardPng(code, name, document.documentElement.classList.contains('dark'))}
+              className="w-full h-10 rounded-lg bg-[#2F6F6A] text-white text-sm font-semibold cursor-pointer">حفظ كصورة</button>
+            <button type="button" onClick={() => setBig(false)} className="w-full h-10 rounded-lg bg-[#F3F3F3] text-sm cursor-pointer">رجوع</button>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+};
 
 interface Props {
   state: AppState;
@@ -60,17 +93,18 @@ export const ProfileCard: React.FC<Props> = ({ state, onUpdateState, name, code,
       {/* على الجوال تحت الدائرة (يمين)، وعلى الشاشة العريضة بجانب الشريط (يسار) */}
       <div dir="rtl" onClick={(e) => e.stopPropagation()}
         className="absolute right-2 left-2 top-[66px] md:right-auto md:left-[58px] md:top-2 md:w-[380px] max-h-[min(78dvh,640px)] flex flex-col rounded-2xl bg-white dark:bg-[#191816] text-[#1A1917] dark:text-[#F3EFE7] shadow-2xl overflow-hidden">
-        <div className="relative shrink-0 flex items-center gap-3 p-4">
+        <div className="relative shrink-0 flex items-center gap-3 p-4 pl-11">
           <button type="button" aria-label="تغيير الصورة" onClick={() => file.current?.click()}
             className="relative w-16 h-16 shrink-0 rounded-full bg-[#1A1917] text-white grid place-items-center text-xl font-bold cursor-pointer">
             {photo ? <img src={photo} alt="" className="w-full h-full rounded-full object-cover" /> : <span>{name ? Array.from(name)[0] : '؟'}</span>}
             <span className="absolute -bottom-0.5 -left-0.5 w-6 h-6 rounded-full bg-[#F3F3F3] text-[#1A1917] grid place-items-center"><Camera className="w-3.5 h-3.5" /></span>
           </button>
           <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
-          <div className="min-w-0 text-right">
+          <div className="min-w-0 flex-1 text-right">
             <p className="text-base font-bold truncate">{name || 'بدون حساب'}</p>
             {code && <p dir="ltr" className="text-sm font-mono tracking-[0.25em] text-right">{code}</p>}
           </div>
+          {code && <CodeQr code={code} name={name || code} />}
           <button type="button" aria-label="إغلاق" onClick={onClose} className="absolute top-2 left-2 w-7 h-7 rounded-full bg-[#F3F3F3] dark:bg-[#24211D] grid place-items-center cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
