@@ -848,7 +848,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           )}
 
           <div className="w-full h-full shrink-0 md:h-auto md:shrink md:flex-1 md:min-h-0 flex flex-col md:flex-row items-stretch gap-3 md:gap-5">
-          <MisbahaStage preview={preview} onTap={handleSabhahRingTap} text={phrase} heading={<>
+          <MisbahaStage preview={preview} onTap={handleSabhahRingTap} text={activePhraseText} heading={<>
             <DhikrHeading text={activePhraseText} target={target} onTarget={onTarget}>
               {/* Lama: the dhikr coloured by her five sound levels (the lam of «الله» purple) */}
               {activePhraseText.split(' ').map((word, w) => {
