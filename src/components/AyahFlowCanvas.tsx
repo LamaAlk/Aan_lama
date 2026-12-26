@@ -2007,6 +2007,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   <FlowGatheredStack
                     isDark={isDark}
                     active={isNodePlaying || isDragging}
+                    raised={docked || isNodePlaying}
                     onPointerDown={(e) => {
                       if (docked || (e.target as HTMLElement).closest('button,input')) return;
                       handleNodeDragStart(e, node);
@@ -2046,7 +2047,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     )}
                   >
                     {/* group actions */}
-                    <div dir="ltr" className="absolute top-2 left-3 right-3 flex items-center justify-end">
+                    <div dir="ltr" className="absolute top-[22px] left-3 right-3 flex items-center justify-end">
                       <div className="flex items-center gap-0.5 opacity-70 hover:opacity-100 transition-opacity">
                         <button type="button" onClick={() => handleAddGroupBranch(node.id)} title="تفريع مجموعة أسفلها" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#4B79C8] cursor-pointer">
                           <GitBranchPlus className="w-3.5 h-3.5" />

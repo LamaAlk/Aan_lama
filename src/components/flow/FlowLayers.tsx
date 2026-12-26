@@ -243,8 +243,10 @@ export const FlowGatheredStack: React.FC<{
   edgeName?: React.ReactNode;
   /** a click on the file itself (not on its buttons) */
   onClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
+  /** the open file: its papers stay lifted out of the glass */
+  raised?: boolean;
   children: React.ReactNode;
-}> = ({ cards, isDark, active, onPointerDown, onClick, edgeName, className = 'cursor-grab active:cursor-grabbing', children }) => {
+}> = ({ cards, isDark, active, raised, onPointerDown, onClick, edgeName, className = 'cursor-grab active:cursor-grabbing', children }) => {
   const [ref, size] = useSize<HTMLDivElement>();
   // Lama: the black tab counts the cards (not their repetitions); the tabs under it count the Quran cards and the duas
   const quran = cards.filter((c) => c.kind === 'ayah' || c.kind === 'ayat' || c.kind === 'surah').length;
@@ -266,7 +268,7 @@ export const FlowGatheredStack: React.FC<{
       ref={ref}
       onPointerDown={onPointerDown}
       onClick={onClick}
-      className={`relative w-full select-none ${className}`}
+      className={`aan-folder relative w-full select-none ${raised ? 'is-open' : ''} ${className}`}
       style={{ height: H }}
     >
       {/* 5 — dark folder at the back */}
@@ -292,7 +294,7 @@ export const FlowGatheredStack: React.FC<{
           const h = H - top - 6;
           const tabW = Math.max(96, Math.round(w * 0.3));
           return (
-            <div key={i} className="pointer-events-none absolute" style={{ top, left, width: w, height: h, zIndex: 2 + i }}>
+            <div key={i} className="aan-paper pointer-events-none absolute" style={{ top, left, width: w, height: h, zIndex: 2 + i, '--lift': `${-5 - i * 5}px`, '--tilt': `${i % 2 ? 1.1 : -0.9}deg` } as React.CSSProperties}>
               <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0" style={{ transform: 'scaleX(-1)' }} aria-hidden="true">
                 <path
                   d={folderPath(w, h, { ...BACK, tabW })}
@@ -308,7 +310,7 @@ export const FlowGatheredStack: React.FC<{
           );
         })}
       {/* what the blur reads: the book of a surah, or a dark mark */}
-      <div className="pointer-events-none absolute z-[6] right-[14%] bottom-[22px]">
+      <div className="aan-paper pointer-events-none absolute z-[6] right-[14%] bottom-[22px]" style={{ '--lift': '-12px', '--tilt': '0deg' } as React.CSSProperties}>
         {cover ? (
           <img src={surahBook} alt="" className="w-[58px] h-[78px] object-contain" />
         ) : (
@@ -316,25 +318,35 @@ export const FlowGatheredStack: React.FC<{
         )}
       </div>
 
-      {/* 6 — frosted glass on top */}
+      {/* 6 — frosted glass on top, cut as the front of a folder: its tab on the left, the buttons in the lower part */}
+      {W > 0 && (
+        <div
+          className="pointer-events-none absolute z-[7] left-0 bottom-0"
+          style={{
+            width: W,
+            height: GLASS_H,
+            clipPath: `path('${folderPath(W, GLASS_H, { ...GLASS, tabW: Math.round(W * 0.34) })}')`,
+            background: isDark
+              ? 'linear-gradient(165deg, rgba(120,113,103,0.50), rgba(40,37,33,0.42) 40%, rgba(28,26,23,0.55))'
+              : 'linear-gradient(165deg, rgba(255,255,255,0.82), rgba(255,255,255,0.34) 45%, rgba(236,233,226,0.55))',
+            backdropFilter: 'blur(18px) saturate(1.2)',
+            WebkitBackdropFilter: 'blur(18px) saturate(1.2)',
+          }}
+        />
+      )}
       <div
-        className={`absolute z-[7] left-0 right-0 bottom-0 h-[128px] rounded-[22px] flex flex-col items-center justify-center px-4 ${
-          active ? 'ring-2 ring-[#85A5DB]' : ''
-        }`}
-        style={{
-          background: isDark ? 'rgba(40,37,33,0.45)' : 'rgba(255,255,255,0.42)',
-          backdropFilter: 'blur(22px) saturate(1.15)',
-          WebkitBackdropFilter: 'blur(22px) saturate(1.15)',
-          boxShadow: isDark
-            ? 'inset 7px 7px 16px rgba(255,255,255,0.22), inset -2px -2px 8px rgba(0,0,0,0.25), 0 6px 18px rgba(0,0,0,0.25)'
-            : 'inset 7px 7px 16px rgba(255,255,255,0.95), inset -2px -2px 8px rgba(0,0,0,0.06), 0 6px 18px rgba(22,21,19,0.10)',
-        }}
+        className={`absolute z-[8] left-0 right-0 bottom-0 flex flex-col items-center justify-center px-4 ${active ? 'text-[#4B79C8]' : ''}`}
+        style={{ height: GLASS_H }}
       >
         {children}
       </div>
     </div>
   );
 };
+
+/** The glass front of a gathered file. */
+const GLASS_H = 132;
+const GLASS = { tabH: 16, slant: 16, rTab: 14, rTop: 16, rBottom: 22 };
 
 /** Phone: how tall a gathered file's drawing is, and how much of each one shows above the next. */
 export const GATHERED_H = 196;

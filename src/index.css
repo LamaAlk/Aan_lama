@@ -521,3 +521,8 @@ select:focus, select:focus-visible { outline: none; }
 @keyframes aan-cards-out { from { transform: translateY(100%); opacity: .2; } to { transform: none; opacity: 1; } }
 /* أعلى القائمة يتلاشى بدل القص الحاد؛ وأسفلها يمتد خلف الملف فتدخل البطاقات فيه */
 .aan-cards-scroll { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px); mask-image: linear-gradient(to bottom, transparent, #000 24px); }
+
+/* ملف زجاجي: ترتفع الأوراق من خلف الزجاج عند المرور أو حين يكون الملف مفتوحاً */
+.aan-folder .aan-paper { transform-origin: 50% 100%; transition: transform .45s cubic-bezier(.2,1.3,.4,1); }
+.aan-folder:active .aan-paper, .aan-folder.is-open .aan-paper { transform: translateY(var(--lift)) rotate(var(--tilt)); }
+@media (hover: hover) { .aan-folder:hover .aan-paper { transform: translateY(var(--lift)) rotate(var(--tilt)); } }
