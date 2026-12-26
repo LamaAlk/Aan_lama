@@ -1,5 +1,5 @@
 /**
- * ذكر فلو: دفاتر على رفوف الخزانة. النقر على كعب يسحب الدفتر ويلفه فيظهر غلافه، والنقر على الغلاف يفتحه.
+ * ذكر فلو: دفاتر على رفوف الخزانة. النقر على دفتر يسحبه من الرف ويقربه، والنقر على الغلاف يفتحه.
  * يُخصَّص لون كل دفتر.
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -31,7 +31,7 @@ function Swatches({ label, colors, value, onPick }: { label: string; colors: str
   );
 }
 
-/** الدفتر المسحوب من الرف: يلتف من كعبه إلى غلافه */
+/** الدفتر المسحوب من الرف: وجهه للأمام، يقترب ويستقيم */
 function Pulled({ book, width, children }: { book: ShelfBook; width: number; children: React.ReactNode }) {
   const [out, setOut] = useState(false);
   useEffect(() => {
@@ -43,7 +43,7 @@ function Pulled({ book, width, children }: { book: ShelfBook; width: number; chi
   return (
     <div style={{ width, height: h, perspective: 1800 }}>
       <div className="relative w-full h-full transition-transform duration-700 ease-out motion-reduce:transition-none"
-        style={{ transformStyle: 'preserve-3d', transform: out ? `translateZ(${-t / 2}px) rotateY(90deg)` : `translateZ(${-width / 2}px) rotateY(0deg)` }}>
+        style={{ transformStyle: 'preserve-3d', transform: out ? `translateZ(${-t / 2}px) rotateY(90deg)` : `translateZ(${-t / 2}px) rotateY(115deg) scale(.45)` }}>
         <div aria-hidden="true" className="absolute top-0 h-full flex items-center justify-center overflow-hidden font-alexandria font-bold"
           style={{ width: t, left: '50%', marginLeft: -t / 2, transform: `translateZ(${width / 2}px)`, backfaceVisibility: 'hidden', borderRadius: 5, color: inkOn(color), ...coverBackground(color, 90) }}>
           <span className="truncate" style={{ writingMode: 'vertical-rl', maxHeight: '70%' }}>{book.name}</span>

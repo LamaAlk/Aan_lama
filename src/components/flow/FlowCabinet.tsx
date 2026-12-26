@@ -1,16 +1,30 @@
 /**
- * ذكر فلو: مكتبة بسيطة بالأبيض والرمادي تملأ الشاشة، والدفاتر الرسمية واقفة متساوية.
+ * ذكر فلو: مكتبة بسيطة بالأبيض والرمادي تملأ الشاشة، والدفاتر الرسمية واقفة متساوية ووجوهها إلى الأمام.
  * بالطول (الجوال): أربعة رفوف على الشاشة كلها. بالعرض (الايباد والكمبيوتر): مساحة خالية يُفتح فيها الدفتر،
  * وعن يمينه المكتبة بخمسة رفوف.
  */
 import React from 'react';
-import { DEFAULT_COVER, inkOn } from './FlowLayers';
+import { BOOK_RATIO, DEFAULT_COVER, inkOn } from './FlowLayers';
+import leatherGrain from '../../assets/flow/leather-grain.webp';
 import type { Shelf, ShelfBook } from './FlowShelf';
 
 /** موضع المكتبة في العرض الواسع */
 const BOARD = { iw: 1536, ih: 1024, x0: 1096, x1: 1512, y0: 116, y1: 894 };
 const WALL = '#f5f5f4', SHELF = '#d6d6d4', SHELF_LIGHT = '#e9e9e7';
 const FRAME = 8, BOARD_H = 7;
+
+/** عنوان الغلاف على ثلاثة أسطر على الأكثر */
+function wrap(name: string, max: number): string[] {
+  const lines: string[] = [];
+  for (const word of name.split(/\s+/).filter(Boolean)) {
+    const last = lines.length - 1;
+    if (last >= 0 && `${lines[last]} ${word}`.length <= max) lines[last] += ` ${word}`;
+    else lines.push(word);
+  }
+  const out = lines.slice(0, 3).map((l) => (l.length > max ? `${l.slice(0, max - 1)}…` : l));
+  if (lines.length > 3) out[2] = `${out[2].replace(/…$/, '').slice(0, max - 1)}…`;
+  return out;
+}
 
 export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, bookProps }: {
   w: number;
@@ -41,11 +55,13 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
     const yb = box.top + pitch * (row + 1) - BOARD_H - 14; // سطح الرف، وتحته اللوح
     const room = pitch - BOARD_H - 22;
     const here = shelf ? books.filter((b) => home(b) === shelf.id) : [];
-    const t = Math.min(26, (right - left - 16) / (here.length || 1) - 2), H = room * 0.86;
+    // الغلاف كاملًا للأمام بمقاس الدفتر؛ ويصغر إذا كثرت دفاتر الرف حتى تتسع كلها
+    const gap = 10, n = here.length || 1;
+    const t = Math.min(room * 0.9 * BOOK_RATIO, (right - left - 16 - gap * (n - 1)) / n), H = t / BOOK_RATIO;
     let x = right - 8;
     const placed = here.map((book) => {
       const x1 = x, x0 = x1 - t;
-      x = x0 - 2;
+      x = x0 - gap;
       return { book, x0, x1, H };
     });
     return { row, yb, placed };
@@ -55,6 +71,18 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
     <div dir="rtl" className="aan-cabinet fixed inset-0 select-none" style={{ background: wide ? '#ececeb' : WALL }}>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 font-alexandria font-bold">
         <defs>
+          <pattern id="cab-pages" width="4" height="2.5" patternUnits="userSpaceOnUse">
+            <rect width="4" height="2.5" fill="#efebe2" />
+            <rect y="1.5" width="4" height="1" fill="#b9b3a6" />
+          </pattern>
+          <pattern id="cab-leather" width="60" height="60" patternUnits="userSpaceOnUse">
+            <image href={leatherGrain} width="60" height="60" opacity=".18" />
+          </pattern>
+          <linearGradient id="cab-light" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fff" stopOpacity=".13" />
+            <stop offset=".42" stopColor="#fff" stopOpacity="0" />
+            <stop offset="1" stopColor="#000" stopOpacity=".32" />
+          </linearGradient>
           <linearGradient id="cab-round" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="#000" stopOpacity=".14" />
             <stop offset=".3" stopColor="#fff" stopOpacity=".07" />
@@ -78,19 +106,26 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
               {placed.map(({ book, x0, x1, H }) => {
                 if (book.id === hiddenId) return null;
                 const color = book.color || DEFAULT_COVER, ink = inkOn(color), t = x1 - x0, yt = yb - H;
-                const size = Math.max(7, Math.min(11.5, t * 0.46));
-                const max = Math.max(3, Math.floor((H * 0.82) / (size * 0.48)));
-                const name = book.name.length > max ? `${book.name.slice(0, max - 1)}…` : book.name;
+                // سمك الورق يظهر يسارًا وأعلى، والكعب شريط يمينًا، والعنوان وسط الغلاف
+                const d = Math.max(2, t * 0.06), spine = t * 0.13, fw = t - d, cx = x0 + d + (fw - spine) / 2;
+                const size = Math.max(7, Math.min(15, t * 0.15));
+                const lines = wrap(book.name, Math.max(4, Math.floor((fw - spine - 4) / (size * 0.5))));
                 const extra = bookProps?.(book.id) as React.SVGProps<SVGGElement> | undefined;
                 return (
                   <g key={book.id} {...extra} role="button" tabIndex={0} aria-label={`دفتر ${book.name}`} className="cursor-pointer focus:outline-none"
                     onClick={() => onPick(book.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(book.id); } }}>
                     <title>{book.name}</title>
-                    <rect x={x0} y={yt} width={t} height={H} rx="1.5" fill={color} />
-                    <rect x={x0} y={yt} width={t} height={H} rx="1.5" fill="url(#cab-round)" />
-                    {[0.06, 0.085, 0.905, 0.93].map((p) => <rect key={p} x={x0} y={yt + H * p} width={t} height="1" fill={ink} opacity=".4" />)}
-                    <text x={(x0 + x1) / 2} y={yt + H / 2} fill={ink} fontSize={size} textAnchor="middle" dominantBaseline="central"
-                      transform={`rotate(-90 ${(x0 + x1) / 2} ${yt + H / 2})`}>{name}</text>
+                    <rect x={x0 + 1} y={yb - 4} width={t} height="6" rx="3" fill="#000" opacity=".16" />
+                    <rect x={x0} y={yt} width={fw} height={H - d} rx="3" fill={color} />
+                    <rect x={x0 + 1} y={yt + 1} width={fw - 1} height={H - d - 1} fill="url(#cab-pages)" />
+                    <rect x={x0 + d} y={yt + d} width={fw} height={H - d} rx="4" fill={color} />
+                    <rect x={x0 + d} y={yt + d} width={fw} height={H - d} rx="4" fill="url(#cab-leather)" />
+                    <rect x={x0 + d} y={yt + d} width={fw} height={H - d} rx="4" fill="url(#cab-light)" />
+                    <rect x={x0 + t - spine} y={yt + d} width={spine} height={H - d} rx="3" fill="url(#cab-round)" />
+                    <rect x={x0 + t - spine} y={yt + d} width="1" height={H - d} fill="#000" opacity=".3" />
+                    {lines.map((line, i) => (
+                      <text key={i} x={cx} y={yt + H * 0.45 + (i - (lines.length - 1) / 2) * size * 1.5} fill={ink} fontSize={size} textAnchor="middle" dominantBaseline="central">{line}</text>
+                    ))}
                   </g>
                 );
               })}
