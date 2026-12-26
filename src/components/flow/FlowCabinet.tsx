@@ -71,7 +71,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                 if (book.id === hiddenId) return null;
                 const color = book.color || DEFAULT_COVER, ink = inkOn(color), t = x1 - x0, yt = yb - H;
                 const size = Math.max(7, Math.min(11.5, t * 0.46));
-                const max = Math.max(3, Math.floor((H * 0.74) / (size * 0.52)));
+                const max = Math.max(3, Math.floor((H * 0.82) / (size * 0.48)));
                 const name = book.name.length > max ? `${book.name.slice(0, max - 1)}…` : book.name;
                 const extra = bookProps?.(book.id) as React.SVGProps<SVGGElement> | undefined;
                 return (

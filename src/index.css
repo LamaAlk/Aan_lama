@@ -552,8 +552,8 @@ html body:has(.aan-cabinet) .raqim-topbar.frost-dark .frost-dark {
   -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important;
 }
 /* على الخلفية الفاتحة تبقى أيقوناتهما رمادية داكنة */
-html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div button:not(.raqim-avatar),
-html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div button:not(.raqim-avatar) :is(span, svg),
+html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div button:not(.raqim-avatar):not([aria-label="إضافة إلى محفوظ"]),
+html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div button:not(.raqim-avatar):not([aria-label="إضافة إلى محفوظ"]) :is(span, svg),
 html body:has(.aan-cabinet) .raqim-topbar.frost-dark :is(span, p, button, h1, svg, a, div) { color: #3a3a3d !important; }
 html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div button[aria-pressed="true"],
 html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div .kaleem-word:not(.raqim-avatar),
