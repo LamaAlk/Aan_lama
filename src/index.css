@@ -533,9 +533,9 @@ select:focus, select:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) { .aan-open-leaf { animation: none; visibility: hidden; } .aan-open-slide { animation-duration: 0s; } }
 
 /* أوراق الملف المفتوح: ورقة بيضاء يميل ظلها عند الكعب يمينًا، وتحتها حواف بقية الأوراق */
-.flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.13), rgba(0,0,0,.035) 14px, rgba(0,0,0,0) 34px), #f3e3c2; overflow: hidden; }
+.flow-sheet { background: url('./assets/flow/paper-l.webp') center / 100% 100% #faf8f4; overflow: hidden; }
 .dark .flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 14px, rgba(0,0,0,0) 34px), #1d1b18; }
-.flow-book::before { content: ''; position: absolute; inset: 2px 3px -7px -5px; background: repeating-linear-gradient(180deg, #f3e3c2 0 1.5px, #bfa97f 1.5px 2.5px); }
+.flow-book::before { content: ''; position: absolute; inset: 2px 3px -7px -5px; background: repeating-linear-gradient(180deg, #faf8f4 0 1.5px, #c9c8c6 1.5px 2.5px); }
 .flow-book > .flow-sheet { z-index: 1; }
 .flow-sheet-r { background: linear-gradient(90deg, rgba(0,0,0,.13), rgba(0,0,0,.035) 14px, rgba(0,0,0,0) 34px), #f3e3c2; }
 .dark .flow-sheet-r { background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 14px, rgba(0,0,0,0) 34px), #1d1b18; }
@@ -558,6 +558,10 @@ html body:has(.aan-cabinet) .raqim-topbar.frost-dark :is(span, p, button, h1, sv
 html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div button[aria-pressed="true"],
 html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div .kaleem-word:not(.raqim-avatar),
 html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div .kaleem-word:not(.raqim-avatar) span { background: transparent !important; color: #3a3a3d !important; }
+
+/* زر الإضافة داكن الخلفية فتبقى علامته بيضاء */
+html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][aria-label][aria-label][aria-label],
+html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][aria-label][aria-label][aria-label] svg { color: #fff !important; }
 
 /* قلب الورقة: ظل أوضح تحت الورقة المرفوعة وعلى ثنيتها */
 .flow-book .stf__hardShadow, .flow-book .stf__hardInnerShadow { opacity: 1; }
