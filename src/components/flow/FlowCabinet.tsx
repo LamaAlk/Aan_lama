@@ -61,6 +61,14 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
             <stop offset=".7" stopColor="#000" stopOpacity="0" />
             <stop offset="1" stopColor="#000" stopOpacity=".16" />
           </linearGradient>
+          <linearGradient id="cab-edge-top" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#000" stopOpacity=".24" />
+            <stop offset="1" stopColor="#000" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="cab-edge-bottom" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#000" stopOpacity=".24" />
+            <stop offset="1" stopColor="#000" stopOpacity="0" />
+          </linearGradient>
         </defs>
         <rect x={box.x} y={box.y} width={box.w} height={box.h} fill={WALL} />
         {rows.map(({ row, yb, placed }) => {
@@ -93,6 +101,9 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
             </g>
           );
         })}
+        {/* الطرف العلوي والسفلي أغمق، خلف الشريطين */}
+        <rect x="0" y="0" width={w} height="120" fill="url(#cab-edge-top)" pointerEvents="none" />
+        <rect x="0" y={h - 120} width={w} height="120" fill="url(#cab-edge-bottom)" pointerEvents="none" />
       </svg>
 
       {pages > 1 && (
