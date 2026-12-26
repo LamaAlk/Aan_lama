@@ -586,6 +586,10 @@ html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > di
 html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][aria-label][aria-label][aria-label],
 html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][aria-label][aria-label][aria-label] svg { color: #fff !important; }
 
+/* ظهر الورقة أثناء قلبها */
+.flow-book .flow-back .flow-sheet { transform: none !important; }
+.flow-book .flow-back .flow-sheet > :not([data-hole]) { opacity: 0 !important; }
+
 /* قلب الورقة: ظل أوضح تحت الورقة المرفوعة وعلى ثنيتها */
 .flow-book .stf__hardShadow, .flow-book .stf__hardInnerShadow { opacity: 1; }
 .flow-book .stf__outerShadow, .flow-book .stf__innerShadow { filter: contrast(1.35) brightness(.8); }

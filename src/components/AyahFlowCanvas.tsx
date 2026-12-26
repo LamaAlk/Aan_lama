@@ -10,7 +10,6 @@ import React, {
 import {
   ArrowDown,
   ArrowUp,
-  BookOpen,
   Check,
   Copy,
   Edit3,
@@ -36,7 +35,7 @@ import {
 } from '../types';
 import { LibraryVerseItem } from '../data/libraryData';
 import { SURAHS_META } from '../utils/quranData';
-import { DuaRefsMark, VerseCheckMark } from './FlowMarks';
+import { DuaRefsMark, SourceMark, VerseCheckMark } from './FlowMarks';
 import { FlowBook, type BookCard } from './flow/FlowBook';
 import { cardTitle, numberedText } from './flow/FlowCardParts';
 import { TallyCounter } from './flow/FlowTally';
@@ -1497,7 +1496,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         lineHeight: 36,
                         extra: isCover ? undefined : item.virtue,
                         render: ({ chunk, first, last, isExtra }) => (
-                          <div className="@container group/card h-full flex flex-col px-4 max-md:px-2 py-[5px]">
+                          <div className="@container group/card h-full flex flex-col px-4 max-md:px-2 pt-[5px]">
                             <div dir="rtl" className="relative shrink-0 h-6 flex items-center gap-2">
                               <h3 className="min-w-0 truncate font-alexandria font-bold text-[#1B1A18] dark:text-[#F3EFE7]" style={{ fontSize: 14 }}>{title || FLOW_KIND_LABEL[cardKind]}</h3>
                               {/* أوراق التكملة: العنوان نفسه فقط */}
@@ -1527,7 +1526,12 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                 <p className="font-alexandria text-[11.5px] text-center text-[#8A857C] py-3">يُجلب النص من المصحف…</p>
                               )}
                             </div>
-                            <div dir="ltr" className="shrink-0 min-h-[44px] flex items-end justify-between gap-2">
+                            {/* العداد فوق آخر سطر في الزاوية اليمنى */}
+                            <div dir="ltr" className="shrink-0 flex items-end justify-end pr-4 pb-[3px]">
+                              {!isNote && <TallyCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} />}
+                            </div>
+                            {/* الرموز كلها تحت آخر سطر (السطر الأخير على ٩٤٪ من ارتفاع الورقة) */}
+                            <div dir="ltr" className="shrink-0 h-[6%] flex items-center justify-between gap-2">
                               {isWritten ? (
                                 isNote ? <span /> : <span className="flex justify-start"><DuaRefsMark refs={item.refs} text={item.text} onChange={(refs) => patchItem(node.id, item.id, { refs })} /></span>
                               ) : (
@@ -1537,21 +1541,12 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                     className="w-6 h-8 flex items-center justify-center text-[#4A4742] dark:text-[#BDB6A8] cursor-pointer">
                                     <FlowSurahRosette number={item.ayahNumber} className="w-4 h-4" />
                                   </button>
-                                  {onOpenVerseInQuran && (
-                                    <button type="button" onClick={() => onOpenVerseInQuran(item.surahNumber, item.ayahNumber)}
-                                      title={`فتح سورة ${item.surahName} آية ${item.ayahNumber} في المصحف`} aria-label={`فتح في المصحف — ${item.surahName}`}
-                                      className="w-6 h-8 flex items-center justify-center text-[#8B6F47] dark:text-[#C5A572] cursor-pointer">
-                                      <BookOpen className="w-3.5 h-3.5" />
-                                    </button>
-                                  )}
+                                  <SourceMark surah={item.surahName} from={item.ayahNumber} to={item.ayahEnd ?? item.ayahNumber}
+                                    onOpen={onOpenVerseInQuran ? () => onOpenVerseInQuran(item.surahNumber, item.ayahNumber) : undefined} />
                                   <VerseCheckMark verified={item.verified} onUseMushaf={() => handleUseMushafText(node.id, item)} />
                                 </div>
                               )}
-                              {/* العداد في الزاوية اليمنى من أسفل الورقة */}
-                              <div className="flex items-end gap-2">
-                                <span className="pb-2">{controls}</span>
-                                {!isNote && <span className="mr-4"><TallyCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} /></span>}
-                              </div>
+                              <span className="ms-auto">{controls}</span>
                             </div>
                           </div>
                         ),

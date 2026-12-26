@@ -13,6 +13,8 @@ const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨�
 /** ارتفاع ما فوق النص وتحته في الورقة، وهامشا النص يمينًا ويسارًا */
 const CHROME = 136, SIDE = 68;
 const FLIP_MS = 1400;
+/** كم تسبق الورقةُ الإصبعَ */
+const GAIN = 1.8;
 
 export interface BookCard {
   key: string;
@@ -191,24 +193,38 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     });
     pf.on('flip', () => { if (begun) turned = true; });
     pf.on('changeState', (e) => { if (begun && e.data === 'read') finish(); });
+    // ظهر الورقة المقلوبة (في الورقة الواحدة): ورق منعكس بلا نص، وثقوبه جهة السستة
+    const own = new Set<Node>([...out, ...into]);
+    const backs = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => {
+      if (n instanceof HTMLElement && n.classList.contains('stf__item') && !own.has(n)) n.classList.add('flow-back');
+    })));
+    if (!spread) backs.observe(host, { childList: true, subtree: true });
     pf.loadFromHTML(fwd ? [...out, ...into] : [...into, ...out]);
+    // في الرجوع تكون الورقة المقلوبة هي السابقة نفسها: يظهر نصها حين تكاد تستقر
+    let frame = 0;
+    const settle = () => {
+      const calc = (pf.getFlipController() as unknown as { calc: { getFlippingProgress(): number } | null }).calc;
+      into[0].classList.toggle('flow-back', !!calc && calc.getFlippingProgress() < 85);
+      frame = requestAnimationFrame(settle);
+    };
+    if (!spread && !fwd) settle();
     pf.update();
     pf.turnToPage(start);
     flip.current = pf;
 
     const point = (): Point => {
       const dx = finger.current?.dx ?? 0, dy = finger.current?.dy ?? 0;
-      const x = dir === 'next' ? Math.min(W - 4, Math.max(8, dx * 1.2)) : Math.max(8, Math.min(W - 8, W + dx * 1.2));
-      return { x: mirror ? W - x : x, y: Math.max(h * 0.5, Math.min(h - 6, h - 6 - Math.abs(dx) * 0.3 + dy)) };
+      const x = dir === 'next' ? Math.min(W - 4, Math.max(8, dx * GAIN)) : Math.max(8, Math.min(W - 8, W + dx * GAIN));
+      return { x: mirror ? W - x : x, y: Math.max(h * 0.5, Math.min(h - 6, h - 6 - Math.abs(dx) * 0.3 + dy * GAIN)) };
     };
     follow.current = () => { if (begun && !over && drag) pf.userMove(point(), true); };
     release.current = () => {
       if (!begun || over) return;
-      const f = finger.current, far = Math.abs(f?.dx ?? 0), quick = far > 24 && performance.now() - (f?.t ?? 0) < 320;
+      const f = finger.current, far = Math.abs(f?.dx ?? 0), quick = far > 10 && performance.now() - (f?.t ?? 0) < 450;
       const right = dir === 'next' ? (f?.dx ?? 0) > 0 : (f?.dx ?? 0) < 0;
       const inside = pf.getFlipController() as unknown as FlipInside;
       finger.current = null;
-      const commit = right && (quick || far > w * 0.24);
+      const commit = right && (quick || far > w * 0.12);
       const from = inside.calc?.getPosition();
       if (!from) { turned = commit; finish(); return; }
       inside.animateFlippingTo(from, { x: commit ? -w : w, y: h }, commit);
@@ -229,6 +245,8 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     return () => {
       over = true;
       window.clearTimeout(timer);
+      backs.disconnect();
+      cancelAnimationFrame(frame);
       window.clearTimeout(guard);
       flip.current = null;
       follow.current = release.current = () => undefined;
@@ -239,7 +257,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
 
   const down = (e: React.PointerEvent) => {
     const t = e.target as HTMLElement;
-    if (e.button !== 0 || turn || t.closest('button,input,a,[data-rep-popover]') || (e.pointerType === 'mouse' && t.closest('p'))) return;
+    if (e.button !== 0 || turn || t.closest('button,input,a,[data-rep-popover]')) return;
     finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, dy: 0, on: false, up: false };
   };
   const move = (e: React.PointerEvent) => {
@@ -248,7 +266,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     f.dx = e.clientX - f.x;
     f.dy = e.clientY - f.y;
     if (!f.on) {
-      if (Math.abs(f.dx) < 8 || Math.abs(f.dx) < Math.abs(e.clientY - f.y)) return;
+      if (Math.abs(f.dx) < 3 || Math.abs(f.dx) < Math.abs(e.clientY - f.y)) return;
       f.on = true;
       const to = at + (f.dx > 0 ? step : -step);
       if (to < 0 || to >= count) { finger.current = null; return; }
@@ -287,7 +305,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
           <div role="group" aria-roledescription="كتاب" aria-label={`البطاقة ${where}`} tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'ArrowLeft') go(at + step); if (e.key === 'ArrowRight') go(at - step); }}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-            className="flow-book relative shrink-0 focus:outline-none" style={{ width: size.w * step, height: size.h, touchAction: 'pan-y', visibility: opening ? 'hidden' : undefined }}>
+            className="flow-book relative shrink-0 focus:outline-none" style={{ width: size.w * step, height: size.h, touchAction: 'pan-y', userSelect: 'none', visibility: opening ? 'hidden' : undefined }}>
             {/* الغلاف مفتوحًا تحت الورقتين */}
             {spread && <div aria-hidden="true" className="absolute" style={{ inset: '-8px -9px -12px', borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.45)', ...coverBackground(color) }} />}
             <BinderBar x={spread ? size.w : size.w + u * 0.45} w={size.w} h={size.h} />

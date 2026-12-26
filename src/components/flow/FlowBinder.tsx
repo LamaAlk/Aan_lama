@@ -13,7 +13,7 @@ export const Holes: React.FC<{ side: 'left' | 'right'; w: number }> = ({ side, w
   return (
     <>
       {RINGS.map((top) => (
-        <span key={top} aria-hidden="true" className="absolute rounded-full pointer-events-none"
+        <span key={top} data-hole aria-hidden="true" className="absolute rounded-full pointer-events-none"
           style={{ top: `${top}%`, [side]: u * 0.75 - d / 2, width: d, height: d, marginTop: -d / 2, background: '#3a2318', boxShadow: `0 0 0 ${u * 0.08}px rgba(90,55,30,.45)` }} />
       ))}
     </>
