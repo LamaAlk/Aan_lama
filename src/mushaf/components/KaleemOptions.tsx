@@ -51,7 +51,7 @@ export const PassageFields: React.FC<{ passage: Passage; onChange: (p: Passage) 
           const n = Number(e.target.value);
           onChange({ surah: n, from: 1, to: (SURAHS.find((s) => s.number === n) ?? SURAHS[0]).ayahCount });
         }}
-        className={`${option} shrink-0 w-[72px] sm:w-[92px]`}>
+        className={`${option} shrink-0 w-[68px] sm:w-[80px]`}>
         {SURAHS.map((s) => <option key={s.number} value={s.number}>{s.name.replace(/^سورة\s+/, '')}</option>)}
       </select>
       <AyahField label="من آية" min={1} max={count} value={passage.from} onChange={(n) => onChange({ ...passage, from: n, to: Math.max(n, passage.to) })} />
