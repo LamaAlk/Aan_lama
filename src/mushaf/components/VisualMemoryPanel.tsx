@@ -282,6 +282,8 @@ export const VisualMemoryPanel: React.FC = () => {
         row.bottom = Math.max(row.bottom, bottom);
       } else rows.push({ top, bottom });
     });
+    // الحركات والنقاط تنزل عن مربع السطر وتعلو عليه، فيُترك لها خُمس ارتفاعه
+    rows.forEach((x) => { const room = (x.bottom - x.top) * 0.2; x.top -= room; x.bottom += room; });
     const whole = rows.filter((x) => x.top >= 0 && x.bottom <= b.height);
     const from = whole.length ? Math.min(...whole.map((x) => x.top)) : 0;
     const to = whole.length ? Math.max(...whole.map((x) => x.bottom)) : b.height;
