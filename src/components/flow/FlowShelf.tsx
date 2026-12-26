@@ -150,7 +150,7 @@ export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, 
     <div ref={root} dir="rtl" className="relative w-full h-full overflow-hidden">
       <div className="h-full overflow-y-auto px-3 pt-16 pb-20">
         <div className="mx-auto w-full max-w-[760px] flex flex-col gap-2">
-          <div className="flex items-center justify-end gap-3 font-alexandria text-[12px] text-[#4A4742] dark:text-[#CFC8BA]">
+          <div className="flex items-center justify-start px-1 gap-3 font-alexandria text-[12px] text-[#4A4742] dark:text-[#CFC8BA]">
             {painting && <Swatches label="لون الخزانة" colors={CASE_COLORS} value={caseColor} onPick={onCaseColor} />}
             <button type="button" aria-expanded={painting} onClick={() => setPainting((p) => !p)} className="cursor-pointer">لون الخزانة</button>
             <button type="button" onClick={() => onShelves([...shelves, { id: `s_${Date.now()}`, name: nextName() }])} className="cursor-pointer">رف جديد</button>

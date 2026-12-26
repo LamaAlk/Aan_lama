@@ -55,8 +55,8 @@ export const FlowVase: React.FC<{ vase: Vase; index: number; h: number; onOpen?:
   const label = said ? `${name}: ${toAr(said)}` : `${name}: لم يُقل بعد`;
   return (
     <button type="button" onClick={onOpen} title={`${label} — فتح في المسبحة`} aria-label={`فازة ${label}، فتح في المسبحة`}
-      className="shrink-0 flex flex-col items-center justify-end cursor-pointer font-alexandria" style={{ width: 56, height: h }}>
-      <svg viewBox="0 0 64 104" aria-hidden="true" style={{ height: Math.round((h - 14) * scale), transition: 'height .6s' }}>
+      className="shrink-0 flex flex-col items-center justify-end cursor-pointer font-alexandria" style={{ width: 60, height: h }}>
+      <svg viewBox="0 0 64 104" aria-hidden="true" style={{ height: Math.round((h - 22) * scale), transition: 'height .6s' }}>
         <g fill="none" stroke="#5f7d4e" strokeWidth="1.7" strokeLinecap="round">
           {count === 0 && <path d="M32 66C32 58 31 52 33 45" />}
           {STEMS.slice(0, count).map(([dx, up], i) => <path key={i} d={`M${32 + dx * 0.12} 68Q${32 + dx * 0.3} ${68 - up * 0.6} ${32 + dx} ${68 - up}`} />)}
@@ -74,7 +74,7 @@ export const FlowVase: React.FC<{ vase: Vase; index: number; h: number; onOpen?:
         <path d="M37 65h2c-.6 6 5.500 9 5.500 19 0 9-4.500 18-7 18h-4c4-5 6-12 6-18 0-9-3-12-2.500-19z" fill="#000" opacity=".14" />
         <rect x="23.500" y="63" width="17" height="3.600" rx="1.800" fill={pot} /><rect x="23.500" y="65" width="17" height="1.600" rx=".8" fill="#000" opacity=".16" />
       </svg>
-      <span className="max-w-full truncate rounded-[2px] px-1 bg-white/90 text-[#3B362D]" style={{ fontSize: 9, lineHeight: '13px' }}>{name}</span>
+      <span className="max-w-full rounded-[2px] px-1 bg-white/90 text-[#3B362D] text-center" style={{ fontSize: 9, lineHeight: '11px' }}>{name}</span>
     </button>
   );
 };
