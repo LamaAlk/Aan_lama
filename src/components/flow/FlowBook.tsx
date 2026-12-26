@@ -105,7 +105,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   const pages = [...Array.from({ length: indexCount }, (_, n) => ({
     key: '', id: `index#${n}`,
     node: (): React.ReactNode => (
-      <div dir="rtl" className="h-full flex flex-col px-7 pt-3 pb-3 font-alexandria text-[#1B1A18] dark:text-[#F3EFE7]">
+      <div dir="rtl" className="h-full flex flex-col pt-3 pb-3 font-alexandria text-[#1B1A18] dark:text-[#F3EFE7]" style={{ paddingInline: size.w * 0.11 }}>
         <h3 className="shrink-0 truncate text-center font-bold" style={{ fontSize: 18 }}>{title}</h3>
         <p className="shrink-0 text-center opacity-60 mb-3" style={{ fontSize: 11 }}>الفهرس</p>
         {cards.slice(n * perIndex, (n + 1) * perIndex).map((c, i) => (
