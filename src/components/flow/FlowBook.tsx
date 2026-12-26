@@ -230,7 +230,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             className="flow-book relative shrink-0 focus:outline-none" style={{ width: size.w, height: size.h, touchAction: 'pan-y' }}>
             <div ref={live} className="flow-sheet absolute inset-0">{page(at)}</div>
             {turn && <div ref={next} aria-hidden="true" className="flow-sheet absolute inset-0 invisible">{page(turn.to)}</div>}
-            <div ref={mount} aria-hidden="true" className={`absolute inset-0 z-20 ${turn ? '' : 'hidden'}`} />
+            <div ref={mount} aria-hidden="true" className={`absolute inset-0 z-20 ${turn ? '' : 'hidden'}`} style={{ clipPath: 'inset(-16px 0)' }} />
           </div>
           <div dir="rtl" className="h-10 mt-1 flex items-center justify-center gap-2 font-alexandria text-[#4A4742] dark:text-[#CFC8BA]" style={{ fontSize: 13 }}>
             <button type="button" aria-label="الورقة السابقة" disabled={at === 0} onClick={() => go(at - 1)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronRight size={20} /></button>

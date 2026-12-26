@@ -1725,7 +1725,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     }
                   }}
                   className={`group/col flex flex-col items-center rounded-2xl transition-shadow ${
-                    docked ? 'absolute inset-0 z-40 justify-end px-3 pt-14 bg-[#F5F3EC] dark:bg-[#141311]' : packed ? 'relative shrink-0 mb-4' : `absolute top-0 left-0 ${isDragging ? 'z-30' : 'z-10'}`
+                    docked ? 'absolute inset-0 z-[45] justify-end px-3 pt-14 bg-[#F5F3EC] dark:bg-[#141311]' : packed ? 'relative shrink-0 mb-4' : `absolute top-0 left-0 ${isDragging ? 'z-30' : 'z-10'}`
                   } ${dropTargetNodeId === node.id ? 'ring-2 ring-[#964112] dark:ring-[#C5A572] ring-offset-4 ring-offset-transparent' : ''}`}
                 >
                   {/* ======================================================= */}
@@ -1918,7 +1918,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                             </div>
                             <div dir="ltr" className="shrink-0 min-h-[44px] grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                               {isWritten ? (
-                                isNote ? <span /> : <DuaRefsMark refs={item.refs} text={item.text} onChange={(refs) => patchItem(node.id, item.id, { refs })} />
+                                isNote ? <span /> : <span className="flex justify-start"><DuaRefsMark refs={item.refs} text={item.text} onChange={(refs) => patchItem(node.id, item.id, { refs })} /></span>
                               ) : (
                                 <div className="inline-flex items-center gap-1.5">
                                   {item.refs?.length ? <DuaRefsMark refs={item.refs} text={item.text} /> : null}
