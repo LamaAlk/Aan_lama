@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Bookmark, BookmarkCheck, FastForward, RotateCcw, Square, TreeDeciduous, Volume2, VolumeX } from 'lucide-react';
+import { Bookmark, BookmarkCheck, FastForward, RotateCcw, Square, Volume2, VolumeX } from 'lucide-react';
 import { MisbahaItem, AppState, SessionRecord } from '../types';
 import { soundPlayer } from '../utils/storage';
 import { PageRail } from './PageRail';
@@ -9,6 +9,18 @@ import { MisbahaRing, MisbahaStage, RingWithMic, TreeBackdrop, useTreePreview } 
 import { VoiceSabhahPanel } from './VoiceSabhahPanel';
 import { addVoiceDhikr, voiceToday } from '../utils/voiceDhikr';
 import { pressesOf, sameDhikr, treeOf, type GroupedDhikr } from '../data/dhikrGroups';
+
+/** شجرة بتاج مستدير وجذع متفرع، عليها شرطة مائلة: بلا شجرة */
+const NoTreeIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <mask id="no-tree-gap"><rect width="24" height="24" fill="#fff" stroke="none" /><path d="M3 3.5 21 21.5" stroke="#000" strokeWidth="5.4" /></mask>
+    <g mask="url(#no-tree-gap)" strokeWidth="1.7">
+      <path d="M8.2 15.2a4 4 0 0 1-2.9-6.3 3.9 3.9 0 0 1 3.1-4.7 4.4 4.4 0 0 1 7.2 0 3.9 3.9 0 0 1 3.1 4.7 4 4 0 0 1-2.9 6.3z" />
+      <path d="M12 22V9.5M12 15.2l3-3M12 13l-2.4-2.4M9 22h6" />
+    </g>
+    <path d="M3 3.5 21 21.5" strokeWidth="2" />
+  </svg>
+);
 
 interface MisbahaViewProps {
   state: AppState;
@@ -241,6 +253,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
 
       {/* Left Vertical Misbaha Control Rail (30px width) */}
       <PageRail label="أدوات المسبحة" className="py-1.5 px-0.5">
+        <div className="flex flex-col max-md:flex-row items-center gap-1">
         <button type="button" onClick={handleSaveMis} aria-label={isSaved ? 'محفوظ في المحفوظات' : 'حفظ للإكمال لاحقًا'} aria-pressed={isSaved} title={isSaved ? 'محفوظ في المحفوظات' : 'حفظ للإكمال لاحقًا'}
           className={`w-8 h-9 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${isSaved ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
           {isSaved ? <BookmarkCheck className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
@@ -253,11 +266,9 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
         <button type="button" onClick={() => preview.hide(!preview.hidden)} aria-pressed={preview.hidden}
           aria-label="بلا شجرة" title={preview.hidden ? 'إظهار الشجرة' : 'بلا شجرة'}
           className={`w-8 h-9 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${preview.hidden ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
-          <span className="relative w-5 h-5">
-            <TreeDeciduous className="w-5 h-5" />
-            <svg viewBox="0 0 24 24" className="absolute inset-0 w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M3 3l18 18" /></svg>
-          </span>
+          <NoTreeIcon />
         </button>
+        </div>
 
         <div className="flex flex-col items-center gap-1">
           <button
