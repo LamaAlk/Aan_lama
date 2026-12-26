@@ -10,7 +10,7 @@ import { BOOK_RATIO, DEFAULT_COVER, NOTEBOOK_W, FlowNotebookCover, coverBackgrou
 
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 /** ارتفاع ما فوق النص وتحته في الورقة، وهامشا النص يمينًا ويسارًا */
-const CHROME = 108, SIDE = 68;
+const CHROME = 80, SIDE = 68;
 const FLIP_MS = 1400;
 
 export interface BookCard {
@@ -99,13 +99,13 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
       .map((x, n, all) => ({ key: c.key, id: `${c.key}#${n}`, node: () => c.render({ ...x, first: n === 0, last: n === all.length - 1 }) }));
   });
   // أول الدفتر فهرسه: اسم الملف وقائمة أوراقه، على ما يلزم من الصفحات دون تمرير
-  const perIndex = Math.max(3, Math.floor((size.h - 90) / 34));
+  const perIndex = Math.max(3, Math.floor((size.h - 75) / 34));
   const indexCount = cardPages.length ? Math.ceil(cards.length / perIndex) : 0;
   const jump = useRef<(key: string) => void>(() => undefined);
   const pages = [...Array.from({ length: indexCount }, (_, n) => ({
     key: '', id: `index#${n}`,
     node: (): React.ReactNode => (
-      <div dir="rtl" className="h-full flex flex-col pt-3 pb-3 font-alexandria text-[#1B1A18] dark:text-[#F3EFE7]" style={{ paddingInline: size.w * 0.11 }}>
+      <div dir="rtl" className="h-full flex flex-col py-[5px] font-alexandria text-[#1B1A18] dark:text-[#F3EFE7]" style={{ paddingInline: size.w * 0.11 }}>
         <h3 className="shrink-0 truncate text-center font-bold" style={{ fontSize: 18 }}>{title}</h3>
         <p className="shrink-0 text-center opacity-60 mb-3" style={{ fontSize: 11 }}>الفهرس</p>
         {cards.slice(n * perIndex, (n + 1) * perIndex).map((c, i) => (

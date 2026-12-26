@@ -1502,15 +1502,18 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         lineHeight: 36,
                         extra: isCover ? undefined : item.virtue,
                         render: ({ chunk, first, last, isExtra }) => (
-                          <div className="@container group/card h-full flex flex-col px-4 max-md:px-2 pt-2.5 pb-2.5">
-                            <div dir="rtl" className="relative shrink-0 h-8 flex items-center gap-2">
-                              <h3 className="min-w-0 truncate font-alexandria font-bold text-[#1B1A18] dark:text-[#F3EFE7]" style={{ fontSize: 14 }}>{isExtra ? `فضل ${title || FLOW_KIND_LABEL[cardKind]}` : title || FLOW_KIND_LABEL[cardKind]}</h3>
+                          <div className="@container group/card h-full flex flex-col px-4 max-md:px-2 py-[5px]">
+                            <div dir="rtl" className="relative shrink-0 h-6 flex items-center gap-2">
+                              <h3 className="min-w-0 truncate font-alexandria font-bold text-[#1B1A18] dark:text-[#F3EFE7]" style={{ fontSize: 14 }}>{title || FLOW_KIND_LABEL[cardKind]}</h3>
+                              {/* أوراق التكملة: العنوان نفسه فقط */}
+                              {first && <>
                               <button type="button" data-rep-popover="true" onClick={() => setOpenRepBadgeKey((cur) => (cur === repKey ? null : repKey))} title="الضغط لتعديل عدد مرات التكرار" aria-label={`التكرار ${item.repetitions || 1}`}
                                 className={`shrink-0 h-8 px-1.5 font-alexandria font-bold tabular-nums cursor-pointer ${isAyahPlayingHere ? 'text-[#4B79C8]' : 'text-[#767B78] dark:text-[#A69E91]'}`} style={{ fontSize: 13 }}>{reps}</button>
                               <span className="ms-auto shrink-0"><span className="@max-[270px]:hidden">{editActions}</span></span>
                               <button type="button" onClick={() => handleDeleteItem(node.id, item.id)} title="حذف البطاقة" aria-label="حذف البطاقة"
                                 className="shrink-0 -me-2 w-9 h-9 flex items-center justify-center text-[#8A857C] hover:text-[#B93829] cursor-pointer"><X className="w-4 h-4" /></button>
                               {repPopover}
+                              </>}
                             </div>
                             <div dir="rtl" className="flex-1 min-h-0 flex items-center justify-center gap-1.5">
                               {isCover ? (
