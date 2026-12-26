@@ -22,6 +22,7 @@ import { KaleemCalibration, loadVoiceThreshold } from '../../components/KaleemCa
 import { loadPassage, PASSAGE_KEY } from './VoiceMemoryPanel';
 import { INKS } from './VisualMemoryPanel';
 import { KaleemGuide } from './KaleemGuide';
+import { option, optionIcon, OptionsRow, PassageFields, wideOption } from './KaleemOptions';
 import { useAanBridge, useSupervisor } from './KaleemExtras';
 import { PRACTICE_EVENT, usePracticeClock } from '../utils/practiceLog';
 import {
@@ -1105,7 +1106,6 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     return Array.from(map.values());
   }, [ayahs, tokens]);
 
-  const pick = 'h-9 min-w-0 rounded-md bg-white dark:bg-[#23201B] text-[12px] text-[#1C1917] dark:text-[#F2ECE0] px-1 sm:px-1.5 cursor-pointer';
   const stopAll = () => {
     stopListening();
     stopHelperAudio();
@@ -1134,40 +1134,15 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   return (
     <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col gap-2 p-2 overflow-hidden bg-[#F1F1F1] dark:bg-[#11100D]">
       {/* الشريط العلوي: السورة، الآيات، القارئ (وأول خياراته التصحيح الصوتي التلقائي)، مدة الانتظار؛ في صف واحد */}
-      <div className="shrink-0 flex items-center justify-center gap-1 sm:gap-2">
-        <select
-          aria-label="السورة"
-          value={selectedSurahNum}
-          onChange={(e) => {
-            const num = Number(e.target.value);
-            const meta = SURAHS.find((x) => x.number === num) ?? SURAHS[0];
-            stopAll();
-            setSelectedSurahNum(num);
-            setFromAyah(1);
-            setToAyah(meta.ayahCount);
-          }}
-          className={`${pick} flex-1 sm:flex-none sm:max-w-[150px]`}
-        >
-          {SURAHS.map((x) => (
-            <option key={x.number} value={x.number}>{x.name.replace(/^سورة\s+/, '')}</option>
-          ))}
-        </select>
-        <input
-          type="number" aria-label="من آية" min={1} max={selectedSurahMeta.ayahCount} value={fromAyah}
-          onChange={(e) => {
-            const v = Number(e.target.value) || 1;
-            setFromAyah(v);
-            if (toAyah < v) setToAyah(v);
-          }}
-          className={`${pick} shrink-0 w-9 sm:w-12 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none`}
-        />
-        <span className="shrink-0 text-[11px] text-[#767B78]">إلى</span>
-        <input
-          type="number" aria-label="إلى آية" min={fromAyah} max={selectedSurahMeta.ayahCount} value={toAyah}
-          onChange={(e) => setToAyah(Number(e.target.value) || fromAyah)}
-          className={`${pick} shrink-0 w-9 sm:w-12 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none`}
-        />
-        <Headphones aria-hidden="true" className="shrink-0 w-4 h-4 sm:ms-2 text-[#5F6562]" />
+      <OptionsRow>
+        <PassageFields passage={{ surah: selectedSurahNum, from: fromAyah, to: toAyah }}
+          onChange={(p) => {
+            if (p.surah !== selectedSurahNum) stopAll();
+            setSelectedSurahNum(p.surah);
+            setFromAyah(p.from);
+            setToAyah(p.to);
+          }} />
+        <Headphones aria-hidden="true" className={optionIcon} />
         <select
           aria-label="صوت القارئ" title="صوت القارئ"
           value={reciterId}
@@ -1182,14 +1157,14 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
             }
             setReciterId(e.target.value as HelperReciterId);
           }}
-          className={`${pick} flex-1 sm:flex-none`}
+          className={wideOption}
         >
           <option value="autocorrect">{correctionSound ? '✓' : '○'} التصحيح الصوتي التلقائي</option>
           {HELPER_RECITERS.map((r) => (
             <option key={r.id} value={r.id}>{r.name}</option>
           ))}
         </select>
-        <AlarmClock aria-hidden="true" className="shrink-0 w-4 h-4 sm:ms-2 text-[#5F6562]" />
+        <AlarmClock aria-hidden="true" className={optionIcon} />
         <select
           aria-label="مدة الانتظار للتصحيح" title="مدة الانتظار للتصحيح"
           value={waitSec}
@@ -1198,13 +1173,13 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
             setWaitSec(v);
             try { localStorage.setItem('kaleem_wait_v1', String(v)); } catch { /* private window */ }
           }}
-          className={`${pick} shrink-0`}
+          className={`${option} shrink-0`}
         >
           {[2, 3, 5, 8, 10].map((v) => (
             <option key={v} value={v}>{toArabicDigits(v)} ث</option>
           ))}
         </select>
-      </div>
+      </OptionsRow>
 
       <div className="relative shrink-0 flex items-center justify-center gap-1.5">
         {!isListening && <button type="button" onClick={() => setShowCalibration(true)} className="absolute right-1 text-[10.5px] leading-5 text-[#5F6562] dark:text-[#A39A8B] cursor-pointer after:absolute after:-inset-2.5">التهيئة</button>}

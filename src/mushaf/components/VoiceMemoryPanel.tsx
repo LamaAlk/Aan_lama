@@ -3,10 +3,11 @@
  * changing the voice with every ayah and/or every round.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Loader2, Pause, Play, RotateCcw } from 'lucide-react';
+import { Check, ChevronDown, Headphones, Loader2, Pause, Play, RotateCcw } from 'lucide-react';
 import { AyahItem } from '../types/quran';
 import { SURAHS, toArabicDigits } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
+import { option, optionIcon, OptionsRow, OptionsTitle, PassageFields } from './KaleemOptions';
 import { usePracticeClock } from '../utils/practiceLog';
 
 /** id, name, and the bitrate the sound server really has for him. */
@@ -51,46 +52,6 @@ function loadPrefs(): { voices: string[]; perAyah: boolean; perRound: boolean } 
 
 const save = (key: string, value: unknown) => {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private window */ }
-};
-
-const tag = 'text-[11px] text-[#767B78] whitespace-nowrap';
-const pick = 'h-8 min-w-0 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] text-[12px] px-1 sm:px-1.5 cursor-pointer';
-export type Passage = { surah: number; from: number; to: number };
-
-/** السورة، من وإلى */
-export const PassagePicker: React.FC<{ passage: Passage; onChange: (p: Passage) => void }> = ({ passage, onChange }) => {
-  const meta = SURAHS.find((s) => s.number === passage.surah) ?? SURAHS[0];
-  return (
-    <div className="flex items-center gap-1.5">
-      <span className={tag}>السورة</span>
-      <select
-        aria-label="السورة"
-        value={passage.surah}
-        onChange={(e) => {
-          const n = Number(e.target.value);
-          onChange({ surah: n, from: 1, to: (SURAHS.find((s) => s.number === n) ?? SURAHS[0]).ayahCount });
-        }}
-        className={`${pick} max-w-[140px]`}
-      >
-        {SURAHS.map((s) => (<option key={s.number} value={s.number}>{s.name}</option>))}
-      </select>
-      {(['from', 'to'] as const).map((key) => (
-        <label key={key} className="flex items-center gap-1">
-          <span className={tag}>{key === 'from' ? 'من' : 'إلى'}</span>
-          <select
-            value={passage[key]}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              onChange(key === 'from' ? { ...passage, from: v, to: Math.max(v, passage.to) } : { ...passage, to: v, from: Math.min(v, passage.from) });
-            }}
-            className={`${pick} tabular-nums`}
-          >
-            {Array.from({ length: meta.ayahCount }, (_, i) => (<option key={i} value={i + 1}>{toArabicDigits(i + 1)}</option>))}
-          </select>
-        </label>
-      ))}
-    </div>
-  );
 };
 
 export function VoiceMemoryPanel() {
@@ -182,21 +143,20 @@ export function VoiceMemoryPanel() {
     change({ voices: has ? prefs.voices.filter((v) => v !== id) : [...prefs.voices, id] });
   };
 
-  const bar = 'shrink-0 rounded-md bg-white dark:bg-[#171512]';
-  const toggle = (on: boolean) => `h-full rounded-md text-[13px] font-semibold cursor-pointer ${on ? 'bg-[#2F6F6A] text-white' : 'bg-[#F1F1F1] dark:bg-[#23201B]'}`;
+  const toggle = (on: boolean) => `rounded-md text-[13px] font-semibold cursor-pointer ${on ? 'bg-[#2F6F6A] text-white' : 'bg-[#F1F1F1] dark:bg-[#23201B]'}`;
 
   return (
     <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col gap-2 p-2 overflow-hidden bg-[#F1F1F1] dark:bg-[#11100D]">
-      {/* السورة، من–إلى، صوت القرّاء */}
-      <div className={`${bar} py-2 px-2 flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-4 gap-y-1.5`}>
-        <PassagePicker passage={passage} onChange={setPassage} />
-        <div className="flex items-center gap-1.5">
-          <span className={tag}>صوت القرّاء</span>
-          <button type="button" onClick={() => setPicking(true)} className={`${pick} px-3 font-semibold`}>
-            {prefs.voices.length === 1 ? voiceFor(0, 0)[1] : `${toArabicDigits(prefs.voices.length)} قرّاء`}
-          </button>
-        </div>
-      </div>
+      <OptionsRow>
+        <PassageFields passage={passage} onChange={setPassage} />
+        <Headphones aria-hidden="true" className={optionIcon} />
+        <button type="button" aria-label="صوت القرّاء" title="صوت القرّاء والتبديل بينهم" onClick={() => setPicking(true)}
+          className={`${option} flex-1 sm:flex-none sm:w-[150px] px-2 flex items-center justify-between gap-1`}>
+          <span className="truncate">{prefs.voices.length === 1 ? voiceFor(0, 0)[1] : `${toArabicDigits(prefs.voices.length)} قرّاء`}</span>
+          <ChevronDown className="w-3.5 h-3.5 shrink-0" strokeWidth={2.75} />
+        </button>
+      </OptionsRow>
+      <OptionsTitle title="الذاكرة الصوتية · الاستماع إلى القارئ مع التكرار" />
 
       {/* شاشة ظهور السورة */}
       <main className="relative flex-1 min-h-0 rounded-md mushaf-paper flex flex-col overflow-hidden">
@@ -249,24 +209,6 @@ export function VoiceMemoryPanel() {
         </div>
       </main>
 
-      {/* قارئ مختلف كل آية · قارئ مختلف كل كرة */}
-      <div className={`${bar} h-14 p-2 grid grid-cols-2 gap-2`}>
-        {([['perAyah', 'قارئ مختلف كل آية'], ['perRound', 'قارئ مختلف كل كرة']] as const).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={prefs[key]}
-            onClick={() => {
-              change({ [key]: !prefs[key] });
-              if (!prefs[key] && prefs.voices.length < 2) setPicking(true);
-            }}
-            className={toggle(prefs[key])}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       {picking && (
         <div dir="rtl" role="dialog" aria-modal="true" aria-label="اختيار القرّاء" onClick={() => setPicking(false)} className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[420px] max-h-full overflow-y-auto rounded-md bg-white dark:bg-[#1B1916] p-4 flex flex-col gap-3 shadow-2xl">
@@ -282,6 +224,14 @@ export function VoiceMemoryPanel() {
                 );
               })}
             </div>
+            {/* التبديل بين القرّاء، ويلزمه قارئان أو أكثر */}
+            <div className="grid grid-cols-2 gap-1.5">
+              {([['perAyah', 'قارئ مختلف كل آية'], ['perRound', 'قارئ مختلف كل كرة']] as const).map(([key, label]) => (
+                <button key={key} type="button" aria-pressed={prefs[key]} disabled={prefs.voices.length < 2} onClick={() => change({ [key]: !prefs[key] })}
+                  className={`h-10 disabled:opacity-40 disabled:cursor-default ${toggle(prefs[key])}`}>{label}</button>
+              ))}
+            </div>
+            {prefs.voices.length < 2 && <p className="text-[11px] text-center text-[#767B78]">التبديل يتاح عند اختيار قارئين أو أكثر.</p>}
             <button type="button" onClick={() => setPicking(false)} className="h-10 rounded-md bg-[#1C1917] text-white text-sm font-semibold cursor-pointer">تم</button>
           </div>
         </div>

@@ -6,13 +6,14 @@
  * الاختبارات في KaleemRecitationPanel، وأيقونتها في الشريط الأيسر.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Hand, Headphones, Loader2, Mic, MousePointerClick, Pause, RotateCcw } from 'lucide-react';
+import { Hand, Headphones, Loader2, Mic, MousePointerClick, Pause, Play, RotateCcw } from 'lucide-react';
 import { AyahItem } from '../types/quran';
 import { toArabicDigits } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
 import { countRecitations } from '../utils/recite';
 import { logPractice } from '../utils/practiceLog';
-import { loadPassage, PASSAGE_KEY, PassagePicker, VOICES } from './VoiceMemoryPanel';
+import { loadPassage, PASSAGE_KEY, VOICES } from './VoiceMemoryPanel';
+import { option, optionIcon, OptionsRow, OptionsTitle, PassageFields, wideOption } from './KaleemOptions';
 
 /** الهايلايت: ألوان RGB و CMY الصريحة */
 const MARKS = ['#FF0000', '#00FF00', '#0000FF', '#00FFFF', '#FF00FF', '#FFFF00'];
@@ -68,7 +69,7 @@ const SizeField: React.FC<{ label: string; value: number; max: number; onChange:
   /** ما يُكتب في الخانة قبل اعتماده */
   const [draft, setDraft] = useState(String(value));
   return (
-    <label className="flex items-center gap-1.5 text-[11px] text-[#767B78] whitespace-nowrap">
+    <label className="flex items-center justify-between gap-3 text-[13px] whitespace-nowrap">
       {label}
       <input type="number" inputMode="numeric" min={MIN_SIZE} max={max} value={draft}
         onChange={(e) => {
@@ -77,7 +78,7 @@ const SizeField: React.FC<{ label: string; value: number; max: number; onChange:
           if (n >= MIN_SIZE && n <= max) onChange(Math.round(n));
         }}
         onBlur={() => { const n = clampSize(Number(draft) || value, max); onChange(n); setDraft(String(n)); }}
-        className="w-14 h-8 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] text-center text-[13px] text-[#111] dark:text-[#F5F1E8] outline-none" />
+        className="w-16 h-10 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] text-center text-[13px] text-[#111] dark:text-[#F5F1E8] outline-none" />
     </label>
   );
 };
@@ -327,66 +328,68 @@ export const VisualMemoryPanel: React.FC = () => {
     return () => { gone = true; };
   }, [passage]);
 
-  const pick = 'h-8 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] text-[12px] px-1.5 cursor-pointer';
+  const [styling, setStyling] = useState(false);
+  const AdvanceIcon = ADVANCES.find((a) => a[0] === advanceBy)?.[2] ?? Mic;
+  /** الانتقال والقارئ في قائمة واحدة: اختيار قارئ يعني الانتقال بالاستماع إليه */
+  const pickAdvance = (value: string) => {
+    const v = VOICES.find((x) => x[0] === value), next: Advance = v ? 'listen' : (value as Advance);
+    if (v) { setReciter(v); keep(RECITER_KEY, v[0]); }
+    setMicError('');
+    setPaused(false);
+    setAdvanceBy(next);
+    keep(ADVANCE_KEY, next);
+  };
   return (
     <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col gap-2 p-2 overflow-hidden bg-[#F1F1F1] dark:bg-[#11100D]">
-      {(
-        <div role="group" aria-label="الانتقال إلى الآية التالية" className="shrink-0 flex justify-center gap-1.5 min-[940px]:absolute min-[940px]:top-[7px] min-[940px]:left-2 min-[940px]:z-10">
-          {ADVANCES.map(([id, label, Icon]) => {
-            const on = advanceBy === id;
-            const Shown = id === 'listen' && on && !paused ? Pause : Icon;
-            return (
-              <button key={id} type="button" aria-pressed={on}
-                onClick={() => {
-                  setMicError('');
-                  // النقر على «بالاستماع» وهو مختار: إيقاف مؤقت ثم إكمال
-                  if (on && id === 'listen') { setPaused(!paused); return; }
-                  setPaused(false);
-                  setAdvanceBy(id);
-                  keep(ADVANCE_KEY, id);
-                }}
-                className={`h-8 px-2 sm:px-3 rounded-md text-[12px] font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ${on ? 'bg-[#2F6F6A] text-white' : 'bg-white dark:bg-[#23201B]'}`}>
-                <Shown className="w-4 h-4 shrink-0" />{label}
-              </button>
-            );
-          })}
+      <OptionsRow>
+        <PassageFields passage={passage} onChange={setPassage} />
+        {advanceBy === 'listen' ? (
+          <button type="button" aria-label={paused ? 'إكمال الاستماع' : 'إيقاف الاستماع مؤقتًا'} title={paused ? 'إكمال الاستماع' : 'إيقاف مؤقت'} onClick={() => setPaused(!paused)}
+            className={`${option} shrink-0 w-7 sm:w-9 flex items-center justify-center`}>
+            {paused ? <Play className="w-4 h-4 fill-current" /> : <Pause className="w-4 h-4" />}
+          </button>
+        ) : <AdvanceIcon aria-hidden="true" className={optionIcon} />}
+        <select aria-label="الانتقال إلى الآية التالية" title="الانتقال إلى الآية التالية" className={wideOption}
+          value={advanceBy === 'listen' ? reciter[0] : advanceBy} onChange={(e) => pickAdvance(e.target.value)}>
+          {ADVANCES.filter((a) => a[0] !== 'listen').map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          <optgroup label="بالاستماع إلى">
+            {VOICES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </optgroup>
+        </select>
+        <button type="button" aria-label="لون النص وحجمه" title="لون النص وحجمه" onClick={() => setStyling(true)}
+          className={`${option} shrink-0 w-9 !px-1 flex items-center justify-center`}>
+          <span aria-hidden="true" className="w-7 h-6 rounded grid place-items-center text-lg leading-none font-bold" style={SAMPLE[paint]}>ض</span>
+        </button>
+      </OptionsRow>
+      <OptionsTitle title="الذاكرة البصرية · لكل آية لونها" />
+
+      {styling && (
+        <div dir="rtl" role="dialog" aria-modal="true" aria-label="لون النص وحجمه" onClick={() => setStyling(false)} className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[340px] rounded-md bg-white dark:bg-[#1B1916] text-[#1C1917] dark:text-[#F5EFE2] p-4 flex flex-col gap-3 shadow-2xl">
+            <h2 className="text-base font-bold text-center">لون النص وحجمه</h2>
+            <div className="grid grid-cols-2 gap-1.5">
+              {PAINTS.map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={paint === id}
+                  onClick={() => { setPaint(id); keep(PAINT_KEY, id); }}
+                  className={`h-10 px-2 rounded-md text-[13px] font-semibold flex items-center justify-center gap-2 cursor-pointer ${paint === id ? 'bg-[#2F6F6A] text-white' : 'bg-[#F1F1F1] dark:bg-[#23201B]'}`}>
+                  <span aria-hidden="true" className="w-7 h-6 rounded grid place-items-center text-lg leading-none font-bold" style={SAMPLE[id]}>ض</span>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <SizeField label="حجم النص الملون" value={focusSize} max={MAX_FOCUS} onChange={(n) => { setFocusSize(n); keep(FOCUS_SIZE_KEY, String(n)); }} />
+            <SizeField label="حجم باقي النص" value={size} max={MAX_SIZE} onChange={(n) => { setSize(n); keep(SIZE_KEY, String(n)); }} />
+            <button type="button" onClick={() => setStyling(false)} className="h-10 rounded-md bg-[#1C1917] text-white text-sm font-semibold cursor-pointer">تم</button>
+          </div>
         </div>
       )}
-      <div className="shrink-0 rounded-md bg-white dark:bg-[#171512] py-2 px-2 flex flex-col items-center gap-2">
-        <h1 className="text-base font-bold">الذاكرة البصرية</h1>
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-          <div className="flex gap-1.5">
-            {PAINTS.map(([id, label]) => (
-              <button key={id} type="button" aria-pressed={paint === id}
-                onClick={() => { setPaint(id); try { localStorage.setItem(PAINT_KEY, id); } catch { /* private window */ } }}
-                className={`h-8 pl-3 pr-1 rounded-md text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer ${paint === id ? 'bg-[#2F6F6A] text-white' : 'bg-[#F1F1F1] dark:bg-[#23201B]'}`}>
-                <span aria-hidden="true" className="w-7 h-6 rounded grid place-items-center text-lg leading-none font-bold" style={SAMPLE[id]}>ض</span>
-                {label}
-              </button>
-            ))}
-          </div>
-          <PassagePicker passage={passage} onChange={setPassage} />
-          {<SizeField label="حجم النص الملون" value={focusSize} max={MAX_FOCUS} onChange={(n) => { setFocusSize(n); keep(FOCUS_SIZE_KEY, String(n)); }} />}
-          <SizeField label="حجم باقي النص" value={size} max={MAX_SIZE} onChange={(n) => { setSize(n); keep(SIZE_KEY, String(n)); }} />
-          {(
-            <label className="flex items-center gap-1.5 text-[11px] text-[#767B78] whitespace-nowrap">
-              صوت القارئ
-              <select value={reciter[0]} className={`${pick} text-[#111] dark:text-[#F5F1E8]`}
-                onChange={(e) => { const v = VOICES.find((x) => x[0] === e.target.value) ?? VOICES[0]; setReciter(v); keep(RECITER_KEY, v[0]); }}>
-                {VOICES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-              </select>
-            </label>
-          )}
-          <button type="button" aria-label="البدء من أول آية" title="البدء من أول آية"
-            onClick={() => { setPaused(false); setRun((n) => n + 1); }}
-            className="w-8 h-8 shrink-0 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] inline-flex items-center justify-center cursor-pointer disabled:opacity-40">
-            <RotateCcw className="w-4 h-4" />
-          </button>
-        </div>
-        {micError && <p role="alert" className="text-[12px] text-[#B91C1C]">{micError}</p>}
-      </div>
 
       <main className="relative flex-1 min-h-0 rounded-md mushaf-paper overflow-hidden px-10 sm:px-14 py-4 flex flex-col">
+        {micError && <p role="alert" className="absolute top-2 inset-x-3 z-10 text-center text-[12px] text-[#B91C1C]">{micError}</p>}
+        <button type="button" aria-label="البدء من أول آية" title="البدء من أول آية" onClick={() => { setPaused(false); setRun((n) => n + 1); }}
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 w-10 h-10 rounded-full bg-white dark:bg-[#23201B] shadow inline-flex items-center justify-center cursor-pointer">
+          <RotateCcw className="w-4 h-4" />
+        </button>
         {/* العداد: على جنب الآية التي عليها التركيز */}
         {sequencing && voice && focus < ayahs.length && (
           <div aria-label={`المرة ${toArabicDigits(count)} من ${toArabicDigits(REPEATS)}`}
