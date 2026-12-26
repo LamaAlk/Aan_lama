@@ -541,14 +541,23 @@ select:focus, select:focus-visible { outline: none; }
 .dark .flow-sheet-r { background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 14px, rgba(0,0,0,0) 34px), #1d1b18; }
 .flow-book { isolation: isolate; }
 
-/* خزانة ذكر فلو على الجوال تملأ الشاشة: الشريطان فوقها ضبابيان بطبقة بيضاء شفافة */
-@media (max-width: 767px) {
-  body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"],
-  body:has(.aan-cabinet) .raqim-topbar.frost-dark {
-    background: rgba(255, 255, 255, 0.15) !important;
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  }
+/* خزانة ذكر فلو تمتد خلف الشريطين: ضباب فقط بلا لون (لمى). الرمادي يُلغى لأنه يصبغ الخلفية التي خلفهما */
+html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"],
+html body:has(.aan-cabinet) .raqim-topbar.frost-dark,
+html body:has(.aan-cabinet) .raqim-topbar.frost-dark .frost-dark {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important;
 }
+/* على الخشب تصير أيقوناتهما بيضاء لتبقى مقروءة */
+html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div button:not(.raqim-avatar),
+html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div button:not(.raqim-avatar) :is(span, svg),
+html body:has(.aan-cabinet) .raqim-topbar.frost-dark :is(span, p, button, h1, svg, a, div) { color: #fff !important; }
+html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div button[aria-pressed="true"],
+html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div .kaleem-word:not(.raqim-avatar),
+html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div .kaleem-word:not(.raqim-avatar) span { background: transparent !important; color: #fff !important; }
 
 /* قلب الورقة: ظل أوضح تحت الورقة المرفوعة وعلى ثنيتها */
 .flow-book .stf__hardShadow, .flow-book .stf__hardInnerShadow { opacity: 1; }
