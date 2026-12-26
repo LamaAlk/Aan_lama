@@ -433,6 +433,8 @@ export interface AyahFlowPlaybackSettings {
 }
 
 export interface AyahFlowState {
+  /** رقم دفعة البطاقات الجاهزة التي وصلت (data/tahsinCard) */
+  cardsVersion?: number;
   nodes: AyahFlowNode[];
   playback: AyahFlowPlaybackSettings;
 }

@@ -10,7 +10,6 @@
  * A brand-new account also starts with the basic plans (morning and evening adhkar,
  * a Quran khatma sized from the reading pace), all of which the user can edit.
  */
-import { DEFAULT_CARDS } from '../utils/defaultCards';
 import { AppState, CommunitySticker } from '../types';
 import { createEmptyTemplateState } from '../utils/sampleWeekData';
 import { buildBasicPlans } from '../utils/basicPlans';
@@ -34,8 +33,7 @@ export function buildSharedLibrary(state: AppState, stickers: CommunitySticker[]
     publishedAt: Date.now(),
     customLibraryVerses: state.customLibraryVerses || [],
     customLibraryDhikr: state.customLibraryDhikr || [],
-    // بطاقة التحصين الأساسية لا تُنشر: تعديلها خاص بصاحبه
-    customDuas: (state.customDuas || []).filter((d) => !DEFAULT_CARDS.some((c) => c.id === d.id)),
+    customDuas: state.customDuas || [],
     libraryDhikrTargets: state.libraryDhikrTargets,
     duaPreferences: state.duaPreferences,
     calendarPreferences: state.calendarPreferences,
@@ -52,8 +50,6 @@ export function parseSharedLibrary(json: string | null): SharedLibrary | null {
     return null;
   }
 }
-
-const CARDS_RENEWED_AT = Date.UTC(2026, 11, 26, 5);
 
 const seenKey = (kind: string, id: string) => `${kind}:${id}`;
 
@@ -78,9 +74,6 @@ export function mergePublicLibrary(state: AppState, lib: SharedLibrary): AppStat
     if (!fresh.length) return mine;
     return [...(mine || []), ...fresh];
   }
-
-  // لمى: ما نُشر من بطاقات قبل تجديدها لا يُوزَّع
-  if (!(lib.publishedAt >= CARDS_RENEWED_AT)) return null;
 
   const customLibraryVerses = addNew('verse', state.customLibraryVerses, lib.customLibraryVerses);
   const customLibraryDhikr = addNew('dhikr', state.customLibraryDhikr, lib.customLibraryDhikr);

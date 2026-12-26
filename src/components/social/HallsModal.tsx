@@ -202,7 +202,7 @@ export const PostCard: React.FC<{ post: SharedPost; onVisit?: (uid: string) => v
       />
       <span className="text-[10px] text-[#8A8378]">{formatAgo(post.createdAt)}</span>
     </div>
-    {post.planName && <div className="text-[10px] text-[#964112] dark:text-[#C5A572]">في خطة «{post.planName}»</div>}
+    {post.planName && !post.planId?.startsWith('card:') && <div className="text-[10px] text-[#964112] dark:text-[#C5A572]">في خطة «{post.planName}»</div>}
     {post.title && <div className="text-sm font-alexandria font-bold">{post.title}</div>}
     {post.text && <p className="text-xs leading-relaxed whitespace-pre-wrap">{post.text}</p>}
     {post.imageDataUrl && (

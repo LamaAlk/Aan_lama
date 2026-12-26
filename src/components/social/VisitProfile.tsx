@@ -1,6 +1,8 @@
 /**
  * Visiting someone: their shared plans (follow them) and their posts.
  */
+import { CARD_POST, renewCards, unpackCard } from '../../data/tahsinCard';
+import { createDefaultAyahFlowState } from '../../data/reciterGroups';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, UserCheck, UserPlus } from 'lucide-react';
 import { AppState, CommunitySticker, PlanSharing } from '../../types';
@@ -72,14 +74,15 @@ export const VisitProfile: React.FC<Props> = ({ viewerState, libraryStickers, on
   const close = () => session.visitProfile(null);
   /** بطاقة منشورة: نسخة خاصة بي في «محفوظ» */
   const addCard = (p: SharedPost) => {
-    const id = `dua_custom_post_${p.id}`;
-    onUpdateState((prev) => ((prev.customDuas || []).some((d) => d.id === id) ? prev : {
-      ...prev,
-      customDuas: [{
-        id, title: p.title, text: p.text, imageUrl: p.imageDataUrl, category: 'أدعية خاصة',
-        addedBy: p.authorName, addedAt: new Date().toISOString().slice(0, 10), reciteCount: 0, isFavorite: false,
-      }, ...(prev.customDuas || [])],
-    }));
+    const id = `flow_post_${p.id}`;
+    const items = unpackCard(p.planName, id);
+    if (!items.length) return;
+    onUpdateState((prev) => {
+      const flow = renewCards(prev.ayahFlow || createDefaultAyahFlowState());
+      if (flow.nodes.some((n) => n.id === id)) return prev;
+      const x = flow.nodes.length ? Math.max(...flow.nodes.map((n) => n.x)) + 390 : 80;
+      return { ...prev, ayahFlow: { ...flow, nodes: [...flow.nodes, { id, kind: 'group', parentId: null, title: p.title, x, y: flow.nodes[0]?.y ?? 44, items }] } };
+    });
   };
   const isMe = me?.uid === uid;
   const isFriend = session.friends.some((f) => f.uid === uid);
@@ -195,9 +198,9 @@ export const VisitProfile: React.FC<Props> = ({ viewerState, libraryStickers, on
               <div className="text-xs text-center py-8 text-[#8A8378]">لا توجد منشورات متاحة لك</div>
             ) : (
               posts.map((p) => {
-                const added = (viewerState.customDuas || []).some((d) => d.id === `dua_custom_post_${p.id}`);
+                const added = (viewerState.ayahFlow?.nodes || []).some((n) => n.id === `flow_post_${p.id}`);
                 return (
-                  <PostCard key={p.id} post={p} action={p.planId?.startsWith('card:') && me?.uid !== p.authorUid && (
+                  <PostCard key={p.id} post={p} action={p.planId?.startsWith(CARD_POST) && me?.uid !== p.authorUid && (
                     <Btn tone={added ? 'soft' : 'primary'} disabled={added} onClick={() => addCard(p)}>
                       {added ? 'عندك في محفوظ' : 'إضافة عندي'}
                     </Btn>

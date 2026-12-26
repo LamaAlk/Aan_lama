@@ -25,6 +25,7 @@ import {
   Shuffle,
   Star,
   Trash2,
+  Share2,
   Volume2,
   X,
 } from 'lucide-react';
@@ -42,8 +43,8 @@ import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
 import { FlowGatheredStack, FlowPackedFile, FlowKind, FlowLayeredCard, SurahBookCover, greyCornerOf, GATHERED_H, PACKED_EDGE, PACKED_STEP, PACKED_TOP, PACKED_SHADOW, type GatheredCard } from './flow/FlowLayers';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
-import { createHisnNode, HISN_NODE_ID, hisnSeeded, markHisnSeeded } from '../data/hisnPath';
-import { AZKAR_SABAH_NODE_ID, azkarSabahNode, azkarSabahSeeded, markAzkarSabahSeeded } from '../data/azkarSabah';
+import { CARDS_VERSION, renewCards } from '../data/tahsinCard';
+import { CardShareDialog } from './CardShareDialog';
 import {
   ALL_FLOW_RECITERS,
   DISCIPLINED_RECITERS,
@@ -89,8 +90,6 @@ export interface AyahFlowCanvasHandle {
   addItems: (items: AyahFlowItem[], title?: string) => void;
   /** A new file with its title and cards, placed after the others and opened. */
   addFile: (title: string, items: AyahFlowItem[]) => void;
-  /** Adds the ready «التحصين» path (if it isn't there already). */
-  addHisnPath: () => void;
   autoArrange: () => void;
   zoomIn: () => void;
   zoomOut: () => void;
@@ -1230,31 +1229,11 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       [flashNotice, patchItem]
     );
 
-    // «التحصين»: put once into her flow by itself; the button brings it back (or shows it) any time
-    const handleAddHisnPath = useCallback(() => {
-      onChangeFlowState((prev) => {
-        if (prev.nodes.some((n) => n.id === HISN_NODE_ID)) return prev;
-        const x = prev.nodes.length ? Math.max(...prev.nodes.map((n) => n.x)) + COLUMN_FOOTPRINT_W + 72 : 80;
-        const y = prev.nodes.length ? prev.nodes[0].y : 44;
-        return { ...prev, nodes: [...prev.nodes, createHisnNode(Math.round(x), Math.round(y))] };
-      });
-      markHisnSeeded();
-    }, [onChangeFlowState]);
+    // البطاقات الجاهزة: «التحصين ١» (انظر data/tahsinCard)
     useEffect(() => {
-      if (!hisnSeeded()) handleAddHisnPath();
-    }, [handleAddHisnPath]);
-
-    // «أذكار الصباح» (islambook.com/ar/azkr/1): added once as its own file
-    useEffect(() => {
-      if (azkarSabahSeeded()) return;
-      onChangeFlowState((prev) => {
-        if (prev.nodes.some((n) => n.id === AZKAR_SABAH_NODE_ID)) return prev;
-        const x = prev.nodes.length ? Math.max(...prev.nodes.map((n) => n.x)) + COLUMN_FOOTPRINT_W + 72 : 80;
-        const y = prev.nodes.length ? prev.nodes[0].y : 44;
-        return { ...prev, nodes: [...prev.nodes, azkarSabahNode(Math.round(x), Math.round(y))] };
-      });
-      markAzkarSabahSeeded();
-    }, [onChangeFlowState]);
+      if ((flowState.cardsVersion ?? 0) < CARDS_VERSION) onChangeFlowState(renewCards);
+    }, [flowState.cardsVersion, onChangeFlowState]);
+    const [shareNode, setShareNode] = useState<AyahFlowNode | null>(null);
 
     useImperativeHandle(
       ref,
@@ -1265,7 +1244,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         togglePlayFullFlow: handleTogglePlayFullFlow,
         stopPlayback,
         addGroupBranch: handleAddGroupBranch,
-        addHisnPath: handleAddHisnPath,
         autoArrange: handleAutoArrange,
         zoomIn: () => setZoom((z) => Math.min(MAX_ZOOM, Math.round((z + 0.12) * 100) / 100)),
         zoomOut: () => setZoom((z) => Math.max(MIN_ZOOM, Math.round((z - 0.12) * 100) / 100)),
@@ -1274,7 +1252,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       [
         fitTreeToViewport,
         handleAddGroupBranch,
-        handleAddHisnPath,
         handleAutoArrange,
         handleTogglePlayFullFlow,
         stopPlayback,
@@ -1615,6 +1592,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         className="raqim-flow-canvas relative w-full h-full overflow-hidden select-none bg-[#F5F3EC] dark:bg-[#141311] transition-colors"
         dir="rtl"
       >
+        {shareNode && <CardShareDialog node={shareNode} onClose={() => setShareNode(null)} />}
         {/* Interactive Pannable / Zoomable Spatial Canvas */}
         <div
           ref={viewportRef}
@@ -2030,6 +2008,9 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       <div className="flex items-center gap-0.5 opacity-70 hover:opacity-100 transition-opacity">
                         <button type="button" onClick={() => handleAddGroupBranch(node.id)} title="تفريع مجموعة أسفلها" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#4B79C8] cursor-pointer">
                           <GitBranchPlus className="w-3.5 h-3.5" />
+                        </button>
+                        <button type="button" onClick={() => setShareNode(node)} title="مشاركة" aria-label="مشاركة البطاقة" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#15803D] cursor-pointer">
+                          <Share2 className="w-3.5 h-3.5" />
                         </button>
                         <button type="button" onClick={() => handleDuplicateGroup(node)} title="تكرار المجموعة" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#161513] cursor-pointer">
                           <Copy className="w-3.5 h-3.5" />

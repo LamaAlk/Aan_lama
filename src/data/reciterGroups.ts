@@ -341,78 +341,10 @@ export function computeAutoTreeLayout(nodes: AyahFlowNode[]): AyahFlowNode[] {
 }
 
 export function createDefaultAyahFlowState(): AyahFlowState {
-  const initialNodes: AyahFlowNode[] = [
-    {
-      id: 'flow_grp_1',
-      kind: 'group',
-      parentId: null,
-      title: '١',
-      x: 80,
-      y: 44,
-      items: [
-        {
-          id: 'fi_sharh_5',
-          surahNumber: 94,
-          ayahNumber: 5,
-          surahName: 'الشرح',
-          text: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا',
-          repetitions: 7,
-        },
-        {
-          id: 'fi_duha_5',
-          surahNumber: 93,
-          ayahNumber: 5,
-          surahName: 'الضحى',
-          text: 'وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ',
-          repetitions: 7,
-        },
-        {
-          id: 'fi_talaq_7',
-          surahNumber: 65,
-          ayahNumber: 7,
-          surahName: 'الطلاق',
-          text: 'سَيَجْعَلُ اللَّهُ بَعْدَ عُسْرٍ يُسْرًا',
-          repetitions: 7,
-        },
-      ],
-    },
-    {
-      id: 'flow_grp_2',
-      kind: 'group',
-      parentId: null,
-      title: '٢',
-      x: 584,
-      y: 44,
-      items: [
-        {
-          id: 'fi_rad_28',
-          surahNumber: 13,
-          ayahNumber: 28,
-          surahName: 'الرعد',
-          text: 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
-          repetitions: 7,
-        },
-        {
-          id: 'fi_imran_173',
-          surahNumber: 3,
-          ayahNumber: 173,
-          surahName: 'آل عمران',
-          text: 'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ',
-          repetitions: 7,
-        },
-        {
-          id: 'fi_ghafir_60',
-          surahNumber: 40,
-          ayahNumber: 60,
-          surahName: 'غافر',
-          text: 'وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ',
-          repetitions: 7,
-        },
-      ],
-    },
-  ];
+  const initialNodes: AyahFlowNode[] = [tahsinNode()];
 
   return {
+    cardsVersion: CARDS_VERSION,
     nodes: computeAutoTreeLayout(initialNodes),
     playback: {
       activeGroup: 'reverent',

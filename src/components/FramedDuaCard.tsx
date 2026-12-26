@@ -7,8 +7,6 @@ import {
   Copy,
   Heart,
   Maximize2,
-  Pencil,
-  Share2,
   Trash2,
 } from 'lucide-react';
 import { CustomDuaItem, DuaStylePreferences } from '../types';
@@ -29,8 +27,6 @@ interface FramedDuaCardProps {
   onCopy: (dua: CustomDuaItem) => void;
   onToggleFavorite: (duaId: string) => void;
   onDelete?: (duaId: string) => void;
-  onEdit?: (dua: CustomDuaItem) => void;
-  onShare?: (dua: CustomDuaItem) => void;
   onOpenSpread?: (dua: CustomDuaItem, frameKey?: 'embroidery' | 'watercolor', bgToken?: string) => void;
   cardIndexBadge?: number;
   aspectClass?: string;
@@ -50,8 +46,6 @@ export const FramedDuaCard: React.FC<FramedDuaCardProps> = ({
   onCopy,
   onToggleFavorite,
   onDelete,
-  onEdit,
-  onShare,
   onOpenSpread,
   cardIndexBadge,
   aspectClass = 'aspect-[3/4]',
@@ -309,22 +303,6 @@ export const FramedDuaCard: React.FC<FramedDuaCardProps> = ({
               >
                 <Heart className={`w-2.5 h-2.5 ${dua.isFavorite ? 'fill-current' : ''}`} />
               </button>
-              {([[onEdit, Pencil, 'تعديل'], [onShare, Share2, 'مشاركة']] as const).map(([run, Icon, label]) => run && (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    run(dua);
-                  }}
-                  style={{ backgroundColor: surface.pillBg, color: surface.textColor }}
-                  className="w-5 h-5 rounded-md flex items-center justify-center cursor-pointer hover:opacity-80"
-                  title={label}
-                  aria-label={label}
-                >
-                  <Icon className="w-2.5 h-2.5" />
-                </button>
-              ))}
               {onOpenSpread && (
                 <button
                   type="button"
