@@ -126,7 +126,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             items={[
               { id: 'account', label: 'حسابي', icon: <QrCode className="w-3.5 h-3.5" /> },
               { id: 'friends', label: `الأصدقاء (${session.friends.length})`, icon: <UserPlus className="w-3.5 h-3.5" /> },
-              { id: 'privacy', label: 'الصلاحيات', icon: <Shield className="w-3.5 h-3.5" /> },
+              { id: 'privacy', label: 'الصلاحيات (قريبًا)', icon: <Shield className="w-3.5 h-3.5" /> },
             ]}
           />
           {section === 'account' && <MyAccountPanel isDark={state.theme === 'dark'} onSignedOut={onSignedOut} askLogout={target === 'logout'} />}
@@ -904,6 +904,9 @@ export const PrivacyPanel: React.FC<{
 
   return (
     <div className="space-y-3">
+      <p className="text-center text-base font-alexandria font-bold text-[#146c3a] dark:text-[#4ADE80]">قريبًا</p>
+      {/* لمى: الصلاحيات قريبًا — تظهر ولا تُستعمل بعد */}
+      <div inert className="space-y-3 opacity-45 select-none">
       <div role="tablist" className="grid grid-cols-3 gap-1">
         {PRIVACY_TABS.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} disabled={id === 'public'} onClick={() => id !== 'public' && setTab(id)}
@@ -940,6 +943,7 @@ export const PrivacyPanel: React.FC<{
           );
         })
       )}
+      </div>
     </div>
   );
 };
