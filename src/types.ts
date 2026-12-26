@@ -395,6 +395,8 @@ export interface AyahFlowNode {
   x: number;
   y: number;
   items: AyahFlowItem[];
+  /** لون غلاف الدفتر */
+  color?: string;
 }
 
 /** What a task of «خطة اليوم» points at. notebook and pdf are ready for when محفوظ holds them. */

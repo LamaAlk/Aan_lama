@@ -521,7 +521,7 @@ select:focus, select:focus-visible { outline: none; }
 @keyframes aan-cards-out { from { transform: translateY(100%); opacity: .2; } to { transform: none; opacity: 1; } }
 
 /* الأزرار والكتابة على غلاف الدفتر بيضاء */
-.aan-notebook-front :is(button, button span) { color: #fff !important; }
+.aan-notebook-front :is(button, button span) { color: var(--ink) !important; }
 .aan-notebook-front button:hover, .aan-notebook-front button[aria-pressed="true"] { background: rgba(255,255,255,.18); }
 
 /* أوراق الملف المفتوح: ورقة بيضاء يميل ظلها عند الكعب يمينًا، وتحتها حواف بقية الأوراق */

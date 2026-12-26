@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { APPEARANCE_EVENT, takeAppearanceRequest } from '../utils/openAppearance';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookHeart, Headphones, BookOpen, BookOpenText, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, FolderClosed, FolderOpen, GitBranch, Heart, ImagePlus, LayoutGrid, Loader2, Maximize2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { BookHeart, Headphones, BookOpen, BookOpenText, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, FolderClosed, FolderOpen, GitBranch, Heart, ImagePlus, LayoutGrid, Loader2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X } from 'lucide-react';
 import {
   AppState,
   AyahFlowState,
@@ -2588,43 +2588,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
           </div>
         )}
 
-        {/* Middle: Contextual Tools (Ayah Flow — آية فلو) */}
-        {librarySection === 'ayah_flow' && (
-          <div className="flex flex-col items-center gap-1 w-full px-0">
-            <div className="w-4 h-px bg-[#E5E1D8] dark:bg-[#2C2A26] mb-0.5" />
-
-            <button
-              type="button"
-              onClick={() => flowCanvasRef.current?.zoomIn()}
-              data-tip="تكبير"
-              aria-label="تكبير"
-              className="w-6 h-6 rounded-md flex items-center justify-center text-[#686259] dark:text-[#A69E91] hover:bg-[#EFECE5] dark:hover:bg-[#24211D] cursor-pointer"
-            >
-              <ZoomIn className="w-3 h-3" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => flowCanvasRef.current?.zoomOut()}
-              data-tip="تصغير"
-              aria-label="تصغير"
-              className="w-6 h-6 rounded-md flex items-center justify-center text-[#686259] dark:text-[#A69E91] hover:bg-[#EFECE5] dark:hover:bg-[#24211D] cursor-pointer"
-            >
-              <ZoomOut className="w-3 h-3" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => flowCanvasRef.current?.resetView()}
-              data-tip="توسيط الشجرة"
-              aria-label="توسيط الشجرة"
-              className="w-6 h-6 rounded-md flex items-center justify-center text-[#686259] dark:text-[#A69E91] hover:bg-[#EFECE5] dark:hover:bg-[#24211D] cursor-pointer"
-            >
-              <Maximize2 className="w-3 h-3" />
-            </button>
-          </div>
-        )}
-
         {/* Bottom: Style Settings & Add Item */}
         <div className="flex flex-col items-center gap-1 w-full px-0">
           <div className="w-4 h-px bg-[#E5E1D8] dark:bg-[#2C2A26] mb-0.5" />
@@ -2642,7 +2605,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
                 : librarySection === 'verses'
                 ? 'إضافة آية جديدة'
                 : librarySection === 'ayah_flow'
-                ? 'تفريع مجموعة آيات جديدة'
+                ? 'دفتر جديد'
                 : 'إضافة دعاء جديد'
             }
             aria-label="إضافة إلى محفوظ"

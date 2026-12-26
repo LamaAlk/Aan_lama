@@ -1,4 +1,3 @@
-import { createPortal } from 'react-dom';
 import React, {
   forwardRef,
   useCallback,
@@ -15,7 +14,6 @@ import {
   Check,
   Copy,
   Edit3,
-  GitBranchPlus,
   Loader2,
   Minus,
   Pause,
@@ -43,7 +41,8 @@ import { FlowBook, type BookCard } from './flow/FlowBook';
 import { cardTitle, numberedText, RepCounter } from './flow/FlowCardParts';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
-import { FlowNotebookCover, FlowPackedFile, FlowKind, FLOW_KIND_LABEL, BOOK_RATIO, NOTEBOOK_W, SurahBookCover, GATHERED_H, PACKED_EDGE, PACKED_STEP, PACKED_TOP, PACKED_SHADOW } from './flow/FlowLayers';
+import { FlowNotebookCover, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
+import { FlowShelf } from './flow/FlowShelf';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
 import { CARDS_VERSION, renewCards } from '../data/tahsinCard';
@@ -53,7 +52,6 @@ import {
   DISCIPLINED_RECITERS,
   FlowReciterSpec,
   REVERENT_RECITERS,
-  computeAutoTreeLayout,
   getAyahAudioUrls,
   getBasmalahAudioUrls,
   getFlowReciterById,
@@ -75,15 +73,11 @@ export interface AyahFlowCanvasHandle {
   addVerseToNode: (verse: DraggedVerse, nodeId?: string) => void;
   togglePlayFullFlow: () => void;
   stopPlayback: () => void;
-  addGroupBranch: (parentId?: string) => void;
+  addGroupBranch: () => void;
   /** Adds ready cards (text, imported, or from the saved azkar) to the last file — a new file when there is none. */
   addItems: (items: AyahFlowItem[], title?: string) => void;
   /** A new file with its title and cards, placed after the others and opened. */
   addFile: (title: string, items: AyahFlowItem[]) => void;
-  autoArrange: () => void;
-  zoomIn: () => void;
-  zoomOut: () => void;
-  resetView: () => void;
 }
 
 interface AyahFlowCanvasProps {
@@ -124,10 +118,7 @@ interface AyahPickerTarget {
   itemId?: string;
 }
 
-const CARD_WIDTH = 360;
 const COLUMN_FOOTPRINT_W = 432;
-const MIN_ZOOM = 0.42;
-const MAX_ZOOM = 1.45;
 const QUICK_REP_PRESETS = [1, 3, 5, 7, 10, 21];
 
 const AR_INDIC = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -291,39 +282,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
   ) => {
     const { nodes, playback } = flowState;
 
-    const viewportRef = useRef<HTMLDivElement | null>(null);
-    const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-    const [zoom, setZoom] = useState<number>(0.92);
-    const hasCenteredRef = useRef(false);
-
-    // Track real rendered heights for parent->child branching connectors
-    const [nodeHeights, setNodeHeights] = useState<Record<string, number>>({});
-    const nodeElemsRef = useRef<Map<string, HTMLDivElement>>(new Map());
-    const resizeObserverRef = useRef<ResizeObserver | null>(null);
-
-    // Drag state for panning canvas or dragging a group column
-    const dragRef = useRef<
-      | {
-          type: 'pan';
-          startClientX: number;
-          startClientY: number;
-          startPanX: number;
-          startPanY: number;
-        }
-      | {
-          type: 'node';
-          followers?: Array<{ id: string; x: number; y: number }>;
-          nodeId: string;
-          startClientX: number;
-          startClientY: number;
-          startNodeX: number;
-          startNodeY: number;
-        }
-      | null
-    >(null);
-    const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
-    const [isPanning, setIsPanning] = useState(false);
-
     // Inline group title editing
     const [editingTitleNodeId, setEditingTitleNodeId] = useState<string | null>(null);
     const [editingTitleDraft, setEditingTitleDraft] = useState('');
@@ -344,74 +302,15 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
     const [pickerTab, setPickerTab] = useState<'library' | 'quran' | 'import' | 'dua'>('import');
     // Lama: every file starts closed and opens when tapped («فتح»)
     const [opened,setOpened]=useState<Record<string,boolean>>({});
-    // Lama: on a phone the files are packed one behind another (no pan / zoom); a tap opens one
-    const [packed, setPacked] = useState(() => window.matchMedia('(max-width: 767px)').matches);
-    useEffect(() => {
-      const mq = window.matchMedia('(max-width: 767px)');
-      const sync = () => setPacked(mq.matches);
-      mq.addEventListener('change', sync);
-      return () => mq.removeEventListener('change', sync);
-    }, []);
-    // The files slide behind one another as the list scrolls (a covered file steps back a little),
-    // and they part around the finger; a tapped file rises while the others drop away.
-    const stackFrame = useRef(0);
-    const stackFinger = useRef<number | null>(null);
-    const openingFile = useRef(false);
-    const packedFiles = () => Array.from(viewportRef.current?.querySelectorAll('[data-packed-file]') || []) as HTMLElement[];
-    const moveStack = () => {
-      if (!packed || openingFile.current) return;
-      cancelAnimationFrame(stackFrame.current);
-      stackFrame.current = requestAnimationFrame(() => {
-        const vp = viewportRef.current;
-        if (!vp || openingFile.current) return;
-        const box = vp.getBoundingClientRect().top - vp.scrollTop;
-        const files = packedFiles();
-        files.forEach((el, i) => {
-          const next = files[i + 1];
-          const gap = next ? next.offsetTop - el.offsetTop : PACKED_STEP;
-          const covered = Math.min(1, Math.max(0, (PACKED_STEP - gap) / (PACKED_STEP - PACKED_EDGE)));
-          const away = stackFinger.current == null ? 0 : 20 * Math.tanh((box + el.offsetTop - stackFinger.current + 20) / 55);
-          const inner = el.firstElementChild as HTMLElement | null;
-          if (inner) inner.style.transform = `translateY(${away.toFixed(1)}px) scale(${(1 - covered * 0.06).toFixed(4)})`;
-        });
-      });
-    };
-    const setStackFinger = (y: number | null) => {
-      if (!packed) return;
-      stackFinger.current = y;
-      moveStack();
-    };
-    const openPackedFile = (id: string) => {
-      if (openingFile.current) return;
-      const vp = viewportRef.current;
-      const show = () => {
-        openingFile.current = false;
-        stackFinger.current = null;
-        setOpened({ [id]: true });
-        requestAnimationFrame(() => { if (viewportRef.current) viewportRef.current.scrollTop = 0; });
-      };
-      if (!vp || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { show(); return; }
-      openingFile.current = true;
-      cancelAnimationFrame(stackFrame.current);
-      const top = vp.getBoundingClientRect().top;
-      packedFiles().forEach((el, i) => {
-        const inner = el.firstElementChild as HTMLElement | null;
-        if (!inner) return;
-        const mine = el.dataset.packedFile === id;
-        inner.style.transition = `transform 460ms cubic-bezier(.3,.9,.3,1) ${mine ? 0 : Math.min(i, 8) * 14}ms`;
-        inner.style.transform = mine
-          ? `translateY(${top + PACKED_TOP - el.getBoundingClientRect().top}px)`
-          : `translateY(${vp.clientHeight + 80}px)`;
-      });
-      window.setTimeout(show, 480);
-    };
-    const anyFileOpen = packed && nodes.some((n) => opened[n.id]);
-    // a file added, copied or deleted while one is open: back to the stack, where it can be seen
+    // الدفتر المسحوب من الرف؛ الملف الجديد يُسحب تلقائيًا
+    const [shelfId, setShelfId] = useState<string | null>(null);
     const fileCount = useRef(nodes.length);
     useEffect(() => {
-      if (packed && fileCount.current !== nodes.length) setOpened({});
+      if (nodes.length > fileCount.current) setShelfId(nodes[nodes.length - 1].id);
+      // حذف دفتر: يبقى الرف عند جاره
+      else if (shelfId && !nodes.some((n) => n.id === shelfId)) setShelfId(null);
       fileCount.current = nodes.length;
-    }, [nodes.length, packed]);
+    }, [nodes, shelfId]);
     const [duaDraft,setDuaDraft]=useState('');
     const [pickerSearch, setPickerSearch] = useState('');
     const [pickerSurah, setPickerSurah] = useState<number>(94);
@@ -457,102 +356,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       window.addEventListener('pointerdown', onDown);
       return () => window.removeEventListener('pointerdown', onDown);
     }, [openRepBadgeKey]);
-
-    // ResizeObserver for exact SVG anchors on branched columns
-    useEffect(() => {
-      if (typeof ResizeObserver === 'undefined') return;
-      const ro = new ResizeObserver((entries) => {
-        setNodeHeights((prev) => {
-          let changed = false;
-          const next = { ...prev };
-          for (const entry of entries) {
-            const id = (entry.target as HTMLElement).dataset.flowNodeId;
-            if (!id) continue;
-            const h = Math.round(entry.contentRect.height);
-            if (h > 0 && next[id] !== h) {
-              next[id] = h;
-              changed = true;
-            }
-          }
-          return changed ? next : prev;
-        });
-      });
-      resizeObserverRef.current = ro;
-      nodeElemsRef.current.forEach((el) => ro.observe(el));
-      return () => {
-        ro.disconnect();
-        resizeObserverRef.current = null;
-      };
-    }, []);
-
-    const registerNodeEl = useCallback((id: string, el: HTMLDivElement | null) => {
-      const existing = nodeElemsRef.current.get(id);
-      if (existing && existing !== el && resizeObserverRef.current) {
-        resizeObserverRef.current.unobserve(existing);
-      }
-      if (el) {
-        nodeElemsRef.current.set(id, el);
-        resizeObserverRef.current?.observe(el);
-        const h = Math.round(el.getBoundingClientRect().height);
-        if (h > 0) {
-          setNodeHeights((prev) => (prev[id] === h ? prev : { ...prev, [id]: h }));
-        }
-      } else {
-        nodeElemsRef.current.delete(id);
-      }
-    }, []);
-
-    const fitTreeToViewport = useCallback(
-      (targetNodes: AyahFlowNode[] = nodes) => {
-        const vp = viewportRef.current;
-        if (!vp || targetNodes.length === 0) return;
-        const rect = vp.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return;
-
-        let minX = Infinity;
-        let maxX = -Infinity;
-        let minY = Infinity;
-        let maxY = -Infinity;
-        targetNodes.forEach((n) => {
-          const itemCount = Math.max(1, n.items.length);
-          const estH =
-            nodeHeights[n.id] ||
-            104 + 46 + itemCount * 158 + Math.max(0, itemCount - 1) * 28 + 34 + 52;
-          minX = Math.min(minX, n.x);
-          maxX = Math.max(maxX, n.x + COLUMN_FOOTPRINT_W);
-          minY = Math.min(minY, n.y);
-          maxY = Math.max(maxY, n.y + estH);
-        });
-
-        const treeW = Math.max(COLUMN_FOOTPRINT_W, maxX - minX);
-        const treeH = Math.max(360, maxY - minY);
-        const padX = 84;
-        const padY = 64;
-        const fitZoom = Math.min(
-          1,
-          Math.max(
-            MIN_ZOOM,
-            Math.min((rect.width - padX) / treeW, (rect.height - padY) / treeH)
-          )
-        );
-        const roundedZoom = Math.round(fitZoom * 100) / 100;
-        const panX = Math.round((rect.width - treeW * roundedZoom) / 2 - minX * roundedZoom);
-        const panY = Math.round(
-          Math.max(24, (rect.height - treeH * roundedZoom) / 2 - minY * roundedZoom)
-        );
-        setZoom(roundedZoom);
-        setPan({ x: panX, y: panY });
-      },
-      [nodeHeights, nodes]
-    );
-
-    useEffect(() => {
-      if (!hasCenteredRef.current && nodes.length > 0) {
-        hasCenteredRef.current = true;
-        const id = requestAnimationFrame(() => fitTreeToViewport(nodes));
-        return () => cancelAnimationFrame(id);
-      }
-    }, [fitTreeToViewport, nodes]);
 
     useEffect(() => {
       onPlaybackChange?.(activePlayback !== null);
@@ -828,72 +631,30 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       [activePlayback, startSequencePlayback, stopPlayback]
     );
 
-    const handleAddGroupBranch = useCallback(
-      (parentId?: string) => {
-        onChangeFlowState((prev) => {
-          const groupCount = prev.nodes.length;
-          if (parentId) {
-            const targetParent = prev.nodes.find((n) => n.id === parentId);
-            if (targetParent) {
-              const existingSiblings = prev.nodes.filter((n) => n.parentId === targetParent.id);
-              const parentH = nodeHeights[targetParent.id] || 680;
-              const offsetX =
-                existingSiblings.length === 0
-                  ? targetParent.x
-                  : Math.max(...existingSiblings.map((s) => s.x)) + COLUMN_FOOTPRINT_W + 72;
-
-              const newBranch: AyahFlowNode = {
-                id: makeId('flow_grp'),
-                kind: 'group',
-                parentId: targetParent.id,
-                title: toAr(prev.nodes.filter((n) => n.kind === 'group').length + 1),
-                x: Math.round(offsetX),
-                y: Math.round(targetParent.y + parentH + 84),
-                items: [
-                  {
-                    id: makeId('fi'),
-                    surahNumber: 94,
-                    ayahNumber: 5,
-                    surahName: 'الشرح',
-                    text: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا',
-                    repetitions: 7,
-                  },
-                ],
-              };
-              return { ...prev, nodes: [...prev.nodes, newBranch] };
-            }
-          }
-
-          // Top-level side-by-side group column matching mockup
-          const rightMostX =
-            prev.nodes.length > 0
-              ? Math.max(...prev.nodes.map((n) => n.x)) + COLUMN_FOOTPRINT_W + 72
-              : 80;
-          const topY = prev.nodes.length > 0 ? prev.nodes[0].y : 44;
-
-          const newGroup: AyahFlowNode = {
-            id: makeId('flow_grp'),
-            kind: 'group',
-            parentId: null,
-            title: toAr(groupCount + 1),
-            x: Math.round(rightMostX),
-            y: Math.round(topY),
-            items: [
-              {
-                id: makeId('fi'),
-                surahNumber: 94,
-                ayahNumber: 5,
-                surahName: 'الشرح',
-                text: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا',
-                repetitions: 7,
-              },
-            ],
-          };
-          return { ...prev, nodes: [...prev.nodes, newGroup] };
-        });
-      },
-      [nodeHeights, onChangeFlowState]
-    );
+    const handleAddGroupBranch = useCallback(() => {
+      onChangeFlowState((prev) => {
+        const rightMostX = prev.nodes.length > 0 ? Math.max(...prev.nodes.map((n) => n.x)) + COLUMN_FOOTPRINT_W + 72 : 80;
+        const newGroup: AyahFlowNode = {
+          id: makeId('flow_grp'),
+          kind: 'group',
+          parentId: null,
+          title: toAr(prev.nodes.length + 1),
+          x: Math.round(rightMostX),
+          y: prev.nodes.length > 0 ? prev.nodes[0].y : 44,
+          items: [
+            {
+              id: makeId('fi'),
+              surahNumber: 94,
+              ayahNumber: 5,
+              surahName: 'الشرح',
+              text: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا',
+              repetitions: 7,
+            },
+          ],
+        };
+        return { ...prev, nodes: [...prev.nodes, newGroup] };
+      });
+    }, [onChangeFlowState]);
 
     const handleDuplicateGroup = useCallback(
       (node: AyahFlowNode) => {
@@ -934,14 +695,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       },
       [activePlayback, flashNotice, nodes.length, onChangeFlowState, stopPlayback]
     );
-
-    const handleAutoArrange = useCallback(() => {
-      onChangeFlowState((prev) => {
-        const arranged = computeAutoTreeLayout(prev.nodes);
-        requestAnimationFrame(() => fitTreeToViewport(arranged));
-        return { ...prev, nodes: arranged };
-      });
-    }, [fitTreeToViewport, onChangeFlowState]);
 
     const handleSetItemReps = useCallback(
       (nodeId: string, itemId: string, nextVal: number) => {
@@ -1129,7 +882,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         openId = last.id;
         return { ...prev, nodes: prev.nodes.map((n) => (n.id === last.id ? { ...n, items: [...n.items, ...items] } : n)) };
       });
-      if (openId) setOpened((prev) => ({ ...prev, [openId]: true }));
+      if (openId) setOpened({ [openId]: true });
     };
     const addFile = (title: string, items: AyahFlowItem[]) => {
       if (!items.length) return;
@@ -1140,9 +893,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         const node: AyahFlowNode = { id, kind: 'group', parentId: null, title: title.trim() || 'ملف جديد', x: Math.round(x), y: Math.round(y), items };
         return { ...prev, nodes: [...prev.nodes, node] };
       });
-      setOpened((prev) => ({ ...prev, [id]: true }));
+      setOpened({ [id]: true });
     };
-    const [dropTargetNodeId, setDropTargetNodeId] = useState<string | null>(null);
 
     // ── checking: every verse that comes in (picked, dropped, imported, or a ready path) is matched against the
     // mushaf; one with no text yet is filled from the mushaf itself. A dua carries its sources if we know them.
@@ -1235,34 +987,13 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         togglePlayFullFlow: handleTogglePlayFullFlow,
         stopPlayback,
         addGroupBranch: handleAddGroupBranch,
-        autoArrange: handleAutoArrange,
-        zoomIn: () => setZoom((z) => Math.min(MAX_ZOOM, Math.round((z + 0.12) * 100) / 100)),
-        zoomOut: () => setZoom((z) => Math.max(MIN_ZOOM, Math.round((z - 0.12) * 100) / 100)),
-        resetView: () => fitTreeToViewport(),
       }),
       [
-        fitTreeToViewport,
         handleAddGroupBranch,
-        handleAutoArrange,
         handleTogglePlayFullFlow,
         stopPlayback,
       ]
     );
-
-    // Canvas pan & column drag handlers
-    const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-      if (packed || e.button !== 0) return;
-      if ((e.target as HTMLElement).closest('[data-flow-node="true"]')) return;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      dragRef.current = {
-        type: 'pan',
-        startClientX: e.clientX,
-        startClientY: e.clientY,
-        startPanX: pan.x,
-        startPanY: pan.y,
-      };
-      setIsPanning(true);
-    };
 
     // ملف واحد مفتوح في كل مرة: يثبت أسفل الشاشة وتخرج منه بطاقاته، وتعود إليه عند جمعه
     const [closingId, setClosingId] = useState<string | null>(null);
@@ -1270,100 +1001,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       if (!opened[id]) { setClosingId(null); setOpened({ [id]: true }); return; }
       setClosingId(id);
       window.setTimeout(() => { setOpened({}); setClosingId(null); }, 280);
-    };
-
-    const handleNodeDragStart = (e: React.PointerEvent<HTMLElement>, node: AyahFlowNode) => {
-      if (packed || e.button !== 0) return;
-      if ((e.target as HTMLElement).closest('button, input, textarea, select')) return;
-      e.stopPropagation();
-      viewportRef.current?.setPointerCapture(e.pointerId);
-      dragRef.current = {
-        type: 'node',
-        nodeId: node.id,
-        startClientX: e.clientX,
-        startClientY: e.clientY,
-        startNodeX: node.x,
-        startNodeY: node.y,
-        // الملفات التي تحته: فروعه، وما في عموده أسفل منه
-        followers: nodes
-          .filter((n) => n.id !== node.id && (n.parentId === node.id || (Math.abs(n.x - node.x) < CARD_WIDTH && n.y > node.y)))
-          .sort((a, b) => a.y - b.y)
-          .map((n) => ({ id: n.id, x: n.x, y: n.y })),
-      };
-      setDraggingNodeId(node.id);
-    };
-
-    const handleCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-      const drag = dragRef.current;
-      if (!drag) return;
-      const dx = e.clientX - drag.startClientX;
-      const dy = e.clientY - drag.startClientY;
-      if (drag.type === 'pan') {
-        setPan({
-          x: Math.round(drag.startPanX + dx),
-          y: Math.round(drag.startPanY + dy),
-        });
-      } else {
-        const nextX = Math.round(drag.startNodeX + dx / zoom);
-        const nextY = Math.round(drag.startNodeY + dy / zoom);
-        const moved = new Map([[drag.nodeId, { x: nextX, y: nextY }]]);
-        let bottom = nextY + (nodeHeights[drag.nodeId!] || GATHERED_H);
-        drag.followers?.forEach((f) => {
-          // عند الرفع يلحق به على بعد ٣٠، وإلا يبقى في مكانه
-          const at = dy < 0 ? { x: nextX, y: bottom + 30 } : { x: f.x, y: f.y };
-          moved.set(f.id, at);
-          bottom = at.y + (nodeHeights[f.id] || GATHERED_H);
-        });
-        onChangeFlowState((prev) => ({
-          ...prev,
-          nodes: prev.nodes.map((n) => (moved.has(n.id) ? { ...n, ...moved.get(n.id)! } : n)),
-        }));
-      }
-    };
-
-    const handleCanvasPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-      const drag = dragRef.current;
-      if (!drag) return;
-      // نقرة على الملف بلا سحب تفتحه أو تجمعه
-      if (e.type === 'pointerup' && drag.type === 'node' && Math.hypot(e.clientX - drag.startClientX, e.clientY - drag.startClientY) < 6) {
-        toggleOpened(drag.nodeId);
-      }
-      if (viewportRef.current?.hasPointerCapture(e.pointerId)) {
-        viewportRef.current.releasePointerCapture(e.pointerId);
-      }
-      if (drag.type === 'node') {
-        // مغناطيس: كل ملف يعود إلى مكانه
-        const home = new Map<string, { x: number; y: number }>([{ id: drag.nodeId!, x: drag.startNodeX!, y: drag.startNodeY! }, ...(drag.followers || [])].map((f) => [f.id, { x: f.x, y: f.y }]));
-        onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (home.has(n.id) ? { ...n, ...home.get(n.id)! } : n)) }));
-      }
-      dragRef.current = null;
-      setDraggingNodeId(null);
-      setIsPanning(false);
-    };
-
-    const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-      if (packed) return;
-      if ((e.target as HTMLElement).closest('[data-flow-scroll="true"]')) return;
-      e.preventDefault();
-      const vp = viewportRef.current;
-      if (!vp) return;
-      const rect = vp.getBoundingClientRect();
-      const pointerX = e.clientX - rect.left;
-      const pointerY = e.clientY - rect.top;
-      const delta = e.deltaY < 0 ? 0.08 : -0.08;
-      setZoom((prevZoom) => {
-        const nextZoom = Math.min(
-          MAX_ZOOM,
-          Math.max(MIN_ZOOM, Math.round((prevZoom + delta) * 100) / 100)
-        );
-        if (nextZoom === prevZoom) return prevZoom;
-        const scaleRatio = nextZoom / prevZoom;
-        setPan((prevPan) => ({
-          x: Math.round(pointerX - (pointerX - prevPan.x) * scaleRatio),
-          y: Math.round(pointerY - (pointerY - prevPan.y) * scaleRatio),
-        }));
-        return nextZoom;
-      });
     };
 
     // Ayah Picker helpers
@@ -1554,47 +1191,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       });
     };
 
-    // Optional SVG Bézier connectors whenever a group branches off a parent group
-    const connectors = useMemo(() => {
-      const nodeMap = new Map<string, AyahFlowNode>(nodes.map((n) => [n.id, n]));
-      const lines: Array<{
-        id: string;
-        d: string;
-        isActive: boolean;
-      }> = [];
-
-      nodes.forEach((child) => {
-        if (!child.parentId) return;
-        const parent = nodeMap.get(child.parentId);
-        if (!parent) return;
-
-        const itemCount = Math.max(1, parent.items.length);
-        const parentH =
-          nodeHeights[parent.id] ||
-          104 + 46 + itemCount * 158 + Math.max(0, itemCount - 1) * 28 + 34 + 52;
-
-        const startX = parent.x + CARD_WIDTH / 2;
-        const startY = parent.y + parentH;
-        const endX = child.x + CARD_WIDTH / 2;
-        const endY = child.y + 12;
-
-        const midY=startY+(endY-startY)/2;
-        const d = `M ${startX} ${startY} V ${midY} H ${endX} V ${endY}`;
-
-        const isActive =
-          activePlayback?.entry.nodeId === child.id ||
-          activePlayback?.entry.nodeId === parent.id;
-
-        lines.push({
-          id: `${parent.id}_${child.id}`,
-          d,
-          isActive,
-        });
-      });
-
-      return lines;
-    }, [activePlayback, nodeHeights, nodes]);
-
     const activeGroupLabelAr =
       playback.activeGroup === 'disciplined'
         ? 'المنضبط (سريع)'
@@ -1613,111 +1209,138 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         dir="rtl"
       >
         {shareNode && <CardShareDialog node={shareNode} onClose={() => setShareNode(null)} />}
-        {/* Interactive Pannable / Zoomable Spatial Canvas */}
-        <div
-          ref={viewportRef}
-          onPointerDown={handleCanvasPointerDown}
-          onPointerMove={handleCanvasPointerMove}
-          onPointerUp={handleCanvasPointerUp}
-          onPointerCancel={handleCanvasPointerUp}
-          onWheel={handleWheel}
-          onScroll={moveStack}
-          onTouchStart={(e) => setStackFinger(e.touches[0].clientY)}
-          onTouchMove={(e) => setStackFinger(e.touches[0].clientY)}
-          onTouchEnd={() => setStackFinger(null)}
-          onTouchCancel={() => setStackFinger(null)}
-          onMouseMove={(e) => setStackFinger(e.clientY)}
-          onMouseLeave={() => setStackFinger(null)}
-          onDoubleClick={(e) => {
-            if ((e.target as HTMLElement).closest('[data-flow-node="true"]')) return;
-            fitTreeToViewport();
-          }}
-          style={{ touchAction: packed ? 'pan-y' : 'none' }}
-          className={`relative w-full h-full ${
-            packed ? 'overflow-y-auto overflow-x-hidden' : isPanning ? 'cursor-grabbing' : 'cursor-grab'
-          }`}
-        >
-          {/* Transformed World Plane */}
-          <div
-            style={packed ? { paddingBottom: 'max(7rem, calc(100dvh - 420px))' } : {
-              transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
-              transformOrigin: '0 0',
-            }}
-            className={packed ? 'flex flex-col items-center px-3 pt-28' : 'absolute top-0 left-0 will-change-transform'}
-          >
-
-            {/* Vertical Group Flow Columns */}
-            {(packed ? getOrderedFlowNodes() : nodes).map((node, order) => {
-              const groupNumber = nodes.filter((n) => n.kind === 'group').indexOf(node) + 1;
-              const isDragging = draggingNodeId === node.id;
-              const isNodePlaying = activePlayback?.entry.nodeId === node.id;
-              const isGroupScopePlaying =
-                activePlayback?.scope === 'group' && activePlayback.scopeNodeId === node.id;
-              const isLooped = Boolean(loopedGroupIds[node.id]);
-
-              if (packed && !opened[node.id]) {
-                if (anyFileOpen) return null;
-                return (
-                  <div
-                    key={node.id}
-                    data-flow-node="true"
-                    data-packed-file={node.id}
-                    className="sticky w-full max-w-[360px] shrink-0 last:!mb-0 [&>*]:origin-top [&>*]:transition-transform [&>*]:duration-300 [&>*]:ease-out"
-                    style={{ ['--rise' as string]: `${Math.min(order, 8) * 35}ms`, zIndex: order + 1, top: PACKED_TOP + Math.min(order, 6) * PACKED_EDGE, marginBottom: `calc(${PACKED_STEP}px - min(${NOTEBOOK_W}px, 100vw - 24px) / ${BOOK_RATIO})` }}
-                  >
-                    <FlowPackedFile
-                      name={groupLabel(node.title, groupNumber)}
-                      count={node.items.length}
-                      onOpen={() => openPackedFile(node.id)}
-                    />
-                  </div>
-                );
+        {/* رف الدفاتر */}
+        <FlowShelf
+          books={nodes.map((n, i) => ({ id: n.id, name: groupLabel(n.title, i + 1), color: n.color }))}
+          selectedId={shelfId}
+          onSelect={setShelfId}
+          onOpen={toggleOpened}
+          onColor={(id, color) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === id ? { ...n, color } : n)) }))}
+          bookProps={(id) => ({
+            onDragOver: (e) => {
+              if (!e.dataTransfer.types.includes(VERSE_DRAG_MIME)) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'copy';
+            },
+            onDrop: (e) => {
+              const raw = e.dataTransfer.getData(VERSE_DRAG_MIME);
+              if (!raw) return;
+              e.preventDefault();
+              try {
+                addVerseToNode(JSON.parse(raw) as DraggedVerse, id);
+              } catch {
+                // ignore bad payloads
               }
+            },
+          })}
+          renderCover={(id) => {
+            const node = nodes.find((n) => n.id === id)!;
+            const groupNumber = nodes.indexOf(node) + 1;
+            const isNodePlaying = activePlayback?.entry.nodeId === node.id;
+            const isGroupScopePlaying = activePlayback?.scope === 'group' && activePlayback.scopeNodeId === node.id;
+            const isLooped = Boolean(loopedGroupIds[node.id]);
+            return (
+              <FlowNotebookCover
+                color={node.color}
+                count={node.items.length}
+                title={editingTitleNodeId === node.id ? (
+                      <input
+                        type="text"
+                        autoFocus
+                        aria-label="اسم المجموعة"
+                        value={editingTitleDraft}
+                        onChange={(e) => setEditingTitleDraft(e.target.value)}
+                        onBlur={commitTitleEdit}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') commitTitleEdit();
+                          if (e.key === 'Escape') setEditingTitleNodeId(null);
+                        }}
+                        className="w-full h-9 px-2 rounded-md bg-white/15 text-white text-center text-[20px] font-alexandria font-bold focus:outline-none"
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingTitleNodeId(node.id);
+                          setEditingTitleDraft(groupLabel(node.title, groupNumber));
+                        }}
+                        title="الضغط لتعديل اسم المجموعة"
+                        className="max-w-full break-words cursor-text hover:opacity-75"
+                      >
+                        {groupLabel(node.title, groupNumber)}
+                      </button>
+                    )}
+              >
+                    {/* group actions */}
+                    <div dir="ltr" className="absolute top-[18px] left-3 right-3 flex items-center justify-end">
+                      <div className="flex items-center gap-0.5 opacity-70 hover:opacity-100 transition-opacity">
+                        <button type="button" onClick={handleAddGroupBranch} title="دفتر جديد" aria-label="دفتر جديد" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#4B79C8] cursor-pointer">
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                        <button type="button" onClick={() => setShareNode(node)} title="مشاركة" aria-label="مشاركة البطاقة" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#15803D] cursor-pointer">
+                          <Share2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button type="button" onClick={() => handleDuplicateGroup(node)} title="تكرار المجموعة" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#161513] cursor-pointer">
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                        {nodes.length > 1 && (
+                          <button type="button" onClick={() => handleDeleteGroup(node)} title="حذف المجموعة" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#B93829] cursor-pointer">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <button type="button" className="sr-only" aria-expanded={!!opened[node.id]} onClick={() => toggleOpened(node.id)}>
+                      {opened[node.id] ? 'جمع البطاقات' : 'فتح الملف'}
+                    </button>
 
-              const docked = Boolean(opened[node.id]);
-              const column = (
-                <div
-                  key={node.id}
-                  data-flow-node="true"
-                  data-flow-node-id={node.id}
-                  ref={docked ? undefined : (el) => registerNodeEl(node.id, el)}
-                  style={docked ? { containerType: 'size' } : packed ? { width: '100%', maxWidth: CARD_WIDTH, zIndex: order + 1 } : {
-                    width: CARD_WIDTH,
-                    transform: `translate3d(${node.x}px, ${node.y}px, 0)`,
-                    transition: draggingNodeId ? 'none' : 'transform .35s cubic-bezier(.2,1.25,.4,1)',
-                  }}
-                  data-flow-scroll={docked ? 'true' : undefined}
-                  onPointerDown={docked ? (e) => e.stopPropagation() : undefined}
-                  onWheel={docked ? (e) => e.stopPropagation() : undefined}
-                  onDragOver={(e) => {
-                    if (!e.dataTransfer.types.includes(VERSE_DRAG_MIME)) return;
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = 'copy';
-                    if (dropTargetNodeId !== node.id) setDropTargetNodeId(node.id);
-                  }}
-                  onDragLeave={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropTargetNodeId(null);
-                  }}
-                  onDrop={(e) => {
-                    const raw = e.dataTransfer.getData(VERSE_DRAG_MIME);
-                    setDropTargetNodeId(null);
-                    if (!raw) return;
-                    e.preventDefault();
-                    try {
-                      addVerseToNode(JSON.parse(raw) as DraggedVerse, node.id);
-                    } catch {
-                      // ignore bad payloads
-                    }
-                  }}
-                  className={`group/col flex flex-col items-center rounded-2xl transition-shadow ${
-                    docked ? 'absolute inset-0 z-[45] justify-end px-3 pt-14 bg-[#F5F3EC] dark:bg-[#141311]' : packed ? 'relative shrink-0 mb-4' : `absolute top-0 left-0 ${isDragging ? 'z-30' : 'z-10'}`
-                  } ${dropTargetNodeId === node.id ? 'ring-2 ring-[#964112] dark:ring-[#C5A572] ring-offset-4 ring-offset-transparent' : ''}`}
-                >
-                  {/* ======================================================= */}
-                  {/* Aan_lama — layered file cards (1 · 1.5 · 2), then the  */}
-                  {/* group gathered under frosted glass (5 · 6).            */}
-                  {/* ======================================================= */}
-                  {docked && <div className="relative z-0 flex-1 min-h-0 w-full flex flex-col items-center justify-end" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
+                    {/* التلاوة الجارية تظهر على غلاف الملف */}
+                    {isNodePlaying && activePlayback && (
+                      <button type="button" dir="rtl" onClick={() => onToggleReciterSettings?.()} title="اختيار القراء" className="max-w-full flex items-center gap-2 text-[12px] font-alexandria font-semibold text-[#1A1917] dark:text-[#F3EFE7] cursor-pointer">
+                        <span className="tabular-nums text-[#4B79C8] dark:text-[#8BB0EC]">
+                          {activePlayback.entry.kind === 'basmalah' ? 'البسملة' : `${toAr(activePlayback.entry.repIndex)} / ${toAr(activePlayback.entry.totalReps)}`}
+                        </span>
+                        <span className="truncate">{activePlayback.entry.reciter.nameAr}</span>
+                      </button>
+                    )}
+
+                    {/* group playback */}
+                    <div dir="ltr" className="absolute bottom-2 left-3 right-3 flex items-center justify-end">
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => toggleGroupLoop(node.id)}
+                          aria-pressed={isLooped}
+                          title={isLooped ? 'إيقاف التكرار المستمر للمجموعة' : 'تكرار مستمر للمجموعة'}
+                          aria-label="تكرار مستمر للمجموعة"
+                          className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${isLooped ? 'text-[#4B79C8] bg-[#85A5DB]/15' : 'text-[#242320] dark:text-[#E5DFD3] hover:bg-white/50 dark:hover:bg-white/10'}`}
+                        >
+                          <Repeat className="w-[15px] h-[15px]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePlayGroup(node)}
+                          title={isGroupScopePlaying ? 'إيقاف التلاوة المتتابعة' : 'تشغيل المجموعة بالتتابع'}
+                          aria-label={isGroupScopePlaying ? 'إيقاف التلاوة' : 'تشغيل المجموعة بالتتابع'}
+                          className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${isGroupScopePlaying ? 'text-white bg-[#171717]' : 'text-[#1A1917] dark:text-[#F3EFE7] hover:bg-white/50 dark:hover:bg-white/10'}`}
+                        >
+                          {isGroupScopePlaying ? <Pause className="w-[15px] h-[15px] fill-current" /> : <Play className="w-[15px] h-[15px] fill-current" />}
+                        </button>
+                      </div>
+                    </div>
+              </FlowNotebookCover>
+            );
+          }}
+        />
+
+        {/* الدفتر المفتوح يأخذ الشاشة */}
+        {nodes.filter((n) => opened[n.id]).slice(0, 1).map((node) => {
+          const groupNumber = nodes.indexOf(node) + 1;
+          const isNodePlaying = activePlayback?.entry.nodeId === node.id;
+          return (
+            <div key={node.id} className="absolute inset-0 z-[45] flex flex-col px-3 pt-14 pb-2 bg-[#F5F3EC] dark:bg-[#141311]">
+              <div className="relative flex-1 min-h-0 w-full flex flex-col items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
                   {node.items.length === 0 ? (
                     <button
                       type="button"
@@ -1935,116 +1558,10 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       })}
                     />
                   )}
-                  </div>}
-
-                  {/* ======================================================= */}
-                  {/* The closed notebook (the open one takes the whole height) */}
-                  {/* ======================================================= */}
-                  {!docked && <div className="w-full" style={packed ? { filter: PACKED_SHADOW } : undefined}>
-                  <FlowNotebookCover
-                    onPointerDown={(e) => {
-                      if ((e.target as HTMLElement).closest('button,input')) return;
-                      handleNodeDragStart(e, node);
-                    }}
-                    onClick={(e) => {
-                      // اللوحة تتولى النقر على الحاسوب (انظر handleCanvasPointerUp)؛ هذا للجوال
-                      if (packed && !(e.target as HTMLElement).closest('button,input')) toggleOpened(node.id);
-                    }}
-                    count={node.items.length}
-                    title={editingTitleNodeId === node.id ? (
-                      <input
-                        type="text"
-                        autoFocus
-                        aria-label="اسم المجموعة"
-                        value={editingTitleDraft}
-                        onChange={(e) => setEditingTitleDraft(e.target.value)}
-                        onBlur={commitTitleEdit}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') commitTitleEdit();
-                          if (e.key === 'Escape') setEditingTitleNodeId(null);
-                        }}
-                        className="w-full h-9 px-2 rounded-md bg-white/15 text-white text-center text-[20px] font-alexandria font-bold focus:outline-none"
-                      />
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingTitleNodeId(node.id);
-                          setEditingTitleDraft(groupLabel(node.title, groupNumber));
-                        }}
-                        title="الضغط لتعديل اسم المجموعة"
-                        className="max-w-full break-words cursor-text hover:opacity-75"
-                      >
-                        {groupLabel(node.title, groupNumber)}
-                      </button>
-                    )}
-                  >
-                    {/* group actions */}
-                    <div dir="ltr" className="absolute top-[18px] left-3 right-3 flex items-center justify-end">
-                      <div className="flex items-center gap-0.5 opacity-70 hover:opacity-100 transition-opacity">
-                        <button type="button" onClick={() => handleAddGroupBranch(node.id)} title="تفريع مجموعة أسفلها" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#4B79C8] cursor-pointer">
-                          <GitBranchPlus className="w-3.5 h-3.5" />
-                        </button>
-                        <button type="button" onClick={() => setShareNode(node)} title="مشاركة" aria-label="مشاركة البطاقة" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#15803D] cursor-pointer">
-                          <Share2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button type="button" onClick={() => handleDuplicateGroup(node)} title="تكرار المجموعة" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#161513] cursor-pointer">
-                          <Copy className="w-3.5 h-3.5" />
-                        </button>
-                        {nodes.length > 1 && (
-                          <button type="button" onClick={() => handleDeleteGroup(node)} title="حذف المجموعة" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#B93829] cursor-pointer">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    <button type="button" className="sr-only" aria-expanded={!!opened[node.id]} onClick={() => toggleOpened(node.id)}>
-                      {opened[node.id] ? 'جمع البطاقات' : 'فتح الملف'}
-                    </button>
-
-                    {/* التلاوة الجارية تظهر على غلاف الملف */}
-                    {isNodePlaying && activePlayback && (
-                      <button type="button" dir="rtl" onClick={() => onToggleReciterSettings?.()} title="اختيار القراء" className="max-w-full flex items-center gap-2 text-[12px] font-alexandria font-semibold text-[#1A1917] dark:text-[#F3EFE7] cursor-pointer">
-                        <span className="tabular-nums text-[#4B79C8] dark:text-[#8BB0EC]">
-                          {activePlayback.entry.kind === 'basmalah' ? 'البسملة' : `${toAr(activePlayback.entry.repIndex)} / ${toAr(activePlayback.entry.totalReps)}`}
-                        </span>
-                        <span className="truncate">{activePlayback.entry.reciter.nameAr}</span>
-                      </button>
-                    )}
-
-                    {/* group playback */}
-                    <div dir="ltr" className="absolute bottom-2 left-3 right-3 flex items-center justify-end">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => toggleGroupLoop(node.id)}
-                          aria-pressed={isLooped}
-                          title={isLooped ? 'إيقاف التكرار المستمر للمجموعة' : 'تكرار مستمر للمجموعة'}
-                          aria-label="تكرار مستمر للمجموعة"
-                          className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${isLooped ? 'text-[#4B79C8] bg-[#85A5DB]/15' : 'text-[#242320] dark:text-[#E5DFD3] hover:bg-white/50 dark:hover:bg-white/10'}`}
-                        >
-                          <Repeat className="w-[15px] h-[15px]" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleTogglePlayGroup(node)}
-                          title={isGroupScopePlaying ? 'إيقاف التلاوة المتتابعة' : 'تشغيل المجموعة بالتتابع'}
-                          aria-label={isGroupScopePlaying ? 'إيقاف التلاوة' : 'تشغيل المجموعة بالتتابع'}
-                          className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${isGroupScopePlaying ? 'text-white bg-[#171717]' : 'text-[#1A1917] dark:text-[#F3EFE7] hover:bg-white/50 dark:hover:bg-white/10'}`}
-                        >
-                          {isGroupScopePlaying ? <Pause className="w-[15px] h-[15px] fill-current" /> : <Play className="w-[15px] h-[15px] fill-current" />}
-                        </button>
-                      </div>
-                    </div>
-                  </FlowNotebookCover>
-                  </div>}
-                </div>
-              );
-              return docked && viewportRef.current ? createPortal(column, viewportRef.current, node.id) : column;
-            })}
-          </div>
-        </div>
+              </div>
+            </div>
+          );
+        })}
 
         {/* Transient Notice Toast */}
         {audioStatusNote && (
@@ -2350,7 +1867,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                 </div>
               </div>
 
-              {pickerTab==='import'?<FlowImageImport onImport={(title,items)=>{const id=pickerTarget.nodeId;onChangeFlowState(prev=>({...prev,nodes:prev.nodes.map(n=>n.id===id?{...n,title,items:[...n.items,...items]}:n)}));setOpened(prev=>({...prev,[id]:true}));setPickerTarget(null)}}/>:pickerTab==='dua'?<div className="p-4 space-y-2"><textarea className="w-full border rounded p-2" rows={5} placeholder="نص الدعاء" value={duaDraft} onChange={e=>setDuaDraft(e.target.value)}/><button type="button" disabled={!duaDraft.trim()} className="bg-black text-white rounded px-3 py-2 text-xs" onClick={()=>{const id=pickerTarget.nodeId;const item:AyahFlowItem={id:makeId('fi'),kind:'dua',text:duaDraft.trim(),surahNumber:0,ayahNumber:0,surahName:'',repetitions:pickerReps};onChangeFlowState(prev=>({...prev,nodes:prev.nodes.map(n=>n.id===id?{...n,items:[...n.items,item]}:n)}));setPickerTarget(null)}}>إضافة الدعاء</button></div>:pickerTab === 'library' ? (
+              {pickerTab==='import'?<FlowImageImport onImport={(title,items)=>{const id=pickerTarget.nodeId;onChangeFlowState(prev=>({...prev,nodes:prev.nodes.map(n=>n.id===id?{...n,title,items:[...n.items,...items]}:n)}));setOpened({[id]:true});setPickerTarget(null)}}/>:pickerTab==='dua'?<div className="p-4 space-y-2"><textarea className="w-full border rounded p-2" rows={5} placeholder="نص الدعاء" value={duaDraft} onChange={e=>setDuaDraft(e.target.value)}/><button type="button" disabled={!duaDraft.trim()} className="bg-black text-white rounded px-3 py-2 text-xs" onClick={()=>{const id=pickerTarget.nodeId;const item:AyahFlowItem={id:makeId('fi'),kind:'dua',text:duaDraft.trim(),surahNumber:0,ayahNumber:0,surahName:'',repetitions:pickerReps};onChangeFlowState(prev=>({...prev,nodes:prev.nodes.map(n=>n.id===id?{...n,items:[...n.items,item]}:n)}));setPickerTarget(null)}}>إضافة الدعاء</button></div>:pickerTab === 'library' ? (
                 <div className="px-4 pb-4 flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-[#8A8275] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />

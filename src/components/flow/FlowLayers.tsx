@@ -45,74 +45,44 @@ const SPINE_W = 34, PAGES = 10;
 
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
+export const DEFAULT_COVER = '#1c1c1c';
+/** جلد الغلاف بلونه؛ الضوء والحبيبات فوق اللون */
+export const coverBackground = (color: string, angle = 170): React.CSSProperties => ({
+  backgroundColor: color,
+  backgroundImage: `linear-gradient(${angle}deg,rgba(255,255,255,.13),rgba(255,255,255,0) 42%,rgba(0,0,0,.35)),url(${leatherGrain})`,
+  backgroundSize: 'auto,60px',
+  backgroundBlendMode: 'normal,soft-light',
+});
+/** لون الكتابة على الغلاف: داكن على الألوان الفاتحة */
+export const inkOn = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 140 ? '#1c1a16' : '#f3efe7';
+};
+
 /** الدفتر المغلق. `children` أزراره فوق الغلاف. */
 export const FlowNotebookCover: React.FC<{
   title: React.ReactNode;
   count: number;
-  /** في الدفاتر المتراصة يُكتب العنوان في أعلى الغلاف حيث يبقى ظاهرًا */
-  packed?: boolean;
-  onPointerDown?: (e: React.PointerEvent<HTMLDivElement>) => void;
-  /** a click on the notebook itself (not on its buttons) */
-  onClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
-  className?: string;
+  color?: string;
   children?: React.ReactNode;
-}> = ({ title, count, packed, onPointerDown, onClick, className = 'cursor-grab active:cursor-grabbing', children }) => (
+}> = ({ title, count, color = DEFAULT_COVER, children }) => (
   <div
-    onPointerDown={onPointerDown}
-    onClick={onClick}
-    className={`relative mx-auto w-full select-none ${className}`}
-    style={{ aspectRatio: BOOK_RATIO, maxWidth: NOTEBOOK_W }}
+    className="relative mx-auto w-full select-none"
+    style={{ aspectRatio: BOOK_RATIO, maxWidth: NOTEBOOK_W, '--ink': inkOn(color) } as React.CSSProperties}
   >
     <div aria-hidden="true" className="absolute" style={{ left: 3, right: 10, top: PAGES, bottom: 0, borderRadius: '8px 4px 4px 8px', background: 'repeating-linear-gradient(180deg,#efebe2 0 1.5px,#b9b3a6 1.5px 2.5px)' }} />
-    <div aria-hidden="true" className="absolute" style={{ left: PAGES, right: 0, top: 0, bottom: PAGES, borderRadius: '8px 12px 12px 8px', backgroundColor: '#1c1c1c', backgroundImage: `linear-gradient(170deg,rgba(255,255,255,.13),rgba(255,255,255,0) 42%,rgba(0,0,0,.35)),url(${leatherGrain})`, backgroundSize: 'auto,60px', backgroundBlendMode: 'normal,soft-light', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.2), 0 2px 4px rgba(0,0,0,.45)' }}>
+    <div aria-hidden="true" className="absolute" style={{ left: PAGES, right: 0, top: 0, bottom: PAGES, borderRadius: '8px 12px 12px 8px', ...coverBackground(color), boxShadow: 'inset 0 1px 0 rgba(255,255,255,.2), 0 2px 4px rgba(0,0,0,.45)' }}>
       <div className="absolute inset-y-0 right-0" style={{ width: SPINE_W, borderRadius: '0 12px 12px 0', background: 'linear-gradient(90deg,rgba(0,0,0,.75) 0 2px,rgba(255,255,255,.12) 3px,rgba(255,255,255,.05) 24%,rgba(255,255,255,.17) 55%,rgba(0,0,0,.5))' }} />
       {['16%', '38%', '62%', '84%'].map((top) => (
-        <div key={top} className="absolute right-0" style={{ width: SPINE_W - 3, top, height: 7, borderRadius: 4, background: 'linear-gradient(180deg,#575757,#2a2a2a 45%,#070707)' }} />
+        <div key={top} className="absolute right-0" style={{ width: SPINE_W - 3, top, height: 7, borderRadius: 4, background: 'linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.06) 45%,rgba(0,0,0,.55))' }} />
       ))}
     </div>
     <div className="aan-notebook-front absolute flex flex-col items-center px-4" style={{ left: PAGES, right: SPINE_W, top: 0, bottom: PAGES }}>
-      <div className="absolute inset-x-4 flex flex-col items-center gap-2 text-center font-alexandria text-[#EDE7DB]" style={{ top: packed ? 12 : '27%' }}>
-        <div className="w-full font-bold" style={{ fontSize: packed ? 16 : 24 }}>{title}</div>
-        {!packed && <span className="opacity-60" style={{ fontSize: 12 }}>{toAr(count)} بطاقة</span>}
+      <div className="absolute inset-x-4 flex flex-col items-center gap-2 text-center font-alexandria" style={{ top: '27%', color: 'var(--ink)' }}>
+        <div className="w-full font-bold" style={{ fontSize: 24 }}>{title}</div>
+        <span className="opacity-60" style={{ fontSize: 12 }}>{toAr(count)} بطاقة</span>
       </div>
       <div className="mt-auto mb-12 w-full flex justify-center">{children}</div>
     </div>
-  </div>
-);
-
-/** Phone: how tall a closed notebook is, and how much of each one shows above the next. */
-export const GATHERED_H = NOTEBOOK_W / BOOK_RATIO;
-export const PACKED_STEP = 96;
-/** Stacked by scrolling: the edge (with the name) each notebook keeps in view behind the next. */
-export const PACKED_EDGE = 50;
-export const PACKED_TOP = 112;
-/** The shadow that separates a notebook from the one behind it. */
-export const PACKED_SHADOW = 'drop-shadow(0 -5px 9px rgba(22,21,19,0.24))';
-
-/**
- * Phone: a closed notebook packed behind the next one; only the next one covers its lower part,
- * so its name sits on the strip that stays in view. A tap opens it.
- */
-export const FlowPackedFile: React.FC<{
-  name: string;
-  count: number;
-  onOpen: () => void;
-}> = ({ name, count, onOpen }) => (
-  <div
-    role="button"
-    tabIndex={0}
-    onClick={onOpen}
-    onKeyDown={(e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        onOpen();
-      }
-    }}
-    aria-expanded={false}
-    title={`فتح دفتر ${name}`}
-    className="relative w-full"
-    style={{ filter: PACKED_SHADOW }}
-  >
-    <FlowNotebookCover title={<span className="block truncate">{name}</span>} count={count} packed className="cursor-pointer" />
   </div>
 );
