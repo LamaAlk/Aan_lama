@@ -5,10 +5,11 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PageFlip } from 'page-flip';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { BOOK_RATIO } from './FlowLayers';
 
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 /** ارتفاع ما فوق النص وتحته في الورقة، وهامشا النص يمينًا ويسارًا */
-const CHROME = 132, SIDE = 68;
+const CHROME = 108, SIDE = 68;
 const FLIP_MS = 1100;
 
 export interface BookCard {
@@ -67,7 +68,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     const el = box.current;
     if (!el) return;
     const read = () => {
-      const w = Math.min(360, el.clientWidth), h = Math.min(w, el.clientHeight - 48);
+      const w = Math.floor(Math.min(360, el.clientWidth, (el.clientHeight - 48) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
       setSize((s) => (s.w === w && s.h === h ? s : { w, h }));
     };
     read();

@@ -43,7 +43,7 @@ import { FlowBook, type BookCard } from './flow/FlowBook';
 import { cardTitle, numberedText, RepCounter } from './flow/FlowCardParts';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
-import { FlowGatheredStack, FlowPackedFile, FlowKind, FLOW_KIND_LABEL, SurahBookCover, GATHERED_H, PACKED_EDGE, PACKED_STEP, PACKED_TOP, PACKED_SHADOW, type GatheredCard } from './flow/FlowLayers';
+import { FlowGatheredStack, FlowPackedFile, FlowKind, FLOW_KIND_LABEL, BOOK_RATIO, SurahBookCover, GATHERED_H, PACKED_EDGE, PACKED_STEP, PACKED_TOP, PACKED_SHADOW, type GatheredCard } from './flow/FlowLayers';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
 import { CARDS_VERSION, renewCards } from '../data/tahsinCard';
@@ -1676,7 +1676,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     data-flow-node="true"
                     data-packed-file={node.id}
                     className="sticky w-full max-w-[360px] shrink-0 last:!mb-0 [&>*]:origin-top [&>*]:transition-transform [&>*]:duration-300 [&>*]:ease-out"
-                    style={{ ['--rise' as string]: `${Math.min(order, 8) * 35}ms`, zIndex: order + 1, top: PACKED_TOP + Math.min(order, 6) * PACKED_EDGE, marginBottom: PACKED_STEP - GATHERED_H }}
+                    style={{ ['--rise' as string]: `${Math.min(order, 8) * 35}ms`, zIndex: order + 1, top: PACKED_TOP + Math.min(order, 6) * PACKED_EDGE, marginBottom: `calc(${PACKED_STEP}px - min(360px, 100vw - 24px) / ${BOOK_RATIO})` }}
                   >
                     <FlowPackedFile
                       name={groupLabel(node.title, groupNumber)}
@@ -1696,7 +1696,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   data-flow-node="true"
                   data-flow-node-id={node.id}
                   ref={docked ? undefined : (el) => registerNodeEl(node.id, el)}
-                  style={docked ? undefined : packed ? { width: '100%', maxWidth: CARD_WIDTH, zIndex: order + 1 } : {
+                  style={docked ? { containerType: 'size' } : packed ? { width: '100%', maxWidth: CARD_WIDTH, zIndex: order + 1 } : {
                     width: CARD_WIDTH,
                     transform: `translate3d(${node.x}px, ${node.y}px, 0)`,
                     transition: draggingNodeId ? 'none' : 'transform .35s cubic-bezier(.2,1.25,.4,1)',
@@ -1950,7 +1950,12 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   {/* ======================================================= */}
                   {/* The cards gathered: dark folder (5) + frosted glass (6) */}
                   {/* ======================================================= */}
-                  <div className={docked ? 'relative z-10 w-full max-w-[360px] shrink-0 pb-2' : 'w-full'} style={packed ? { filter: PACKED_SHADOW } : undefined}>
+                  <div className={docked ? 'relative z-10 shrink-0 pb-2' : 'w-full'}
+                    style={{
+                      ...(packed ? { filter: PACKED_SHADOW } : {}),
+                      // الورقة والغلاف بمقاس واحد، ويصغران معًا على الشاشة القصيرة
+                      ...(docked ? { width: `min(360px, 100cqw, (100cqh - 56px) / 2 * ${BOOK_RATIO})` } : {}),
+                    }}>
                   <FlowGatheredStack
                     isDark={isDark}
                     active={isNodePlaying || isDragging}

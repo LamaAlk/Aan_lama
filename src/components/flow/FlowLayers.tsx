@@ -134,6 +134,9 @@ export const SurahBookCover: React.FC<{ name: string; onClick?: () => void; clas
   </button>
 );
 
+/** أبعاد الدفتر موحدة 5:4 (العرض إلى الارتفاع)، للغلاف وللأوراق */
+export const BOOK_RATIO = 5 / 4;
+
 /** The dark folder (5) behind a gathered group. */
 const GROUP_FOLDER = { tabH: 26, slant: 26, rTab: 10, rTop: 16, rBottom: 14 };
 
@@ -174,7 +177,8 @@ export const FlowGatheredStack: React.FC<{
   ].filter(Boolean);
   const shown = layers.length ? layers : [''];
   const W = size.w;
-  const H = GATHERED_H;
+  const H = Math.round(W / BOOK_RATIO);
+  const coverH = Math.max(0, H - 78);
   const folderTabW = edgeName ? Math.round(W * 0.66) : Math.max(110, Math.round(W * 0.265));
   return (
     <div
@@ -182,7 +186,7 @@ export const FlowGatheredStack: React.FC<{
       onPointerDown={onPointerDown}
       onClick={onClick}
       className={`aan-folder relative w-full select-none ${raised ? 'is-open' : ''} ${className}`}
-      style={{ height: H }}
+      style={{ aspectRatio: BOOK_RATIO }}
     >
       {/* 5 — dark folder at the back */}
       {W > 0 && (
@@ -224,19 +228,19 @@ export const FlowGatheredStack: React.FC<{
         })}
       {/* 6 — غلاف كتاب جلدي: الكعب يمينًا بأضلاعه لأنه كتاب عربي، وتحته حواف الورق */}
       {W > 0 && (
-        <div className="pointer-events-none absolute z-[7] inset-x-0 bottom-0" style={{ height: COVER_H + PAGES_H }} aria-hidden="true">
+        <div className="pointer-events-none absolute z-[7] inset-x-0 bottom-0" style={{ height: coverH + PAGES_H }} aria-hidden="true">
           <div className="absolute" style={{ left: 8, right: 10, bottom: 6, height: PAGES_H + 6, borderRadius: '10px 4px 4px 10px', background: 'repeating-linear-gradient(180deg,#efebe2 0 1.5px,#b9b3a6 1.5px 2.5px)' }} />
-          <div className="absolute inset-x-0 top-0" style={{ height: COVER_H, borderRadius: '9px 12px 12px 9px', backgroundColor: '#1c1c1c', backgroundImage: `linear-gradient(170deg,rgba(255,255,255,.13),rgba(255,255,255,0) 42%,rgba(0,0,0,.35)),url(${leatherGrain})`, backgroundSize: 'auto,60px', backgroundBlendMode: 'normal,soft-light', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.2), 0 2px 3px rgba(0,0,0,.45)' }}>
+          <div className="absolute inset-x-0 top-0" style={{ height: coverH, borderRadius: '9px 12px 12px 9px', backgroundColor: '#1c1c1c', backgroundImage: `linear-gradient(170deg,rgba(255,255,255,.13),rgba(255,255,255,0) 42%,rgba(0,0,0,.35)),url(${leatherGrain})`, backgroundSize: 'auto,60px', backgroundBlendMode: 'normal,soft-light', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.2), 0 2px 3px rgba(0,0,0,.45)' }}>
             <div className="absolute inset-y-0 right-0" style={{ width: SPINE_W, borderRadius: '0 12px 12px 0', background: 'linear-gradient(90deg,rgba(0,0,0,.75) 0 2px,rgba(255,255,255,.12) 3px,rgba(255,255,255,.05) 24%,rgba(255,255,255,.17) 55%,rgba(0,0,0,.5))' }} />
             {[0.22, 0.5, 0.78].map((y) => (
-              <div key={y} className="absolute right-0" style={{ width: SPINE_W - 3, top: COVER_H * y - 3, height: 7, borderRadius: 4, background: 'linear-gradient(180deg,#575757,#2a2a2a 45%,#070707)' }} />
+              <div key={y} className="absolute right-0" style={{ width: SPINE_W - 3, top: coverH * y - 3, height: 7, borderRadius: 4, background: 'linear-gradient(180deg,#575757,#2a2a2a 45%,#070707)' }} />
             ))}
           </div>
         </div>
       )}
       <div
         className={`aan-folder-front absolute z-[8] left-0 flex flex-col items-center justify-center px-4 ${active ? 'is-active' : ''}`}
-        style={{ height: COVER_H, bottom: PAGES_H, right: SPINE_W }}
+        style={{ height: coverH, bottom: PAGES_H, right: SPINE_W }}
       >
         {children}
       </div>
@@ -244,11 +248,11 @@ export const FlowGatheredStack: React.FC<{
   );
 };
 
-/** غلاف الملف: ارتفاعه، وعرض كعبه، وما يظهر تحته من حواف الورق */
-const COVER_H = 118, SPINE_W = 40, PAGES_H = 16;
+/** غلاف الملف: عرض كعبه، وما يظهر تحته من حواف الورق */
+const SPINE_W = 40, PAGES_H = 16;
 
 /** Phone: how tall a gathered file's drawing is, and how much of each one shows above the next. */
-export const GATHERED_H = 196;
+export const GATHERED_H = 360 / BOOK_RATIO;
 export const PACKED_STEP = 96;
 /** Stacked by scrolling: the edge (with the name) each file keeps in view behind the next. */
 export const PACKED_EDGE = 50;
