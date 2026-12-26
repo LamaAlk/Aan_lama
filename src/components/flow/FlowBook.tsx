@@ -9,9 +9,9 @@ import { BOOK_RATIO, DEFAULT_COVER, NOTEBOOK_W, coverBackground, inkOn } from '.
 import { FlowOpening, OPEN_MS } from './FlowOpening';
 
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
-/** هوامش الورقة (لمى): العنوان ١٥٪، المسبحة ١٩٪، الرموز ٦٪، وجانبا الورقة ٢١٪ من عرضها */
-const textWidth = (w: number) => Math.round(w * 0.79) - 30;
-const textHeight = (h: number) => Math.round(h * 0.6) - 4;
+/** مساحة النص في الورقة: العنوان ١٥٪، المسبحة ٢٢٫٥٪، الإعدادات ٧٪، وعلى الجانبين الهوامش وقوسا الآية */
+const textWidth = (w: number) => Math.round(w * 0.79) - 38;
+const textHeight = (h: number) => Math.floor(h * 0.555) - 8;
 const FLIP_MS = 1400;
 /** مساحة الغلاف يسار الدفتر، وارتفاع حاوية الفهرس */
 const STRAP = 150, LIST_H = 150, ROW_H = 34;
