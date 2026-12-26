@@ -273,7 +273,7 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
           title={isTraceActive ? 'التمرير بالإصبع مفعّل' : 'تفعيل التمرير بالإصبع'}
           className={`w-[40px] h-[44px] flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
             isTraceActive
-              ? 'text-[#12B955] dark:text-[#3DF08A]'
+              ? 'text-[#00C853] dark:text-[#3DF08A]'
               : 'text-[#1C1917] mono:text-black dark:text-[#F2ECE0] hover:text-[#15803D] dark:hover:text-[#4ADE80]'
           }`}
         >

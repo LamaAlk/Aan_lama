@@ -1202,7 +1202,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
       </div>
 
       <div className="shrink-0 flex items-center justify-center gap-1.5">
-        <h1 className="text-[10.5px] font-bold leading-5">{title} · {how}</h1>
+        <h1 className="text-[10.5px] font-bold leading-5">{kind === 'echo' ? `${title} · ${how}` : title}</h1>
         <button type="button" onClick={() => setGuide(true)} aria-label="شرح الشاشة والأيقونات" title="شرح الشاشة والأيقونات"
           className="relative shrink-0 w-5 h-5 rounded-full bg-white dark:bg-[#23201B] text-[12px] font-bold leading-none flex items-center justify-center cursor-pointer after:absolute after:-inset-2.5">!</button>
       </div>
