@@ -3,7 +3,6 @@ import { AppState, InputsSubTab } from '../types';
 import { MushafFrame } from './MushafFrame';
 import { MisbahaView } from './MisbahaView';
 import { DuasView } from './DuasView';
-const BooksPage = React.lazy(() => import('../books/BooksPage').then((m) => ({ default: m.BooksPage })));
 
 interface InputsPageProps {
   state: AppState;
@@ -61,9 +60,7 @@ export const InputsPage: React.FC<InputsPageProps> = ({
             />
           </div>
         )}
-        {isMushaf ? null : subTab === 'books' ? (
-          <React.Suspense fallback={null}><BooksPage /></React.Suspense>
-        ) : subTab === 'misbaha' ? (
+        {isMushaf ? null : subTab === 'misbaha' ? (
           <MisbahaView state={state} onUpdateState={onUpdateState} />
         ) : (
           <DuasView

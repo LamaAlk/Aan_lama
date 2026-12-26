@@ -88,7 +88,10 @@ export default function App() {
   );
   // The app opens on محفوظ
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => keptPlace<ActiveTab>('tab', 'inputs'));
-  const [inputsSubTab, setInputsSubTab] = useState<InputsSubTab>(() => keptPlace<InputsSubTab>('inputs', 'quran'));
+  const [inputsSubTab, setInputsSubTab] = useState<InputsSubTab>(() => {
+    const kept = keptPlace<InputsSubTab | 'books'>('inputs', 'quran');
+    return kept === 'books' ? 'quran' : kept; // تبويب المكتبة حُذف
+  });
   const [outputsSubTab, setOutputsSubTab] = useState<OutputsSubTab>(() => keptPlace<OutputsSubTab>('outputs', 'stats'));
   const [statsSection, setStatsSection] = useState<StatsViewSection>(() => keptPlace<StatsViewSection>('stats', 'charts'));
   useEffect(() => {
@@ -606,9 +609,7 @@ export default function App() {
         onSelectLibrarySection={(section) => {
           setIsImmersive(false);
           setActiveTab('inputs');
-          if (section === 'books') {
-            setInputsSubTab('books');
-          } else if (section === 'voice_quran') {
+          if (section === 'voice_quran') {
             // كليم — her studio's كليم, beside القرآن in the same mushaf
             setInputsSubTab('kaleem');
           } else if (section === 'voice_misbaha') {

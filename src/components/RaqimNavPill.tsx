@@ -59,7 +59,7 @@ const MARKS: Array<{ id: Page; x: number; w: number; label: string; bars: React.
 
 /** Lama (Dec 2026): القرآن is the closed mushaf she sent; the others are line icons —
  *  ذكر فلو is her stacked files with their name tabs, كليم a microphone with the voice on both sides. */
-export function SectionIcon({ id }: { id: 'ayah_flow' | 'quran' | 'misbaha' | 'voice_quran' | 'books' }) {
+export function SectionIcon({ id }: { id: 'ayah_flow' | 'quran' | 'misbaha' | 'voice_quran' }) {
   if (id === 'quran') {
     const mask = `url(${quranBook}) center / contain no-repeat`;
     return <span aria-hidden="true" className="block" style={{ width: 21, height: 28, backgroundColor: 'currentColor', WebkitMask: mask, mask }} />;
@@ -70,21 +70,19 @@ export function SectionIcon({ id }: { id: 'ayah_flow' | 'quran' | 'misbaha' | 'v
         <path d="M3.5 20.5V13h8.2l2.3-2.6h6.5v10.1zM5 9.6h5.6L12.9 7H19M6.6 6.2h3.2L12 3.7h5.4" />
       ) : id === 'voice_quran' ? (
         <path d="M12 3a3 3 0 0 1 3 3v5.5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7V21M2.5 7.5v4M21.5 7.5v4" />
-      ) : id === 'misbaha' ? (
+      ) : (
         <>
           {[[12, 2.8], [16.2, 4.4], [18.4, 8.2], [17.6, 12.4], [14.4, 15], [9.6, 15], [6.4, 12.4], [5.6, 8.2], [7.8, 4.4]].map(([x, y]) => (
             <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" fill="currentColor" stroke="none" />
           ))}
           <path d="M12 16v3m0 0-2 3m2-3 2 3m-2-3v3" />
         </>
-      ) : (
-        <path d="M4 4h4v16H4zM10 4h4v16h-4zM15.5 5.2l3.8-1 3 15.4-3.8 1zM4 8h4M10 8h4" />
       )}
     </svg>
   );
 }
 
-type LibraryPick = 'ayah_flow' | 'quran' | 'voice_quran' | 'misbaha' | 'voice_misbaha' | 'dhikr' | 'books';
+type LibraryPick = 'ayah_flow' | 'quran' | 'voice_quran' | 'misbaha' | 'voice_misbaha' | 'dhikr';
 const LIBRARY_SECTIONS: Array<{ id: 'ayah_flow' | 'quran' | 'misbaha' | 'voice_quran'; label: string }> = [
   { id: 'ayah_flow', label: 'ذكر فلو' },
   { id: 'quran', label: 'القرآن' },
@@ -181,16 +179,6 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
               </button>
             );
           })}
-          <button
-            type="button"
-            onClick={() => onSelectLibrarySection?.('books')}
-            aria-label="المكتبة"
-            title="المكتبة"
-            aria-pressed={inputsSubTab === 'books'}
-            className={`${btn} h-[30px] ${inputsSubTab === 'books' ? 'text-[#1A1917] dark:text-[#F3EFE6]' : 'text-[#5C5C5C] dark:text-[#CFC8BC]'}`}
-          >
-            <SectionIcon id="books" />
-          </button>
         </span>
       )}
 
