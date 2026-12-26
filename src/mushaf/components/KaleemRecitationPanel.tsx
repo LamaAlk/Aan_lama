@@ -22,7 +22,8 @@ import { KaleemCalibration, loadVoiceThreshold } from '../../components/KaleemCa
 import { loadPassage, PASSAGE_KEY } from './VoiceMemoryPanel';
 import { INKS } from './VisualMemoryPanel';
 import { KaleemGuide } from './KaleemGuide';
-import { loadSupervisor, SchedulePopup, SupervisorPopup, useAanBridge } from './KaleemExtras';
+import { useAanBridge, useSupervisor } from './KaleemExtras';
+import { PRACTICE_EVENT, usePracticeClock } from '../utils/practiceLog';
 import {
   AlertCircle,
   AlarmClock,
@@ -102,7 +103,7 @@ export interface RecitationReport {
 
 const REPORTS_STORAGE_KEY = 'kaleem_recitation_reports_v1';
 
-function loadSavedReports(): RecitationReport[] {
+export function loadSavedReports(): RecitationReport[] {
   try {
     const raw = localStorage.getItem(REPORTS_STORAGE_KEY);
     if (raw) {
@@ -264,12 +265,11 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   const promptRef = useRef(0);
   const playRef = useRef<(n: number) => void>(() => {});
   const bridge = useAanBridge();
-  const [supervisorUid, setSupervisorUid] = useState(loadSupervisor);
+  const [supervisorUid] = useSupervisor();
+  usePracticeClock(kind, isListening);
   // only someone added in this account can be the supervisor
   const supervisor = bridge?.friends.find((f) => f.uid === supervisorUid) ?? null;
-  const schedule = bridge?.schedule ?? null;
   const [sendingReport, setSendingReport] = useState(false);
-  const [popup, setPopup] = useState<'' | 'supervisor' | 'schedule'>('');
   const lastSpokenRef = useRef('');
   const [showCalibration, setShowCalibration] = useState(() => loadVoiceThreshold() === Infinity);
   const thresholdRef = useRef(loadVoiceThreshold());
@@ -293,6 +293,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   useEffect(() => {
     try {
       localStorage.setItem(REPORTS_STORAGE_KEY, JSON.stringify(savedReports.slice(0, 15)));
+      window.dispatchEvent(new Event(PRACTICE_EVENT));
     } catch {
       // ignore
     }
@@ -1111,13 +1112,12 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   const title = kind === 'echo' ? 'ذاكرة النطق' : `اختبار · ${TEST_NAMES[kind]}`;
   const how = kind === 'echo' ? 'يقرأ القارئ الآية مرة، ثم تُقرأ بعده' : 'تُقرأ الكلمات المخفية، ولا يقرأ القارئ إلا عند الخطأ أو التوقف';
   // التقرير والمشرف والجدول أيقونات في شريط «آن» العلوي (MushafFrame)
-  const canReport = hasSession || savedReports.length > 0;
-  useEffect(() => { window.parent?.postMessage({ type: 'aan:kaleem-state', report: canReport }, window.location.origin); }, [canReport]);
+  // فتح التقرير من «المتابعة» يوقف التلاوة الجارية ليدخل تقريرها فيه
   const toolRef = useRef<(tool: string) => void>(() => {});
   toolRef.current = (tool) => {
-    if (tool === 'report' && canReport) handleViewReport();
-    else if (tool === 'supervisor' || tool === 'schedule') setPopup(tool);
+    if (tool === 'report' && isListening) stopAll();
   };
+
   useEffect(() => {
     const onTool = (e: MessageEvent) => {
       if (e.origin === window.location.origin && e.data?.type === 'aan:kaleem-tool') toolRef.current(String(e.data.tool));
@@ -1413,9 +1413,6 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
           </div>
         ))}
       </div>
-
-      {popup === 'supervisor' && <SupervisorPopup bridge={bridge} current={supervisor} onSave={setSupervisorUid} onClose={() => setPopup('')} />}
-      {popup === 'schedule' && <SchedulePopup bridge={bridge} passage={passageLabel} onClose={() => setPopup('')} />}
 
       {showCalibration && (
         <KaleemCalibration

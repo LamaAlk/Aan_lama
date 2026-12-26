@@ -11,6 +11,7 @@ import { AyahItem } from '../types/quran';
 import { toArabicDigits } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
 import { countRecitations } from '../utils/recite';
+import { logPractice } from '../utils/practiceLog';
 import { loadPassage, PASSAGE_KEY, PassagePicker, VOICES } from './VoiceMemoryPanel';
 
 /** الهايلايت: ألوان RGB و CMY الصريحة */
@@ -115,6 +116,13 @@ export const VisualMemoryPanel: React.FC = () => {
     if (!sequencing || voice) return;
     focusOn(opening ? -1 : 0);
   }, [sequencing, ayahs, run, advanceBy]);
+  // وقت التمرين: ما بين كل تقدم في الآيات والذي قبله، والوقوف الطويل لا يُحسب
+  const movedAt = useRef(0);
+  useEffect(() => {
+    const now = Date.now(), gap = (now - movedAt.current) / 1000;
+    if (sequencing && movedAt.current && gap <= 60) logPractice('visual', gap);
+    movedAt.current = sequencing ? now : 0;
+  }, [sequencing, focus, count, progress]);
   const nextAyah = () => {
     sweep.current = null;
     sweptAt.current = Date.now();

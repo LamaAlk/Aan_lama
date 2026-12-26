@@ -7,7 +7,7 @@ import { Check, Loader2, Pause, Play, RotateCcw } from 'lucide-react';
 import { AyahItem } from '../types/quran';
 import { SURAHS, toArabicDigits } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
-import { SchedulePopup, useAanBridge } from './KaleemExtras';
+import { usePracticeClock } from '../utils/practiceLog';
 
 /** id, name, and the bitrate the sound server really has for him. */
 export const VOICES: Array<[string, string, number]> = [
@@ -101,9 +101,7 @@ export function VoiceMemoryPanel() {
   const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState({ ayah: 0, round: 0 });
   const [picking, setPicking] = useState(false);
-  const [scheduling, setScheduling] = useState(false);
-  const bridge = useAanBridge();
-  const schedule = bridge?.schedule ?? null;
+  usePracticeClock('memory', playing);
   const [notice, setNotice] = useState('');
 
   // one audio element for the whole session: a phone lets it keep playing after the first tap
@@ -113,7 +111,6 @@ export function VoiceMemoryPanel() {
   live.current = { ayahs, prefs };
   const activeRef = useRef<HTMLSpanElement | null>(null);
 
-  const meta = SURAHS.find((s) => s.number === passage.surah) ?? SURAHS[0];
   const voiceFor = (ayah: number, round: number) => {
     const { voices, perAyah, perRound } = live.current.prefs;
     const k = (perAyah ? ayah : 0) + (perRound ? round : 0);
@@ -292,9 +289,6 @@ export function VoiceMemoryPanel() {
             <button type="button" onClick={() => setPicking(false)} className="h-10 rounded-md bg-[#1C1917] text-white text-sm font-semibold cursor-pointer">تم</button>
           </div>
         </div>
-      )}
-      {scheduling && (
-        <SchedulePopup bridge={bridge} passage={`${meta.name} ${passage.from}–${passage.to}`} onClose={() => setScheduling(false)} />
       )}
     </div>
   );

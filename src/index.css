@@ -426,9 +426,6 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
   aside[aria-label="الشريط الجانبي"] > div button:not(.raqim-avatar), aside[aria-label="الشريط الجانبي"] > div button:not(.raqim-avatar) :is(span, svg) { color: #111 !important; }
   aside[aria-label="الشريط الجانبي"] > div button[aria-pressed="true"] { background: #dff5e7 !important; }
   aside[aria-label="الشريط الجانبي"] > div .kaleem-word:not(.raqim-avatar), aside[aria-label="الشريط الجانبي"] > div .kaleem-word:not(.raqim-avatar) span { color: #6b6b6b !important; background: #fff !important; }
-  /* كليم: خلفية القسم المفتوح تتسع لأدواته، والزر نفسه بلا خلفية ثانية */
-  aside[aria-label="الشريط الجانبي"] > div .kaleem-group { background: #ededed; padding-inline: 2px; }
-  aside[aria-label="الشريط الجانبي"] > div .kaleem-group > button[aria-pressed="true"] { background: transparent !important; }
   aside[aria-label="الشريط الجانبي"] > span[aria-hidden="true"] { margin: 0; }
   /* Lama: no dashes between the tools on the phone, and no manual-entry «+» */
   aside[aria-label="الشريط الجانبي"] span.h-px,

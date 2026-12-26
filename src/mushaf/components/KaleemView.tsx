@@ -3,6 +3,7 @@ import { INTRO_KEY, KaleemIntro, type IntroTarget } from './KaleemIntro';
 import { MushafBookmark } from './BookmarkPopover';
 import { KaleemRecitationPanel, type RecitationKind } from './KaleemRecitationPanel';
 import { VoiceMemoryPanel } from './VoiceMemoryPanel';
+import { KaleemFollowUp } from './KaleemFollowUp';
 import { ADVANCE_KEY, VisualMemoryPanel } from './VisualMemoryPanel';
 
 export type KaleemMode = 'memory' | 'visual' | 'recitation' | 'test';
@@ -61,6 +62,7 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
           onShowIntro={() => setIntro(true)}
         />
       )}
+      <KaleemFollowUp onOpenQuranPage={onOpenQuranPage} />
     </div>
   );
 };

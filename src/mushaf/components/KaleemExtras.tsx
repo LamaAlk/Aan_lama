@@ -1,4 +1,4 @@
-/** كليم's two bottom-bar popups: the supervisor who receives the report, and the practice schedule. */
+/** كليم's two follow-up popups: the supervisor who receives the report, and the practice schedule. */
 import React, { useEffect, useState } from 'react';
 import { AAN_BRIDGE_EVENT, readAanBridge, type AanBridge, type AanPerson } from '../../utils/aanBridge';
 import type { PracticeSchedule } from '../../utils/practiceSchedule';
@@ -23,12 +23,24 @@ export function useAanBridge(): AanBridge | null {
   return bridge;
 }
 
-export function loadSupervisor(): string {
+function loadSupervisor(): string {
   try {
     return localStorage.getItem(SUPERVISOR_KEY) || '';
   } catch {
     return '';
   }
+}
+
+const SUPERVISOR_EVENT = 'kaleem-supervisor';
+/** المشرف واحد لكل أقسام كليم */
+export function useSupervisor(): [string, (uid: string) => void] {
+  const [uid, setUid] = useState(loadSupervisor);
+  useEffect(() => {
+    const onChange = (e: Event) => setUid(String((e as CustomEvent).detail));
+    window.addEventListener(SUPERVISOR_EVENT, onChange);
+    return () => window.removeEventListener(SUPERVISOR_EVENT, onChange);
+  }, []);
+  return [uid, (next) => window.dispatchEvent(new CustomEvent(SUPERVISOR_EVENT, { detail: next }))];
 }
 
 const field = 'w-full h-10 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] px-3 text-sm text-right';
@@ -87,6 +99,9 @@ export function SupervisorPopup({ bridge, current, onClose, onSave }: { bridge: 
   );
 }
 
+/** ما يشمله الموعد من أقسام كليم */
+const SCOPES = ['كل أقسام كليم', 'الذاكرة الصوتية', 'الذاكرة البصرية', 'ذاكرة النطق', 'الاختبارات'];
+
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** الموعد يضاف إلى تقويم مرقوم، وتنبيهه في قائمة البروفايل. لا ملفات ولا تقويم الجهاز. */
@@ -98,9 +113,14 @@ export function SchedulePopup({ bridge, passage, onClose }: { bridge: AanBridge 
     return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:00`;
   });
   const [repeat, setRepeat] = useState<PracticeSchedule['repeat']>(current?.repeat ?? 'daily');
+  const [scope, setScope] = useState(() => SCOPES.find((s) => current?.passage.startsWith(s)) ?? SCOPES[0]);
   const [day, time] = [at.slice(0, 10), at.slice(11, 16)];
   return (
     <Popup title="جدولة التمرين" onClose={onClose}>
+      <label className="flex items-center gap-3 text-sm"><span className="w-12 shrink-0">التمرين</span>
+        <select className={field} value={scope} onChange={(e) => setScope(e.target.value)}>
+          {SCOPES.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select></label>
       <label className="flex items-center gap-3 text-sm"><span className="w-12 shrink-0">اليوم</span>
         <input type="date" dir="ltr" className={field} value={day} onChange={(e) => setAt(`${e.target.value}T${time}`)} /></label>
       <label className="flex items-center gap-3 text-sm"><span className="w-12 shrink-0">الوقت</span>
@@ -113,7 +133,7 @@ export function SchedulePopup({ bridge, passage, onClose }: { bridge: AanBridge 
         </select></label>
       <p className="text-xs text-[#767B78] text-center leading-5">يظهر الموعد في تقويم مرقوم، وتنبيهه في قائمة البروفايل.</p>
       <button type="button" className={main} disabled={!bridge || !day || !time}
-        onClick={() => { bridge?.setSchedule({ at: `${day}T${time}`, repeat, passage, createdAt: Date.now() }); onClose(); }}>إضافة إلى الداشبورد</button>
+        onClick={() => { bridge?.setSchedule({ at: `${day}T${time}`, repeat, passage: `${scope} · ${passage}`, createdAt: Date.now() }); onClose(); }}>إضافة إلى الداشبورد</button>
       {current && <button type="button" className="text-xs text-[#B91C1C] cursor-pointer" onClick={() => { bridge?.setSchedule(null); onClose(); }}>إلغاء الجدولة</button>}
     </Popup>
   );
