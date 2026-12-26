@@ -22,7 +22,7 @@ export function numberedText(item: AyahFlowItem): string {
   const count = (item.ayahEnd ?? item.ayahNumber) - item.ayahNumber + 1;
   const parts = item.text.split('۝').map((t) => t.trim()).filter(Boolean);
   if (count < 2 || parts.length !== count) return item.text;
-  return parts.map((t, i) => `${t} ﴿${toAr(item.ayahNumber + i)}﴾`).join(' ');
+  return parts.map((t, i) => `${t}\u00A0﴿${toAr(item.ayahNumber + i)}﴾`).join(' ');
 }
 
 /** كم مرة عُدّت البطاقة اليوم */

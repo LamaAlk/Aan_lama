@@ -23,7 +23,7 @@ export interface BookCard {
 
 /** تقسيم النص على أوراق حسب ما تسعه الورقة فعلًا */
 function split(text: string, cls: string, lineHeight: number, w: number, h: number): string[] {
-  const words = text.trim().split(/\s+/).filter(Boolean);
+  const words = text.trim().split(/[ \n\t]+/).filter(Boolean);
   if (words.length < 6) return [text];
   const p = document.createElement('p');
   p.dir = 'rtl';
