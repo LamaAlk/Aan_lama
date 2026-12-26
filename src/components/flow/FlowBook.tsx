@@ -4,6 +4,7 @@
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PageFlip } from 'page-flip';
+import { BinderBar, BinderRings, Holes } from './FlowBinder';
 import { BookX, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BOOK_RATIO, DEFAULT_COVER, NOTEBOOK_W, FlowNotebookCover, coverBackground } from './FlowLayers';
 
@@ -104,7 +105,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   const pages = [...Array.from({ length: indexCount }, (_, n) => ({
     key: '', id: `index#${n}`,
     node: (): React.ReactNode => (
-      <div dir="rtl" className="h-full flex flex-col px-5 pt-3 pb-3 font-alexandria text-[#1B1A18] dark:text-[#F3EFE7]">
+      <div dir="rtl" className="h-full flex flex-col px-7 pt-3 pb-3 font-alexandria text-[#1B1A18] dark:text-[#F3EFE7]">
         <h3 className="shrink-0 truncate text-center font-bold" style={{ fontSize: 18 }}>{title}</h3>
         <p className="shrink-0 text-center opacity-60 mb-3" style={{ fontSize: 11 }}>الفهرس</p>
         {cards.slice(n * perIndex, (n + 1) * perIndex).map((c, i) => (
@@ -264,7 +265,11 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   const current = (visible.find((p) => p.key && p.key === activeKey) ?? visible.find((p) => p.key))?.key ?? cards[0]?.key;
   useEffect(() => { if (current) onCard?.(current); }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const page = (i: number) => pages[i]?.node() ?? null;
+  /** الثقوب في جهة الكعب: يمين الورقة الواحدة، وفي الفتحة يسار اليمنى ويمين اليسرى */
+  const page = (i: number) => (
+    <>{pages[i]?.node() ?? null}<Holes side={spread && i % 2 === 0 ? 'left' : 'right'} w={size.w} /></>
+  );
+  const u = size.w / 15;
   const numbers = [...new Set(visible.filter((p) => p.key).map((p) => cards.findIndex((c) => c.key === p.key) + 1))];
   const where = numbers.length ? `${numbers.map(toAr).join('–')} / ${toAr(cards.length)}` : 'الفهرس';
   /** الورقتان اليسرى واليمنى (الأولى في القراءة العربية)، أو ورقة واحدة */
@@ -283,6 +288,8 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             className="flow-book relative shrink-0 focus:outline-none" style={{ width: size.w * step, height: size.h, touchAction: 'pan-y' }}>
             {/* الغلاف مفتوحًا تحت الورقتين */}
             {spread && <div aria-hidden="true" className="absolute" style={{ inset: '-8px -9px -12px', borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.45)', ...coverBackground(color) }} />}
+            <BinderBar x={spread ? size.w : size.w + u * 0.45} w={size.w} h={size.h} />
+            <BinderRings w={size.w} from={spread ? size.w - u * 0.95 : size.w - u * 0.95} to={spread ? size.w + u * 0.95 : size.w + u * 1.45} />
             <div ref={live} className={`${spread ? '' : 'flow-sheet '}absolute inset-0`} style={{ zIndex: 1 }}>{sheets(at)}</div>
             {turn && <div ref={next} aria-hidden="true" className={`${spread ? '' : 'flow-sheet '}absolute inset-0 invisible`}>{sheets(turn.to)}</div>}
             <div ref={mount} aria-hidden="true" className={`absolute inset-0 z-20 ${turn ? '' : 'hidden'}`} style={{ clipPath: 'inset(-16px 0)' }} />

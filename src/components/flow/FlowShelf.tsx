@@ -20,7 +20,7 @@ export interface ShelfBook {
 }
 
 export const DEFAULT_SHELVES: Shelf[] = [{ id: 's1', name: 'رف ١' }, { id: 's2', name: 'رف ٢' }, { id: 's3', name: 'رف ٣' }];
-const BOOK_COLORS = ['#1c1c1c', '#5a1a22', '#1f3a5f', '#24503c', '#8a5a2b', '#b9848c', '#6b6478', '#d8ccb4'];
+const BOOK_COLORS = [DEFAULT_COVER, '#fbfaf7', '#1c1c1c', '#5a1a22', '#1f3a5f', '#24503c', '#8a5a2b', '#b9848c', '#6b6478', '#d8ccb4'];
 
 function Swatches({ label, colors, value, onPick }: { label: string; colors: string[]; value: string; onPick: (c: string) => void }) {
   return (

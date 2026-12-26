@@ -527,17 +527,17 @@ select:focus, select:focus-visible { outline: none; }
 /* فتح الدفتر: الغلاف ثم الأوراق تدور حول الكعب يمينًا، والدفتر ينسحب يمينًا حتى يخرج الغلاف من الشاشة */
 .aan-open-leaf { transform-style: preserve-3d; transform-origin: 100% 50%; animation: aan-open-leaf .9s cubic-bezier(.4,.05,.25,1) both; }
 @keyframes aan-open-leaf { from { transform: rotateY(0deg); visibility: visible; } 99% { visibility: visible; } to { transform: rotateY(180deg); visibility: hidden; } }
-.aan-open-page { background: linear-gradient(270deg, #e1ddd8, #fffbf6 12%); border-radius: 6px; box-shadow: inset 0 -1px 2px rgba(50,50,50,.1), inset 1px 0 1px rgba(150,150,150,.2); backface-visibility: visible; }
+.aan-open-page { background: linear-gradient(270deg, #ddcba6, #f3e3c2 12%); border-radius: 6px; box-shadow: inset 0 -1px 2px rgba(50,50,50,.1), inset 1px 0 1px rgba(150,150,150,.2); backface-visibility: visible; }
 .aan-open-slide { animation: aan-open-slide .9s cubic-bezier(.4,.05,.25,1) both; }
 @keyframes aan-open-slide { from { transform: none; } to { transform: translateX(var(--slide)); } }
 @media (prefers-reduced-motion: reduce) { .aan-open-leaf { animation: none; visibility: hidden; } .aan-open-slide { animation-duration: 0s; } }
 
 /* أوراق الملف المفتوح: ورقة بيضاء يميل ظلها عند الكعب يمينًا، وتحتها حواف بقية الأوراق */
-.flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.13), rgba(0,0,0,.035) 14px, rgba(0,0,0,0) 34px), #fff; overflow: hidden; }
+.flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.13), rgba(0,0,0,.035) 14px, rgba(0,0,0,0) 34px), #f3e3c2; overflow: hidden; }
 .dark .flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 14px, rgba(0,0,0,0) 34px), #1d1b18; }
-.flow-book::before { content: ''; position: absolute; inset: 2px 3px -7px -5px; background: repeating-linear-gradient(180deg, #e9e5dc 0 1.5px, #bdb7aa 1.5px 2.5px); }
+.flow-book::before { content: ''; position: absolute; inset: 2px 3px -7px -5px; background: repeating-linear-gradient(180deg, #f3e3c2 0 1.5px, #bfa97f 1.5px 2.5px); }
 .flow-book > .flow-sheet { z-index: 1; }
-.flow-sheet-r { background: linear-gradient(90deg, rgba(0,0,0,.13), rgba(0,0,0,.035) 14px, rgba(0,0,0,0) 34px), #fff; }
+.flow-sheet-r { background: linear-gradient(90deg, rgba(0,0,0,.13), rgba(0,0,0,.035) 14px, rgba(0,0,0,0) 34px), #f3e3c2; }
 .dark .flow-sheet-r { background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 14px, rgba(0,0,0,0) 34px), #1d1b18; }
 .flow-book { isolation: isolate; }
 
