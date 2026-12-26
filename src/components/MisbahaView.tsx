@@ -1,8 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Bookmark, BookmarkCheck, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Bookmark, BookmarkCheck, FastForward, RotateCcw, Square, TreeDeciduous, Volume2, VolumeX } from 'lucide-react';
 import { MisbahaItem, AppState, SessionRecord } from '../types';
 import { soundPlayer } from '../utils/storage';
-import { useCloudSession } from '../cloud/CloudSession';
 import { PageRail } from './PageRail';
 import { DhikrGroups, DhikrHeading } from './DhikrGroups';
 import { keepPlace, keptPlace } from '../utils/place';
@@ -20,9 +19,6 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
   /** المسبحة العادية، أو نفسها بالصوت (الأيقونة التي فوقها مايك) */
   const [voiceMode, setVoiceMode] = useState(() => keptPlace('voiceMisbaha', false));
   useEffect(() => keepPlace('voiceMisbaha', voiceMode), [voiceMode]);
-  // زر تسريع مراحل الشجرة لحساب المشرفة، ولحسابها المميز بالكود Lama
-  const session = useCloudSession();
-  const canPreview = session.isAdmin || session.profile?.code?.toUpperCase() === 'LAMA' || window.location.search.includes('tree-preview');
   const [voiceTotal, setVoiceTotal] = useState(voiceToday);
 
   const sessionStartTimeRef = useRef<number | null>(null);
@@ -226,13 +222,13 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
 
   return (
     <div className="relative flex flex-row w-full h-full overflow-hidden select-none text-[#1A1917] dark:text-[#F3EFE7] transition-colors">
-      <TreeBackdrop tree={preview.tree} />
+      <TreeBackdrop preview={preview} id={activeMis.id} />
       {voiceMode ? (
-        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} preview={preview} canPreview={canPreview} dhikrList={dhikrList} startNow={startVoice} onClose={toggleVoice} totalDailyTasbih={voiceTotal}
+        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} preview={preview} dhikrList={dhikrList} startNow={startVoice} onClose={toggleVoice} totalDailyTasbih={voiceTotal}
           onSelect={handleSelectGrouped} onTarget={handleSetGoal} onCount={handleVoiceCount} />
       ) : (
       <div className="relative flex-1 min-w-0 h-full flex flex-col px-2.5 md:px-5 pt-2.5 md:pt-[56px] pb-2.5 md:pb-4">
-        <MisbahaStage preview={preview} canPreview={canPreview} heading={<DhikrHeading text={activeMis.title} target={goal} onTarget={handleSetGoal} />}>
+        <MisbahaStage preview={preview} heading={<DhikrHeading text={activeMis.title} target={goal} onTarget={handleSetGoal} />}>
           <RingWithMic voice={false} onVoice={toggleVoice}>
             <MisbahaRing label="تسبيح" count={activeMis.count} goal={goal} onTap={handleIncrement}
               note={completedRounds > 0 ? `/ ${goal} · ${completedRounds} دورة` : undefined}
@@ -248,6 +244,19 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
         <button type="button" onClick={handleSaveMis} aria-label={isSaved ? 'محفوظ في المحفوظات' : 'حفظ للإكمال لاحقًا'} aria-pressed={isSaved} title={isSaved ? 'محفوظ في المحفوظات' : 'حفظ للإكمال لاحقًا'}
           className={`w-8 h-9 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${isSaved ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
           {isSaved ? <BookmarkCheck className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
+        </button>
+        <button type="button" onClick={preview.toggle} aria-pressed={preview.playing}
+          aria-label={preview.playing ? 'إيقاف التسريع' : 'تسريع رؤية كامل الشجرة'} title={preview.playing ? 'إيقاف التسريع' : 'تسريع رؤية كامل الشجرة'}
+          className={`w-8 h-9 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${preview.playing ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
+          {preview.playing ? <Square className="w-4 h-4 fill-current" /> : <FastForward className="w-5 h-5" />}
+        </button>
+        <button type="button" onClick={() => preview.hide(!preview.hidden)} aria-pressed={preview.hidden}
+          aria-label="بلا شجرة" title={preview.hidden ? 'إظهار الشجرة' : 'بلا شجرة'}
+          className={`w-8 h-9 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${preview.hidden ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
+          <span className="relative w-5 h-5">
+            <TreeDeciduous className="w-5 h-5" />
+            <svg viewBox="0 0 24 24" className="absolute inset-0 w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M3 3l18 18" /></svg>
+          </span>
         </button>
 
         <div className="flex flex-col items-center gap-1">

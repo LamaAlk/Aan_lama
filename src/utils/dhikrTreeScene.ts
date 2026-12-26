@@ -5,7 +5,7 @@ import { barkTexture, groundTextures, leafTextures } from './dhikrTreeTextures';
 /* شجرة الذكر ثلاثية الأبعاد. الهيكل المكتمل يُبنى مرة واحدة ببذرة عشوائية ثابتة، ثم يُحسب شكله
    عند أي عدد: الأغصان تطول وتغلظ، والأوراق تتفتح، ثم الأزهار، ثم ثمرة لكل مئة. */
 
-export interface DhikrTreeScene { set(n: number): void; /** صورة ثابتة للشجرة عند عدد ما */ still(n: number, w: number, h: number): string; dispose(): void }
+export interface DhikrTreeScene { set(n: number): void; /** تنكمش الشجرة وتتمدد مرة، مع ذرات ضوء */ pulse(): void; /** صورة ثابتة للشجرة عند عدد ما */ still(n: number, w: number, h: number): string; dispose(): void }
 
 const V = THREE.Vector3;
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -447,11 +447,8 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
     resize();
     const moving = Math.abs(target - shown) > 0.02;
     if (moving) {
-      const before = shown;
       shown += (target - shown) * (1 - Math.exp(-dt * 5));
       if (Math.abs(target - shown) <= 0.02) shown = target;
-      // عند بلوغ المئة نفسها
-      if (shown > before && (Math.floor(shown / 100) > Math.floor(before / 100) || (before < 1 && shown >= 1) || (before < 10 && shown >= 10)) && pop > 1.2) { pop = 0; for (let k = 0; k < SPARKS; k++) light(k, frame); }
       shape(shown);
     }
     if (dark() !== theme) { theme = dark(); sky.intensity = theme ? 1.35 : 2; sun.intensity = theme ? 2.9 : 3.5; dirty = true; }
@@ -505,6 +502,7 @@ export function createDhikrTree(canvas: HTMLCanvasElement, start: number, dark: 
       renderer.render(scene, camera);
       return canvas.toDataURL('image/webp', 0.88);
     },
+    pulse() { if (pop > 1.2) { pop = 0; for (let k = 0; k < SPARKS; k++) light(k, frame); } },
     set(nw) { target = Math.max(0, nw); if (Math.abs(target - shown) > 400) shown = target - Math.sign(target - shown) * 0.5; },
     dispose() {
       alive = false;

@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { FastForward, Mic, Square } from 'lucide-react';
+import { Mic } from 'lucide-react';
 import type { DhikrTreeScene } from '../utils/dhikrTreeScene';
 import { PREVIEW_SECONDS, previewCount, treeStage } from '../utils/dhikrTree';
 
@@ -64,9 +64,16 @@ const TreeStage: React.FC<{ tree: number; presses: number }> = ({ tree, presses 
   );
 };
 
-/** معاينة المشرفة للمراحل كلها في دقيقة؛ لا تغيّر العدد المحفوظ */
+const HIDDEN_KEY = 'misbaha_no_tree_v1';
+/** تسريع مراحل الشجرة كلها في دقيقة (لا يغيّر العدد المحفوظ)، وإخفاء الشجرة */
 export function useTreePreview(real: number, presses: number) {
   const [preview, setPreview] = useState<number | null>(null);
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HIDDEN_KEY) === '1'; } catch { return false; } });
+  const hide = (on: boolean) => {
+    setHidden(on);
+    if (on) setPreview(null);
+    try { localStorage.setItem(HIDDEN_KEY, on ? '1' : '0'); } catch { /* private window */ }
+  };
   const playing = preview !== null;
   useEffect(() => {
     if (!playing) return;
@@ -77,16 +84,18 @@ export function useTreePreview(real: number, presses: number) {
     }, 100);
     return () => window.clearInterval(id);
   }, [playing]);
-  return { tree: preview ?? real, presses: preview ?? presses, playing, toggle: () => setPreview(playing ? null : 0) };
+  return { tree: preview ?? real, presses: preview ?? presses, playing, hidden, hide,
+    toggle: () => { if (hidden) hide(false); setPreview(playing ? null : 0); } };
 }
 
 /** مشهد الشجرة ثلاثي الأبعاد بملء الشاشة خلف صفحة التسبيح. الشجرة تقف حيث العنصر [data-tree-slot] */
-export const TreeBackdrop: React.FC<{ tree: number }> = ({ tree }) => {
+export const TreeBackdrop: React.FC<{ preview: TreePreview; id: number }> = ({ preview: { tree, presses, playing, hidden }, id }) => {
   const box = useRef<HTMLSpanElement>(null);
   const scene = useRef<DhikrTreeScene | null>(null);
   const treeRef = useRef(tree);
   treeRef.current = tree;
   useEffect(() => {
+    if (hidden) return;
     let live = true;
     // لوحة جديدة لكل تشغيل: سياق الرسم المحرَّر لا يُستعمل ثانية
     const canvas = document.createElement('canvas');
@@ -108,8 +117,15 @@ export const TreeBackdrop: React.FC<{ tree: number }> = ({ tree }) => {
       scene.current = null;
       canvas.remove();
     };
-  }, []);
+  }, [hidden]);
   useEffect(() => { scene.current?.set(tree); }, [tree]);
+  // تنكمش وتتمدد عند كل مئة ضغطة على الذكر نفسه
+  const was = useRef({ id, playing, presses });
+  useEffect(() => {
+    const w = was.current;
+    was.current = { id, playing, presses };
+    if (w.id === id && w.playing === playing && Math.floor(presses / 100) > Math.floor(w.presses / 100)) scene.current?.pulse();
+  }, [id, playing, presses]);
   return (
     <div className="aan-sky fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
       <span className="aan-rays absolute inset-0" />
@@ -122,18 +138,14 @@ export const TreeBackdrop: React.FC<{ tree: number }> = ({ tree }) => {
 export type TreePreview = ReturnType<typeof useTreePreview>;
 
 /** ترتيب المسبحتين فوق المشهد: الشجرة تأخذ ما بقي من الارتفاع، واسم الذكر والدائرة والقائمة في أسفل الشاشة */
-export const MisbahaStage: React.FC<{ preview: TreePreview; canPreview?: boolean; heading: React.ReactNode; children: React.ReactNode }> = ({ preview, canPreview, heading, children }) => (
-  <div className="w-full md:w-auto h-full md:h-auto md:flex-1 min-w-0 md:min-h-0 shrink-0 md:shrink flex flex-col items-center gap-1.5">
-    <div data-tree-slot="" className="relative w-full flex-1 min-h-[150px] md:min-h-0">
-      {canPreview && (
-        <button type="button" onClick={preview.toggle}
-          aria-label={preview.playing ? 'إيقاف المعاينة' : 'تسريع مراحل الشجرة في دقيقة'} title={preview.playing ? 'إيقاف المعاينة' : 'تسريع مراحل الشجرة في دقيقة'}
-          className="absolute top-0 left-0 w-10 h-10 rounded-md bg-white/60 text-[#1f2a12] flex items-center justify-center cursor-pointer">
-          {preview.playing ? <Square className="w-4 h-4 fill-current" /> : <FastForward className="w-5 h-5" />}
-        </button>
-      )}
-    </div>
-    <TreeStage tree={preview.tree} presses={preview.presses} />
+export const MisbahaStage: React.FC<{ preview: TreePreview; heading: React.ReactNode; children: React.ReactNode }> = ({ preview, heading, children }) => (
+  <div className={`${preview.hidden ? '[&>:first-child]:mt-auto [&>:last-child]:mt-auto ' : ''}w-full md:w-auto h-full md:h-auto md:flex-1 min-w-0 md:min-h-0 shrink-0 md:shrink flex flex-col items-center gap-1.5`}>
+    {!preview.hidden && (
+      <>
+        <div data-tree-slot="" className="relative w-full flex-1 min-h-[150px] md:min-h-0" />
+        <TreeStage tree={preview.tree} presses={preview.presses} />
+      </>
+    )}
     {heading}
     {children}
   </div>
