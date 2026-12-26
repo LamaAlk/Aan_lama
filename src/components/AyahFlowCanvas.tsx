@@ -1941,6 +1941,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                       isNote ? <span /> : <DuaRefsMark refs={item.refs} text={item.text} onChange={refs=>patchItem(node.id,item.id,{refs})}/>
                                     ) : (
                                       <div className="inline-flex items-center gap-1.5">
+                                        {item.refs?.length ? <DuaRefsMark refs={item.refs} text={item.text} /> : null}
                                         <button
                                           type="button"
                                           onClick={() => openAyahPicker({ mode: 'edit-item', nodeId: node.id, itemId: item.id }, item)}

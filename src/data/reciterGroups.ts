@@ -1,4 +1,5 @@
 import { AyahFlowNode, AyahFlowState, ReciterGroupPresetId } from '../types';
+import { CARDS_VERSION, readyCards } from './tahsinCard';
 
 export interface FlowReciterSpec {
   id: string;
@@ -341,7 +342,7 @@ export function computeAutoTreeLayout(nodes: AyahFlowNode[]): AyahFlowNode[] {
 }
 
 export function createDefaultAyahFlowState(): AyahFlowState {
-  const initialNodes: AyahFlowNode[] = [tahsinNode()];
+  const initialNodes: AyahFlowNode[] = readyCards();
 
   return {
     cardsVersion: CARDS_VERSION,
