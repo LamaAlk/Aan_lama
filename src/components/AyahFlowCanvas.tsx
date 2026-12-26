@@ -1530,6 +1530,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       const body = isCover ? '' : isDua ? `«${item.text}»` : isNote ? item.text : numberedText(item);
                       return {
                         key: item.id,
+                        label: title || FLOW_KIND_LABEL[cardKind],
                         text: body,
                         textClass: `${isWritten ? 'font-alexandria' : 'font-quran'} text-[17px] text-center`,
                         lineHeight: 36,
