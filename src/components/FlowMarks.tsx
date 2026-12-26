@@ -20,8 +20,7 @@ export const DuaRefsMark: React.FC<{refs?:DuaReference[];text?:string;onChange?:
  const search=(q:string)=>refUrl({label:'بحث',query:q});
  useEffect(()=>{if(!open)return;const off=(e:PointerEvent)=>{if(box.current&&!box.current.contains(e.target as Node))setOpen(false)};window.addEventListener('pointerdown',off);return()=>window.removeEventListener('pointerdown',off)},[open]);
  return <div ref={box} dir="rtl" className="relative inline-flex items-center gap-1" data-flow-scroll="true">
- <button type="button" aria-label="البحث عن مراجع الدعاء" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="w-6 h-6 rounded-full bg-neutral-900 text-white font-bold text-xs">!</button>
- <span className="text-[10px]">{refs.length?refs.length+' مراجع مضافة':'بحث وتحقق'}</span>
+ <button type="button" aria-label="البحث عن مراجع الدعاء" title={refs.length?refs.length+' مراجع':'بحث وتحقق'} aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="-ml-2 -mb-1.5 w-4 h-4 flex items-end justify-start leading-none text-black dark:text-white font-bold text-[10px] cursor-pointer">!</button>
  {open&&<div className="absolute bottom-full mb-2 left-0 w-[270px] max-h-72 overflow-auto rounded-xl bg-white dark:bg-neutral-900 border border-neutral-300 p-3 shadow-xl z-50 text-xs space-y-2">
  <strong>مراجع الدعاء والبحث</strong>
  {refs.map((r,i)=><div key={i} className="flex gap-1 items-center"><a className="flex-1 underline" href={refUrl(r)} target="_blank" rel="noopener noreferrer">{r.label}</a>{onChange&&<button type="button" aria-label="إزالة المرجع" onClick={()=>onChange(refs.filter((_,j)=>j!==i))}>×</button>}</div>)}

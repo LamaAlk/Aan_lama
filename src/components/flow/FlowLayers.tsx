@@ -240,9 +240,11 @@ export const FlowGatheredStack: React.FC<{
   onPointerDown?: (e: React.PointerEvent<HTMLDivElement>) => void;
   className?: string;
   /** written on the dark folder's own tab, the edge that stays in view when files are stacked */
-  edgeName?: string;
+  edgeName?: React.ReactNode;
+  /** a click on the file itself (not on its buttons) */
+  onClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
   children: React.ReactNode;
-}> = ({ cards, isDark, active, onPointerDown, edgeName, className = 'cursor-grab active:cursor-grabbing', children }) => {
+}> = ({ cards, isDark, active, onPointerDown, onClick, edgeName, className = 'cursor-grab active:cursor-grabbing', children }) => {
   const [ref, size] = useSize<HTMLDivElement>();
   // Lama: the black tab counts the cards (not their repetitions); the tabs under it count the Quran cards and the duas
   const quran = cards.filter((c) => c.kind === 'ayah' || c.kind === 'ayat' || c.kind === 'surah').length;
@@ -263,6 +265,7 @@ export const FlowGatheredStack: React.FC<{
     <div
       ref={ref}
       onPointerDown={onPointerDown}
+      onClick={onClick}
       className={`relative w-full select-none ${className}`}
       style={{ height: H }}
     >
@@ -273,8 +276,8 @@ export const FlowGatheredStack: React.FC<{
         </svg>
       )}
       {edgeName && (
-        <span className="pointer-events-none absolute z-[1] top-[14px] flex items-center font-alexandria font-semibold text-[15px] text-white" style={{ height: GROUP_FOLDER.tabH, right: 60, width: W * 0.66 - 70 }}>
-          <span className="truncate">{edgeName}</span>
+        <span className="absolute z-[1] top-[14px] flex items-center font-alexandria font-semibold text-[15px] text-white" style={{ height: GROUP_FOLDER.tabH, right: 60, width: W * 0.66 - 70 }}>
+          <span className="truncate w-full">{edgeName}</span>
         </span>
       )}
       {/* group repetition total on its own black tab */}

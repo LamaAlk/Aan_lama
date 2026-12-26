@@ -1274,6 +1274,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       setIsPanning(true);
     };
 
+    const toggleOpened = (id: string) => setOpened((prev) => ({ ...prev, [id]: !prev[id] }));
+
     const handleNodeDragStart = (e: React.PointerEvent<HTMLElement>, node: AyahFlowNode) => {
       if (packed || e.button !== 0) return;
       if ((e.target as HTMLElement).closest('button, input, textarea, select')) return;
@@ -1313,7 +1315,12 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
     };
 
     const handleCanvasPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!dragRef.current) return;
+      const drag = dragRef.current;
+      if (!drag) return;
+      // نقرة على الملف بلا سحب تفتحه أو تجمعه
+      if (e.type === 'pointerup' && drag.type === 'node' && Math.hypot(e.clientX - drag.startClientX, e.clientY - drag.startClientY) < 6) {
+        toggleOpened(drag.nodeId);
+      }
       if (viewportRef.current?.hasPointerCapture(e.pointerId)) {
         viewportRef.current.releasePointerCapture(e.pointerId);
       }
@@ -1998,19 +2005,42 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       if ((e.target as HTMLElement).closest('button,input')) return;
                       handleNodeDragStart(e, node);
                     }}
+                    onClick={(e) => {
+                      // اللوحة تتولى النقر على الحاسوب (انظر handleCanvasPointerUp)؛ هذا للجوال
+                      if (packed && !(e.target as HTMLElement).closest('button,input')) toggleOpened(node.id);
+                    }}
                     cards={gatheredCards(node)}
-                  >
-                    {/* group actions */}
-                    <div dir="ltr" className="absolute top-2 left-3 right-3 flex items-center justify-between">
+                    edgeName={editingTitleNodeId === node.id ? (
+                      <input
+                        type="text"
+                        autoFocus
+                        aria-label="اسم المجموعة"
+                        value={editingTitleDraft}
+                        onChange={(e) => setEditingTitleDraft(e.target.value)}
+                        onBlur={commitTitleEdit}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') commitTitleEdit();
+                          if (e.key === 'Escape') setEditingTitleNodeId(null);
+                        }}
+                        className="w-full h-7 px-2 rounded-md bg-white/15 text-white text-[15px] font-alexandria font-semibold focus:outline-none"
+                      />
+                    ) : (
                       <button
                         type="button"
-                        onClick={() => openAyahPicker({ mode: 'add-to-group', nodeId: node.id })}
-                        title="إضافة بطاقة أو استيراد صورة"
-                        aria-label="إضافة بطاقة إلى المجموعة"
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-[#2B2B2B] dark:text-[#EDE7DB] hover:bg-white/50 dark:hover:bg-white/10 cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingTitleNodeId(node.id);
+                          setEditingTitleDraft(groupLabel(node.title, groupNumber));
+                        }}
+                        title="الضغط لتعديل اسم المجموعة"
+                        className="max-w-full truncate cursor-text hover:opacity-75"
                       >
-                        <Plus className="w-4 h-4 stroke-[2.2]" />
+                        {groupLabel(node.title, groupNumber)}
                       </button>
+                    )}
+                  >
+                    {/* group actions */}
+                    <div dir="ltr" className="absolute top-2 left-3 right-3 flex items-center justify-end">
                       <div className="flex items-center gap-0.5 opacity-70 hover:opacity-100 transition-opacity">
                         <button type="button" onClick={() => handleAddGroupBranch(node.id)} title="تفريع مجموعة أسفلها" className="w-6 h-6 rounded-md flex items-center justify-center text-[#4A4742] dark:text-[#CFC8BA] hover:text-[#4B79C8] cursor-pointer">
                           <GitBranchPlus className="w-3.5 h-3.5" />
@@ -2028,48 +2058,12 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         )}
                       </div>
                     </div>
+                    <button type="button" className="sr-only" aria-expanded={!!opened[node.id]} onClick={() => toggleOpened(node.id)}>
+                      {opened[node.id] ? 'جمع البطاقات' : 'فتح الملف'}
+                    </button>
 
-                    {/* the group's name */}
-                    {editingTitleNodeId === node.id ? (
-                      <input
-                        type="text"
-                        autoFocus
-                        value={editingTitleDraft}
-                        onChange={(e) => setEditingTitleDraft(e.target.value)}
-                        onBlur={commitTitleEdit}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') commitTitleEdit();
-                          if (e.key === 'Escape') setEditingTitleNodeId(null);
-                        }}
-                        className="w-full max-w-[230px] h-9 px-2.5 text-center rounded-lg bg-white/70 dark:bg-black/30 border border-[#85A5DB] text-[17px] font-alexandria font-semibold text-[#1A1917] dark:text-[#F3EFE7] focus:outline-none"
-                      />
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingTitleNodeId(node.id);
-                          setEditingTitleDraft(groupLabel(node.title, groupNumber));
-                        }}
-                        title="الضغط لتعديل اسم المجموعة"
-                        className="text-center truncate max-w-[250px] text-[18px] font-alexandria font-semibold text-[#1A1917] dark:text-[#F3EFE7] hover:opacity-75 transition-opacity cursor-text"
-                      >
-                        {groupLabel(node.title, groupNumber)}
-                      </button>
-                    )}
-
-                    {/* group playback + open/fold */}
-                    <div dir="ltr" className="absolute bottom-2 left-3 right-3 flex items-center justify-between">
-                      <button
-                        type="button"
-                        title={!opened[node.id] ? 'فتح الملف' : 'جمع البطاقات'}
-                        aria-expanded={!!opened[node.id]}
-                        onClick={() => setOpened((prev) => ({ ...prev, [node.id]: !prev[node.id] }))}
-                        className="h-7 px-2 rounded-full flex items-center gap-1 text-[11px] font-alexandria text-[#2B2B2B] dark:text-[#EDE7DB] hover:bg-white/50 dark:hover:bg-white/10 cursor-pointer"
-                      >
-                        <FolderOpen size={14} />
-                        <ChevronDown size={12} className={!opened[node.id] ? 'rotate-180' : ''} />
-                        <span>{!opened[node.id] ? 'فتح' : 'جمع'}</span>
-                      </button>
+                    {/* group playback */}
+                    <div dir="ltr" className="absolute bottom-2 left-3 right-3 flex items-center justify-end">
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
