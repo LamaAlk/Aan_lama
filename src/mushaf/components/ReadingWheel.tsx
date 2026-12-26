@@ -5,10 +5,10 @@ import { RotateCcw } from 'lucide-react';
 import fingerRead from '../../assets/brand/finger-read.png';
 import fingerReadSmall from '../../assets/brand/finger-read-small.png';
 
-/** Lama's drawing for reading with the finger, in the current text colour (thicker lines for the small size). */
+/** Lama's drawing for reading with the finger: the hand, the word it points at and the lines around it, in the current text colour (thicker lines for the small size). */
 const FingerReadIcon: React.FC<{ h: number; small?: boolean }> = ({ h, small }) => {
   const mask = `url(${small ? fingerReadSmall : fingerRead}) center / contain no-repeat`;
-  return <span aria-hidden="true" className="block shrink-0 bg-current" style={{ height: h, width: Math.round(h * 0.79), WebkitMask: mask, mask }} />;
+  return <span aria-hidden="true" className="block shrink-0 bg-current" style={{ height: h, width: Math.round(h * 1.05), WebkitMask: mask, mask }} />;
 };
 
 interface ReadingWheelProps {
@@ -271,7 +271,7 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
           aria-pressed={isTraceActive}
           aria-label="التمرير بالإصبع"
           title={isTraceActive ? 'التمرير بالإصبع مفعّل' : 'تفعيل التمرير بالإصبع'}
-          className={`w-[40px] h-[44px] flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+          className={`w-[44px] h-[44px] flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
             isTraceActive
               ? 'text-[#00C853] dark:text-[#3DF08A]'
               : 'text-[#1C1917] mono:text-black dark:text-[#F2ECE0]'
