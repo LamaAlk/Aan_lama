@@ -211,7 +211,7 @@ export const MisbahaStage: React.FC<{ preview: TreePreview; onTap: () => void; t
       <>
         {/* الضغط على الشجرة تسبيحة، كالضغط على الدائرة */}
         <div className="relative w-full flex-1 min-h-[150px] md:min-h-0 flex flex-col">
-          <div data-tree-slot="" onClick={onTap} className="w-full flex-1 cursor-pointer select-none touch-manipulation" />
+          <div data-tree-slot="" onClick={onTap} className="mt-9 w-full flex-1 cursor-pointer select-none touch-manipulation" />
           <TreeSettings preview={preview} text={text} />
         </div>
         {preview.playing && <TreeStage tree={preview.tree} presses={preview.presses} />}
