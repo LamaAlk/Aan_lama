@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, {
   forwardRef,
   useCallback,
@@ -1275,7 +1276,13 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       setIsPanning(true);
     };
 
-    const toggleOpened = (id: string) => setOpened((prev) => ({ ...prev, [id]: !prev[id] }));
+    // ملف واحد مفتوح في كل مرة: يثبت أسفل الشاشة وتخرج منه بطاقاته، وتعود إليه عند جمعه
+    const [closingId, setClosingId] = useState<string | null>(null);
+    const toggleOpened = (id: string) => {
+      if (!opened[id]) { setClosingId(null); setOpened({ [id]: true }); return; }
+      setClosingId(id);
+      window.setTimeout(() => { setOpened({}); setClosingId(null); }, 280);
+    };
 
     const handleNodeDragStart = (e: React.PointerEvent<HTMLElement>, node: AyahFlowNode) => {
       if (packed || e.button !== 0) return;
@@ -1338,7 +1345,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       }
       if (drag.type === 'node') {
         // مغناطيس: كل ملف يعود إلى مكانه
-        const home = new Map([[drag.nodeId, { x: drag.startNodeX!, y: drag.startNodeY! }], ...(drag.followers || []).map((f) => [f.id, { x: f.x, y: f.y }] as const)]);
+        const home = new Map<string, { x: number; y: number }>([{ id: drag.nodeId!, x: drag.startNodeX!, y: drag.startNodeY! }, ...(drag.followers || [])].map((f) => [f.id, { x: f.x, y: f.y }]));
         onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (home.has(n.id) ? { ...n, ...home.get(n.id)! } : n)) }));
       }
       dragRef.current = null;
@@ -1681,17 +1688,21 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                 );
               }
 
-              return (
+              const docked = Boolean(opened[node.id]);
+              const column = (
                 <div
                   key={node.id}
                   data-flow-node="true"
                   data-flow-node-id={node.id}
-                  ref={(el) => registerNodeEl(node.id, el)}
-                  style={packed ? { width: '100%', maxWidth: CARD_WIDTH, zIndex: order + 1 } : {
+                  ref={docked ? undefined : (el) => registerNodeEl(node.id, el)}
+                  style={docked ? undefined : packed ? { width: '100%', maxWidth: CARD_WIDTH, zIndex: order + 1 } : {
                     width: CARD_WIDTH,
                     transform: `translate3d(${node.x}px, ${node.y}px, 0)`,
                     transition: draggingNodeId ? 'none' : 'transform .35s cubic-bezier(.2,1.25,.4,1)',
                   }}
+                  data-flow-scroll={docked ? 'true' : undefined}
+                  onPointerDown={docked ? (e) => e.stopPropagation() : undefined}
+                  onWheel={docked ? (e) => e.stopPropagation() : undefined}
                   onDragOver={(e) => {
                     if (!e.dataTransfer.types.includes(VERSE_DRAG_MIME)) return;
                     e.preventDefault();
@@ -1713,14 +1724,15 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     }
                   }}
                   className={`group/col flex flex-col items-center rounded-2xl transition-shadow ${
-                    packed ? 'relative shrink-0 mb-4' : `absolute top-0 left-0 ${isDragging ? 'z-30' : 'z-10'}`
+                    docked ? 'absolute inset-0 z-40 justify-end px-3 pt-14 bg-[#F5F3EC] dark:bg-[#141311]' : packed ? 'relative shrink-0 mb-4' : `absolute top-0 left-0 ${isDragging ? 'z-30' : 'z-10'}`
                   } ${dropTargetNodeId === node.id ? 'ring-2 ring-[#964112] dark:ring-[#C5A572] ring-offset-4 ring-offset-transparent' : ''}`}
                 >
                   {/* ======================================================= */}
                   {/* Aan_lama — layered file cards (1 · 1.5 · 2), then the  */}
                   {/* group gathered under frosted glass (5 · 6).            */}
                   {/* ======================================================= */}
-                  {opened[node.id]&&<>
+                  {docked && <div className="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden flex flex-col" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
+                  <div className={`mt-auto mx-auto w-full max-w-[360px] shrink-0 flex flex-col items-center pt-2 ${closingId === node.id ? 'aan-cards-in' : 'aan-cards-out'}`}>
                   {node.items.length === 0 ? (
                     <button
                       type="button"
@@ -1984,23 +1996,24 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   )}
 
                   {/* stem into the gathered group */}
-                  <div className={packed ? 'hidden' : 'h-[30px]'} />
-                  </>}
+                  <div className="h-[30px]" />
+                  </div>
+                  </div>}
 
                   {/* ======================================================= */}
                   {/* The cards gathered: dark folder (5) + frosted glass (6) */}
                   {/* ======================================================= */}
-                  <div className={`w-full ${packed ? 'order-first mb-3' : ''}`} style={packed ? { filter: PACKED_SHADOW } : undefined}>
+                  <div className={docked ? 'relative z-10 w-full max-w-[360px] shrink-0 pb-2' : 'w-full'} style={packed ? { filter: PACKED_SHADOW } : undefined}>
                   <FlowGatheredStack
                     isDark={isDark}
                     active={isNodePlaying || isDragging}
                     onPointerDown={(e) => {
-                      if ((e.target as HTMLElement).closest('button,input')) return;
+                      if (docked || (e.target as HTMLElement).closest('button,input')) return;
                       handleNodeDragStart(e, node);
                     }}
                     onClick={(e) => {
                       // اللوحة تتولى النقر على الحاسوب (انظر handleCanvasPointerUp)؛ هذا للجوال
-                      if (packed && !(e.target as HTMLElement).closest('button,input')) toggleOpened(node.id);
+                      if ((docked || packed) && !(e.target as HTMLElement).closest('button,input')) toggleOpened(node.id);
                     }}
                     cards={gatheredCards(node)}
                     edgeName={editingTitleNodeId === node.id ? (
@@ -2093,6 +2106,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   </div>
                 </div>
               );
+              return docked && viewportRef.current ? createPortal(column, viewportRef.current, node.id) : column;
             })}
           </div>
         </div>
