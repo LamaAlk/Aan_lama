@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Palette } from 'lucide-react';
+import { requestAppearance } from '../utils/openAppearance';
 import {
   BarChart3,
   Bell,
@@ -200,6 +202,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
         ...(session.isAdmin ? [{ icon: <FlagGlyph className={icon} />, label: 'المجتمع (القاعات والأعلام)', onClick: close(onOpenHalls) }] : []),
       ]
       : [{ icon: <UserRound className={icon} />, label: 'الدخول أو الحصول على كود', onClick: () => account('account') }]),
+    { icon: <Palette className={icon} />, label: 'إعدادات المظهر والخط', onClick: close(() => { requestAppearance(); onSelectInputs('duas'); }) },
     { icon: <BookOpen className={icon} />, label: 'دليل الاستخدام', onClick: close(() => window.dispatchEvent(new Event('raqim:open-tour'))) },
     ...(session.isAdmin ? [{ icon: <SlidersHorizontal className={icon} />, label: 'الإعدادات العامة والخطوط', onClick: close(onOpenSettings) }] : []),
     ...(!isInstalledApp() ? [{ icon: <MonitorSmartphone className={icon} />, label: 'تثبيت آن على الشاشة الرئيسية', onClick: close(() => setShowInstallHint(true)) }] : []),

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { APPEARANCE_EVENT, takeAppearanceRequest } from '../utils/openAppearance';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookHeart, Headphones, BookOpen, BookOpenText, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, FolderClosed, FolderOpen, GitBranch, Heart, ImagePlus, LayoutGrid, Loader2, Maximize2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X, ZoomIn, ZoomOut } from 'lucide-react';
 import {
@@ -382,6 +383,13 @@ export const DuasView: React.FC<DuasViewProps> = ({
   const [showAddDhikrModal, setShowAddDhikrModal] = useState(false);
   const [showAddVerseModal, setShowAddVerseModal] = useState(false);
   const [showStylePopup, setShowStylePopup] = useState(false);
+  // لمى: إعدادات المظهر والخط تُفتح من البروفايل
+  React.useEffect(() => {
+    const open = () => { if (takeAppearanceRequest()) setShowStylePopup(true); };
+    open();
+    window.addEventListener(APPEARANCE_EVENT, open);
+    return () => window.removeEventListener(APPEARANCE_EVENT, open);
+  }, []);
   const [showSearchPopover, setShowSearchPopover] = useState(false);
   const [exploreSeed, setExploreSeed] = useState<number>(() => Math.floor(Math.random() * 10000) + 1);
   const [isExplorePaused, setIsExplorePaused] = useState(false);
@@ -2620,16 +2628,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
         {/* Bottom: Style Settings & Add Item */}
         <div className="flex flex-col items-center gap-1 w-full px-0">
           <div className="w-4 h-px bg-[#E5E1D8] dark:bg-[#2C2A26] mb-0.5" />
-          <button
-            type="button"
-            onClick={() => setShowStylePopup(true)}
-            data-tip="إعدادات المظهر والخط"
-            aria-label="إعدادات المظهر والخط"
-            className="w-6 h-6 rounded-md flex items-center justify-center text-[#686259] dark:text-[#A69E91] hover:bg-[#EFECE5] dark:hover:bg-[#24211D] hover:text-[#161513] dark:hover:text-[#F3EFE7] cursor-pointer"
-          >
-            <PencilEditIcon className="w-3 h-3" />
-          </button>
-
           <button
             type="button"
             onClick={() => {

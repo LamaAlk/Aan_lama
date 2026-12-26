@@ -86,7 +86,7 @@ export function ListeningPanel({ state, onUpdateState, onClose }: {
 
   const row = (r: FlowReciterSpec, ordered?: number) => (
     <li key={r.id} data-fav-index={ordered}
-      className={`flex items-center gap-1.5 rounded-xl border px-1.5 py-1.5 transition-colors ${
+      className={`flex items-center gap-1.5 rounded-xl border px-1.5 py-1.5 transition-colors text-[#161513] dark:text-[#F3EFE7] ${
         playing === r.id ? 'border-[#165645] bg-[#165645]/5' : 'border-[#E5E1D8] dark:border-[#2C2A26] bg-white dark:bg-[#191816]'
       } ${drag && ordered === drag.from ? 'opacity-40' : ''} ${drag && ordered === drag.over && drag.over !== drag.from ? 'ring-2 ring-[#5B85CF]' : ''}`}>
       {ordered != null && (
