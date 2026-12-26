@@ -13,8 +13,8 @@ const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨�
 const textWidth = (w: number) => Math.round(w * 0.79) - 30;
 const textHeight = (h: number) => Math.round(h * 0.6) - 4;
 const FLIP_MS = 1400;
-/** عرض عمود الأزرار، وما تبرز إليه الحلقات عن عرض الورقة */
-const STRAP = 40, RINGS = 1.1, STRAP_SPREAD = 56;
+/** مساحة الغلاف يسار الدفتر، وارتفاع حاوية الفهرس */
+const STRAP = 80, LIST_H = 150, ROW_H = 34;
 /** كم تسبق الورقةُ الإصبعَ */
 const GAIN = 1.8;
 
@@ -22,6 +22,8 @@ export interface BookCard {
   key: string;
   /** اسمها في فهرس الدفتر */
   label: string;
+  /** ما قرئ من تكرار البطاقة اليوم؛ بلا شيء للملاحظة */
+  count?: { n: number; total: number };
   text: string;
   textClass: string;
   lineHeight: number;
@@ -72,7 +74,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   const strapped = !!strap;
   const box = useRef<HTMLDivElement>(null), mount = useRef<HTMLDivElement>(null), live = useRef<HTMLDivElement>(null), next = useRef<HTMLDivElement>(null);
   /** wide: يتسع المكان لورقتين متقابلتين؛ وعلى الجوال ورقة واحدة */
-  const [size, setSize] = useState({ w: 0, h: 0, wide: false, box: 0, ext: 0 });
+  const [size, setSize] = useState({ w: 0, h: 0, wide: false });
   const [fonts, setFonts] = useState(0);
   const [index, setIndex] = useState(0);
   const [turn, setTurn] = useState<Turn | null>(null);
@@ -84,14 +86,10 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     const read = () => {
       // بالعرض (اللوح): صفحتان. بالطول: صفحة واحدة بمقاس الدفتر المغلق نفسه
       const wide = window.innerWidth > window.innerHeight && el.clientWidth >= 560;
-      // ظهر الجلد يقف قبل طرف الصفحة بسبعة بكسل
-      const frame = el.closest('[data-flow-page]');
-      const ext = strapped && frame ? Math.max(0, parseFloat(getComputedStyle(frame).paddingRight) - 7) : 0;
       const w = Math.floor(wide
-        ? Math.min(440, (el.clientWidth - (strapped ? STRAP_SPREAD : 0)) / 2.1, (el.clientHeight - 28) * BOOK_RATIO)
-        : Math.min(NOTEBOOK_W, strapped ? (el.clientWidth + ext - STRAP) / RINGS : el.clientWidth - 16, (el.clientHeight - 28) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
-      const box = el.clientWidth;
-      setSize((s) => (s.w === w && s.h === h && s.wide === wide && s.box === box && s.ext === ext ? s : { w, h, wide, box, ext }));
+        ? Math.min(440, (el.clientWidth - (strapped ? STRAP * 2 : 0)) / 2.1, (el.clientHeight - 28) * BOOK_RATIO)
+        : Math.min(NOTEBOOK_W, el.clientWidth - 16, strapped ? window.innerWidth - STRAP - 13 : Infinity, (el.clientHeight - 28) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
+      setSize((s) => (s.w === w && s.h === h && s.wide === wide ? s : { w, h, wide }));
     };
     read();
     const ro = new ResizeObserver(read);
@@ -160,11 +158,20 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   goRef.current = go;
   jump.current = (key) => go(pages.findIndex((p) => p.key === key));
   const visible = pages.slice(at, at + step);
+  const current = (visible.find((p) => p.key && p.key === activeKey) ?? visible.find((p) => p.key))?.key ?? cards[0]?.key;
   // التلاوة تفتح ورقة ما يُتلى
   useEffect(() => {
     if (!activeKey || visible.some((p) => p.key === activeKey)) return;
     goRef.current(pages.findIndex((p) => p.key === activeKey));
   }, [activeKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** بطاقة الورقة المفتوحة، وفارغة في صفحات الفهرس */
+  const shownKey = visible.some((p) => p.key) ? current ?? '' : '';
+  const list = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = list.current, row = el?.querySelector<HTMLElement>('[data-on]');
+    if (el && row) el.scrollTo({ top: row.offsetTop - (el.clientHeight - row.offsetHeight) / 2, behavior: 'smooth' });
+  }, [shownKey, size.h, strapped]);
 
   const flip = useRef<PageFlip | null>(null);
   const finger = useRef<{ id: number; x: number; y: number; t: number; dx: number; dy: number; on: boolean; up: boolean } | null>(null);
@@ -293,7 +300,6 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     release.current();
   };
 
-  const current = (visible.find((p) => p.key && p.key === activeKey) ?? visible.find((p) => p.key))?.key ?? cards[0]?.key;
   useEffect(() => { if (current) onCard?.(current); }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** الثقوب في جهة الكعب: يمين الورقة الواحدة، وفي الفتحة يسار اليمنى ويمين اليسرى */
@@ -311,18 +317,39 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     <div ref={box} className={`w-full h-full min-h-0 flex flex-col items-center justify-center ${className}`}
       onClick={(e) => { if (e.target === e.currentTarget) onEmptyClick?.(); }}>
       {size.h > 0 && (
-        <div dir="ltr" className={`relative flex flex-col ${strapped && !spread ? 'items-start' : 'items-center'} ${spread || strapped ? '' : 'aan-open-slide'}`}
-          style={{ width: strapped ? (spread ? size.w * 2 + STRAP_SPREAD : size.box) : size.w * step, '--slide': `${Math.max(0, (window.innerWidth - size.w) / 2 - 6)}px`, '--open-ms': `${OPEN_MS}ms` } as React.CSSProperties}>
+        <div dir="ltr" className={`relative flex flex-col items-center ${spread ? '' : 'aan-open-slide'}`}
+          style={{ width: size.w * step, '--slide': `${Math.max(0, (window.innerWidth - size.w) / 2 - 6)}px`, '--open-ms': `${OPEN_MS}ms` } as React.CSSProperties}>
           {strapped && (
             <>
-              <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: spread ? -9 : 0, right: spread ? 0 : -size.ext, top: -10, height: size.h + 20, borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', ...coverBackground(color) }} />
-              <div className="aan-strap-in absolute top-0" style={{ left: spread ? size.w * 2 + 8 : Math.round(size.w * RINGS), right: spread ? 0 : -size.ext, height: size.h, color: inkOn(color) }}>{strap}</div>
+              <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -10, height: size.h + 20, borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', ...coverBackground(color) }} />
+              <div className="aan-strap-in absolute top-0 flex flex-col items-center justify-center gap-3" style={{ left: -STRAP, width: STRAP, height: size.h, color: inkOn(color) }}>
+                {strap}
+                {/* العناوين والفهرس: الورقة المفتوحة في وسط الحاوية */}
+                <nav ref={list} dir="rtl" aria-label="الفهرس" className="relative w-[72px] shrink-0 overflow-y-auto overscroll-contain rounded-lg bg-black/20 font-alexandria [scrollbar-width:thin]"
+                  style={{ height: LIST_H, paddingBlock: (LIST_H - ROW_H) / 2 }}>
+                  {[{ key: '', label: 'الفهرس', count: undefined }, ...cards].map((c) => {
+                    const on = c.key === shownKey, done = !!c.count && c.count.n >= c.count.total;
+                    return (
+                      <button key={c.key || 'index'} type="button" data-on={on || undefined} aria-current={on ? 'page' : undefined} title={c.label}
+                        onClick={() => (c.key ? jump.current(c.key) : go(0))} style={{ height: ROW_H }}
+                        className={`w-full px-1 flex flex-col items-center justify-center leading-tight cursor-pointer ${on ? 'bg-white/90 text-[#1B1A18]' : ''}`}>
+                        <span className="w-full truncate text-center" style={{ fontSize: 10.5 }}>{c.label}</span>
+                        {c.count && (
+                          <span className={`tabular-nums font-bold ${done ? (on ? 'text-[#12813A]' : 'text-[#4ADE80]') : 'opacity-70'}`} style={{ fontSize: 10 }}>
+                            <bdi dir="ltr">{toAr(c.count.n)}/{toAr(c.count.total)}</bdi>{done && ' ✓'}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
             </>
           )}
           <div role="group" aria-roledescription="كتاب" aria-label={`البطاقة ${where}`} tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'ArrowLeft') go(at + step); if (e.key === 'ArrowRight') go(at - step); }}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-            className={`flow-book relative shrink-0 focus:outline-none ${strapped && spread ? 'self-start' : ''}`} style={{ width: size.w * step, height: size.h, touchAction: 'pan-y', userSelect: 'none', visibility: opening ? 'hidden' : undefined }}>
+            className="flow-book relative shrink-0 focus:outline-none" style={{ width: size.w * step, height: size.h, touchAction: 'pan-y', userSelect: 'none', visibility: opening ? 'hidden' : undefined }}>
             {/* الغلاف مفتوحًا تحت الورقتين */}
             {spread && !strapped && <div aria-hidden="true" className="absolute" style={{ inset: '-8px -9px -12px', borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.45)', ...coverBackground(color) }} />}
             <BinderBar x={spread ? size.w : size.w + u * 0.45} w={size.w} h={size.h} />

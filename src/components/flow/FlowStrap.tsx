@@ -1,4 +1,4 @@
-/** الشريط الجلدي بجانب الدفتر المفتوح: أزرار الذاكرة الصوتية تحت بعض */
+/** أزرار الذاكرة الصوتية على الغلاف يسار الدفتر المفتوح، عمودين */
 import React from 'react';
 import { BookX, Pause, Play, Repeat, Volume2 } from 'lucide-react';
 
@@ -46,7 +46,7 @@ export const FlowStrap: React.FC<{
     </button>
   );
   return (
-    <div className="h-full flex flex-col items-center justify-center gap-1">
+    <div className="grid grid-cols-2 gap-1 justify-items-center">
       {audio && <>
         {btn(playing ? 'إيقاف' : 'بدء', onStart, playing ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current" />)}
         {btn('عدد التكرار', onReps, <span className="w-6 h-6 rounded-full grid place-items-center bg-current/15 font-alexandria font-bold tabular-nums" style={{ fontSize: 12 }}>{reps === undefined ? '–' : toAr(reps)}</span>, undefined, reps === undefined)}

@@ -1468,6 +1468,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       return {
                         key: item.id,
                         label: title || autoTitle(item.text) || FLOW_KIND_LABEL[cardKind],
+                        count: isNote ? undefined : { n: item.doneOn === todayKey() ? item.repetitions || 1 : item.tapped?.day === todayKey() ? item.tapped.n : 0, total: item.repetitions || 1 },
                         text: body,
                         textClass: `${isWritten ? 'font-alexandria' : 'font-quran'} text-[17px] text-center`,
                         lineHeight: 36,
@@ -1498,13 +1499,15 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                               )}
                             </div>
                             </div>
-                            {/* نطاق المسبحة أسفل اليمين، ورقم الصفحة أسفل اليسار */}
-                            <div dir="ltr" className="shrink-0 h-[19%] flex items-end justify-between pb-[2px]">
-                              <span className="font-alexandria font-bold tabular-nums leading-none text-[#1B1A18] dark:text-[#F3EFE7]" style={{ fontSize: 28 }}>{toAr(idx + 1)}</span>
+                            {/* نطاق المسبحة أسفل اليمين */}
+                            <div dir="ltr" className="shrink-0 h-[19%] flex items-end justify-end pb-[2px]">
                               {!isNote && <TallyCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} onReps={() => setOpenRepBadgeKey(repKey)} />}
                             </div>
                             {/* الرموز كلها تحت آخر سطر (السطر الأخير على ٩٤٪ من ارتفاع الورقة) */}
-                            <div dir="ltr" className="shrink-0 h-[6%] flex items-center justify-between gap-2">
+                            <div dir="ltr" className="shrink-0 h-[6%] flex items-center">
+                              {/* رقم الصفحة، ثم ٢٠ بكسل وخط و٢٠ بكسل، ثم إعدادات الصفحة */}
+                              <span className="shrink-0 font-alexandria font-bold tabular-nums leading-none text-[#1B1A18] dark:text-[#F3EFE7]" style={{ fontSize: 22 }}>{toAr(idx + 1)}</span>
+                              <span aria-hidden="true" className="shrink-0 mx-[20px] w-px h-5 bg-current opacity-30" />
                               {isWritten ? (
                                 isNote ? <span /> : <span className="flex justify-start"><DuaRefsMark refs={item.refs} text={item.text} onChange={(refs) => patchItem(node.id, item.id, { refs })} /></span>
                               ) : (
