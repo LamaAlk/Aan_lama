@@ -1,6 +1,6 @@
 /** الشريط الجلدي بجانب الدفتر المفتوح: أزرار الذاكرة الصوتية تحت بعض */
 import React from 'react';
-import { Pause, Play, Repeat, Volume2 } from 'lucide-react';
+import { BookX, Pause, Play, Repeat, Volume2 } from 'lucide-react';
 
 export type Rotation = 'ayah' | 'rep' | 'card' | '';
 
@@ -25,6 +25,8 @@ function Voices({ mics, cards }: { mics: 1 | 2; cards: 1 | 2 }) {
 }
 
 export const FlowStrap: React.FC<{
+  /** في الدفتر ما يُتلى */
+  audio: boolean;
   playing: boolean;
   onStart: () => void;
   /** تكرار البطاقة المفتوحة؛ بلا رقم إن لم يكن فيها ما يُتلى */
@@ -35,7 +37,8 @@ export const FlowStrap: React.FC<{
   onRotation: (mode: 'ayah' | 'rep' | 'card') => void;
   looped: boolean;
   onLoop: () => void;
-}> = ({ playing, onStart, reps, onReps, onReciter, rotation, onRotation, looped, onLoop }) => {
+  onClose: () => void;
+}> = ({ audio, playing, onStart, reps, onReps, onReciter, rotation, onRotation, looped, onLoop, onClose }) => {
   const btn = (label: string, onClick: () => void, child: React.ReactNode, on?: boolean, disabled?: boolean) => (
     <button type="button" aria-label={label} title={label} aria-pressed={on} onClick={onClick} disabled={disabled}
       className={`w-9 h-9 shrink-0 rounded-full grid place-items-center cursor-pointer disabled:opacity-30 ${on ? 'bg-white/90 text-[#1B1A18]' : 'hover:bg-white/15'}`}>
@@ -44,13 +47,16 @@ export const FlowStrap: React.FC<{
   );
   return (
     <div className="h-full flex flex-col items-center justify-center gap-1">
-      {btn(playing ? 'إيقاف' : 'بدء', onStart, playing ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current" />)}
-      {btn('عدد التكرار', onReps, <span className="w-6 h-6 rounded-full grid place-items-center bg-current/15 font-alexandria font-bold tabular-nums" style={{ fontSize: 12 }}>{reps === undefined ? '–' : toAr(reps)}</span>, undefined, reps === undefined)}
-      {btn('صوت القارئ', onReciter, <Volume2 className="w-5 h-5" />)}
-      {btn('صوت لكل آية', () => onRotation('ayah'), <Voices mics={1} cards={1} />, rotation === 'ayah')}
-      {btn('قارئ مختلف كل كرّة', () => onRotation('rep'), <Voices mics={2} cards={1} />, rotation === 'rep')}
-      {btn('قارئ مختلف لكل بطاقة', () => onRotation('card'), <Voices mics={2} cards={2} />, rotation === 'card')}
-      {btn('تكرار مستمر', onLoop, <Repeat className="w-5 h-5" />, looped)}
+      {audio && <>
+        {btn(playing ? 'إيقاف' : 'بدء', onStart, playing ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current" />)}
+        {btn('عدد التكرار', onReps, <span className="w-6 h-6 rounded-full grid place-items-center bg-current/15 font-alexandria font-bold tabular-nums" style={{ fontSize: 12 }}>{reps === undefined ? '–' : toAr(reps)}</span>, undefined, reps === undefined)}
+        {btn('صوت القارئ', onReciter, <Volume2 className="w-5 h-5" />)}
+        {btn('صوت لكل آية', () => onRotation('ayah'), <Voices mics={1} cards={1} />, rotation === 'ayah')}
+        {btn('قارئ مختلف كل كرّة', () => onRotation('rep'), <Voices mics={2} cards={1} />, rotation === 'rep')}
+        {btn('قارئ مختلف لكل بطاقة', () => onRotation('card'), <Voices mics={2} cards={2} />, rotation === 'card')}
+        {btn('تكرار مستمر', onLoop, <Repeat className="w-5 h-5" />, looped)}
+      </>}
+      {btn('إغلاق الدفتر', onClose, <BookX className="w-5 h-5" />)}
     </div>
   );
 };

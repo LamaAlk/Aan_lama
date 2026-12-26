@@ -1418,10 +1418,10 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   ) : (
                     <FlowBook
                       className={closingId === node.id ? 'aan-cards-in' : ''}
-                      onClose={() => toggleOpened(node.id)}
                       onCard={setOpenCard}
-                      strap={node.items.some(hasAudio) ? (
+                      strap={
                         <FlowStrap
+                          audio={node.items.some(hasAudio)}
                           playing={isPlaying}
                           onStart={() => handleTogglePlayGroup(node, isPlaying || !card || !node.items.slice(node.items.indexOf(card)).some(hasAudio) ? undefined : card.id)}
                           reps={card && hasAudio(card) ? card.repetitions || 1 : undefined}
@@ -1431,8 +1431,9 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                           onRotation={pickRotation}
                           looped={isLooped}
                           onLoop={() => toggleGroupLoop(node.id)}
+                          onClose={() => toggleOpened(node.id)}
                         />
-                      ) : undefined}
+                      }
                       color={greyOf(node.color, node.id)}
                       title={groupLabel(node.title, groupNumber)}
                       onEmptyClick={() => toggleOpened(node.id)}
@@ -1513,7 +1514,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                             <div className="shrink-0 h-[15%] flex items-end justify-center pb-1">
                               <PageTitle title={title || autoTitle(item.text) || FLOW_KIND_LABEL[cardKind]} onSave={(t) => patchItem(node.id, item.id, { title: t })} />
                             </div>
-                            <div dir="rtl" className="flex-1 min-h-0 flex items-center justify-center gap-1.5">
+                            <div dir="rtl" className={`flex-1 min-h-0 overflow-hidden flex items-start ${isCover ? '' : `aan-ruled ${isExtra ? 'aan-ruled-x' : ''}`}`}>
+                            <div className={`w-full flex items-center justify-center gap-1.5 ${isCover ? 'h-full' : ''}`}>
                               {isCover ? (
                                 <SurahBookCover name={item.surahName} onClick={() => onOpenVerseInQuran?.(item.surahNumber, 1)} />
                               ) : isExtra ? (
@@ -1529,6 +1531,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                               ) : (
                                 <p className="font-alexandria text-[11.5px] text-center text-[#8A857C] py-3">يُجلب النص من المصحف…</p>
                               )}
+                            </div>
                             </div>
                             {/* نطاق المسبحة أسفل اليمين، ورقم الصفحة أسفل اليسار */}
                             <div dir="ltr" className="shrink-0 h-[19%] flex items-end justify-between pb-[2px]">

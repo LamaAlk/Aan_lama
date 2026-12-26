@@ -5,7 +5,7 @@
 import React from 'react';
 
 const RINGS = [34, 56, 78, 132, 154, 176].map((mm) => (mm / 210) * 100);
-const STEEL = 'linear-gradient(180deg,#f6f3ee,#cfcac2 35%,#8d867b 75%,#b7b1a7)';
+const GOLD = 'linear-gradient(180deg,#fff3c4,#e2bd5c 35%,#96701f 75%,#cfa646)';
 
 /** ثقوب الورقة على مواضع الحلقات، تنقلب مع الورقة */
 export const Holes: React.FC<{ side: 'left' | 'right'; w: number }> = ({ side, w }) => {
@@ -24,8 +24,8 @@ export const Holes: React.FC<{ side: 'left' | 'right'; w: number }> = ({ side, w
 export const BinderBar: React.FC<{ x: number; w: number; h: number }> = ({ x, w, h }) => {
   const u = w / 15;
   return (
-    <div aria-hidden="true" className="absolute pointer-events-none" style={{ left: x - u * 1.45, width: u * 2.9, top: u * 0.1, height: h - u * 0.2, zIndex: -1, borderRadius: u * 0.14, background: '#6d6258', boxShadow: '0 4px 10px rgba(0,0,0,.45)' }}>
-      <div className="absolute rounded-full" style={{ left: u * 1.11, width: u * 0.68, top: u * 0.05, bottom: u * 0.05, background: 'linear-gradient(90deg,#8d867b,#f6f3ee 40%,#cfcac2 60%,#7c756b)' }} />
+    <div aria-hidden="true" className="absolute pointer-events-none" style={{ left: x - u * 1.45, width: u * 2.9, top: u * 0.1, height: h - u * 0.2, zIndex: -1, borderRadius: u * 0.14, background: '#8a6a24', boxShadow: '0 4px 10px rgba(0,0,0,.45)' }}>
+      <div className="absolute rounded-full" style={{ left: u * 1.11, width: u * 0.68, top: u * 0.05, bottom: u * 0.05, background: 'linear-gradient(90deg,#96701f,#fff0b8 40%,#e2bd5c 60%,#7f5d18)' }} />
     </div>
   );
 };
@@ -37,7 +37,7 @@ export const BinderRings: React.FC<{ from: number; to: number; w: number }> = ({
     <>
       {RINGS.map((top) => (
         <div key={top} aria-hidden="true" className="absolute pointer-events-none rounded-full"
-          style={{ left: from, width: to - from, top: `${top}%`, height: t, marginTop: -t / 2, zIndex: 25, background: STEEL, boxShadow: `0 ${t * 0.7}px ${t * 0.8}px rgba(0,0,0,.35)` }} />
+          style={{ left: from, width: to - from, top: `${top}%`, height: t, marginTop: -t / 2, zIndex: 25, background: GOLD, boxShadow: `0 ${t * 0.7}px ${t * 0.8}px rgba(0,0,0,.35)` }} />
       ))}
     </>
   );

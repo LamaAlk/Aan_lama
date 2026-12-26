@@ -556,14 +556,14 @@ select:focus, select:focus-visible { outline: none; }
 .aan-strap-in { animation: aan-open-veil .4s ease .9s both; }
 
 /* أوراق الملف المفتوح: ورقة بيضاء يميل ظلها عند الكعب يمينًا، وتحتها حواف بقية الأوراق */
-.flow-sheet { background: url('./assets/flow/paper-l.webp') center / 100% 100% #faf8f4; overflow: hidden; }
+.flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.08), rgba(0,0,0,0) 30px), #faf8f4; overflow: hidden; }
 .dark .flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 14px, rgba(0,0,0,0) 34px), #1d1b18; }
 .flow-book::before { content: ''; position: absolute; inset: 0; border-radius: 8px; box-shadow: 0 22px 38px rgba(0,0,0,.34), 0 6px 12px rgba(0,0,0,.24); }
 /* لمى: الدفتر مفتوحًا — ما وراءه ضبابي ومعتم ١٠٪ */
 .aan-open-veil { background: rgba(0,0,0,.1); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); animation: aan-open-veil .35s ease both; }
 @keyframes aan-open-veil { from { opacity: 0; } }
 .flow-book > .flow-sheet { z-index: 1; }
-.flow-sheet-r { background: url('./assets/flow/paper-r.webp') center / 100% 100% #faf8f4; }
+.flow-sheet-r { background: linear-gradient(90deg, rgba(0,0,0,.08), rgba(0,0,0,0) 30px), #faf8f4; }
 .dark .flow-sheet-r { background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 14px, rgba(0,0,0,0) 34px), #1d1b18; }
 .flow-book { isolation: isolate; }
 
@@ -588,6 +588,12 @@ html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > di
 /* زر الإضافة داكن الخلفية فتبقى علامته بيضاء */
 html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][aria-label][aria-label][aria-label],
 html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][aria-label][aria-label][aria-label] svg { color: #fff !important; }
+
+/* أسطر الورقة بعرض موضع الآيات، وكل سطر من النص على سطر منها */
+.aan-ruled { --lh: 36px; background-image: repeating-linear-gradient(180deg, transparent 0 calc(var(--lh) - 1px), rgba(70,60,50,.17) calc(var(--lh) - 1px) var(--lh)); }
+.aan-ruled-x { --lh: 30px; }
+@container (max-width: 230px) { .aan-ruled { --lh: 30px; } .aan-ruled-x { --lh: 28px; } }
+.dark .aan-ruled { background-image: repeating-linear-gradient(180deg, transparent 0 calc(var(--lh) - 1px), rgba(255,255,255,.12) calc(var(--lh) - 1px) var(--lh)); }
 
 /* هوامش ورقة الذكر: جهة الكعب أوسع */
 .aan-card { padding: 0 13% 0 8%; }
