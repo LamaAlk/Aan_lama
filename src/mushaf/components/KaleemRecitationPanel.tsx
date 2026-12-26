@@ -1105,9 +1105,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     stopDemoAudio();
   };
   const notice = micError || audioError;
-  const bar = 'shrink-0 rounded-md bg-white dark:bg-[#171512]';
   const tag = 'text-[11px] text-[#767B78] whitespace-nowrap';
-  const action = 'h-12 px-1 rounded-md bg-white dark:bg-[#171512] text-[13px] font-semibold leading-4 cursor-pointer';
+  const action = 'h-12 px-1 rounded-md hover:bg-black/5 dark:hover:bg-white/10 text-[13px] font-semibold leading-4 cursor-pointer';
 
   return (
     <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col gap-2 p-2 overflow-hidden bg-[#F1F1F1] dark:bg-[#11100D]">
@@ -1382,7 +1381,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
       </main>
 
       {/* عدد الكلمات البرتقالية، الحمراء، المدة */}
-      <div className={`${bar} h-14 grid grid-cols-3 items-center text-center tabular-nums`}>
+      <div className={`shrink-0 h-14 grid grid-cols-3 items-center text-center tabular-nums`}>
         {([
           ['الكلمات البرتقالية', toArabicDigits(stumbleCount), 'text-[#EA580C]'],
           ['الكلمات الحمراء', toArabicDigits(stopCount), 'text-[#DC2626]'],
