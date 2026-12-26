@@ -607,3 +607,8 @@ html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][ar
 .flow-book .stf__hardShadow, .flow-book .stf__hardInnerShadow { opacity: 1; }
 .flow-book .stf__outerShadow, .flow-book .stf__innerShadow { filter: contrast(1.35) brightness(.8); }
 .flow-book .stf__item.--soft { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }
+
+/* شريط تمرير حاوية الفهرس: خيط رفيع */
+.aan-index::-webkit-scrollbar { width: 3px; }
+.aan-index::-webkit-scrollbar-thumb { background: rgba(255,255,255,.55); border-radius: 3px; }
+.aan-index::-webkit-scrollbar-track, .aan-index::-webkit-scrollbar-button { background: transparent; display: none; }

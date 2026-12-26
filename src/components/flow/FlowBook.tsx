@@ -325,7 +325,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
               <div className="aan-strap-in absolute top-0 flex flex-col items-center justify-center gap-3" style={{ left: -STRAP, width: STRAP, height: size.h, color: inkOn(color) }}>
                 {strap}
                 {/* العناوين والفهرس: الورقة المفتوحة في وسط الحاوية */}
-                <nav ref={list} dir="rtl" aria-label="الفهرس" className="relative w-[72px] shrink-0 overflow-y-auto overscroll-contain rounded-lg bg-black/20 font-alexandria [scrollbar-width:thin]"
+                <nav ref={list} dir="rtl" aria-label="الفهرس" className="aan-index relative w-[72px] shrink-0 overflow-y-auto overscroll-contain rounded-lg bg-black/20 font-alexandria"
                   style={{ height: LIST_H, paddingBlock: (LIST_H - ROW_H) / 2 }}>
                   {[{ key: '', label: 'الفهرس', count: undefined }, ...cards].map((c) => {
                     const on = c.key === shownKey, done = !!c.count && c.count.n >= c.count.total;
