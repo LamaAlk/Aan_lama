@@ -8,6 +8,6 @@ export type TestKind = 'full' | 'partial' | 'partial-visual' | 'full-visual';
 export const TESTS: Array<{ kind: TestKind; label: string; short: string; icon: string }> = [
   { kind: 'full', label: 'إخفاء كامل', short: 'كامل', icon: full },
   { kind: 'partial', label: 'إخفاء جزئي', short: 'جزئي', icon: partial },
-  { kind: 'partial-visual', label: 'إخفاء جزئي بصري', short: 'جزئي بصري', icon: partialVisual },
   { kind: 'full-visual', label: 'إخفاء كامل بصري', short: 'كامل بصري', icon: fullVisual },
+  { kind: 'partial-visual', label: 'إخفاء جزئي بصري', short: 'جزئي بصري', icon: partialVisual },
 ];

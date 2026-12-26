@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookMarked, CalendarClock, ClipboardCheck, FileText, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
+import { BookMarked, CalendarClock, ChevronDown, ChevronRight, FileText, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
 import { EarIcon, EyeIcon, MouthIcon } from './SenseIcons';
 import { PageRail } from './PageRail';
 import { TESTS, type TestKind } from './TestIcons';
@@ -21,7 +21,6 @@ const KALEEM_MODES: Array<{ id: KaleemMode; label: string; icon: React.ReactNode
   { id: 'memory', label: 'الذاكرة الصوتية', icon: <EarIcon /> },
   { id: 'visual', label: 'الذاكرة البصرية', icon: <EyeIcon /> },
   { id: 'recitation', label: 'ذاكرة النطق', icon: <MouthIcon /> },
-  { id: 'test', label: 'الاختبارات', icon: <ClipboardCheck className="w-4 h-4" /> },
 ];
 
 
@@ -102,13 +101,13 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
     const t = window.setTimeout(() => setNamed(false), 9000);
     return () => window.clearTimeout(t);
   }, [toolsShown, kaleemMode]);
-  // على الجوال تُمرَّر الاختبارات إلى الظاهر من الشريط
-  const testsRef = useRef<HTMLSpanElement>(null);
-  useEffect(() => { if (toolsShown && kaleemMode === 'test') testsRef.current?.scrollIntoView({ inline: 'end', block: 'nearest', behavior: 'smooth' }); }, [toolsShown, kaleemMode]);
+  // الرجوع من الاختبارات يعيد آخر نمط حفظ كان مفتوحًا
+  const lastSense = useRef<KaleemMode>('recitation');
+  if (kaleemMode !== 'test') lastSense.current = kaleemMode;
   const tools = TOOLS.map(({ id, label, short, icon }) => (
     <button key={id} type="button" aria-label={label} title={label} disabled={id === 'report' && !canReport}
       onClick={() => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-tool', tool: id }, window.location.origin)}
-      className={`min-w-7 shrink-0 rounded-md flex flex-col items-center justify-center cursor-pointer md:!text-white disabled:opacity-40 disabled:cursor-default ${named ? 'h-10' : 'h-7'}`}>
+      className={`min-w-7 max-md:min-w-[23px] shrink-0 rounded-md flex flex-col items-center justify-center cursor-pointer md:!text-white disabled:opacity-40 disabled:cursor-default ${named ? 'h-10' : 'h-7'}`}>
       {named && <span className="font-bold leading-none mb-1 whitespace-nowrap" style={{ fontSize: 8 }}>{short}</span>}
       {icon}
     </button>
@@ -125,38 +124,55 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
     const onOpen = (e: MessageEvent) => {
       if (e.origin === window.location.origin && e.source === frameRef.current?.contentWindow && e.data?.type === 'aan:kaleem-state') { setCanReport(Boolean(e.data.report)); return; }
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow || e.data?.type !== 'aan:kaleem-open') return;
-      if (KALEEM_MODES.some((m) => m.id === e.data.mode)) openFromIntro.current(e.data.mode, TESTS.find((t) => t.kind === e.data.test)?.kind);
+      if (e.data.mode === 'test' || KALEEM_MODES.some((m) => m.id === e.data.mode)) openFromIntro.current(e.data.mode, TESTS.find((t) => t.kind === e.data.test)?.kind);
     };
     window.addEventListener('message', onOpen);
     return () => window.removeEventListener('message', onOpen);
   }, []);
   const kaleemTools = active && section === 'kaleem' && (
     <PageRail label="أقسام كليم">
-      <div className="flex flex-col items-center gap-1.5 max-md:gap-0 py-1.5">
-        {KALEEM_MODES.map(({ id, label, icon }) => (
-          <span key={id} className={kaleemMode === id && (id === 'recitation' || id === 'test') ? 'kaleem-group shrink-0 flex flex-col max-md:flex-row items-center gap-1 max-md:gap-0 rounded-md md:bg-[#1A1917]' : 'contents'}>
-          {id === 'test' && <span className="h-px w-4 my-1 bg-white/60" />}
-          <button type="button" aria-label={label} aria-pressed={kaleemMode === id} title={label}
-            onClick={() => { setKaleemMode(id); sendMode(id); }}
-            className={`w-7 h-7 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${kaleemMode === id ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
-            {icon}
-          </button>
-          {id === 'test' && kaleemMode === 'test' && (
-            <span ref={testsRef} className="shrink-0 flex flex-col max-md:flex-row items-center gap-1 max-md:gap-[3px]">
+      <div key={kaleemMode === 'test' ? 'tests' : 'senses'} className="kaleem-swap w-full flex flex-col max-md:flex-row items-center gap-1.5 max-md:gap-0 py-1.5">
+        <span aria-hidden="true" className="md:hidden shrink-0 w-px h-7 ms-1 me-1.5 bg-[#1A1917]" />
+        {kaleemMode === 'test' ? (
+          <>
+            <button type="button" aria-label="الرجوع من الاختبارات إلى أنماط الحفظ" title="الرجوع إلى أنماط الحفظ"
+              onClick={() => { setKaleemMode(lastSense.current); sendMode(lastSense.current); }}
+              className="kaleem-word shrink-0 h-9 max-md:h-10 px-0.5 max-md:me-1.5 rounded-md text-[15px] md:text-[10px] cursor-pointer">إختبار</button>
+            <span className="shrink-0 flex flex-col max-md:flex-row items-center gap-1.5 max-md:gap-[5px]">
               {TESTS.map(({ kind, label: name, short, icon: src }) => (
                 <button key={kind} type="button" aria-label={name} aria-pressed={test === kind} title={name}
                   onClick={() => { setTest(kind); sendMode('test', kind); }}
                   className="kaleem-level relative shrink-0 rounded-md flex flex-col items-center justify-center cursor-pointer px-[2px] pt-[2px] pb-[5px]">
                   {named && <span className="kaleem-name font-bold leading-none mb-0.5 text-center whitespace-nowrap md:whitespace-normal md:max-w-[30px]" style={{ fontSize: 7.5 }}>{short}</span>}
-                  <img src={src} alt="" draggable={false} className="block w-[29px] h-[21.5px]" />
+                  <img src={src} alt="" draggable={false} className="block w-[30px] h-[22.2px]" />
                   {test === kind && <span aria-hidden="true" className="absolute bottom-[1px] inset-x-1 h-[2px] rounded-full bg-[#15803D]" />}
                 </button>
               ))}
             </span>
-          )}
-          {kaleemMode === id && (id === 'recitation' || id === 'test') && tools}
-          </span>
-        ))}
+          </>
+        ) : (
+          <>
+            {KALEEM_MODES.map(({ id, label, icon }) => {
+              const on = kaleemMode === id, holds = on && id === 'recitation';
+              return (
+                <span key={id} className={holds ? 'kaleem-group shrink-0 flex flex-col max-md:flex-row items-center gap-1 max-md:gap-0 rounded-md md:bg-[#1A1917]' : 'contents'}>
+                  <button type="button" aria-label={label} aria-pressed={on} title={label}
+                    onClick={() => { setKaleemMode(id); sendMode(id); }}
+                    className={`w-7 max-md:w-[26px] h-7 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${on ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
+                    {icon}
+                  </button>
+                  {holds && tools}
+                </span>
+              );
+            })}
+            <button type="button" aria-label="الاختبارات" title="الاختبارات" onClick={() => { setKaleemMode('test'); sendMode('test'); }}
+              className="kaleem-word shrink-0 max-md:ms-auto max-md:sticky max-md:left-0 h-10 px-0.5 rounded-md flex flex-col max-md:flex-row items-center justify-center gap-0.5 text-[15px] md:text-[10px] cursor-pointer">
+              <ChevronRight className="md:hidden w-4 h-4" />
+              <span>إختبار</span>
+              <ChevronDown className="max-md:hidden w-4 h-4" />
+            </button>
+          </>
+        )}
       </div>
     </PageRail>
   );

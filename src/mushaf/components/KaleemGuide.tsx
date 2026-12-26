@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { AlarmClock, CalendarClock, ClipboardCheck, FileText, Headphones, Mic, RotateCcw, UserCheck } from 'lucide-react';
+import { AlarmClock, CalendarClock, FileText, Headphones, Mic, RotateCcw, UserCheck } from 'lucide-react';
 import { TESTS } from '../../components/TestIcons';
 import { EarIcon, EyeIcon, MouthIcon } from '../../components/SenseIcons';
 
@@ -15,7 +15,7 @@ export const KaleemGuide: React.FC<{ title: string; how: string; echo: boolean; 
       [<FileText className={i} />, 'التقرير', 'استعراض تقرير آخر تلاوة'],
       [<UserCheck className={i} />, 'المشرف', 'تعيين مشرف من المضافين يصله التقرير'],
       [<CalendarClock className={i} />, 'الجدول', 'تحديد موعد للتمرين'],
-      [<ClipboardCheck className={i} />, 'الاختبارات', 'أربعة اختبارات، ولا يقرأ القارئ فيها إلا عند الخطأ أو التوقف'],
+      [<span className="text-[11px]">إختبار</span>, 'الاختبارات', 'النقر على الكلمة يعرض الاختبارات، والنقر عليها مرة ثانية يرجع إلى أنماط الحفظ. أربعة اختبارات، ولا يقرأ القارئ فيها إلا عند الخطأ أو التوقف'],
     ]],
     ['الاختبارات', TESTS.map(({ kind, label, icon }): [React.ReactNode, string, string] => [
       <img key={kind} src={icon} alt="" className="block w-8 h-6" />, label, {
