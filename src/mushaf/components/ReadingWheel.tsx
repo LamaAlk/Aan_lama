@@ -274,7 +274,7 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
           className={`w-[40px] h-[44px] flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
             isTraceActive
               ? 'text-[#00C853] dark:text-[#3DF08A]'
-              : 'text-[#1C1917] mono:text-black dark:text-[#F2ECE0] hover:text-[#15803D] dark:hover:text-[#4ADE80]'
+              : 'text-[#1C1917] mono:text-black dark:text-[#F2ECE0]'
           }`}
         >
           <FingerReadIcon h={42} small />
