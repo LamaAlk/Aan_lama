@@ -1,5 +1,5 @@
 /**
- * ذكر فلو: دفاتر على رفوف الخزانة. النقر على دفتر يسحبه من الرف ويقربه، والنقر على الغلاف يفتحه.
+ * ذكر فلو: دفاتر على رفوف الخزانة. النقر على دفتر يفتحه مباشرة، والضغط المطول يسحبه من الرف لخياراته.
  * يُخصَّص لون كل دفتر.
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -96,7 +96,7 @@ export function FlowShelf({ books, shelves, selectedId, onSelect, onOpen, onColo
     <div ref={root} dir="rtl" className="relative w-full h-full overflow-hidden">
       {area.screenH > 0 && (
         <FlowCabinet w={area.screenW} h={area.screenH} books={books} shelves={shelves} home={home} hiddenId={selectedId} page={page} onPage={setPage}
-          onPick={onSelect} bookProps={bookProps} />
+          onPick={onOpen} onHold={onSelect} bookProps={bookProps} />
       )}
 
       {pulled && !reading && area.h > 0 && (

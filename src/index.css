@@ -552,6 +552,9 @@ select:focus, select:focus-visible { outline: none; }
 @keyframes aan-open-slide { from, 20% { transform: none; } to { transform: translateX(var(--slide)); } }
 @media (prefers-reduced-motion: reduce) { .aan-open-slide { animation-duration: 0s; } }
 
+/* ظهر الجلد وأزراره تظهر مع انتهاء فتح الدفتر */
+.aan-strap-in { animation: aan-open-veil .4s ease .9s both; }
+
 /* أوراق الملف المفتوح: ورقة بيضاء يميل ظلها عند الكعب يمينًا، وتحتها حواف بقية الأوراق */
 .flow-sheet { background: url('./assets/flow/paper-l.webp') center / 100% 100% #faf8f4; overflow: hidden; }
 .dark .flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 14px, rgba(0,0,0,0) 34px), #1d1b18; }

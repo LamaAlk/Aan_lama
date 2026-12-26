@@ -3,7 +3,7 @@
  * بالطول (الجوال): أربعة رفوف على الشاشة كلها. بالعرض (الايباد والكمبيوتر): مساحة خالية يُفتح فيها الدفتر،
  * وعن يمينه المكتبة بخمسة رفوف.
  */
-import React from 'react';
+import React, { useRef } from 'react';
 import { BOOK_RATIO, DEFAULT_COVER, inkOn } from './FlowLayers';
 import leatherGrain from '../../assets/flow/leather-grain.webp';
 import type { Shelf, ShelfBook } from './FlowShelf';
@@ -26,7 +26,7 @@ function wrap(name: string, max: number): string[] {
   return out;
 }
 
-export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, bookProps }: {
+export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, onHold, bookProps }: {
   w: number;
   h: number;
   books: ShelfBook[];
@@ -36,8 +36,12 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
   page: number;
   onPage: (page: number) => void;
   onPick: (id: string) => void;
+  /** ضغط مطول أو زر الفأرة الأيمن */
+  onHold: (id: string) => void;
   bookProps?: (id: string) => React.HTMLAttributes<HTMLElement>;
 }) {
+  const timer = useRef(0), held = useRef(false);
+  const letGo = () => window.clearTimeout(timer.current);
   const wide = w > h;
   const sx = w / BOARD.iw, sy = h / BOARD.ih;
   // على الجوال تبدأ الرفوف تحت الشريط العلوي وتنتهي فوق السفلي، والخلفية ممتدة خلفهما
@@ -113,7 +117,10 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                 const extra = bookProps?.(book.id) as React.SVGProps<SVGGElement> | undefined;
                 return (
                   <g key={book.id} {...extra} role="button" tabIndex={0} aria-label={`دفتر ${book.name}`} className="cursor-pointer focus:outline-none"
-                    onClick={() => onPick(book.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(book.id); } }}>
+                    onPointerDown={() => { held.current = false; letGo(); timer.current = window.setTimeout(() => { held.current = true; onHold(book.id); }, 500); }}
+                    onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo}
+                    onContextMenu={(e) => { e.preventDefault(); letGo(); held.current = true; onHold(book.id); }}
+                    onClick={() => { if (!held.current) onPick(book.id); held.current = false; }} style={{ WebkitTouchCallout: 'none', userSelect: 'none' }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(book.id); } }}>
                     <title>{book.name}</title>
                     <rect x={x0 + 1} y={yb - 4} width={t} height="6" rx="3" fill="#000" opacity=".16" />
                     <rect x={x0} y={yt} width={fw} height={H - d} rx="3" fill={color} />

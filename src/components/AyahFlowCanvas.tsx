@@ -40,8 +40,9 @@ import { PageTitle, autoTitle } from './flow/FlowTitle';
 import { FlowBook, type BookCard } from './flow/FlowBook';
 import { cardTitle, numberedText } from './flow/FlowCardParts';
 import { TallyCounter } from './flow/FlowTally';
+import { FlowStrap } from './flow/FlowStrap';
 import FlowImageImport from './FlowImageImport';
-import { ChevronDown, FolderOpen, Headphones, ImagePlus } from 'lucide-react';
+import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
 import { FlowNotebookCover, greyOf, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
 import { FlowShelf, DEFAULT_SHELVES } from './flow/FlowShelf';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
@@ -1367,10 +1368,43 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           const isPlaying = activePlayback?.scope === 'group' && activePlayback.scopeNodeId === node.id;
           const card = node.items.find((it) => it.id === openCard) ?? node.items[0];
           const hasAudio = (it: AyahFlowItem) => it.kind !== 'dua' && it.kind !== 'note';
+          const repItem = node.items.find((it) => `${node.id}__${it.id}` === openRepBadgeKey);
+          const repsPopup = (item: AyahFlowItem) => (
+                        <Popup onClose={() => setOpenRepBadgeKey(null)}>
+                          <div className="pt-6" />
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[10.5px] font-alexandria font-bold text-[#4A4742] dark:text-[#CFC8BA]">عدد التكرار</span>
+                            <div dir="ltr" className="inline-flex items-center rounded-md border border-[#E5E1D8] dark:border-[#34302A] bg-[#FAF9F6] dark:bg-[#161513]">
+                              <button type="button" onClick={() => handleSetItemReps(node.id, item.id, (item.repetitions || 1) - 1)} className="w-6 h-6 flex items-center justify-center text-[#5F5B54] dark:text-[#B8B0A2] hover:text-[#161513] cursor-pointer">
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <span className="min-w-[26px] text-center text-xs font-mono font-bold tabular-nums text-[#1A1917] dark:text-[#F3EFE7]">{item.repetitions}</span>
+                              <button type="button" onClick={() => handleSetItemReps(node.id, item.id, (item.repetitions || 1) + 1)} className="w-6 h-6 flex items-center justify-center text-[#5F5B54] dark:text-[#B8B0A2] hover:text-[#161513] cursor-pointer">
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+                          <div dir="ltr" className="grid grid-cols-3 gap-1">
+                            {QUICK_REP_PRESETS.map((preset) => (
+                              <button
+                                key={preset}
+                                type="button"
+                                onClick={() => { handleSetItemReps(node.id, item.id, preset); setOpenRepBadgeKey(null); }}
+                                className={`h-6 rounded-md text-[11px] font-sans font-semibold tabular-nums transition-colors cursor-pointer ${
+                                  item.repetitions === preset ? 'bg-[#171717] text-[#FFFFFF]' : 'bg-[#F5F3EC] dark:bg-[#272420] text-[#4A4742] dark:text-[#CFC8BA] hover:bg-[#E8E4DA] dark:hover:bg-[#322E29]'
+                                }`}
+                              >
+                                X {preset}
+                              </button>
+                            ))}
+                          </div>
+                        </Popup>
+          );
           return (
             <React.Fragment key={node.id}>
             <div aria-hidden="true" className="aan-open-veil fixed inset-0 z-[44]" onClick={() => toggleOpened(node.id)} />
-            <div dir="rtl" className="absolute inset-0 z-[45] flex flex-col gap-2 px-3 md:px-8 pt-12 md:pt-20 pb-2 md:pb-5 overflow-hidden landscape:md:right-[29%]">
+            {repItem && repsPopup(repItem)}
+            <div dir="rtl" data-flow-page="" className="absolute inset-0 z-[45] flex flex-col gap-2 px-3 md:px-8 pt-12 md:pt-20 pb-2 md:pb-5 overflow-hidden landscape:md:right-[29%]">
               <div className="relative flex-1 min-h-0 min-w-0 w-full flex flex-col items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
                   {node.items.length === 0 ? (
                     <button
@@ -1386,6 +1420,19 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       className={closingId === node.id ? 'aan-cards-in' : ''}
                       onClose={() => toggleOpened(node.id)}
                       onCard={setOpenCard}
+                      strap={node.items.some(hasAudio) ? (
+                        <FlowStrap
+                          playing={isPlaying}
+                          onStart={() => handleTogglePlayGroup(node, isPlaying || !card || !node.items.slice(node.items.indexOf(card)).some(hasAudio) ? undefined : card.id)}
+                          reps={card && hasAudio(card) ? card.repetitions || 1 : undefined}
+                          onReps={() => card && setOpenRepBadgeKey(`${node.id}__${card.id}`)}
+                          onReciter={() => onToggleReciterSettings?.()}
+                          rotation={rotation}
+                          onRotation={pickRotation}
+                          looped={isLooped}
+                          onLoop={() => toggleGroupLoop(node.id)}
+                        />
+                      ) : undefined}
                       color={greyOf(node.color, node.id)}
                       title={groupLabel(node.title, groupNumber)}
                       onEmptyClick={() => toggleOpened(node.id)}
@@ -1397,7 +1444,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       const isAyahPlayingHere =
                         isItemPlaying && activePlayback?.entry.kind === 'ayah';
                       const repKey = `${node.id}__${item.id}`;
-                      const isRepOpen = openRepBadgeKey === repKey;
                       const isDua = item.kind === 'dua';
                       const isNote=item.kind==='note';
                       const isWritten=isDua||isNote;
@@ -1451,38 +1497,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         </div>
                       );
 
-                      const repPopover = isRepOpen ? (
-                        <Popup onClose={() => setOpenRepBadgeKey(null)}>
-                          <div className="pt-6" />
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[10.5px] font-alexandria font-bold text-[#4A4742] dark:text-[#CFC8BA]">عدد التكرار</span>
-                            <div dir="ltr" className="inline-flex items-center rounded-md border border-[#E5E1D8] dark:border-[#34302A] bg-[#FAF9F6] dark:bg-[#161513]">
-                              <button type="button" onClick={() => handleSetItemReps(node.id, item.id, (item.repetitions || 1) - 1)} className="w-6 h-6 flex items-center justify-center text-[#5F5B54] dark:text-[#B8B0A2] hover:text-[#161513] cursor-pointer">
-                                <Minus className="w-3 h-3" />
-                              </button>
-                              <span className="min-w-[26px] text-center text-xs font-mono font-bold tabular-nums text-[#1A1917] dark:text-[#F3EFE7]">{item.repetitions}</span>
-                              <button type="button" onClick={() => handleSetItemReps(node.id, item.id, (item.repetitions || 1) + 1)} className="w-6 h-6 flex items-center justify-center text-[#5F5B54] dark:text-[#B8B0A2] hover:text-[#161513] cursor-pointer">
-                                <Plus className="w-3 h-3" />
-                              </button>
-                            </div>
-                          </div>
-                          <div dir="ltr" className="grid grid-cols-3 gap-1">
-                            {QUICK_REP_PRESETS.map((preset) => (
-                              <button
-                                key={preset}
-                                type="button"
-                                onClick={() => { handleSetItemReps(node.id, item.id, preset); setOpenRepBadgeKey(null); }}
-                                className={`h-6 rounded-md text-[11px] font-sans font-semibold tabular-nums transition-colors cursor-pointer ${
-                                  item.repetitions === preset ? 'bg-[#171717] text-[#FFFFFF]' : 'bg-[#F5F3EC] dark:bg-[#272420] text-[#4A4742] dark:text-[#CFC8BA] hover:bg-[#E8E4DA] dark:hover:bg-[#322E29]'
-                                }`}
-                              >
-                                X {preset}
-                              </button>
-                            ))}
-                          </div>
-                        </Popup>
-                      ) : null;
-
                       const title = cardTitle(item);
                                             const body = isCover ? '' : isDua ? `«${item.text}»` : isNote ? item.text : numberedText(item);
                       return {
@@ -1521,7 +1535,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                               <span className="font-alexandria font-bold tabular-nums leading-none text-[#1B1A18] dark:text-[#F3EFE7]" style={{ fontSize: 28 }}>{toAr(idx + 1)}</span>
                               {!isNote && <TallyCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} onReps={() => setOpenRepBadgeKey(repKey)} />}
                             </div>
-                            {first && repPopover}
                             {/* الرموز كلها تحت آخر سطر (السطر الأخير على ٩٤٪ من ارتفاع الورقة) */}
                             <div dir="ltr" className="shrink-0 h-[6%] flex items-center justify-between gap-2">
                               {isWritten ? (
@@ -1553,19 +1566,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     />
                   )}
               </div>
-              {/* على الجوال: أزرار الصوت تحت الدفتر إن كان فيه ما يُتلى */}
-              {node.items.some(hasAudio) && (
-                <div className="shrink-0 h-14 flex items-center justify-center gap-4">
-                  <button type="button" aria-label={isPlaying ? 'إيقاف' : 'تشغيل'} onClick={() => handleTogglePlayGroup(node, isPlaying || !card || !node.items.slice(node.items.indexOf(card)).some(hasAudio) ? undefined : card.id)}
-                    className="w-14 h-14 rounded-full grid place-items-center bg-white/70 backdrop-blur-md text-[#1B1A18] cursor-pointer">
-                    {isPlaying ? <Pause className="w-6 h-6 fill-current" /> : <Play className="w-6 h-6 fill-current" />}
-                  </button>
-                  <button type="button" aria-label="تكرار مستمر" aria-pressed={isLooped} onClick={() => toggleGroupLoop(node.id)}
-                    className={`w-11 h-11 rounded-full grid place-items-center backdrop-blur-md cursor-pointer ${isLooped ? 'bg-[#2F6F6A] text-white' : 'bg-white/70 text-[#1B1A18]'}`}><Repeat className="w-5 h-5" /></button>
-                  <button type="button" aria-label="اختيار القرّاء" title="اختيار القرّاء" onClick={() => onToggleReciterSettings?.()}
-                    className="w-11 h-11 rounded-full grid place-items-center bg-white/70 backdrop-blur-md text-[#1B1A18] cursor-pointer"><Headphones className="w-5 h-5" /></button>
-                </div>
-              )}
             </div>
             </React.Fragment>
           );
