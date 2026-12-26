@@ -38,6 +38,7 @@ import {
 import { LibraryVerseItem } from '../data/libraryData';
 import { SURAHS_META } from '../utils/quranData';
 import { DuaRefsMark, VerseCheckMark } from './FlowMarks';
+import { SidePages } from './flow/SidePages';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
 import { FlowGatheredStack, FlowPackedFile, FlowKind, FlowLayeredCard, SurahBookCover, greyCornerOf, GATHERED_H, PACKED_EDGE, PACKED_STEP, PACKED_TOP, PACKED_SHADOW, type GatheredCard } from './flow/FlowLayers';
@@ -1916,6 +1917,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                   <div dir="rtl" className="my-2 flex items-center justify-center gap-2 px-1">
                                     {!isWritten && <FlowAyahBracket side="right" className="w-4 h-7 text-[#2A2825]/80 dark:text-[#E8E2D6]/80 shrink-0" />}
                                     {isWritten ? (
+                                      <SidePages lineHeight={isNote ? 26 : 28}>
                                       <div className="flex flex-col items-center">
                                       <p className={`font-alexandria text-[14px] leading-[2] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text ${isNote ? 'text-[13px] text-[#4A4742] dark:text-[#CFC8BA]' : ''}`}>
                                         {isNote ? item.text : `«${item.text}»`}
@@ -1924,10 +1926,13 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                         <p className="mt-1 font-alexandria text-[11px] leading-[1.9] text-center text-[#8A857C] dark:text-[#8C857A]">{item.virtue}</p>
                                       ) : null}
                                       </div>
+                                      </SidePages>
                                     ) : item.text ? (
-                                      <p className={`font-quran text-[19px] leading-[2.2] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text ${isRun || isWholeSurah ? 'max-h-[232px] overflow-y-auto pe-1' : ''}`}>
+                                      <SidePages lineHeight={42}>
+                                      <p className={`font-quran text-[19px] leading-[2.2] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text`}>
                                         {item.text}
                                       </p>
+                                      </SidePages>
                                     ) : (
                                       <p className="font-alexandria text-[11.5px] text-center text-[#8A857C] py-3">يُجلب النص من المصحف…</p>
                                     )}
