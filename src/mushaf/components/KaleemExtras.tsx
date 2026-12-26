@@ -2,6 +2,8 @@
 import React, { useEffect, useState } from 'react';
 import { AAN_BRIDGE_EVENT, readAanBridge, type AanBridge, type AanPerson } from '../../utils/aanBridge';
 import type { PracticeSchedule } from '../../utils/practiceSchedule';
+import { SURAHS, toArabicDigits } from '../data/surahs';
+import { PassageFields, type Passage } from './KaleemOptions';
 
 const SUPERVISOR_KEY = 'kaleem_supervisor_v2';
 
@@ -99,13 +101,10 @@ export function SupervisorPopup({ bridge, current, onClose, onSave }: { bridge: 
   );
 }
 
-/** ما يشمله الموعد من أقسام كليم */
-const SCOPES = ['كل أقسام كليم', 'الذاكرة الصوتية', 'الذاكرة البصرية', 'ذاكرة النطق', 'الاختبارات'];
-
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** الموعد يضاف إلى تقويم مرقوم، وتنبيهه في قائمة البروفايل. لا ملفات ولا تقويم الجهاز. */
-export function SchedulePopup({ bridge, passage, onClose }: { bridge: AanBridge | null; passage: string; onClose: () => void }) {
+export function SchedulePopup({ bridge, start, onClose }: { bridge: AanBridge | null; start: Passage; onClose: () => void }) {
   const current = bridge?.schedule ?? null;
   const [at, setAt] = useState(() => {
     if (current) return current.at;
@@ -113,14 +112,18 @@ export function SchedulePopup({ bridge, passage, onClose }: { bridge: AanBridge 
     return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:00`;
   });
   const [repeat, setRepeat] = useState<PracticeSchedule['repeat']>(current?.repeat ?? 'daily');
-  const [scope, setScope] = useState(() => SCOPES.find((s) => current?.passage.startsWith(s)) ?? SCOPES[0]);
+  const [passage, setPassage] = useState(start);
+  const surah = SURAHS.find((s) => s.number === passage.surah) ?? SURAHS[0];
+  const label = `${surah.name} ${toArabicDigits(passage.from)}–${toArabicDigits(passage.to)}`;
   const [day, time] = [at.slice(0, 10), at.slice(11, 16)];
   return (
     <Popup title="جدولة التمرين" onClose={onClose}>
-      <label className="flex items-center gap-3 text-sm"><span className="w-12 shrink-0">التمرين</span>
-        <select className={field} value={scope} onChange={(e) => setScope(e.target.value)}>
-          {SCOPES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select></label>
+      {/* التمرين مقطع محدد من القرآن: السورة ثم من آية إلى آية */}
+      <div className="flex items-center gap-3 text-sm"><span className="w-12 shrink-0">التمرين</span>
+        <div className="flex-1 min-w-0 flex items-center justify-between gap-1 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] p-1">
+          <PassageFields passage={passage} onChange={setPassage} />
+        </div>
+      </div>
       <label className="flex items-center gap-3 text-sm"><span className="w-12 shrink-0">اليوم</span>
         <input type="date" dir="ltr" className={field} value={day} onChange={(e) => setAt(`${e.target.value}T${time}`)} /></label>
       <label className="flex items-center gap-3 text-sm"><span className="w-12 shrink-0">الوقت</span>
@@ -133,7 +136,7 @@ export function SchedulePopup({ bridge, passage, onClose }: { bridge: AanBridge 
         </select></label>
       <p className="text-xs text-[#767B78] text-center leading-5">يظهر الموعد في تقويم مرقوم، وتنبيهه في قائمة البروفايل.</p>
       <button type="button" className={main} disabled={!bridge || !day || !time}
-        onClick={() => { bridge?.setSchedule({ at: `${day}T${time}`, repeat, passage: `${scope} · ${passage}`, createdAt: Date.now() }); onClose(); }}>إضافة إلى الداشبورد</button>
+        onClick={() => { bridge?.setSchedule({ at: `${day}T${time}`, repeat, passage: label, createdAt: Date.now() }); onClose(); }}>إضافة إلى الداشبورد</button>
       {current && <button type="button" className="text-xs text-[#B91C1C] cursor-pointer" onClick={() => { bridge?.setSchedule(null); onClose(); }}>إلغاء الجدولة</button>}
     </Popup>
   );

@@ -145,9 +145,6 @@ export const KaleemFollowUp: React.FC<{ onOpenQuranPage: (page: number) => void 
   const close = () => setPopup('');
   if (popup === 'report') return <Report onClose={close} onPickSupervisor={() => setPopup('supervisor')} onOpenQuranPage={onOpenQuranPage} />;
   if (popup === 'supervisor') return <SupervisorPopup bridge={bridge} current={bridge?.friends.find((f) => f.uid === uid) ?? null} onSave={setUid} onClose={close} />;
-  if (popup === 'schedule') {
-    const p = loadPassage();
-    return <SchedulePopup bridge={bridge} passage={`${SURAHS.find((s) => s.number === p.surah)?.name} ${toArabicDigits(p.from)}–${toArabicDigits(p.to)}`} onClose={close} />;
-  }
+  if (popup === 'schedule') return <SchedulePopup bridge={bridge} start={loadPassage()} onClose={close} />;
   return null;
 };
