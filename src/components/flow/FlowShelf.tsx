@@ -6,6 +6,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { FlowVase, type Vase } from './FlowVase';
+import { FlowCabinet } from './FlowCabinet';
 import { BOOK_RATIO, NOTEBOOK_W, DEFAULT_COVER, coverBackground, inkOn } from './FlowLayers';
 
 export interface Shelf {
@@ -120,6 +121,7 @@ export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, 
   const root = useRef<HTMLDivElement>(null);
   const [area, setArea] = useState({ w: 0, h: 0 });
   const [painting, setPainting] = useState(false);
+  const [page, setPage] = useState(0);
   const [nearId, setNearId] = useState<string | null>(null);
   useLayoutEffect(() => {
     const el = root.current;
@@ -144,10 +146,16 @@ export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, 
   const pulled = books.find((b) => b.id === selectedId);
   const pulledW = Math.round(Math.max(170, Math.min(NOTEBOOK_W, area.w - 40, (area.h - 250) * BOOK_RATIO)));
   const ink = inkOn(caseColor);
+  const phone = area.w > 0 && area.w < 600;
   const nextName = () => `رف ${String(shelves.length + 1).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)])}`;
 
   return (
     <div ref={root} dir="rtl" className="relative w-full h-full overflow-hidden">
+      {phone ? (
+        <FlowCabinet w={area.w} h={area.h} books={books} shelves={shelves} home={home} hiddenId={selectedId} page={page} onPage={setPage}
+          onPick={onSelect} onShelves={onShelves} onAdd={onAdd} newShelf={() => { onShelves([...shelves, { id: `s_${Date.now()}`, name: nextName() }]); setPage(Math.floor(shelves.length / 5)); }}
+          vases={vases} onVase={onVase} bookProps={bookProps} />
+      ) : (
       <div className="h-full overflow-y-auto px-3 pt-16 pb-20">
         <div className="mx-auto w-full max-w-[760px] flex flex-col gap-2">
           <div className="flex items-center justify-start px-1 gap-3 font-alexandria text-[12px] text-[#4A4742] dark:text-[#CFC8BA]">
@@ -188,6 +196,7 @@ export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, 
           })}
         </div>
       </div>
+      )}
 
       {pulled && area.h > 0 && (
         <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 px-3 bg-[#F5F3EC]/95 dark:bg-[#141311]/95"
