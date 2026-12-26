@@ -531,3 +531,6 @@ input[type='range'].mushaf-slider:active::-webkit-slider-thumb {
 }
 
 
+
+/* لمى: بلا إطار أسود حول القوائم بعد النقر عليها */
+select:focus, select:focus-visible { outline: none; }

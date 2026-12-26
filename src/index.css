@@ -516,3 +516,6 @@ html .aan-alert-dot{background:#E11D2A!important;filter:none!important}
 .dark .aan-rays-front { opacity: .08; }
 @keyframes aan-rays { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 @media (prefers-reduced-motion: reduce) { .aan-rays { animation: none; } }
+
+/* لمى: بلا إطار أسود حول القوائم بعد النقر عليها */
+select:focus, select:focus-visible { outline: none; }
