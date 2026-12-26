@@ -35,7 +35,8 @@ import {
 } from '../types';
 import { LibraryVerseItem } from '../data/libraryData';
 import { SURAHS_META } from '../utils/quranData';
-import { DuaRefsMark, SourceMark, VerseCheckMark } from './FlowMarks';
+import { DuaRefsMark, Popup, SourceMark, VerseCheckMark } from './FlowMarks';
+import { PageTitle, autoTitle } from './flow/FlowTitle';
 import { FlowBook, type BookCard } from './flow/FlowBook';
 import { cardTitle, numberedText } from './flow/FlowCardParts';
 import { TallyCounter } from './flow/FlowTally';
@@ -1451,11 +1452,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       );
 
                       const repPopover = isRepOpen ? (
-                        <div
-                          dir="rtl"
-                          data-rep-popover="true"
-                          className="absolute top-[40px] right-[12px] w-[176px] rounded-xl bg-[#FFFFFF] dark:bg-[#1E1C19] border border-[#E5E1D8] dark:border-[#302D28] shadow-xl p-2.5 space-y-2 z-50"
-                        >
+                        <Popup onClose={() => setOpenRepBadgeKey(null)}>
+                          <div className="pt-6" />
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-[10.5px] font-alexandria font-bold text-[#4A4742] dark:text-[#CFC8BA]">عدد التكرار</span>
                             <div dir="ltr" className="inline-flex items-center rounded-md border border-[#E5E1D8] dark:border-[#34302A] bg-[#FAF9F6] dark:bg-[#161513]">
@@ -1482,32 +1480,24 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                               </button>
                             ))}
                           </div>
-                        </div>
+                        </Popup>
                       ) : null;
 
                       const title = cardTitle(item);
-                      const reps = isAyahPlayingHere && activePlayback ? `${toAr(activePlayback.entry.repIndex)}/${toAr(activePlayback.entry.totalReps)}` : `× ${toAr(item.repetitions || 1)}`;
-                      const body = isCover ? '' : isDua ? `«${item.text}»` : isNote ? item.text : numberedText(item);
+                                            const body = isCover ? '' : isDua ? `«${item.text}»` : isNote ? item.text : numberedText(item);
                       return {
                         key: item.id,
-                        label: title || FLOW_KIND_LABEL[cardKind],
+                        label: title || autoTitle(item.text) || FLOW_KIND_LABEL[cardKind],
                         text: body,
                         textClass: `${isWritten ? 'font-alexandria' : 'font-quran'} text-[17px] text-center`,
                         lineHeight: 36,
                         extra: isCover ? undefined : item.virtue,
                         render: ({ chunk, first, last, isExtra }) => (
-                          <div className="@container group/card h-full flex flex-col px-4 max-md:px-2 pt-[5px]">
-                            <div dir="rtl" className="relative shrink-0 h-6 flex items-center gap-2">
-                              <h3 className="min-w-0 truncate font-alexandria font-bold text-[#1B1A18] dark:text-[#F3EFE7]" style={{ fontSize: 14 }}>{title || FLOW_KIND_LABEL[cardKind]}</h3>
-                              {/* أوراق التكملة: العنوان نفسه فقط */}
-                              {first && <>
-                              <button type="button" data-rep-popover="true" onClick={() => setOpenRepBadgeKey((cur) => (cur === repKey ? null : repKey))} title="الضغط لتعديل عدد مرات التكرار" aria-label={`التكرار ${item.repetitions || 1}`}
-                                className={`shrink-0 h-8 px-1.5 font-alexandria font-bold tabular-nums cursor-pointer ${isAyahPlayingHere ? 'text-[#4B79C8]' : 'text-[#767B78] dark:text-[#A69E91]'}`} style={{ fontSize: 13 }}>{reps}</button>
-                              <span className="ms-auto shrink-0"><span className="@max-[270px]:hidden">{editActions}</span></span>
-                              <button type="button" onClick={() => handleDeleteItem(node.id, item.id)} title="حذف البطاقة" aria-label="حذف البطاقة"
-                                className="shrink-0 -me-2 w-9 h-9 flex items-center justify-center text-[#8A857C] hover:text-[#B93829] cursor-pointer"><X className="w-4 h-4" /></button>
-                              {repPopover}
-                              </>}
+                          <div className="@container group/card h-full">
+                          <div className="aan-card h-full flex flex-col">
+                            {/* نطاق العنوان: في كل الأوراق */}
+                            <div className="shrink-0 h-[15%] flex items-end justify-center pb-1">
+                              <PageTitle title={title || autoTitle(item.text) || FLOW_KIND_LABEL[cardKind]} onSave={(t) => patchItem(node.id, item.id, { title: t })} />
                             </div>
                             <div dir="rtl" className="flex-1 min-h-0 flex items-center justify-center gap-1.5">
                               {isCover ? (
@@ -1526,10 +1516,12 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                 <p className="font-alexandria text-[11.5px] text-center text-[#8A857C] py-3">يُجلب النص من المصحف…</p>
                               )}
                             </div>
-                            {/* العداد فوق آخر سطر في الزاوية اليمنى */}
-                            <div dir="ltr" className="shrink-0 flex items-end justify-end pr-4 pb-[3px]">
-                              {!isNote && <TallyCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} />}
+                            {/* نطاق المسبحة أسفل اليمين، ورقم الصفحة أسفل اليسار */}
+                            <div dir="ltr" className="shrink-0 h-[19%] flex items-end justify-between pb-[2px]">
+                              <span className="font-alexandria font-bold tabular-nums leading-none text-[#1B1A18] dark:text-[#F3EFE7]" style={{ fontSize: 28 }}>{toAr(idx + 1)}</span>
+                              {!isNote && <TallyCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} onReps={() => setOpenRepBadgeKey(repKey)} />}
                             </div>
+                            {first && repPopover}
                             {/* الرموز كلها تحت آخر سطر (السطر الأخير على ٩٤٪ من ارتفاع الورقة) */}
                             <div dir="ltr" className="shrink-0 h-[6%] flex items-center justify-between gap-2">
                               {isWritten ? (
@@ -1546,8 +1538,14 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                   <VerseCheckMark verified={item.verified} onUseMushaf={() => handleUseMushafText(node.id, item)} />
                                 </div>
                               )}
-                              <span className="ms-auto">{controls}</span>
+                              <span className="ms-auto flex items-center gap-1">
+                                <span className="@max-[270px]:hidden">{editActions}</span>
+                                {controls}
+                                <button type="button" onClick={() => handleDeleteItem(node.id, item.id)} title="حذف البطاقة" aria-label="حذف البطاقة"
+                                  className="shrink-0 w-6 h-6 flex items-center justify-center text-[#8A857C] hover:text-[#B93829] cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+                              </span>
                             </div>
+                          </div>
                           </div>
                         ),
                       };

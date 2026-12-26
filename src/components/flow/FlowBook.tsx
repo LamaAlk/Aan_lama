@@ -10,8 +10,9 @@ import { BOOK_RATIO, DEFAULT_COVER, NOTEBOOK_W, coverBackground } from './FlowLa
 import { FlowOpening, OPEN_MS } from './FlowOpening';
 
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
-/** ارتفاع ما فوق النص وتحته في الورقة، وهامشا النص يمينًا ويسارًا */
-const CHROME = 136, SIDE = 68;
+/** هوامش الورقة (لمى): العنوان ١٥٪، المسبحة ١٩٪، الرموز ٦٪، وجانبا الورقة ٢١٪ من عرضها */
+const textWidth = (w: number) => Math.round(w * 0.79) - 30;
+const textHeight = (h: number) => Math.round(h * 0.6) - 4;
 const FLIP_MS = 1400;
 /** كم تسبق الورقةُ الإصبعَ */
 const GAIN = 1.8;
@@ -93,8 +94,8 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   /** ورقة ضيقة (الجوال): خط أصغر وهوامش أقل */
   const small = size.w > 0 && size.w <= 230;
   const parts = useMemo(() => (size.w ? cards.map((c) => ({
-    text: split(c.text, c.textClass, small ? 30 : c.lineHeight, size.w - (small ? 48 : SIDE), size.h - CHROME, small ? 15 : undefined),
-    extra: c.extra ? split(c.extra, 'font-alexandria text-[15px]', small ? 28 : 30, size.w - (small ? 48 : SIDE), size.h - CHROME, small ? 14 : undefined) : [],
+    text: split(c.text, c.textClass, small ? 30 : c.lineHeight, textWidth(size.w), textHeight(size.h), small ? 15 : undefined),
+    extra: c.extra ? split(c.extra, 'font-alexandria text-[15px]', small ? 28 : 30, textWidth(size.w), textHeight(size.h), small ? 14 : undefined) : [],
   })) : []), [stamp, size, fonts]); // eslint-disable-line react-hooks/exhaustive-deps
   const cardPages = parts.flatMap((p, i) => {
     const c = cards[i];

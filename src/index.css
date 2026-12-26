@@ -586,6 +586,10 @@ html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > di
 html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][aria-label][aria-label][aria-label],
 html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][aria-label][aria-label][aria-label] svg { color: #fff !important; }
 
+/* هوامش ورقة الذكر: جهة الكعب أوسع */
+.aan-card { padding: 0 13% 0 8%; }
+.flow-sheet-r .aan-card { padding: 0 8% 0 13%; }
+
 /* ظهر الورقة أثناء قلبها */
 .flow-book .flow-back .flow-sheet { transform: none !important; }
 .flow-book .flow-back .flow-sheet > :not([data-hole]) { opacity: 0 !important; }

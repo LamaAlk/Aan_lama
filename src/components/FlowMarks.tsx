@@ -12,7 +12,7 @@ const SAGE = '#7E9A86'; // has sources
  * Tapping it lists the sources; each opens a Google search that shows the source itself.
  */
 /** رسالة منبثقة وسط الشاشة، خارج الورقة حتى لا تُقص */
-const Popup: React.FC<{ onClose: () => void; children: React.ReactNode }> = ({ onClose, children }) => {
+export const Popup: React.FC<{ onClose: () => void; children: React.ReactNode }> = ({ onClose, children }) => {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', esc);
