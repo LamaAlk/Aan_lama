@@ -61,7 +61,6 @@ export function FlowOpening({ w, h, spread, color, title, count, left, right, on
         <div className="aan-o-board absolute" style={{ left: -9, width: w + 9, top: -8, height: h + 20, borderRadius: '10px 4px 4px 10px', boxShadow: '0 18px 34px rgba(0,0,0,.45)', '--T': `${-T}px`, ...coverBackground(color) } as React.CSSProperties} />
         <div className="aan-o-side absolute top-0" style={{ left: 0, width: T, height: h, transformOrigin: '0 50%', transform: 'rotateY(90deg)', background: edges(90) }} />
         <div className="aan-o-side absolute left-0" style={{ width: w, height: T, top: h - T, transformOrigin: '50% 100%', transform: 'rotateX(-90deg)', background: edges(180) }} />
-        <div className="aan-o-side absolute top-0 left-0" style={{ width: w, height: T, transformOrigin: '50% 0', transform: 'rotateX(90deg)', background: edges(0) }} />
         {/* كعب الدفتر */}
         <div className="aan-o-side absolute top-0" style={{ left: spineX - T, width: T, height: h, transformOrigin: '100% 50%', transform: 'rotateY(-90deg)', ...coverBackground(color, 90) }} />
         {/* الورقة التي تحت الغلاف، وعليها ظل ما يُرفع عنها */}
