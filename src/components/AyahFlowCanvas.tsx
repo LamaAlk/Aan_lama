@@ -1145,7 +1145,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
     const toggleRotatePerAyah=()=>{onChangeFlowState(prev=>({...prev,playback:{...prev.playback,rotateReciterPerAyah:!prev.playback.rotateReciterPerAyah,rotateReciterPerRep:false,rotateReciterPerCard:false}}));};
     /** القراءة المختلفة: كل آية أو كل بطاقة أو كل كرة؛ والنقر على المختار يرجع إلى قارئ واحد */
     const rotation = playback.rotateReciterPerAyah ? 'ayah' : playback.rotateReciterPerCard ? 'card' : playback.rotateReciterPerRep ? 'rep' : '';
-    const pickRotation = (mode: 'ayah' | 'card' | 'rep') => onChangeFlowState((prev) => {
+    const pickRotation = (mode: 'ayah' | 'card' | 'rep' | '') => onChangeFlowState((prev) => {
       const on = rotation === mode ? '' : mode;
       return { ...prev, playback: { ...prev.playback, rotateReciterPerAyah: on === 'ayah', rotateReciterPerCard: on === 'card', rotateReciterPerRep: on === 'rep' } };
     });
