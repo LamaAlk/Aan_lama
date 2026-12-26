@@ -1098,7 +1098,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     return Array.from(map.values());
   }, [ayahs, tokens]);
 
-  const pick = 'h-8 min-w-0 rounded-md bg-[#F1F1F1] dark:bg-[#23201B] text-[12px] text-[#1C1917] dark:text-[#F2ECE0] px-1 sm:px-1.5 cursor-pointer';
+  const pick = 'h-9 min-w-0 rounded-md bg-white dark:bg-[#23201B] text-[12px] text-[#1C1917] dark:text-[#F2ECE0] px-1 sm:px-1.5 cursor-pointer';
   const stopAll = () => {
     stopListening();
     stopHelperAudio();
@@ -1112,7 +1112,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   return (
     <div dir="rtl" className="flex-1 min-h-0 w-full flex flex-col gap-2 p-2 overflow-hidden bg-[#F1F1F1] dark:bg-[#11100D]">
       {/* الشريط العلوي: السورة، الآيات، القارئ (وأول خياراته التصحيح الصوتي التلقائي)، مدة الانتظار؛ في صف واحد */}
-      <div className={`${bar} py-2 px-1.5 flex items-center justify-center gap-1 sm:gap-2`}>
+      <div className="shrink-0 flex items-center justify-center gap-1 sm:gap-2">
         <select
           aria-label="السورة"
           value={selectedSurahNum}
