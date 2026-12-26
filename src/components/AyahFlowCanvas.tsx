@@ -44,7 +44,6 @@ import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, Headphones, ImagePlus } from 'lucide-react';
 import { FlowNotebookCover, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
 import { FlowShelf, DEFAULT_SHELVES } from './flow/FlowShelf';
-import type { Vase } from './flow/FlowVase';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
 import { CARDS_VERSION, renewCards } from '../data/tahsinCard';
@@ -93,8 +92,6 @@ interface AyahFlowCanvasProps {
   onPlaybackChange?: (isPlaying: boolean) => void;
   onOpenVerseInQuran?: (surahNumber: number, ayahNumber: number) => void;
   /** فازات أذكار المسبحة على الرفوف */
-  vases?: Vase[];
-  onOpenVase?: (vase: Vase) => void;
 }
 
 interface QueueEntry {
@@ -282,8 +279,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       onCloseReciterSettings,
       onPlaybackChange,
       onOpenVerseInQuran,
-      vases,
-      onOpenVase,
     },
     ref
   ) => {
@@ -1239,8 +1234,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         {shareNode && <CardShareDialog node={shareNode} onClose={() => setShareNode(null)} />}
         {/* رف الدفاتر */}
         <FlowShelf
-          vases={vases}
-          onVase={onOpenVase}
           books={nodes.map((n, i) => ({ id: n.id, name: groupLabel(n.title, i + 1), count: n.items.length, color: n.color, shelfId: n.shelfId }))}
           shelves={flowState.shelves?.length ? flowState.shelves : DEFAULT_SHELVES}
           onMove={(id, shelfId) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === id ? { ...n, shelfId } : n)) }))}

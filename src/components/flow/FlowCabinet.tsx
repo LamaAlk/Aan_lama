@@ -4,7 +4,6 @@
  * وعن يمينه خزانة بخمسة رفوف تُرى من الأمام.
  */
 import React from 'react';
-import { FlowVase, type Vase } from './FlowVase';
 import { DEFAULT_COVER, inkOn } from './FlowLayers';
 import type { Shelf, ShelfBook } from './FlowShelf';
 import cabinet from '../../assets/flow/cabinet.webp';
@@ -36,7 +35,7 @@ const F0 = 0.14, F1 = 0.9, CONVERGE = 0.056;
 const seed = (id: string) => [...id].reduce((a, c) => a + c.charCodeAt(0), 0);
 const pts = (...p: number[][]) => p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
-export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, vases, onVase, bookProps }: {
+export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, bookProps }: {
   w: number;
   h: number;
   books: ShelfBook[];
@@ -46,8 +45,6 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
   page: number;
   onPage: (page: number) => void;
   onPick: (id: string) => void;
-  vases: Vase[];
-  onVase?: (vase: Vase) => void;
   bookProps?: (id: string) => React.HTMLAttributes<HTMLElement>;
 }) {
   const L = w > h ? WIDE : TALL, ROWS = L.rows;
@@ -60,12 +57,9 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
     const shelf = shelves[index];
     const D = r.depth * sy, yb = r.front * sy - D * F0, ceil = r.top * sy;
     const room = yb - ceil;
-    // الفازات تتوزع على خانات الخزانة الأولى كلها
-    const mine = at === 0 ? vases.filter((_, i) => i % ROWS.length === row) : [];
-    const vaseW = 52;
     const here = shelf ? books.filter((b) => home(b) === shelf.id) : [];
     const thick = here.map((b) => Math.min(60, 36 + b.count));
-    const space = (L.right - L.left) * sx - 20 - mine.length * vaseW;
+    const space = (L.right - L.left) * sx - 20;
     const fit = Math.min(1, space / (thick.reduce((a, t) => a + t + 2, 0) || 1));
     let x = L.right * sx - 10;
     const placed = here.map((book, i) => {
@@ -74,7 +68,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
       x = x0 - 2;
       return { book, x0, x1, H };
     });
-    return { row, D, yb, room, mine, vaseW, placed };
+    return { row, D, yb, room, placed };
   });
 
   return (
@@ -140,17 +134,6 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
           </g>
         ))}
       </svg>
-
-      {/* الفازات عند الطرف الآخر من الرف، في منتصف عمقه، بلا كتابة */}
-      {rows.map(({ row, D, room, mine, vaseW }) => (
-        <div key={row} className="absolute flex items-end" style={{ left: (L.left + 6) * sx, top: ROWS[row].front * sy - D * 0.5 - room * 0.62, height: room * 0.62 }}>
-          {mine.map((v) => (
-            <div key={v.name} style={{ width: vaseW, display: 'flex', justifyContent: 'center', filter: 'drop-shadow(0 2px 2px rgba(0,0,0,.55))' }}>
-              <FlowVase vase={v} index={vases.indexOf(v)} h={room * 0.62} onOpen={() => onVase?.(v)} bare />
-            </div>
-          ))}
-        </div>
-      ))}
 
       {pages > 1 && (
         <div className="absolute flex items-center justify-center gap-4" style={{ top: L.dots * sy, left: L.left * sx, width: (L.right - L.left) * sx }}>

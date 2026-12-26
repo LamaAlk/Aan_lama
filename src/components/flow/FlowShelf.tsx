@@ -3,7 +3,6 @@
  * يُخصَّص لون كل دفتر.
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Vase } from './FlowVase';
 import { FlowCabinet } from './FlowCabinet';
 import { BOOK_RATIO, NOTEBOOK_W, DEFAULT_COVER, coverBackground, inkOn } from './FlowLayers';
 
@@ -61,12 +60,9 @@ function Pulled({ book, width, children }: { book: ShelfBook; width: number; chi
   );
 }
 
-export function FlowShelf({ books, shelves, selectedId, onSelect, onOpen, onColor, onMove, renderCover, bookProps, vases = [], onVase, reading }: {
+export function FlowShelf({ books, shelves, selectedId, onSelect, onOpen, onColor, onMove, renderCover, bookProps, reading }: {
   /** دفتر مفتوح الآن: يختفي المسحوب من خلفه */
   reading?: boolean;
-  /** فازات الورد، تتوزع على الرفوف */
-  vases?: Vase[];
-  onVase?: (vase: Vase) => void;
   books: ShelfBook[];
   shelves: Shelf[];
   selectedId: string | null;
@@ -104,7 +100,7 @@ export function FlowShelf({ books, shelves, selectedId, onSelect, onOpen, onColo
     <div ref={root} dir="rtl" className="relative w-full h-full overflow-hidden">
       {area.screenH > 0 && (
         <FlowCabinet w={area.screenW} h={area.screenH} books={books} shelves={shelves} home={home} hiddenId={selectedId} page={page} onPage={setPage}
-          onPick={onSelect} vases={vases} onVase={onVase} bookProps={bookProps} />
+          onPick={onSelect} bookProps={bookProps} />
       )}
 
       {pulled && !reading && area.h > 0 && (
