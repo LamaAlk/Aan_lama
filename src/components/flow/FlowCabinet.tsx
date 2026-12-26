@@ -1,5 +1,5 @@
 /**
- * ذكر فلو: مكتبة ليلية تملأ الشاشة، رفوف خشب مرئية من الأمام وتحت كل رف خيط إنارة، والدفاتر واقفة نحيفة جدًا.
+ * ذكر فلو: مكتبة ليلية تملأ الشاشة، رفوف خشب مرئية من الأمام، والدفاتر واقفة نحيفة جدًا.
  * بالطول (الجوال): أربعة رفوف على الشاشة كلها. بالعرض (الايباد والكمبيوتر): لوح خشب كالطاولة يُفتح عليه الدفتر،
  * وعن يمينه المكتبة بخمسة رفوف.
  */
@@ -41,7 +41,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
 
   const rows = Array.from({ length: count }, (_, row) => {
     const shelf = shelves[at * count + row];
-    const yb = box.top + pitch * (row + 1) - BOARD_H - 14; // سطح الرف، وتحته اللوح ثم الإنارة
+    const yb = box.top + pitch * (row + 1) - BOARD_H - 14; // سطح الرف، وتحته اللوح
     const room = pitch - BOARD_H - 22;
     const here = shelf ? books.filter((b) => home(b) === shelf.id) : [];
     const thick = here.map((b) => 19 + Math.min(7, Math.floor(b.count / 3)));
@@ -57,8 +57,6 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
     return { row, yb, placed };
   });
 
-  const bulbs = Math.max(3, Math.floor((right - left) / 38));
-
   return (
     <div dir="rtl" className="aan-cabinet fixed inset-0 select-none" style={wide ? { backgroundImage: `url(${board})`, backgroundSize: '100% 100%' } : { background: WALL }}>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 font-alexandria font-bold">
@@ -69,14 +67,10 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
             <stop offset=".7" stopColor="#000" stopOpacity="0" />
             <stop offset="1" stopColor="#000" stopOpacity=".34" />
           </linearGradient>
-          <radialGradient id="cab-glow">
-            <stop offset="0" stopColor="#ffd98a" stopOpacity=".75" />
-            <stop offset="1" stopColor="#ffd98a" stopOpacity="0" />
-          </radialGradient>
         </defs>
         <rect x={box.x} y={box.y} width={box.w} height={box.h} fill={WALL} />
         {rows.map(({ row, yb, placed }) => {
-          const under = yb + BOARD_H, step = (right - left) / bulbs;
+          const under = yb + BOARD_H;
           return (
             <g key={row}>
               {placed.map(({ book, x0, x1, H, lean }) => {
@@ -103,14 +97,6 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
               <rect x={box.x} y={yb} width={box.w} height={BOARD_H} fill={WOOD} />
               <rect x={box.x} y={yb} width={box.w} height="2" fill={WOOD_LIGHT} />
               <rect x={box.x} y={under} width={box.w} height="5" fill="#000" opacity=".3" />
-              {/* خيط الإنارة */}
-              <path d={`M${left} ${under + 3}${Array.from({ length: bulbs }, (_, i) => `Q${left + step * (i + 0.5)} ${under + 12} ${left + step * (i + 1)} ${under + 3}`).join('')}`} fill="none" stroke="#c9a46a" strokeOpacity=".45" />
-              {Array.from({ length: bulbs }, (_, i) => (
-                <g key={i} pointerEvents="none">
-                  <circle cx={left + step * (i + 0.5)} cy={under + 9} r="10" fill="url(#cab-glow)" />
-                  <circle cx={left + step * (i + 0.5)} cy={under + 9} r="2.2" fill="#ffe7ab" />
-                </g>
-              ))}
             </g>
           );
         })}
