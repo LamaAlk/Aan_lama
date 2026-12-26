@@ -212,27 +212,6 @@ const FlowAyahBracket: React.FC<{ side: 'right' | 'left'; className?: string }> 
   </svg>
 );
 
-/** Decorative rosette ornament next to Surah name */
-const FlowSurahRosette: React.FC<{ number: number; className?: string }> = ({
-  number,
-  className = 'w-4 h-4',
-}) => (
-  <span className={`relative inline-flex items-center justify-center shrink-0 ${className}`}>
-    <svg viewBox="0 0 32 32" fill="none" className="w-full h-full" aria-hidden="true">
-      <path
-        d="M16 2.5 L19.2 5.6 L23.6 4.7 L24.8 9.1 L28.9 11.4 L27.3 16 L28.9 20.6 L24.8 22.9 L23.6 27.3 L19.2 26.4 L16 29.5 L12.8 26.4 L8.4 27.3 L7.2 22.9 L3.1 20.6 L4.7 16 L3.1 11.4 L7.2 9.1 L8.4 4.7 L12.8 5.6 Z"
-        stroke="currentColor"
-        strokeWidth="1.45"
-        strokeLinejoin="round"
-      />
-      <circle cx="16" cy="16" r="6.8" stroke="currentColor" strokeWidth="1" opacity="0.55" />
-    </svg>
-    <span className="absolute inset-0 flex items-center justify-center text-[7px] font-quran font-bold leading-none pt-0.5">
-      {toAr(number)}
-    </span>
-  </span>
-);
-
 /** Dual-person swap icon matching the reciter selector icon in the mockup */
 const FlowReciterSwapIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
   <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
@@ -1434,21 +1413,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       const isRun = !isWritten && item.ayahEnd != null && item.ayahEnd !== item.ayahNumber;
                       const cardKind: FlowKind = isNote ? 'note' : isDua ? 'dua' : isWholeSurah ? 'surah' : isRun ? 'ayat' : 'ayah';
 
-                      const controls = (
-                        <div dir="ltr" className={'flex items-center gap-2.5 '+(isWritten?'hidden':'')}>
-                          <button
-                            type="button"
-                            onClick={() => (isItemPlaying ? stopPlayback() : handleTogglePlayGroup(node, item.id))}
-                            title={isItemPlaying ? 'إيقاف' : 'تشغيل من هذه البطاقة'}
-                            aria-label={isItemPlaying ? 'إيقاف' : 'تشغيل'}
-                            className={`w-5 h-5 rounded flex items-center justify-center transition-colors cursor-pointer ${
-                              isItemPlaying ? 'text-[#4B79C8] dark:text-[#8BB0EC]' : 'text-[#1A1917] dark:text-[#F3EFE7] hover:text-[#4B79C8]'
-                            }`}
-                          >
-                            {isItemPlaying ? <Pause className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current" />}
-                          </button>
-                        </div>
-                      );
 
                       const editActions = (
                         <div className="flex items-center justify-end gap-0.5 opacity-60 group-hover/card:opacity-100 transition-opacity">
@@ -1480,7 +1444,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                             <div className="shrink-0 h-[15%] flex items-end justify-center pb-1">
                               <PageTitle title={title || autoTitle(item.text) || FLOW_KIND_LABEL[cardKind]} onSave={(t) => patchItem(node.id, item.id, { title: t })} />
                             </div>
-                            <div dir="rtl" className={`flex-1 min-h-0 overflow-hidden flex items-start ${isCover ? '' : `aan-ruled ${isExtra ? 'aan-ruled-x' : ''}`}`}>
+                            <div className={`flex-1 min-h-0 flex flex-col ${isCover ? '' : `aan-ruled ${isExtra ? 'aan-ruled-x' : ''}`}`}>
+                            <div dir="rtl" className="flex-1 min-h-0 overflow-hidden flex items-start">
                             <div className={`w-full flex items-center justify-center gap-1.5 ${isCover ? 'h-full' : ''}`}>
                               {isCover ? (
                                 <SurahBookCover name={item.surahName} onClick={() => onOpenVerseInQuran?.(item.surahNumber, 1)} />
@@ -1500,11 +1465,11 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                             </div>
                             </div>
                             {/* نطاق المسبحة أسفل اليمين */}
-                            <div dir="ltr" className="shrink-0 h-[19%] flex items-end justify-end pb-[2px]">
+                            <div dir="ltr" className="shrink-0 h-[22.5%] flex items-end justify-end pb-[2px]">
                               {!isNote && <TallyCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} onReps={() => setOpenRepBadgeKey(repKey)} />}
                             </div>
                             {/* الرموز كلها تحت آخر سطر (السطر الأخير على ٩٤٪ من ارتفاع الورقة) */}
-                            <div dir="ltr" className="shrink-0 h-[6%] flex items-center">
+                            <div dir="ltr" className="shrink-0 h-[7%] flex items-center">
                               {/* رقم الصفحة، ثم ٢٠ بكسل وخط و٢٠ بكسل، ثم إعدادات الصفحة */}
                               <span className="shrink-0 font-alexandria font-bold tabular-nums leading-none text-[#1B1A18] dark:text-[#F3EFE7]" style={{ fontSize: 22 }}>{toAr(idx + 1)}</span>
                               <span aria-hidden="true" className="shrink-0 mx-[20px] w-px h-5 bg-current opacity-30" />
@@ -1513,21 +1478,17 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                               ) : (
                                 <div className="inline-flex items-center gap-1.5">
                                   {item.refs?.length ? <DuaRefsMark refs={item.refs} text={item.text} /> : null}
-                                  <button type="button" onClick={() => openAyahPicker({ mode: 'edit-item', nodeId: node.id, itemId: item.id }, item)} title="تعديل السورة والآية" aria-label="تعديل السورة والآية"
-                                    className="w-6 h-8 flex items-center justify-center text-[#4A4742] dark:text-[#BDB6A8] cursor-pointer">
-                                    <FlowSurahRosette number={item.ayahNumber} className="w-4 h-4" />
-                                  </button>
                                   <SourceMark verified={item.verified} surah={item.surahName} from={item.ayahNumber} to={item.ayahEnd ?? item.ayahNumber}
                                     onOpen={onOpenVerseInQuran ? () => onOpenVerseInQuran(item.surahNumber, item.ayahNumber) : undefined} />
                                   <VerseCheckMark verified={item.verified} onUseMushaf={() => handleUseMushafText(node.id, item)} />
                                 </div>
                               )}
                               <span className="ms-auto flex items-center gap-1">
-                                <span className="@max-[270px]:hidden">{editActions}</span>
-                                {controls}
+                                {editActions}
                                 <button type="button" onClick={() => handleDeleteItem(node.id, item.id)} title="حذف البطاقة" aria-label="حذف البطاقة"
                                   className="shrink-0 w-6 h-6 flex items-center justify-center text-[#8A857C] hover:text-[#B93829] cursor-pointer"><X className="w-3.5 h-3.5" /></button>
                               </span>
+                            </div>
                             </div>
                           </div>
                           </div>
