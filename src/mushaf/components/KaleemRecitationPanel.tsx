@@ -116,6 +116,9 @@ export function loadSavedReports(): RecitationReport[] {
   return [];
 }
 
+const CALIBRATION_SEEN_KEY = 'kaleem_calibration_seen_v1';
+const calibrationSeen = () => { try { return !!localStorage.getItem(CALIBRATION_SEEN_KEY); } catch { return false; } };
+
 interface KaleemRecitationPanelProps {
   currentQuranPage: number;
   bookmarks: MushafBookmark[];
@@ -271,7 +274,9 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   const supervisor = bridge?.friends.find((f) => f.uid === supervisorUid) ?? null;
   const [sendingReport, setSendingReport] = useState(false);
   const lastSpokenRef = useRef('');
-  const [showCalibration, setShowCalibration] = useState(() => loadVoiceThreshold() === Infinity);
+  const [showCalibration, setShowCalibration] = useState(() => loadVoiceThreshold() === Infinity && !calibrationSeen());
+  // التهيئة تظهر من نفسها مرة واحدة، وبعدها من كلمتها أعلى الشاشة
+  useEffect(() => { try { localStorage.setItem(CALIBRATION_SEEN_KEY, '1'); } catch { /* private window */ } }, []);
   const thresholdRef = useRef(loadVoiceThreshold());
   const lastVoiceAtRef = useRef(0);
   const autoHelperRef = useRef(autoHelperOnStop);
@@ -1201,7 +1206,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         </select>
       </div>
 
-      <div className="shrink-0 flex items-center justify-center gap-1.5">
+      <div className="relative shrink-0 flex items-center justify-center gap-1.5">
+        {!isListening && <button type="button" onClick={() => setShowCalibration(true)} className="absolute right-1 text-[10.5px] leading-5 text-[#5F6562] dark:text-[#A39A8B] cursor-pointer after:absolute after:-inset-2.5">التهيئة</button>}
         <h1 className="text-[10.5px] font-bold leading-5">{kind === 'echo' ? `${title} · ${how}` : title}</h1>
         <button type="button" onClick={() => setGuide(true)} aria-label="شرح الشاشة والأيقونات" title="شرح الشاشة والأيقونات"
           className="relative shrink-0 w-5 h-5 rounded-full bg-white dark:bg-[#23201B] text-[12px] font-bold leading-none flex items-center justify-center cursor-pointer after:absolute after:-inset-2.5">!</button>
@@ -1373,9 +1379,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         {notice && <p className="absolute top-2 inset-x-3 text-center text-xs text-[#B91C1C]">{notice}</p>}
       </main>
 
-      {/* تحت المصحف: التهيئة · أنا مستعد · أنماط الحفظ */}
+      {/* تحت المصحف: أنا مستعد · أنماط الحفظ */}
       <div className="relative shrink-0 h-11 flex items-center justify-center">
-        {!isListening && !hasSession && <button type="button" onClick={() => setShowCalibration(true)} className="absolute right-1 h-11 px-2 text-[11px] text-[#5F6562] dark:text-[#A39A8B] cursor-pointer">التهيئة</button>}
         {!isListening && !hasSession && <button type="button" onClick={onShowIntro} className="absolute left-1 h-11 px-2 text-[11px] text-[#5F6562] dark:text-[#A39A8B] cursor-pointer">أنماط الحفظ</button>}
         <div className="flex items-center gap-2 whitespace-nowrap">
           <button
