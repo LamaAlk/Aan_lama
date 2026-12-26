@@ -32,14 +32,41 @@ export function tapsToday(item: AyahFlowItem): number {
   return item.tapped?.day === todayKey() ? Math.min(reps, item.tapped.n) : 0;
 }
 
+function nextTap(item: AyahFlowItem): Partial<AyahFlowItem> {
+  const reps = item.repetitions || 1, n = tapsToday(item), day = todayKey();
+  if (n >= reps) return { doneOn: undefined, tapped: { day, n: 0 } };
+  return { tapped: { day, n: n + 1 }, ...(n + 1 >= reps ? { doneOn: day } : {}) };
+}
+
+/** مسبحة البطاقة التي لها تكرار: حبة لكل تكرار حتى ٣٣، وما زاد تتوزع نسبته على الحبات */
+export const RepRing: React.FC<{ item: AyahFlowItem; onChange: (patch: Partial<AyahFlowItem>) => void; className?: string }> = ({ item, onChange, className = '' }) => {
+  const reps = item.repetitions || 1, n = tapsToday(item), full = n >= reps;
+  const beads = Math.min(reps, 33), lit = reps > 33 ? Math.floor((n / reps) * beads) : n;
+  const size = Math.min(6.4, (Math.PI * 84) / beads / 2 - 0.5);
+  return (
+    <button type="button" dir="rtl" onClick={() => onChange(nextTap(item))} style={{ touchAction: 'manipulation' }}
+      aria-label={full ? `اكتمل العدد ${toAr(reps)}، والنقر يبدأ من جديد` : `مسبحة: ${toAr(n)} من ${toAr(reps)}`}
+      title={full ? 'اكتمل العدد، والنقر يبدأ من جديد' : 'كل نقرة حبة'}
+      className={`relative shrink-0 aspect-square rounded-full grid place-items-center cursor-pointer select-none active:scale-[.97] transition-transform ${className}`}>
+      <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full" aria-hidden="true">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="0.8" opacity="0.25" />
+        {Array.from({ length: beads }, (_, i) => {
+          const a = (i / beads) * Math.PI * 2 - Math.PI / 2, on = i < lit;
+          return <circle key={i} cx={50 + 42 * Math.cos(a)} cy={50 + 42 * Math.sin(a)} r={on ? size : size * 0.72} opacity={on ? 1 : 0.28} fill={full ? '#2F6F6A' : 'currentColor'} style={{ transition: 'r .2s, opacity .2s' }} />;
+        })}
+      </svg>
+      <span className="relative flex flex-col items-center font-alexandria tabular-nums leading-none">
+        <span className="font-bold" style={{ fontSize: 28, color: full ? '#2F6F6A' : undefined }}>{toAr(n)}</span>
+        <span className="mt-1.5 opacity-60" style={{ fontSize: 12 }}>/ {toAr(reps)}</span>
+      </span>
+    </button>
+  );
+};
+
 /** مربع العد: كل نقرة تكرار، وعند اكتمال العدد تُحسب البطاقة مقروءة اليوم، والنقر بعدها يبدأ من جديد */
 export const RepCounter: React.FC<{ item: AyahFlowItem; onChange: (patch: Partial<AyahFlowItem>) => void }> = ({ item, onChange }) => {
   const reps = item.repetitions || 1, n = tapsToday(item), full = n >= reps;
-  const tap = () => {
-    const day = todayKey();
-    if (full) onChange({ doneOn: undefined, tapped: { day, n: 0 } });
-    else onChange({ tapped: { day, n: n + 1 }, ...(n + 1 >= reps ? { doneOn: day } : {}) });
-  };
+  const tap = () => onChange(nextTap(item));
   return (
     <button type="button" dir="rtl" onClick={tap}
       aria-label={full ? `اكتمل العدد ${toAr(reps)}، والنقر يبدأ من جديد` : `عد التكرار: ${toAr(n)} من ${toAr(reps)}`}

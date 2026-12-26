@@ -5,7 +5,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PageFlip } from 'page-flip';
 import { BookX, ChevronLeft, ChevronRight } from 'lucide-react';
-import { BOOK_RATIO } from './FlowLayers';
+import { BOOK_RATIO, DEFAULT_COVER, coverBackground } from './FlowLayers';
 
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 /** ارتفاع ما فوق النص وتحته في الورقة، وهامشا النص يمينًا ويسارًا */
@@ -57,9 +57,10 @@ interface FlipInside {
   animateFlippingTo(from: Point, to: Point, turned: boolean): void;
 }
 
-export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmptyClick?: () => void; className?: string; title?: string; onClose?: () => void; footer?: React.ReactNode }> = ({ cards, activeKey, onEmptyClick, className = '', title, onClose, footer }) => {
+export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmptyClick?: () => void; className?: string; title: string; color?: string; onClose?: () => void; onCard?: (key: string) => void }> = ({ cards, activeKey, onEmptyClick, className = '', title, color = DEFAULT_COVER, onClose, onCard }) => {
   const box = useRef<HTMLDivElement>(null), mount = useRef<HTMLDivElement>(null), live = useRef<HTMLDivElement>(null), next = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
+  /** wide: يتسع المكان للغلاف المفتوح بجانب الورقة؛ وعلى الجوال تظهر الورقة وحدها */
+  const [size, setSize] = useState({ w: 0, h: 0, wide: false });
   const [fonts, setFonts] = useState(0);
   const [index, setIndex] = useState(0);
   const [turn, setTurn] = useState<Turn | null>(null);
@@ -68,8 +69,9 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     const el = box.current;
     if (!el) return;
     const read = () => {
-      const w = Math.floor(Math.min(440, el.clientWidth, (el.clientHeight - 80) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
-      setSize((s) => (s.w === w && s.h === h ? s : { w, h }));
+      const wide = el.clientWidth >= 560;
+      const w = Math.floor(Math.min(440, wide ? el.clientWidth / 1.95 : el.clientWidth, (el.clientHeight - 48) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
+      setSize((s) => (s.w === w && s.h === h && s.wide === wide ? s : { w, h, wide }));
     };
     read();
     const ro = new ResizeObserver(read);
@@ -218,14 +220,16 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     release.current();
   };
 
+  const current = pages[at]?.key;
+  useEffect(() => { if (current) onCard?.(current); }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const page = (i: number) => pages[i]?.node() ?? null;
   const cardNo = pages[at] ? cards.findIndex((c) => c.key === pages[at].key) + 1 : 0;
   return (
     <div ref={box} className={`w-full h-full min-h-0 flex flex-col items-center justify-center ${className}`}
       onClick={(e) => { if (e.target === e.currentTarget) onEmptyClick?.(); }}>
       {size.h > 0 && (
-        <div className="aan-cards-out w-full flex flex-col items-center">
-          {title && <h2 dir="rtl" className="h-8 max-w-full truncate font-alexandria font-bold text-[#1B1A18] dark:text-[#F3EFE7]" style={{ fontSize: 17 }}>{title}</h2>}
+        <div dir="ltr" className="relative flex flex-col items-start" style={{ width: Math.round(size.w * (size.wide ? 1.9 : 1)) }}>
           <div role="group" aria-roledescription="كتاب" aria-label={`البطاقة ${toAr(cardNo)} من ${toAr(cards.length)}`} tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'ArrowLeft') go(at + 1); if (e.key === 'ArrowRight') go(at - 1); }}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
@@ -234,11 +238,21 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             {turn && <div ref={next} aria-hidden="true" className="flow-sheet absolute inset-0 invisible">{page(turn.to)}</div>}
             <div ref={mount} aria-hidden="true" className={`absolute inset-0 z-20 ${turn ? '' : 'hidden'}`} style={{ clipPath: 'inset(-16px 0)' }} />
           </div>
-          <div dir="rtl" className="h-10 mt-1 flex items-center justify-center gap-2 font-alexandria text-[#4A4742] dark:text-[#CFC8BA]" style={{ fontSize: 13 }}>
+          {/* الغلاف ينفتح يمينًا من الكعب، وبطانته عليها اسم الدفتر */}
+          <div aria-hidden="true" className="pointer-events-none absolute top-0 z-30" style={{ left: size.w, width: size.w, height: size.h, perspective: 1900, perspectiveOrigin: '-30% 45%' }}>
+            <div className="aan-cover-leaf absolute inset-0">
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 font-alexandria text-[#3B362D]" dir="rtl"
+                style={{ backfaceVisibility: 'hidden', borderRadius: '0 10px 10px 0', background: 'linear-gradient(90deg,rgba(0,0,0,.32),rgba(0,0,0,.05) 12%,rgba(255,255,255,.12) 60%,rgba(0,0,0,.1)), #d8cdb6' }}>
+                <span className="font-bold" style={{ fontSize: 24, lineHeight: 1.5 }}>{title}</span>
+                <span className="mt-2 opacity-70" style={{ fontSize: 13 }}>{toAr(cards.length)} بطاقة</span>
+              </div>
+              <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderRadius: '10px 0 0 10px', ...coverBackground(color) }} />
+            </div>
+          </div>
+          <div dir="rtl" className="h-10 mt-1 flex items-center justify-center gap-2 font-alexandria text-[#4A4742] dark:text-[#CFC8BA]" style={{ fontSize: 13, width: size.w }}>
             <button type="button" aria-label="الورقة السابقة" disabled={at === 0} onClick={() => go(at - 1)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronRight size={20} /></button>
             <span className="min-w-[70px] text-center tabular-nums">{toAr(cardNo)} / {toAr(cards.length)}</span>
             <button type="button" aria-label="الورقة التالية" disabled={at >= count - 1} onClick={() => go(at + 1)} className="w-11 h-10 grid place-items-center cursor-pointer disabled:opacity-25"><ChevronLeft size={20} /></button>
-            {footer}
             {onClose && <button type="button" aria-label="إغلاق الدفتر" title="إغلاق الدفتر" onClick={onClose} className="w-11 h-10 grid place-items-center cursor-pointer"><BookX size={18} /></button>}
           </div>
         </div>

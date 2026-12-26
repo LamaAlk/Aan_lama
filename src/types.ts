@@ -431,6 +431,8 @@ export interface AyahFlowPlaybackSettings {
   selectedReciterId: string;
   rotateReciterPerRep: boolean;
   rotateReciterPerAyah?: boolean;
+  /** قارئ مختلف لكل بطاقة، بكل تكرارها */
+  rotateReciterPerCard?: boolean;
   favoriteReciterIds: string[];
   /** The recitation volume, 0 … 1 (default 1). */
   volume?: number;

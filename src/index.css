@@ -524,6 +524,11 @@ select:focus, select:focus-visible { outline: none; }
 .aan-notebook-front :is(button, button span) { color: var(--ink) !important; }
 .aan-notebook-front button:hover, .aan-notebook-front button[aria-pressed="true"] { background: rgba(255,255,255,.18); }
 
+/* غلاف الدفتر المفتوح: يبدأ مطبقًا على الورقة وينفتح يمينًا */
+.aan-cover-leaf { transform-style: preserve-3d; transform-origin: 0 50%; transform: rotateY(-34deg); animation: aan-cover-open 1s cubic-bezier(.35,.05,.2,1) both; }
+@keyframes aan-cover-open { from { transform: rotateY(-179deg); } to { transform: rotateY(-34deg); } }
+@media (prefers-reduced-motion: reduce) { .aan-cover-leaf { animation: none; } }
+
 /* أوراق الملف المفتوح: ورقة بيضاء يميل ظلها عند الكعب يمينًا، وتحتها حواف بقية الأوراق */
 .flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.13), rgba(0,0,0,.035) 14px, rgba(0,0,0,0) 34px), #fff; overflow: hidden; }
 .dark .flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 14px, rgba(0,0,0,0) 34px), #1d1b18; }

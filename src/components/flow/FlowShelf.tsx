@@ -26,6 +26,36 @@ const CASE_COLORS = ['#d9d2c3', '#e7b9c6', '#b9cdb9', '#b7c6da', '#8a6a4d', '#ef
 /** اختلاف ثابت في أطوال الدفاتر كما على الرف */
 const tall = (id: string) => 0.86 + ([...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 8) * 0.02;
 
+/** زاوية التفاف الكتاب على الرف: المؤشر عليه يظهر غلافه، ويلتفت جاراه إليه */
+const TURN = [62, 38, 26], REST = 18;
+
+/** كتاب واقف على الرف مجسمًا: الكعب للأمام، والغلاف عن يساره لأنه كتاب عربي */
+function StandingBook({ book, h, near, onPick, onNear, hidden, extra }: { book: ShelfBook; h: number; near: number; onPick: () => void; onNear: (on: boolean) => void; hidden: boolean; extra?: React.HTMLAttributes<HTMLElement> }) {
+  const color = book.color || DEFAULT_COVER, ink = inkOn(color);
+  const t = Math.round(Math.min(46, 24 + book.count * 0.8)), cw = Math.round(h * BOOK_RATIO);
+  const deg = TURN[near] ?? REST, a = (deg * Math.PI) / 180;
+  const edge = Math.round(cw * Math.sin(a)), width = edge + Math.round(t * Math.cos(a));
+  const move = 'transform .45s cubic-bezier(.2,.8,.3,1), left .45s cubic-bezier(.2,.8,.3,1)';
+  return (
+    <button type="button" {...extra} aria-label={`دفتر ${book.name}`} title={book.name} onClick={onPick}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') onNear(true); }} onPointerLeave={() => onNear(false)} onFocus={() => onNear(true)} onBlur={() => onNear(false)}
+      className={`relative shrink-0 cursor-pointer font-alexandria font-bold focus:outline-none ${hidden ? 'invisible' : ''}`}
+      style={{ width, height: h, perspective: 900, perspectiveOrigin: '50% 30%', color: ink, transition: 'width .45s cubic-bezier(.2,.8,.3,1)' }}>
+      <span aria-hidden="true" className="absolute top-0 h-full flex flex-col items-center justify-center text-center px-2 overflow-hidden motion-reduce:!transition-none"
+        style={{ width: cw, left: edge - cw, transformOrigin: '100% 50%', transform: `rotateY(${deg - 90}deg)`, transition: move, borderRadius: '5px 0 0 3px', ...coverBackground(color, 120) }}>
+        <span className="line-clamp-3" style={{ fontSize: 13, lineHeight: 1.4 }}>{book.name}</span>
+      </span>
+      <span className="absolute top-0 h-full flex items-center justify-center overflow-hidden motion-reduce:!transition-none"
+        style={{ width: t, left: edge, transformOrigin: '0 50%', transform: `rotateY(${deg}deg)`, transition: move, borderRadius: '0 3px 1px 0', ...coverBackground(color, 90) }}>
+        {['8%', '88%'].map((top) => (
+          <span key={top} aria-hidden="true" className="absolute inset-x-0" style={{ top, height: 4, background: 'linear-gradient(180deg,rgba(255,255,255,.3),rgba(0,0,0,.45))' }} />
+        ))}
+        <span className="truncate" style={{ writingMode: 'vertical-rl', maxHeight: '72%', fontSize: 12 }}>{book.name}</span>
+      </span>
+    </button>
+  );
+}
+
 function Swatches({ label, colors, value, onPick }: { label: string; colors: string[]; value: string; onPick: (c: string) => void }) {
   return (
     <div role="group" aria-label={label} className="flex items-center justify-center flex-wrap gap-2">
@@ -83,6 +113,7 @@ export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, 
   const root = useRef<HTMLDivElement>(null);
   const [area, setArea] = useState({ w: 0, h: 0 });
   const [painting, setPainting] = useState(false);
+  const [nearId, setNearId] = useState<string | null>(null);
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -130,19 +161,12 @@ export function FlowShelf({ books, shelves, caseColor = CASE_COLOR, selectedId, 
                     <button type="button" aria-label={`إزالة ${shelf.name}`} title="إزالة الرف" onClick={() => onShelves(shelves.filter((s) => s.id !== shelf.id))} className="w-7 h-7 grid place-items-center cursor-pointer"><X size={14} /></button>
                   )}
                 </div>
-                <div className="flex-1 min-h-0 flex items-end gap-[2px] px-3 overflow-x-auto overflow-y-hidden" style={{ scrollbarWidth: 'none' }}>
-                  {here.map((book) => {
-                    const color = book.color || DEFAULT_COVER;
-                    const t = Math.round(Math.min(46, 24 + book.count * 0.8));
+                <div className="flex-1 min-h-0 flex items-end gap-[5px] px-3 overflow-x-auto overflow-y-hidden" style={{ scrollbarWidth: 'none' }}>
+                  {here.map((book, i) => {
+                    const at = here.findIndex((b) => b.id === nearId);
                     return (
-                      <button key={book.id} type="button" {...bookProps?.(book.id)} aria-label={`دفتر ${book.name}`} title={book.name} onClick={() => onSelect(book.id)}
-                        className={`relative shrink-0 flex items-center justify-center overflow-hidden font-alexandria font-bold cursor-pointer transition-transform duration-300 hover:-translate-y-2 motion-reduce:transition-none ${book.id === selectedId ? 'invisible' : ''}`}
-                        style={{ width: t, height: Math.round(bookH * tall(book.id)), borderRadius: '4px 4px 1px 1px', color: inkOn(color), ...coverBackground(color, 90) }}>
-                        {['8%', '88%'].map((top) => (
-                          <span key={top} aria-hidden="true" className="absolute inset-x-0" style={{ top, height: 4, background: 'linear-gradient(180deg,rgba(255,255,255,.3),rgba(0,0,0,.45))' }} />
-                        ))}
-                        <span className="truncate" style={{ writingMode: 'vertical-rl', maxHeight: '72%', fontSize: 12 }}>{book.name}</span>
-                      </button>
+                      <StandingBook key={book.id} book={book} h={Math.round(bookH * tall(book.id))} near={at < 0 ? 9 : Math.abs(at - i)} hidden={book.id === selectedId}
+                        onPick={() => onSelect(book.id)} onNear={(on) => setNearId((cur) => (on ? book.id : cur === book.id ? null : cur))} extra={bookProps?.(book.id)} />
                     );
                   })}
                 </div>

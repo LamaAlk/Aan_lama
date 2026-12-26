@@ -38,7 +38,7 @@ import { LibraryVerseItem } from '../data/libraryData';
 import { SURAHS_META } from '../utils/quranData';
 import { DuaRefsMark, VerseCheckMark } from './FlowMarks';
 import { FlowBook, type BookCard } from './flow/FlowBook';
-import { cardTitle, numberedText, RepCounter } from './flow/FlowCardParts';
+import { cardTitle, numberedText, RepCounter, RepRing } from './flow/FlowCardParts';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
 import { FlowNotebookCover, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
@@ -408,18 +408,19 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         const approx=wordCount?Math.max(2,wordCount*0.85/count):8;
         for(let rep=0;rep<Math.max(1,Math.min(999,item.repetitions||1));rep++){
           for(let ayah=item.ayahNumber;ayah<=end;ayah++){
-            const reader=pool[(start+((playback.rotateReciterPerAyah||playback.rotateReciterPerRep)?step:0))%pool.length];
+            const reader=pool[(start+((playback.rotateReciterPerAyah||playback.rotateReciterPerRep||playback.rotateReciterPerCard)?step:0))%pool.length];
             const known=knownDurations[durationKey(reader.id,item.surahNumber,ayah)];
             seconds+=(known??approx)/(reader.playbackRate||1);
             if(known===undefined)unknown++;
             parts++;
             if(playback.rotateReciterPerAyah)step++;
           }
-          if(!playback.rotateReciterPerAyah)step++;
+          if(!playback.rotateReciterPerAyah&&!playback.rotateReciterPerCard)step++;
         }
+        if(playback.rotateReciterPerCard)step++;
       }
       return {seconds:Math.round(seconds),unknown,parts};
-    },[nodes,activeGroupReciters,startReciterForPlayback,playback.rotateReciterPerAyah,playback.rotateReciterPerRep,knownDurations]);
+    },[nodes,activeGroupReciters,startReciterForPlayback,playback.rotateReciterPerAyah,playback.rotateReciterPerRep,playback.rotateReciterPerCard,knownDurations]);
     const formatTotal=(n:number)=>[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(':');
     const playQueueAt = useCallback(
       (idx: number) => {
@@ -550,7 +551,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           const last = Math.max(item.ayahNumber, item.ayahEnd ?? item.ayahNumber);
           for (let rep = 1; rep <= reps; rep++) {
             for (let a = item.ayahNumber; a <= last; a++) {
-              const reciter = playback.rotateReciterPerAyah || playback.rotateReciterPerRep ? pool[(baseStartIdx + rotationStep) % pool.length] : pool[baseStartIdx];
+              const reciter = playback.rotateReciterPerAyah || playback.rotateReciterPerRep || playback.rotateReciterPerCard ? pool[(baseStartIdx + rotationStep) % pool.length] : pool[baseStartIdx];
               queue.push({
                 kind: 'ayah',
                 nodeId,
@@ -564,8 +565,9 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
               });
               if(playback.rotateReciterPerAyah)rotationStep++;
             }
-            if(!playback.rotateReciterPerAyah)rotationStep += 1;
+            if(!playback.rotateReciterPerAyah&&!playback.rotateReciterPerCard)rotationStep += 1;
           }
+          if(playback.rotateReciterPerCard)rotationStep += 1;
         });
 
         activeScopeRef.current = { scope, scopeNodeId };
@@ -578,6 +580,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         playQueueAt,
         playback.rotateReciterPerRep,
         playback.rotateReciterPerAyah,
+        playback.rotateReciterPerCard,
         startReciterForPlayback,
       ]
     );
@@ -1146,6 +1149,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           ...prev.playback,
           rotateReciterPerRep: !prev.playback.rotateReciterPerRep,
           rotateReciterPerAyah: false,
+          rotateReciterPerCard: false,
         },
       }));
       flashNotice(
@@ -1155,7 +1159,23 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       );
     };
 
-    const toggleRotatePerAyah=()=>{onChangeFlowState(prev=>({...prev,playback:{...prev.playback,rotateReciterPerAyah:!prev.playback.rotateReciterPerAyah,rotateReciterPerRep:false}}));};
+    const toggleRotatePerAyah=()=>{onChangeFlowState(prev=>({...prev,playback:{...prev.playback,rotateReciterPerAyah:!prev.playback.rotateReciterPerAyah,rotateReciterPerRep:false,rotateReciterPerCard:false}}));};
+    /** القراءة المختلفة: كل آية أو كل بطاقة أو كل كرة؛ والنقر على المختار يرجع إلى قارئ واحد */
+    const rotation = playback.rotateReciterPerAyah ? 'ayah' : playback.rotateReciterPerCard ? 'card' : playback.rotateReciterPerRep ? 'rep' : '';
+    const pickRotation = (mode: 'ayah' | 'card' | 'rep') => onChangeFlowState((prev) => {
+      const on = rotation === mode ? '' : mode;
+      return { ...prev, playback: { ...prev.playback, rotateReciterPerAyah: on === 'ayah', rotateReciterPerCard: on === 'card', rotateReciterPerRep: on === 'rep' } };
+    });
+    // تغيير الاختيار أثناء التلاوة يسري من البطاقة الجارية
+    const lastRotation = useRef(rotation);
+    useEffect(() => {
+      if (lastRotation.current === rotation) return;
+      lastRotation.current = rotation;
+      const node = activePlayback?.scope === 'group' ? nodes.find((n) => n.id === activePlayback.scopeNodeId) : undefined;
+      if (node && activePlayback) startSequencePlayback([node], 'group', node.id, activePlayback.entry.itemId);
+    }, [rotation]); // eslint-disable-line react-hooks/exhaustive-deps
+    /** البطاقة الظاهرة في الدفتر المفتوح */
+    const [openCard, setOpenCard] = useState('');
     const addWholeSurah=async()=>{
       if(!pickerTarget||addingSurah)return;
       const target=pickerTarget.nodeId,meta=selectedSurahMeta;
@@ -1164,7 +1184,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         const text=await mushafText({surahNumber:meta.number,ayahNumber:1,ayahEnd:meta.versesCount});
         if(!text.trim())throw Error('empty');
         const item:AyahFlowItem={id:makeId('fi'),surahNumber:meta.number,ayahNumber:1,ayahEnd:meta.versesCount,surahName:meta.name,text,repetitions:1,verified:true};
-        onChangeFlowState(prev=>({...prev,nodes:prev.nodes.map(n=>n.id===target?{...n,items:[...n.items,item]}:n),playback:{...prev.playback,rotateReciterPerAyah:true,rotateReciterPerRep:false}}));
+        onChangeFlowState(prev=>({...prev,nodes:prev.nodes.map(n=>n.id===target?{...n,items:[...n.items,item]}:n),playback:{...prev.playback,rotateReciterPerAyah:true,rotateReciterPerRep:false,rotateReciterPerCard:false}}));
         setPickerTarget(null);flashNotice('أضيفت السورة كاملة بالتسلسل، كل آية بقارئ مختلف');
       }catch{flashNotice('تعذر جلب السورة كاملة. تلزم إعادة المحاولة.');}finally{setAddingSurah(false)}
     };
@@ -1346,9 +1366,43 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           const groupNumber = nodes.indexOf(node) + 1;
           const isNodePlaying = activePlayback?.entry.nodeId === node.id;
           const isLooped = Boolean(loopedGroupIds[node.id]);
+          const isPlaying = activePlayback?.scope === 'group' && activePlayback.scopeNodeId === node.id;
+          const card = node.items.find((it) => it.id === openCard) ?? node.items[0];
+          const hasAudio = (it: AyahFlowItem) => it.kind !== 'dua' && it.kind !== 'note';
           return (
-            <div key={node.id} className="absolute inset-0 z-[45] flex flex-col px-3 pt-14 pb-2 bg-[#F5F3EC] dark:bg-[#141311]">
-              <div className="relative flex-1 min-h-0 w-full flex flex-col items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
+            <div key={node.id} dir="rtl" className="absolute inset-0 z-[45] flex flex-col md:flex-row gap-2 md:gap-6 px-3 md:px-8 pt-[66px] md:pt-14 pb-2 overflow-hidden bg-[#F5F3EC] dark:bg-[#141311]">
+              {/* اللوحة: يمين الدفتر على الشاشة الواسعة، وفوقه على الجوال */}
+              {card && (
+                <div className={`shrink-0 min-h-[124px] md:w-[250px] md:h-full flex md:flex-col items-center md:items-stretch md:justify-center gap-3 md:gap-6 font-alexandria text-[#1B1A18] dark:text-[#F3EFE7] ${closingId === node.id ? 'opacity-0 transition-opacity' : ''}`}>
+                  {(card.repetitions || 1) > 1 && card.kind !== 'note' && <RepRing item={card} onChange={(patch) => patchItem(node.id, card.id, patch)} className="w-[120px] md:w-[210px] md:order-last md:self-center" />}
+                  <div className="min-w-0 flex-1 md:flex-none flex flex-col gap-2 md:gap-3">
+                    <h2 className="truncate font-bold leading-tight" style={{ fontSize: 18 }}>{groupLabel(node.title, groupNumber)}</h2>
+                    {node.items.some(hasAudio) ? (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <button type="button" onClick={() => handleTogglePlayGroup(node, isPlaying || !node.items.slice(node.items.indexOf(card)).some(hasAudio) ? undefined : card.id)}
+                            className="h-11 px-5 rounded-full bg-[#1B1A18] dark:bg-[#F3EFE7] text-white dark:text-[#1B1A18] font-bold flex items-center gap-2 cursor-pointer" style={{ fontSize: 14 }}>
+                            {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}{isPlaying ? 'إيقاف' : 'تشغيل'}
+                          </button>
+                          <button type="button" onClick={() => toggleGroupLoop(node.id)} aria-pressed={isLooped} aria-label="تكرار مستمر" title={isLooped ? 'إيقاف التكرار المستمر' : 'تكرار مستمر'}
+                            className={`w-11 h-11 rounded-full grid place-items-center cursor-pointer ${isLooped ? 'bg-[#2F6F6A] text-white' : 'bg-white dark:bg-[#24211D]'}`}><Repeat className="w-4 h-4" /></button>
+                          <button type="button" onClick={() => onToggleReciterSettings?.()} title="اختيار القرّاء" className="min-w-0 truncate h-11 cursor-pointer text-[#5F6562] dark:text-[#A69E91]" style={{ fontSize: 12 }}>
+                            {isNodePlaying && activePlayback ? activePlayback.entry.reciter.nameAr : 'القرّاء'}
+                          </button>
+                        </div>
+                        <div role="group" aria-label="قراءة مختلفة" className="flex flex-wrap items-center gap-1.5" style={{ fontSize: 12 }}>
+                          <span className="max-md:hidden w-full text-[#5F6562] dark:text-[#A69E91]">قراءة مختلفة</span>
+                          {([['ayah', 'كل آية'], ['card', 'كل بطاقة'], ['rep', 'كل كرة']] as const).map(([mode, label]) => (
+                            <button key={mode} type="button" aria-pressed={rotation === mode} title={`قراءة مختلفة ${label}`} onClick={() => pickRotation(mode)}
+                              className={`h-9 px-2.5 rounded-lg font-semibold whitespace-nowrap cursor-pointer ${rotation === mode ? 'bg-[#2F6F6A] text-white' : 'bg-white dark:bg-[#24211D]'}`}>{label}</button>
+                          ))}
+                        </div>
+                      </>
+                    ) : <p className="text-[#5F6562] dark:text-[#A69E91]" style={{ fontSize: 13 }}>{toAr(node.items.length)} بطاقة للقراءة</p>}
+                  </div>
+                </div>
+              )}
+              <div className="relative flex-1 min-h-0 min-w-0 w-full flex flex-col items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
                   {node.items.length === 0 ? (
                     <button
                       type="button"
@@ -1362,9 +1416,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                     <FlowBook
                       className={closingId === node.id ? 'aan-cards-in' : ''}
                       onClose={() => toggleOpened(node.id)}
-                      footer={isNodePlaying && activePlayback ? (
-                        <button type="button" onClick={() => onToggleReciterSettings?.()} title="اختيار القراء" className="min-w-0 truncate cursor-pointer">{activePlayback.entry.reciter.nameAr}</button>
-                      ) : null}
+                      onCard={setOpenCard}
+                      color={node.color}
                       title={groupLabel(node.title, groupNumber)}
                       onEmptyClick={() => toggleOpened(node.id)}
                       activeKey={activePlayback?.entry.nodeId === node.id ? activePlayback.entry.itemId : undefined}
@@ -1386,42 +1439,6 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
 
                       const controls = (
                         <div dir="ltr" className={'flex items-center gap-2.5 '+(isWritten?'hidden':'')}>
-                          <button
-                            type="button"
-                            onClick={toggleRotatePerAyah}
-                            aria-pressed={!!playback.rotateReciterPerAyah}
-                            title={playback.rotateReciterPerAyah ? 'قارئ مختلف لكل آية (للذاكرة الصوتية): مفعّل' : 'قارئ مختلف لكل آية — يدعم الذاكرة الصوتية'}
-                            aria-label="قارئ مختلف لكل آية"
-                            className={`w-5 h-5 rounded flex items-center justify-center transition-colors cursor-pointer ${
-                              playback.rotateReciterPerAyah ? 'text-[#4B79C8] dark:text-[#8BB0EC]' : 'text-[#242320] dark:text-[#E5DFD3] hover:text-[#4B79C8]'
-                            }`}
-                          >
-                            <FlowReciterSwapIcon className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={toggleRotateReciter}
-                            aria-pressed={!!playback.rotateReciterPerRep}
-                            title={playback.rotateReciterPerRep ? 'كل تكرار بقارئ مختلف: مفعّل' : 'تكرار التشغيل مع قارئ مختلف كل مرة'}
-                            aria-label="كل تكرار بقارئ مختلف"
-                            className={`w-5 h-5 rounded flex items-center justify-center transition-colors cursor-pointer ${
-                              playback.rotateReciterPerRep ? 'text-[#4B79C8] dark:text-[#8BB0EC]' : 'text-[#242320] dark:text-[#E5DFD3] hover:text-[#4B79C8]'
-                            }`}
-                          >
-                            <Shuffle className="w-3 h-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleGroupLoop(node.id)}
-                            aria-pressed={isLooped}
-                            title={isLooped ? 'إيقاف التكرار المستمر' : 'تكرار مستمر'}
-                            aria-label="تكرار مستمر"
-                            className={`w-5 h-5 rounded flex items-center justify-center transition-colors cursor-pointer ${
-                              isLooped ? 'text-[#4B79C8] dark:text-[#8BB0EC]' : 'text-[#242320] dark:text-[#E5DFD3] hover:text-[#4B79C8]'
-                            }`}
-                          >
-                            <Repeat className="w-3 h-3" />
-                          </button>
                           <button
                             type="button"
                             onClick={() => (isItemPlaying ? stopPlayback() : handleTogglePlayGroup(node, item.id))}
@@ -1557,7 +1574,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                   <VerseCheckMark verified={item.verified} onUseMushaf={() => handleUseMushafText(node.id, item)} />
                                 </div>
                               )}
-                              {isNote ? <span /> : <RepCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} />}
+                              {isNote || (item.repetitions || 1) > 1 ? <span /> : <RepCounter item={item} onChange={(patch) => patchItem(node.id, item.id, patch)} />}
                               <div className="flex justify-end">{controls}</div>
                             </div>
                           </div>
