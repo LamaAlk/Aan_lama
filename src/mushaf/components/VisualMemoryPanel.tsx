@@ -509,12 +509,10 @@ export const VisualMemoryPanel: React.FC = () => {
                   const tint: React.CSSProperties = {
                     ...(opts.mark ? { backgroundColor: opts.ink ? `${MARKS[c]}38` : MARKS[c], color: opts.ink ? DARKS[c] : onMark(MARKS[c]) } : opts.ink ? { color: INKS[c] } : {}),
                   };
-                  const hidden = (k: number): React.CSSProperties =>
-                    opts.see || (opts.mic && sequencing && (i < focus || (focused && k < spoken))) ? {} : { color: 'transparent', backgroundColor: '#E4E4E4' };
                   const words = list.map((word, k) => (
                     <React.Fragment key={k}>
                       <span data-word={k} className="inline-block leading-[1.7] rounded-md px-0.5"
-                        style={{ ...(focused ? { ...dim(k), ...(!whole && k < shown ? tint : {}) } : {}), ...hidden(k) }}>{word}</span>{' '}
+                        style={focused ? { ...dim(k), ...(!whole && k < shown ? tint : {}) } : undefined}>{word}</span>{' '}
                     </React.Fragment>
                   ));
                   const marked = focused && whole && opts.mark;
