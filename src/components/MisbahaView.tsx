@@ -5,7 +5,7 @@ import { soundPlayer } from '../utils/storage';
 import { PageRail } from './PageRail';
 import { DhikrGroups, DhikrHeading } from './DhikrGroups';
 import { keepPlace, keptPlace } from '../utils/place';
-import { MisbahaBar, MisbahaDots, type DotsRange, type MisbahaPattern } from './MisbahaDots';
+import { MisbahaBar } from './MisbahaBar';
 import { MisbahaRing, MisbahaStage, RingWithMic, TreeBackdrop, useTreePreview } from './MisbahaRing';
 import { VoiceSabhahPanel } from './VoiceSabhahPanel';
 import { addVoiceDhikr, voiceToday } from '../utils/voiceDhikr';
@@ -231,31 +231,16 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
   );
   const goal = Math.max(1, activeMis.goal || 100);
   const preview = useTreePreview(treeOf(activeMis), pressesOf(activeMis));
-  /** «أربع نقاط» ومداه؛ الشجرة والدائرة هما إظهار الشجرة وإخفاؤها */
-  const [four, setFour] = useState(() => { try { return localStorage.getItem('misbaha_four_v1') === '1'; } catch { return false; } });
-  const [range, setRange] = useState<DotsRange>(() => { try { return localStorage.getItem('misbaha_range_v1') === '1000' ? 1000 : 100; } catch { return 100; } });
-  useEffect(() => { try { localStorage.setItem('misbaha_four_v1', four ? '1' : '0'); } catch { /* private window */ } }, [four]);
-  useEffect(() => { try { localStorage.setItem('misbaha_range_v1', String(range)); } catch { /* private window */ } }, [range]);
-  const pattern: MisbahaPattern = four ? 'four' : preview.hidden ? 'circle' : 'tree';
-  const pickPattern = (p: MisbahaPattern) => {
-    setFour(p === 'four');
-    if (p !== 'four') preview.hide(p === 'circle');
-    else if (preview.playing) preview.toggle();
-  };
 
   return (
     <div className="relative flex flex-row w-full h-full overflow-hidden select-none text-[#1A1917] dark:text-[#F3EFE7] transition-colors">
-      {!four && <TreeBackdrop preview={preview} id={activeMis.id} />}
+      <TreeBackdrop preview={preview} id={activeMis.id} />
       <div className="relative flex-1 min-w-0 h-full flex flex-col">
-      <MisbahaBar voice={voiceMode} onVoice={(on) => { if (on !== voiceMode) toggleVoice(); }} pattern={pattern} onPattern={pickPattern} range={range} onRange={setRange} />
+      <MisbahaBar voice={voiceMode} onVoice={(on) => { if (on !== voiceMode) toggleVoice(); }} tree={!preview.hidden} onTree={(on) => preview.hide(!on)} />
       <div className="relative flex-1 min-h-0 flex [&_main]:md:!pt-2">
       {voiceMode ? (
         <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} preview={preview} dhikrList={dhikrList} startNow={startVoice} onClose={toggleVoice} totalDailyTasbih={voiceTotal}
           onSelect={handleSelectGrouped} onTarget={handleSetGoal} onCount={handleVoiceCount} />
-      ) : four ? (
-      <div className="relative flex-1 min-w-0 h-full flex flex-col px-2.5 md:px-5 pt-2 pb-2.5 md:pb-4">
-        <MisbahaDots count={activeMis.count} range={range} title={activeMis.title} onTap={handleIncrement} />
-      </div>
       ) : (
       <div className="relative flex-1 min-w-0 h-full flex flex-col px-2.5 md:px-5 pt-2 pb-2.5 md:pb-4">
         <MisbahaStage preview={preview} onTap={handleIncrement} text={activeMis.title} heading={<DhikrHeading text={activeMis.title} target={goal} onTarget={handleSetGoal} />}>
@@ -277,7 +262,6 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
           className={`w-8 h-9 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${isSaved ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
           {isSaved ? <BookmarkCheck className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
         </button>
-        {!four && <>
         <button type="button" onClick={preview.toggle} aria-pressed={preview.playing}
           aria-label={preview.playing ? 'إيقاف التسريع' : 'تسريع رؤية كامل الشجرة'} title={preview.playing ? 'إيقاف التسريع' : 'تسريع رؤية كامل الشجرة'}
           className={`w-8 h-9 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${preview.playing ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
@@ -288,7 +272,6 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
           className={`w-8 h-9 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${preview.hidden ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
           <NoTreeIcon />
         </button>
-        </>}
         </div>
 
         <div className="flex flex-col items-center gap-1">
