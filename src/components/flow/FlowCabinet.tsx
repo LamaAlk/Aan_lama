@@ -176,13 +176,17 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
           const off = Math.min(over, scroll[row] || 0);
           // السطح من خلف الكتب إلى أمامها: طرفه الخلفي أضيق بنسبة المنظور
           const y0 = yb - (pitch - BOARD_H - 22) * JUZ_ART * TILT * 0.95, y1 = yb + depth, under = y1 + LIP, pull = wide ? (y1 - y0) * 0.6 : 0;
+          // على الجوال: آخر رف إذا خلا من الكتب بلا لوح، فتمتد الخلفية إلى الشريط السفلي
+          const bare = !wide && row === count - 1 && !placed.length;
           return (
             <g key={row}>
               {/* الرف: سطح يستقبل الكتب، ثم حافته الأمامية، ثم ظله على الجدار تحته */}
+              {!bare && <>
               <polygon points={`${box.x + pull},${y0} ${box.x + box.w - pull},${y0} ${box.x + box.w},${y1} ${box.x},${y1}`} fill="url(#cab-top)" />
               <rect x={box.x} y={under} width={box.w} height="26" fill="url(#cab-under)" />
               <rect x={box.x} y={y1} width={box.w} height={LIP} fill="url(#cab-lip)" />
               <rect x={box.x} y={y1} width={box.w} height="1" fill="#fff" />
+              </>}
               <g transform={`translate(${off} 0)`} style={{ touchAction: over ? 'none' : undefined }}
                 onPointerDown={(e) => { drag.current = { x: e.clientX, at: off, moved: false }; }}
                 onPointerMove={(e) => {
@@ -261,7 +265,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
         })}
         {/* الطرف العلوي والسفلي أغمق، خلف الشريطين */}
         <rect x="0" y="0" width={w} height="120" fill="url(#cab-edge-top)" pointerEvents="none" />
-        <rect x="0" y={h - 120} width={w} height="120" fill="url(#cab-edge-bottom)" pointerEvents="none" />
+        {wide && <rect x="0" y={h - 120} width={w} height="120" fill="url(#cab-edge-bottom)" pointerEvents="none" />}
       </svg>
 
       {onOpenPage && at === 0 && (() => {
