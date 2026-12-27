@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { recordDaily } from '../utils/dailyRecord';
 import { APPEARANCE_EVENT, takeAppearanceRequest } from '../utils/openAppearance';
 import { motion, AnimatePresence } from 'motion/react';
-import {  Headphones, BookOpen, BookOpenText, Check, ChevronDown,     Copy,  FolderOpen, GitBranch, Heart, ImagePlus,  Loader2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X } from 'lucide-react';
+import { BookPlus, BookOpen, BookOpenText, Check, ChevronDown,     Copy,  FolderOpen, GitBranch, Heart, ImagePlus,  Loader2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X } from 'lucide-react';
 import {
   AppState,
   AyahFlowState,
@@ -41,7 +41,6 @@ import { FlowAddPopup, type SavedDhikr } from './flow/FlowAddPopup';
 import type { DraggedVerse } from './AyahFlowCanvas';
 import { fetchVerseRun } from '../utils/quranSearch';
 import { createDefaultAyahFlowState } from '../data/reciterGroups';
-import { ListeningPanel } from './ListeningPanel';
 import { PageRail } from './PageRail';
 import { QuranBarTools } from './MushafFrame';
 import { LIBRARY_SECTION_EVENT, LibrarySectionRequest, takePendingLibrarySection } from '../utils/libraryRequest';
@@ -447,7 +446,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
   );
 
   const [showFlowAdd, setShowFlowAdd] = useState(false);
-  const [showListening, setShowListening] = useState(false);
   // the saved azkar and duas for the «+» frame
   const savedFlowAzkar: SavedDhikr[] = useMemo(() => {
     const out: SavedDhikr[] = [];
@@ -1322,12 +1320,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
             onOpenVerseInQuran={onJumpToPage ? handleOpenSurahAyahInQuran : undefined}
           />
           {/* Lama: the additions open from «+» as a frame — إضافة · البحث من القرآن · البحث من الأذكار */}
-          {!showFlowAdd && (
-            <button type="button" onClick={() => setShowFlowAdd(true)} aria-label="إضافة إلى ذكر فلو" title="إضافة"
-              className="absolute z-40 top-14 max-md:top-0 left-3 w-10 h-10 grid place-items-center rounded-full bg-[#161513] dark:bg-[#F3EFE7] text-white dark:text-[#161513] shadow-lg cursor-pointer hover:scale-105 transition-transform">
-              <Plus className="w-5 h-5" />
-            </button>
-          )}
           {showFlowAdd && (
             <FlowAddPopup
               saved={savedFlowAzkar}
@@ -1981,41 +1973,17 @@ export const DuasView: React.FC<DuasViewProps> = ({
       </div>
       )}
 
-      {showListening && <ListeningPanel state={state} onUpdateState={onUpdateState} onClose={() => setShowListening(false)} />}
-
       {/* Left Vertical Library Rail (30px width) — tabs, search, view modes, typography & add actions */}
       <PageRail label="أدوات محفوظ" className="py-1.5 px-0.5">
         <QuranBarTools onOpen={() => onJumpToPage(state.page || 1)} />
-        {/* Core library tools — slightly larger, set apart by a thin line */}
-        <div className="flex flex-col items-center gap-1.5 w-full px-0.5 pb-1.5 mb-1.5 border-b border-[#E5E1D8] dark:border-[#2C2A26] max-md:!w-auto max-md:border-0 max-md:p-0 max-md:m-0">
-          {(
-            [
-              {
-                id: 'reciters',
-                label: 'القرّاء — الصوت والمفضلون والعيّنات',
-                icon: <Headphones className="w-4 h-4" />,
-                active: showListening,
-                onClick: () => setShowListening((v) => !v),
-              },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={t.onClick}
-              data-tip={t.label}
-              aria-label={t.label}
-              aria-pressed={t.active}
-              className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-                t.active
-                  ? 'bg-[#964112] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311]'
-                  : 'bg-[#FFFFFF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#1A1917] dark:text-[#F3EFE7] hover:border-[#C5A572]'
-              }`}
-            >
-              {t.icon}
+        {isAyahFlowActive && (
+          <div className="flex flex-col items-center w-full px-0.5 pb-1.5 mb-1.5 border-b border-[#E5E1D8] dark:border-[#2C2A26] max-md:!w-auto max-md:border-0 max-md:p-0 max-md:m-0">
+            <button type="button" onClick={() => setShowFlowAdd(true)} data-tip="إضافة إلى ذكر فلو" aria-label="إضافة إلى ذكر فلو" aria-pressed={showFlowAdd}
+              className="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer text-[#1A1917] dark:text-[#F3EFE7]">
+              <BookPlus className="w-5 h-5" />
             </button>
-          ))}
-        </div>
+          </div>
+        )}
         {/* Top: Library Section Tabs */}
         <div className="flex flex-col items-center gap-1 w-full max-md:!w-auto px-0.5">
 

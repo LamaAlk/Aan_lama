@@ -38,6 +38,11 @@ const TURN = 170;
 /** الفراغ بين كل جزء وجاره، وهامش الصف من طرفي الرف */
 const GAP = 5, SIDE = 16;
 
+/** وقفة الرف وهو متروك: أجزاء ملفوفة قليلًا تشد الفضول (رقم الجزء من صفر: مقدار لفته) */
+const REST: Record<number, number> = { 7: 0.8, 8: 0.62, 9: 0.25, 10: 0.18 };
+const rest = (i: number) => REST[i] || 0;
+const REST_SUM = Object.values(REST).reduce((a, b) => a + b, 0);
+
 export function JuzShelf({ left, width, bottom, height }: {
   left: number; width: number;
   /** سطح الرف */
@@ -52,7 +57,7 @@ export function JuzShelf({ left, width, bottom, height }: {
    * p: مقدار لفة كل جزء من ٠ (كعب) إلى ١ (واجهة). pan: ما خرج من الصف يمين الشاشة، وto هدفه.
    * from: أين دخل المؤشر (d من يمين الرف) وعلى أي جزء (f: رقمه وكسر موضعه فيه).
    */
-  const st = useRef({ p: new Array<number>(N).fill(0), on: -1, pan: 0, to: 0, raf: 0, last: 0, enter: false, from: null as { d: number; f: number } | null });
+  const st = useRef({ p: Array.from({ length: N }, (_, i) => rest(i)), on: -1, pan: 0, to: 0, raf: 0, last: 0, enter: false, from: null as { d: number; f: number } | null });
 
   const lay = () => {
     const el = row.current, { p, pan } = st.current;
@@ -82,7 +87,7 @@ export function JuzShelf({ left, width, bottom, height }: {
     let busy = false;
     s.last = now;
     for (let i = 0; i < N; i++) {
-      const to = i === s.on ? 1 : 0, d = to - s.p[i];
+      const to = s.on < 0 ? rest(i) : i === s.on ? 1 : 0, d = to - s.p[i];
       if (Math.abs(d) < 0.002) s.p[i] = to; else { s.p[i] += d * k; busy = true; }
     }
     const d = s.to - s.pan;
@@ -92,19 +97,22 @@ export function JuzShelf({ left, width, bottom, height }: {
   };
   /** يواجه الجزء i (أو لا شيء) ويتمرر الصف إلى pan */
   const face = (i: number, pan: number) => {
-    const s = st.current, full = step * N - GAP + (i >= 0 ? more : 0);
+    const s = st.current, full = step * N - GAP + more * (i >= 0 ? 1 : REST_SUM);
     s.on = i;
     s.to = Math.max(0, Math.min(full - view, pan));
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { s.p = s.p.map((_, n) => (n === i ? 1 : 0)); s.pan = s.to; draw.current(); return; }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { s.p = s.p.map((_, n) => (i < 0 ? rest(n) : n === i ? 1 : 0)); s.pan = s.to; draw.current(); return; }
     if (!s.raf) { s.last = performance.now(); s.raf = requestAnimationFrame(run); }
   };
   const dist = (x: number) => row.current!.getBoundingClientRect().right - SIDE - x;
   /** أول لمسة أو دخول: الجزء الذي تحت المؤشر فعلًا، فيلف مكانه */
   const grab = (d: number) => {
-    const s = st.current, c = d + s.to, a = s.on, open = a >= 0 && c >= a * step;
-    let i = Math.floor(c / step), x = c - i * step;
-    if (open) { if (c < a * step + faceW + GAP) { i = a; x = c - a * step; } else { i = Math.floor((c - more) / step); x = c - more - i * step; } }
-    i = Math.max(0, Math.min(N - 1, i));
+    const s = st.current;
+    let x = d + s.to, i = 0;
+    for (; i < N - 1; i++) {
+      const wide = spineW * (1 - s.p[i]) + faceW * s.p[i] + GAP;
+      if (x < wide) break;
+      x -= wide;
+    }
     s.from = { d, f: i + Math.max(0, Math.min(0.98, x / faceW)) };
   };
   /** من نقطة الدخول إلى طرفي الرف تتوزع بقية الأجزاء، والصف يتمرر ليبقى الجزء المواجه تحت المؤشر */
