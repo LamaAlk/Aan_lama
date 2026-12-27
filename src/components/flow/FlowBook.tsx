@@ -331,9 +331,10 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
           {strapped && (
             <>
               <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -30, height: size.h + 40, borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', ...smoothBackground(color) }} />
-              <div className="aan-strap-in absolute flex items-center justify-center gap-1.5" style={{ left: -STRAP, width: STRAP, top: -20, height: size.h + 20, color: inkOn(color) }}>
+              <div className="aan-strap-in absolute top-0 flex items-center justify-center gap-1.5" style={{ left: -STRAP, width: STRAP, height: size.h, color: inkOn(color) }}>
                 {/* العناوين والفهرس: الورقة المفتوحة في وسط الحاوية */}
-                <div className="w-[100px] h-full min-h-0 flex flex-col items-center justify-start gap-1.5">
+                <div className="w-[100px] h-full min-h-0 flex flex-col items-center justify-center gap-1.5">
+                {above}
                 <nav ref={list} dir="rtl" aria-label="الفهرس" className="aan-index relative w-[100px] shrink-0 overflow-y-auto overscroll-contain rounded-lg bg-black/20 font-alexandria"
                   style={{ height: LIST_H, paddingBlock: (LIST_H - ROW_H) / 2 }}>
                   {[{ key: '', label: 'الفهرس', count: undefined }, ...cards].map((c) => {
@@ -353,7 +354,6 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
                   })}
                 </nav>
                 {below}
-                {above}
                 </div>
                 {strap}
               </div>
