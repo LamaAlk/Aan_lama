@@ -558,7 +558,7 @@ select:focus, select:focus-visible { outline: none; }
 /* أوراق الملف المفتوح: ورقة بيضاء يميل ظلها عند الكعب يمينًا، وتحتها حواف بقية الأوراق */
 .flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.08), rgba(0,0,0,0) 30px), #faf8f4; overflow: hidden; }
 .dark .flow-sheet { background: linear-gradient(270deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 14px, rgba(0,0,0,0) 34px), #1d1b18; }
-.flow-book::before { content: ''; position: absolute; inset: 0; border-radius: 8px; background: #efebe2; box-shadow: -3px 3px 0 #ebe7de, -3px 4px 6px rgba(0,0,0,.35), -6px 6px 0 #e0dbd0, -6px 8px 12px rgba(0,0,0,.35), 0 22px 38px rgba(0,0,0,.34); }
+.flow-book::before { content: ''; position: absolute; inset: 0; border-radius: 8px; background: #efebe2; box-shadow: var(--stack); }
 /* ظلال الورقة نفسها */
 .flow-book .flow-sheet { box-shadow: inset 16px 0 18px -16px rgba(0,0,0,.22), inset 0 -16px 18px -16px rgba(0,0,0,.22), inset 0 12px 14px -14px rgba(0,0,0,.14); }
 /* لمى: الدفتر مفتوحًا — ما وراءه ضبابي ومعتم ١٠٪ */

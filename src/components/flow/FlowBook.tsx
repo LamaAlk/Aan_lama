@@ -135,6 +135,12 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     ),
   })), ...cardPages];
   const count = pages.length;
+  /** سماكة رصّة الورق: حافة لكل ورقة حقيقية في الدفتر، ولا تتجاوز بروز الجلد */
+  const thick = Math.min(10, count * 1.6), leaf = count ? thick / count : 0;
+  const stack = [...Array.from({ length: count }, (_, i) => {
+    const y = +((i + 1) * leaf).toFixed(2), light = +(y - Math.min(0.6, leaf * 0.4)).toFixed(2);
+    return `-${light}px ${light}px 0 #efebe2, -${y}px ${y}px 0 #a9a296`;
+  }), `-${thick}px ${thick + 2}px 9px rgba(0,0,0,.35)`, '0 22px 38px rgba(0,0,0,.34)'].join(', ');
   const spread = size.wide, step = spread ? 2 : 1;
   /** أول ورقة في الفتحة التي فيها الورقة i */
   const open = (i: number) => i - (i % step);
@@ -356,7 +362,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
           <div role="group" aria-roledescription="كتاب" aria-label={`البطاقة ${where}`} tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'ArrowLeft') go(at + step); if (e.key === 'ArrowRight') go(at - step); }}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-            className="flow-book relative shrink-0 focus:outline-none" style={{ width: size.w * step, height: size.h, touchAction: 'pan-y', userSelect: 'none', visibility: opening ? 'hidden' : undefined }}>
+            className="flow-book relative shrink-0 focus:outline-none" style={{ width: size.w * step, height: size.h, touchAction: 'pan-y', userSelect: 'none', visibility: opening ? 'hidden' : undefined, '--stack': stack } as React.CSSProperties}>
             {/* الغلاف مفتوحًا تحت الورقتين */}
             {spread && !strapped && <div aria-hidden="true" className="absolute" style={{ inset: '-8px -9px -12px', borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.45)', ...smoothBackground(color) }} />}
             <BinderBar x={spread ? size.w : size.w + u * 0.45} w={size.w} h={size.h} />
@@ -366,7 +372,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             <div ref={mount} aria-hidden="true" className={`absolute inset-0 z-20 ${turn ? '' : 'hidden'}`} style={{ clipPath: 'inset(-16px 0)' }} />
           </div>
           {opening && (
-            <FlowOpening w={size.w} h={size.h} spread={spread} color={color} title={title} count={cards.length}
+            <FlowOpening w={size.w} h={size.h} spread={spread} color={color} title={title} count={cards.length} thick={thick}
               left={page(spread ? at + 1 : at)} right={spread ? page(at) : null} onDone={() => setOpening(false)} />
           )}
         </div>

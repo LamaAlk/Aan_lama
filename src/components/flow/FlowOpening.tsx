@@ -27,13 +27,15 @@ function Strip({ i, w, front, back }: { i: number; w: number; front: React.React
   );
 }
 
-export function FlowOpening({ w, h, spread, color, title, count, left, right, onDone }: {
+export function FlowOpening({ w, h, spread, color, title, count, thick, left, right, onDone }: {
   w: number;
   h: number;
   spread: boolean;
   color: string;
   title: string;
   count: number;
+  /** سماكة رصّة الورق الحقيقية */
+  thick: number;
   /** الورقة التي تحت الغلاف */
   left: React.ReactNode;
   /** الورقة المقابلة، على آخر ورقة تنقلب (في الفتحة فقط) */
@@ -46,7 +48,7 @@ export function FlowOpening({ w, h, spread, color, title, count, left, right, on
     return () => window.clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const T = Math.round(w * 0.11), u = w / 15;
+  const T = Math.max(4, Math.round(thick * 1.6)), u = w / 15;
   const edges = (dir: number) => `repeating-linear-gradient(${dir}deg,#f6f2e9 0 1.5px,#b9b3a6 1.5px 2.5px)`;
   const blank = <div className="flow-sheet absolute inset-0" />;
   const spineX = w;
