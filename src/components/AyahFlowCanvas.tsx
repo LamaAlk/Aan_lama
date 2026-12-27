@@ -964,10 +964,33 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
 
     // ملف واحد مفتوح في كل مرة: يثبت أسفل الشاشة وتخرج منه بطاقاته، وتعود إليه عند جمعه
     const [closingId, setClosingId] = useState<string | null>(null);
+    const swipeFrom = useRef<{ x: number; y: number } | null>(null);
     const toggleOpened = (id: string) => {
       if (!opened[id]) { setClosingId(null); setOpened({ [id]: true }); return; }
       setClosingId(id);
       window.setTimeout(() => { setOpened({}); setClosingId(null); }, 280);
+    };
+
+    /** سحبة للأسفل تغلق الدفتر؛ ولا تُحسب فوق ما يُمرَّر أو يُكتب فيه */
+    const swipeDown = (close: () => void) => {
+      const start = (e: { target: EventTarget; currentTarget: EventTarget }, x: number, y: number) => {
+        let el = e.target as HTMLElement | null;
+        for (; el && el !== e.currentTarget; el = el.parentElement) {
+          if (el.matches('input,textarea,[contenteditable="true"]') || (el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY))) { swipeFrom.current = null; return; }
+        }
+        swipeFrom.current = { x, y };
+      };
+      const end = (x: number, y: number) => {
+        const from = swipeFrom.current;
+        swipeFrom.current = null;
+        if (from && y - from.y > 70 && y - from.y > Math.abs(x - from.x) * 1.5) close();
+      };
+      return {
+        onTouchStart: (e: React.TouchEvent) => start(e, e.touches[0].clientX, e.touches[0].clientY),
+        onTouchEnd: (e: React.TouchEvent) => end(e.changedTouches[0].clientX, e.changedTouches[0].clientY),
+        onMouseDown: (e: React.MouseEvent) => start(e, e.clientX, e.clientY),
+        onMouseUp: (e: React.MouseEvent) => end(e.clientX, e.clientY),
+      };
     };
 
     // Ayah Picker helpers
@@ -1365,7 +1388,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
             <React.Fragment key={node.id}>
             <div aria-hidden="true" className="aan-open-veil fixed inset-0 z-[44]" onClick={() => toggleOpened(node.id)} />
             {repItem && repsPopup(repItem)}
-            <div dir="rtl" data-flow-page="" className="absolute inset-0 z-[45] flex flex-col gap-2 px-3 md:px-8 pt-12 md:pt-20 pb-2 md:pb-5 overflow-hidden landscape:md:right-[29%]">
+            <div dir="rtl" data-flow-page="" {...swipeDown(() => toggleOpened(node.id))} onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }} className="absolute inset-0 z-[45] flex flex-col gap-2 px-3 md:px-8 pt-12 md:pt-20 pb-2 md:pb-5 overflow-hidden landscape:md:right-[29%]">
               <div className="relative flex-1 min-h-0 min-w-0 w-full flex flex-col items-center justify-center" onClick={(e) => { if (e.target === e.currentTarget) toggleOpened(node.id); }}>
                   {node.items.length === 0 ? (
                     <button
@@ -1385,14 +1408,11 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                           audio={node.items.some(hasAudio)}
                           playing={isPlaying}
                           onStart={() => handleTogglePlayGroup(node, isPlaying || !card || !node.items.slice(node.items.indexOf(card)).some(hasAudio) ? undefined : card.id)}
-                          reps={card && hasAudio(card) ? card.repetitions || 1 : undefined}
-                          onReps={() => card && setOpenRepBadgeKey(`${node.id}__${card.id}`)}
                           onReciter={() => onToggleReciterSettings?.()}
                           rotation={rotation}
                           onRotation={pickRotation}
                           looped={isLooped}
                           onLoop={() => toggleGroupLoop(node.id)}
-                          onClose={() => toggleOpened(node.id)}
                         />
                       }
                       above={node.items.some(hasAudio) ? (

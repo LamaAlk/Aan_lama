@@ -1,6 +1,6 @@
 /** فوق الدفتر: قائمة القارئ، ثم كل إعداد بأيقونة لحاله، ثم قائمة توزيع القرّاء (الثلاثة بأيقوناتها ومعانيها) */
 import React, { useEffect, useRef, useState } from 'react';
-import { BookX, ChevronDown, Play, Repeat, Volume2, X } from 'lucide-react';
+import { ChevronDown, Play, Repeat, Volume2, X } from 'lucide-react';
 
 export type Rotation = 'ayah' | 'rep' | 'card' | '';
 
@@ -73,17 +73,13 @@ export const FlowStrap: React.FC<{
   audio: boolean;
   playing: boolean;
   onStart: () => void;
-  /** تكرار البطاقة المفتوحة؛ بلا رقم إن لم يكن فيها ما يُتلى */
-  reps?: number;
-  onReps: () => void;
   onReciter: () => void;
   rotation: Rotation;
   /** فارغ: قارئ واحد */
   onRotation: (mode: Rotation) => void;
   looped: boolean;
   onLoop: () => void;
-  onClose: () => void;
-}> = ({ audio, playing, onStart, reps, onReps, onReciter, rotation, onRotation, looped, onLoop, onClose }) => {
+}> = ({ audio, playing, onStart, onReciter, rotation, onRotation, looped, onLoop }) => {
   const icon = 'w-3 h-3';
   const btn = (label: string, onClick: () => void, child: React.ReactNode, on?: boolean, disabled?: boolean) => (
     <button type="button" aria-label={label} title={label} aria-pressed={on} onClick={onClick} disabled={disabled}
@@ -104,9 +100,7 @@ export const FlowStrap: React.FC<{
           {btn(playing ? 'إيقاف' : 'بدء', onStart, playing ? <X className={icon} strokeWidth={2.5} /> : <Play className={`${icon} fill-current`} />)}
           {btn('تكرار مستمر', onLoop, <Repeat className={icon} />, looped)}
           {btn('صوت القارئ', onReciter, <Volume2 className={icon} />)}
-          {btn('عدد التكرار', onReps, <span className="font-alexandria font-bold tabular-nums" style={{ fontSize: 11 }}>{reps === undefined ? '–' : toAr(reps)}</span>, undefined, reps === undefined)}
         </>}
-        {btn('إغلاق الدفتر', onClose, <BookX className={icon} />)}
       </div>
       {audio && (
         <Drop label={mode?.label ?? 'توزيع القرّاء'}>
