@@ -54,6 +54,17 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
 
   const soundEnabled = state.soundEnabled ?? true;
 
+  /** يوم جديد: العدادات من الصفر (ما عُدّ أمس محفوظ في الإحصاءات)، والشجرة تبقى */
+  useEffect(() => {
+    const day = todayKey();
+    if (state.misbahaDay === day) return;
+    onUpdateState((prev) => prev.misbahaDay === day ? prev : {
+      ...prev,
+      misbahaDay: day,
+      misbahas: prev.misbahaDay ? (prev.misbahas || []).map((m) => ({ ...m, count: 0, tree: pressesOf(m) })) : prev.misbahas,
+    });
+  }, [state.misbahaDay, onUpdateState]);
+
   const commitDhikrSession = useCallback(() => {
     if (sessionStartTimeRef.current !== null) {
       const startTime = sessionStartTimeRef.current;

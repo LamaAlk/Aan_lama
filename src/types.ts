@@ -485,6 +485,8 @@ export interface AppState {
   activeMushafPlanId?: string;
   page: number;
   logs: Record<number, PageLog>;
+  /** يوم آخر تصفير لعدادات المسبحة (YYYY-MM-DD) */
+  misbahaDay?: string;
   misbahas: MisbahaItem[];
   activeMisId: number;
   ribbon: WirdItem[];
