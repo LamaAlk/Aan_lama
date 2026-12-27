@@ -7,26 +7,52 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import './flow-leather.css';
 import blackLeather from '../../assets/flow/leather-black.webp';
 import brownLeather from '../../assets/flow/leather-brown.webp';
+import blackPanel from '../../assets/flow/panel-black.webp';
+import brownPanel from '../../assets/flow/panel-brown.webp';
+import coverRelief from '../../assets/flow/cover-relief.webp';
+import recess from '../../assets/flow/recess.webp';
+import recessSlim from '../../assets/flow/recess-slim.webp';
+import whiteLeather from '../../assets/flow/leather-white.webp';
+import whitePanel from '../../assets/flow/panel-white.webp';
 
-export const LEATHER_BLACK = '#1b1a1c', LEATHER_BROWN = '#5a321d';
-/** img: وجه الجلد، inside: باطنه */
-export const LEATHERS: Record<string, { name: string; img: string; inside: string }> = {
-  [LEATHER_BLACK]: { name: 'جلد أسود', img: blackLeather, inside: '#2b2a2d' },
-  [LEATHER_BROWN]: { name: 'جلد بني', img: brownLeather, inside: '#6b4128' },
+export const LEATHER_BLACK = '#1b1a1c', LEATHER_BROWN = '#5a321d', LEATHER_WHITE = '#fbfbfa';
+/** الثلاثة من جلد واحد بالبنية نفسها. img: صورة وجهه كاملة. الباطن: inside لونه وpanel بلاطة حبيباته. light: فاتح، فيخف حرق حوافه وظله */
+export const LEATHERS: Record<string, { name: string; img: string; inside: string; panel: string; light?: boolean }> = {
+  [LEATHER_BLACK]: { name: 'جلد أسود', img: blackLeather, inside: '#262321', panel: blackPanel },
+  [LEATHER_BROWN]: { name: 'جلد بني', img: brownLeather, inside: '#623a23', panel: brownPanel },
+  [LEATHER_WHITE]: { name: 'جلد أبيض', img: whiteLeather, inside: '#e5e1d9', panel: whitePanel, light: true },
 };
-/** بلاطة الخامة بالبكسل: أكبر = حبيبات أكبر */
-const GRAIN = 230;
+/** بلاطة حبيبات الباطن بالبكسل: أكبر = حبيبات أكبر */
+const GRAIN = 92;
+
+/** مجسم الغلاف (بطانة، مفصل، كعب بأضلاع، حواف محروقة): ضوء وظل شفاف فوق أي خامة */
+export const COVER_RELIEF = `url(${coverRelief})`;
+/** حرق حواف قطعة جلد: يغمق عند الطرف ويتلاشى للداخل */
+const burn = (px: number, a: number, c = '20,9,4') => ['90deg', '180deg'].map((d) =>
+  `linear-gradient(${d},rgba(${c},${a}),rgba(${c},${a * 0.45}) ${px * 0.3}px,rgba(${c},0) ${px}px,rgba(${c},0) calc(100% - ${px}px),rgba(${c},${a * 0.45}) calc(100% - ${px * 0.3}px),rgba(${c},${a}))`).join(',');
+const EDGE = burn(20, 0.78), EDGE_LIGHT = burn(20, 0.5, '104,80,56');
+const edgeOf = (color: string) => (LEATHERS[color]?.light ? EDGE_LIGHT : EDGE);
 
 /** وجه الجلد للخلفيات، أو null إن لم يكن اللون جلدًا */
-export const leatherOutside = (color: string, angle = 170): React.CSSProperties | null => {
+export const leatherOutside = (color: string): React.CSSProperties | null => {
   const l = LEATHERS[color];
-  return l ? { backgroundColor: color, backgroundImage: `linear-gradient(${angle}deg,rgba(255,244,230,.16),rgba(255,244,230,0) 38%,rgba(0,0,0,.34)),url(${l.img})`, backgroundSize: `auto,${GRAIN}px` } : null;
+  return l ? { backgroundColor: color, backgroundImage: `url(${l.img})`, backgroundSize: 'cover', backgroundPosition: 'center' } : null;
 };
-/** باطن الجلد: أملس مطفي */
+/** اللسان من برا: نفس الخامة بحواف محروقة */
+export const leatherFlap = (color: string): React.CSSProperties | null => {
+  const l = LEATHERS[color];
+  return l ? { backgroundColor: color, backgroundImage: `${edgeOf(color)},url(${l.img})`, backgroundSize: 'auto,auto,cover', backgroundPosition: '0 0,0 0,center' } : null;
+};
+/** باطن الجلد: مطفي بحبيبات ناعمة وحواف محروقة */
 export const leatherInside = (color: string): React.CSSProperties | null => {
   const l = LEATHERS[color];
-  return l ? { backgroundColor: l.inside, backgroundImage: 'linear-gradient(170deg,rgba(255,255,255,.07),rgba(255,255,255,0) 42%,rgba(0,0,0,.28))' } : null;
+  return l ? { backgroundColor: l.inside, backgroundImage: `${edgeOf(color)},url(${l.panel})`, backgroundSize: `auto,auto,${GRAIN}px` } : null;
 };
+
+/** تجويف مضغوط في الجلد يملأ أباه، على أي مقاس. slim: بارتفاع ٢٠ للقوائم المنسدلة */
+export const LeatherRecess = ({ slim, light }: { slim?: boolean; light?: boolean }) => (
+  <div aria-hidden="true" className="absolute pointer-events-none" style={{ inset: -6, opacity: light ? 0.55 : 1, borderStyle: 'solid', borderColor: 'transparent', borderWidth: slim ? '16px 28px' : 28, borderImage: slim ? `url(${recessSlim}) 48 84 fill / 16px 28px stretch` : `url(${recess}) 84 fill / 28px stretch` }} />
+);
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = (x: number) => { const t = clamp(x); return t * t * t * (t * (6 * t - 15) + 10); };

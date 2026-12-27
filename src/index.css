@@ -516,8 +516,6 @@ select:focus, select:focus-visible { outline: none; }
 
 /* بطاقات الملف المفتوح: تخرج من الملف للأعلى وتعود إليه للأسفل */
 .aan-cards-out { animation: aan-cards-out .32s cubic-bezier(.2,.9,.3,1) both; }
-.aan-cards-in { animation: aan-cards-out .28s cubic-bezier(.5,0,.8,.4) reverse both; }
-@keyframes aan-cards-out { from { transform: translateY(100%); opacity: .2; } to { transform: none; opacity: 1; } }
 
 /* الأزرار والكتابة على غلاف الدفتر بيضاء */
 .aan-notebook-front :is(button, button span) { color: var(--ink) !important; }
@@ -548,7 +546,8 @@ select:focus, select:focus-visible { outline: none; }
 @keyframes aan-o-rings { 0%, 72% { opacity: 0; } 94%, 100% { opacity: 1; } }
 /* على الجوال: الدفتر ينسحب يمينًا حتى يخرج الغلاف من الشاشة وتبقى صفحة واحدة */
 .aan-open-slide { animation: aan-open-slide var(--open-ms, .9s) cubic-bezier(.4,.05,.25,1) both; }
-@keyframes aan-open-slide { from, 20% { transform: none; } to { transform: translateX(var(--slide)); } }
+/* يسبق اللسان، فينفتح اللسان والسبحة عليه داخل الشاشة */
+@keyframes aan-open-slide { from { transform: none; } 32%, to { transform: translateX(var(--slide)); } }
 @media (prefers-reduced-motion: reduce) { .aan-open-slide { animation-duration: 0s; } }
 
 /* ظهر الجلد وأزراره تظهر مع انتهاء فتح الدفتر */
@@ -563,6 +562,10 @@ select:focus, select:focus-visible { outline: none; }
 /* لمى: الدفتر مفتوحًا — ما وراءه ضبابي ومعتم ١٠٪ */
 .aan-open-veil { background: rgba(0,0,0,.1); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); animation: aan-open-veil .35s ease both; }
 @keyframes aan-open-veil { from { opacity: 0; } }
+/* عند الإغلاق يروح الضباب مع آخر الحركة */
+.aan-open-veil.aan-veil-out { animation: aan-veil-out .35s ease var(--wait, 0s) both; }
+@keyframes aan-veil-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .aan-open-veil.aan-veil-out { animation-delay: 0s; } }
 .flow-book > .flow-sheet { z-index: 1; }
 .flow-sheet-r { background: linear-gradient(90deg, rgba(0,0,0,.08), rgba(0,0,0,0) 30px), #faf8f4; }
 .dark .flow-sheet-r { background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 14px, rgba(0,0,0,0) 34px), #1d1b18; }
@@ -593,7 +596,7 @@ html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][ar
 /* أسطر الورقة بعرض موضع الآيات، وكل سطر من النص على سطر منها */
 .aan-ruled { --lh: 32px; background-image: repeating-linear-gradient(180deg, transparent 0 calc(var(--lh) - 1px), rgba(70,60,50,.17) calc(var(--lh) - 1px) var(--lh)); }
 .aan-ruled-x { --lh: 28px; }
-@container (max-width: 230px) { .aan-ruled { --lh: 26px; } .aan-ruled-x { --lh: 26px; } }
+@container (max-width: 272px) { .aan-ruled { --lh: 26px; } .aan-ruled-x { --lh: 26px; } }
 .dark .aan-ruled { background-image: repeating-linear-gradient(180deg, transparent 0 calc(var(--lh) - 1px), rgba(255,255,255,.12) calc(var(--lh) - 1px) var(--lh)); }
 
 /* هوامش ورقة الذكر: جهة الكعب أوسع */
@@ -615,3 +618,5 @@ html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][ar
 
 /* لمى: كل ما داخل ورقة الدفتر بخط القرآن */
 .flow-sheet, .flow-sheet * { font-family: 'Amiri Quran', 'KFGQPC Uthmanic Script HAFS', 'Amiri', serif !important; }
+/* إلا فهرسه وعنوانه: بخط تجوال */
+.flow-sheet .aan-toc.aan-toc, .flow-sheet .aan-toc.aan-toc * { font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, sans-serif !important; }

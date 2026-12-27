@@ -17,7 +17,8 @@ export function FlowIndex({ cards, shownKey, height, onPick }: { cards: IndexCar
   useEffect(() => { if (shownGroup) setFolded((f) => f.filter((g) => g !== shownGroup)); }, [shownKey, shownGroup]);
   useEffect(() => {
     const el = list.current, row = el?.querySelector<HTMLElement>('[data-on]');
-    if (el && row) el.scrollTo({ top: row.offsetTop - (el.clientHeight - row.offsetHeight) / 2, behavior: 'smooth' });
+    if (el && !shownKey) el.scrollTo({ top: 0, behavior: 'smooth' });
+    else if (el && row) el.scrollTo({ top: row.offsetTop - (el.clientHeight - row.offsetHeight) / 2, behavior: 'smooth' });
   }, [shownKey, folded.length, height]);
   // السحب بالفأرة يمرّر كالإصبع، ولا يُحسب ضغطًا على السطر
   const drag = useRef({ y: 0, top: 0, on: false, moved: false });
@@ -35,8 +36,7 @@ export function FlowIndex({ cards, shownKey, height, onPick }: { cards: IndexCar
   };
   const rowClass = (on: boolean) => `w-full px-1.5 flex items-center justify-between gap-1 cursor-pointer ${on ? 'bg-black text-white' : ''}`;
   return (
-    <nav ref={list} {...dragProps} dir="rtl" aria-label="الفهرس" className="aan-index relative w-full shrink-0 overflow-y-auto overscroll-contain rounded-lg bg-black/20 font-alexandria" style={{ height, fontSize: 9 }}>
-      <button type="button" data-on={!shownKey || undefined} onClick={() => onPick('')} className={`${rowClass(!shownKey)} h-6 justify-center font-bold`}>الفهرس</button>
+    <nav ref={list} {...dragProps} dir="rtl" aria-label="الفهرس" className="aan-index relative w-full shrink-0 overflow-y-auto overscroll-contain rounded-[7px] font-tajawal" style={{ height, fontSize: 9 }}>
       {GROUPS.map((g) => {
         const items = cards.map((c, i) => ({ c, page: i + 1 })).filter((x) => x.c.group === g);
         if (!items.length) return null;
@@ -46,7 +46,7 @@ export function FlowIndex({ cards, shownKey, height, onPick }: { cards: IndexCar
             <button type="button" aria-expanded={open} onClick={() => setFolded((f) => (open ? [...f, g] : f.filter((x) => x !== g)))}
               className="w-full h-6 px-1.5 flex items-center justify-between gap-1 cursor-pointer bg-black/25 font-bold">
               <span className="flex items-center gap-0.5"><ChevronDown className={`w-3 h-3 ${open ? '' : 'rotate-90'}`} />{g}</span>
-              <span className="tabular-nums">{toAr(items.length)} - ص{toAr(items[0].page)}</span>
+              <span className="tabular-nums shrink-0">ص{toAr(items[0].page)}</span>
             </button>
             {open && items.map(({ c, page }) => {
               const on = c.key === shownKey, done = !!c.count && c.count.n >= c.count.total;
@@ -54,7 +54,7 @@ export function FlowIndex({ cards, shownKey, height, onPick }: { cards: IndexCar
                 <button key={c.key} type="button" data-on={on || undefined} aria-current={on ? 'page' : undefined} title={c.label} onClick={() => onPick(c.key)} className={`${rowClass(on)} h-6`}>
                   <span className="min-w-0 truncate">{c.label}</span>
                   <span className={`shrink-0 tabular-nums ${done ? 'text-[#4ADE80]' : 'opacity-70'}`}>
-                    {c.count && <><bdi dir="ltr">{toAr(c.count.n)}/{toAr(c.count.total)}</bdi>{done && ' ✓'} - </>}ص{toAr(page)}
+                    ص{toAr(page)}{done && ' ✓'}
                   </span>
                 </button>
               );

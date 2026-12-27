@@ -1,0 +1,21 @@
+/* السبحة (FlowTally). الصورة أوسع من المربع ١٢٪ من كل جهة لظلها ونزول الجلد حولها */
+.aan-tally-map { position: absolute; inset: -12%; width: 124%; height: 124%; max-width: none; pointer-events: none; }
+/* الزر مضغوطًا: قطعة فوق مكانه فقط */
+.aan-tally-down { position: absolute; left: 5%; top: 42%; width: 90%; height: 53%; max-width: none; pointer-events: none; opacity: 0; transition: opacity .15s ease-out; }
+.aan-tally:has(.aan-tally-tap:active) .aan-tally-down { opacity: 1; transition-duration: .03s; }
+/* التراجع والتصفير: بينهما وبين الشاشة ١٠ بكسل على كل المقاسات (الرسمة ٩.٦٪ داخل بلاطة ١٤٪) */
+.aan-tally-icon { position: absolute; top: 19.5%; width: 14%; height: 14%; background-size: 200% 100%; pointer-events: none; }
+.aan-tally-undo { right: calc(71% + min(10px, 13%) - 2.2%); background-position: 0 0; }
+.aan-tally-zero { left: calc(71% + min(10px, 13%) - 2.2%); background-position: 100% 0; }
+/* أرقام الشاشة مضيئة */
+.aan-tally-lit { pointer-events: none; fill: #f1e8d4; filter: drop-shadow(0 0 1.2px rgba(241, 232, 212, .38)); }
+.aan-tally-full { fill: #45b092; filter: drop-shadow(0 0 1.4px rgba(69, 176, 146, .55)); }
+.aan-tally-hit { position: absolute; border: 0; background: none; border-radius: 6px; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.aan-tally-hit:active:not(.aan-tally-tap) { background: radial-gradient(closest-side, rgba(0, 0, 0, .34), rgba(0, 0, 0, 0)); }
+.aan-tally-hit:focus-visible { outline: 2px solid #f1e8d4; outline-offset: -3px; }
+/* على الجلد الفاتح: أرقام غامقة بلا توهج */
+.aan-tally-ink { fill: #1d1815; filter: none; }
+.aan-tally-ink.aan-tally-full { fill: #0e6b50; filter: none; }
+.aan-tally-ink .aan-tally-goal { fill: #855208; }
+/* العدد المطلوب: يُضغط لتعديله */
+.aan-tally-lit:not(.aan-tally-ink) .aan-tally-goal { fill: #d8a955; }

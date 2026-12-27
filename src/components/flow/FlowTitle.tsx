@@ -9,7 +9,7 @@ export function autoTitle(text: string): string {
 
 export const PageTitle: React.FC<{ title: string; onSave: (t: string) => void }> = ({ title, onSave }) => {
   const [draft, setDraft] = useState<string | null>(null);
-  const style = 'w-full text-center font-alexandria font-bold text-[#1B1A18] dark:text-[#F3EFE7]';
+  const style = 'w-full text-center font-tajawal font-bold text-[#1B1A18] dark:text-[#F3EFE7]';
   const save = () => {
     if (draft !== null && draft.trim() !== title) onSave(draft.trim());
     setDraft(null);

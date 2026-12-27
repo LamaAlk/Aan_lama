@@ -11,10 +11,12 @@
 .lt-edge { position: absolute; left: 0; width: 1.8px; transform-origin: 0 50%; transform: translateZ(-.9px) rotateY(-90deg); }
 
 /* كتابة مضغوطة في الجلد */
+.lt-press-light.lt-press { text-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
 .lt-press { text-shadow: 0 -1px 1px rgba(0, 0, 0, .75), 0 1px 0 rgba(255, 255, 255, .16); }
 
-/* كعب الغلاف: خط الثنية وانتفاخ خفيف جنبه */
-.lt-joint { position: absolute; inset-block: 0; right: 0; width: 11%; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .42) 7%, rgba(255, 244, 230, .2) 14%, rgba(255, 244, 230, .03) 45%, rgba(0, 0, 0, .3)); }
+/* اللسان المطوي: لفته عند حافة الدفتر، وظله على الوجه */
+.lt-tongue { border-radius: 9px 5px 5px 9px; box-shadow: 2px 1px 2px rgba(0, 0, 0, .55), 7px 4px 12px rgba(0, 0, 0, .5); }
+.lt-tongue::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(255, 236, 214, .13) 13%, rgba(255, 236, 214, 0) 30%, rgba(255, 236, 214, .07) 86%, rgba(0, 0, 0, .3)); }
 
 /* الغلاف ينزل تحت الورقات بعد ما ينقلب */
 .lt-root { animation: lt-root var(--ms) linear both; }
@@ -22,8 +24,28 @@
 
 /* ظل اللسان على الطاولة يظهر مع نزوله */
 .lt-ground { background: rgba(0, 0, 0, .42); filter: blur(16px); animation: lt-ground var(--ms) linear both; }
-@keyframes lt-ground { 0%, 20% { opacity: 0; } 44%, 100% { opacity: 1; } }
+@keyframes lt-ground { 0%, 20% { opacity: 0; } 44%, 78% { opacity: 1; } 99%, 100% { opacity: 0; } }
 
 /* ظل طرف اللسان على الغلاف، يخف مع ارتفاعه */
 .lt-under { background: linear-gradient(270deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .5) 16px); animation: lt-under var(--ms) linear both; }
 @keyframes lt-under { 0%, 6% { opacity: 1; } 24%, 100% { opacity: 0; } }
+
+/* ظل الدفتر مفتوحًا يحل محل ظله مغلقًا في آخر الحركة */
+.lt-rest { animation: lt-rest var(--ms) ease-in-out both; }
+.lt-cast { animation: lt-cast var(--ms) ease-in-out both; }
+@keyframes lt-rest { 0%, 78% { opacity: 0; } 99%, 100% { opacity: 1; } }
+@keyframes lt-cast { 0%, 78% { opacity: 1; } 99%, 100% { opacity: 0; } }
+
+/* لسان قسم على طرف الورق */
+.aan-tab { width: 100%; height: 34px; border-radius: 4px 0 0 4px; writing-mode: vertical-rl; display: grid; place-items: center; font-size: 10px; font-weight: 700; line-height: 1; padding-right: 1px; color: #fff; box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .24), inset -4px 0 4px -3px rgba(0, 0, 0, .4), -1px 2px 3px rgba(0, 0, 0, .5); }
+
+/* الأوراق المتلاحقة (FlowRiffle): ظل أخف، وانحناء أوضح */
+.aan-riffle .aan-o-flip .aan-o-shade { animation-name: aan-riffle-shade; background: #2a221a; }
+.aan-riffle .aan-o-flip .aan-o-bend { animation-name: aan-riffle-bend; }
+@keyframes aan-riffle-shade { 0%, 100% { opacity: 0; } 50% { opacity: .15; } }
+@keyframes aan-riffle-bend { 0%, 100% { transform: rotateY(0deg); } 40% { transform: rotateY(-17deg); } 78% { transform: rotateY(-4deg); } }
+
+/* نص شرح الأداة تحت أيقونتها */
+.aan-tip { position: absolute; top: 40px; z-index: 5; padding: 5px 9px 4px; border-radius: 7px; background: #1b1916; color: #f3efe7; font-size: 11px; line-height: 1.35; white-space: nowrap; box-shadow: 0 4px 10px rgba(0, 0, 0, .35); opacity: 0; pointer-events: none; transition: opacity .15s ease; }
+.aan-tip[data-on], .aan-tool:focus-visible .aan-tip { opacity: 1; }
+@media (hover: hover) { .aan-tool:hover .aan-tip { opacity: 1; transition-delay: .25s; } }

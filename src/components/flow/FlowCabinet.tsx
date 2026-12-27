@@ -5,7 +5,7 @@
  */
 import React, { useRef } from 'react';
 import { BOOK_RATIO, DEFAULT_COVER, inkOn } from './FlowLayers';
-import { LEATHERS } from './FlowLeather';
+import { COVER_RELIEF, LEATHERS } from './FlowLeather';
 import leatherGrain from '../../assets/flow/leather-grain.webp';
 import type { Shelf, ShelfBook } from './FlowShelf';
 
@@ -74,7 +74,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
 
   return (
     <div dir="rtl" className="aan-cabinet fixed inset-0 select-none" style={{ background: wide ? '#ececeb' : WALL }}>
-      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 font-alexandria font-bold">
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 font-tajawal font-bold">
         <defs>
           <pattern id="cab-pages" width="4" height="2.5" patternUnits="userSpaceOnUse">
             <rect width="4" height="2.5" fill="#efebe2" />
@@ -84,8 +84,9 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
             <image href={leatherGrain} width="60" height="60" opacity=".18" />
           </pattern>
           {Object.entries(LEATHERS).map(([hex, l]) => (
-            <pattern key={hex} id={`cab-skin-${hex.slice(1)}`} width="120" height="120" patternUnits="userSpaceOnUse">
-              <image href={l.img} width="120" height="120" />
+            <pattern key={hex} id={`cab-skin-${hex.slice(1)}`} width="1" height="1" patternContentUnits="objectBoundingBox">
+              <image href={l.img} width="1" height="1" preserveAspectRatio="none" />
+              <image href={COVER_RELIEF.slice(4, -1)} opacity={l.light ? 0.6 : 1} width="1" height="1" preserveAspectRatio="none" />
             </pattern>
           ))}
           <linearGradient id="cab-light" x1="0" y1="0" x2="0" y2="1">
