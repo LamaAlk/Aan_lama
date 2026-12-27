@@ -75,11 +75,11 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
     : { x: 0, y: 0, w, h, top: 66, bottom: h - 76 };
   const count = wide ? 5 : 4;
   const pitch = (box.bottom - box.top) / count;
-  // الرف الثاني للأجزاء الثلاثين والثالث للسور، ورفوف الدفاتر من حولهما
+  // الرف الثاني للسور والثالث للأجزاء الثلاثين، ورفوف الدفاتر من حولهما
   const slots: (Shelf | 'juz' | 'surahs')[] = [...shelves];
   if (onOpenPage) slots.splice(1, 0, 'juz');
-  if (onOpenSurah) slots.splice(2, 0, 'surahs');
-  // سطر الإيميل على أول رف فارغ تحت السور، فلا يزيح دفترًا
+  if (onOpenSurah) slots.splice(1, 0, 'surahs');
+  // سطر الإيميل على أول رف فارغ تحت السور والأجزاء، فلا يزيح دفترًا
   let mail = -1;
   if (onOpenSurah) {
     mail = slots.findIndex((s, i) => i > 2 && typeof s !== 'string' && !books.some((b) => home(b) === s.id));
@@ -198,7 +198,10 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                 const color = book.color || DEFAULT_COVER, ink = inkOn(color), t = x1 - x0, yt = yb - H;
                 // واجهة أمامية مصمتة: الغلاف وحده، والكعب شريط يمينًا، والعنوان وسط الغلاف
                 const spine = t * 0.13, cx = x0 + (t - spine) / 2;
-                const size = Math.max(8, Math.min(13, t * 0.09));
+                // أسماء دفاتر الرف الأول بضعف الحجم، ما دامت أطول كلمة تتسع على الغلاف
+                const base = Math.max(8, Math.min(13, t * 0.09));
+                const longest = Math.max(...book.name.split(/\s+/).map((word) => word.length));
+                const size = at === 0 && row === 0 ? Math.max(base, Math.min(base * 2, (t - spine - 4) / (longest * 0.42))) : base;
                 const lines = wrap(book.name, Math.max(4, Math.floor((t - spine - 6) / (size * 0.42))));
                 // الأبيض أبيض فعلًا: ضوؤه وظله خفيفان
                 const shade = LEATHERS[color]?.light ? 0.25 : 1;
@@ -265,13 +268,14 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
 
       {onOpenPage && at === 0 && (() => {
         const room = pitch - BOARD_H - 22;
+        const row = slots.indexOf('juz');
         const height = Math.round((room + 4) / (1 + JUZ_ART * TILT)); // ومعه سطحه العلوي والكعب للأمام
-        return <JuzShelf left={box.x} width={box.w} bottom={box.top + pitch * 2 - BOARD_H - 14} height={height} />;
+        return <JuzShelf left={box.x} width={box.w} bottom={box.top + pitch * (row + 1) - BOARD_H - 14} height={height} />;
       })()}
 
       {onOpenSurah && at === Math.floor(slots.indexOf('surahs') / count) && (() => {
         const row = slots.indexOf('surahs') % count;
-        return <SurahShelf left={box.x} width={box.w} bottom={box.top + pitch * (row + 1) - BOARD_H - 14} height={pitch - BOARD_H - 22} onOpen={onOpenSurah} />;
+        return <SurahShelf left={box.x} width={box.w} bottom={box.top + pitch * (row + 1) - BOARD_H - 14} height={Math.round((pitch - BOARD_H - 18) / (1 + JUZ_ART * TILT))} onOpen={onOpenSurah} />;
       })()}
 
       {mail >= 0 && at === Math.floor(mail / count) && <EmailLine left={box.x} width={box.w} bottom={box.top + pitch * (mail % count + 1) - BOARD_H - 14} />}

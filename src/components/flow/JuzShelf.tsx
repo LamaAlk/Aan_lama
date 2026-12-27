@@ -19,12 +19,12 @@ export const JUZ_ART = 670 / 969;
 export const JUZ_EVENT = 'aan:juz-open';
 
 /** وجه الغلاف: الرسمة كما هي، والاسم داخل القوس */
-export function JuzFace({ i, w }: { i: number; w: number }) {
+export function JuzFace({ i = 0, w, name = JUZ_NAMES[i] }: { i?: number; w: number; name?: string }) {
   return (
     <div className="absolute inset-0 bg-white">
       <img src={front} alt="" draggable={false} className="absolute inset-0 w-full h-full" />
       <div dir="rtl" className="absolute inset-x-[10%] top-[46%] text-center text-black font-quran" style={{ lineHeight: 1.7 }}>
-        <div style={{ fontSize: Math.min(Math.max(10, w * 0.125), w * 0.135), lineHeight: JUZ_NAMES[i].length > 13 ? 1.4 : undefined, whiteSpace: 'pre' }}>{JUZ_NAMES[i].length > 13 ? JUZ_NAMES[i].replace(' ', '\n') : JUZ_NAMES[i]}</div>
+        <div style={{ fontSize: Math.min(Math.max(10, w * 0.125), w * 0.135), lineHeight: name.length > 13 || name.includes('\n') ? 1.4 : undefined, whiteSpace: 'pre' }}>{name.length > 13 ? name.replace(' ', '\n') : name}</div>
       </div>
     </div>
   );
