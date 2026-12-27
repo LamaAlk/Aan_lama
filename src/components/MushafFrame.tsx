@@ -40,7 +40,7 @@ const CHECKS: Array<{ key: keyof ReadOpts; label: string; does: string; icon: Re
 /** «!»: نتيجة الاختيارات الحالية، وشرح كل خيار */
 const ChoicesHelp: React.FC<{ opts: ReadOpts; onClose: () => void }> = ({ opts, onClose }) => {
   const voice = opts.mic
-    ? (opts.listen ? 'يتلو القارئ الآية، ثم تُردَّد بالصوت.' : 'تُقرأ الآية بالصوت، ويكون الانتقال بعد اكتمال التكرار.')
+    ? (opts.listen ? 'يتلو القارئ الآية ثم تُقرأ بعده بالتتابع، حتى يكتمل عدد التكرار.' : 'يتلو القارئ الآية مرة واحدة، ثم تُكرَّر بالصوت حتى يكتمل عدد التكرار.')
     : (opts.listen ? 'يتلو القارئ الآية حسب عدد التكرار، ثم ينتقل.' : 'يكون الانتقال بالنقر أو بتمرير الإصبع.');
   const paint = opts.ink && opts.mark ? 'خلفية فاتحة وخط غامق من اللون نفسه' : opts.ink ? 'يتلون الخط' : opts.mark ? 'تتلون خلفية الآية' : 'يبقى النص أسود';
   return createPortal(
