@@ -1987,7 +1987,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
       <PageRail label="أدوات محفوظ" className="py-1.5 px-0.5">
         <QuranBarTools onOpen={() => onJumpToPage(state.page || 1)} />
         {/* Core library tools — slightly larger, set apart by a thin line */}
-        <div className="flex flex-col items-center gap-1.5 w-full px-0.5 pb-1.5 mb-1.5 border-b border-[#E5E1D8] dark:border-[#2C2A26]">
+        <div className="flex flex-col items-center gap-1.5 w-full px-0.5 pb-1.5 mb-1.5 border-b border-[#E5E1D8] dark:border-[#2C2A26] max-md:!w-auto max-md:border-0 max-md:p-0 max-md:m-0">
           {(
             [
               {
@@ -2017,7 +2017,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
           ))}
         </div>
         {/* Top: Library Section Tabs */}
-        <div className="flex flex-col items-center gap-1 w-full px-0.5">
+        <div className="flex flex-col items-center gap-1 w-full max-md:!w-auto px-0.5">
 
           {/* Search Popover Toggle */}
           <button
@@ -2041,7 +2041,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
         </div>
 
         {/* Bottom: Style Settings & Add Item */}
-        <div className="flex flex-col items-center gap-1 w-full px-0">
+        <div className={`flex flex-col items-center gap-1 w-full px-0 ${librarySection === 'ayah_flow' ? 'max-md:hidden' : ''}`}>
           <div className="w-4 h-px bg-[#E5E1D8] dark:bg-[#2C2A26] mb-0.5" />
           <button
             type="button"
