@@ -30,7 +30,6 @@ import { isInstalledApp } from '../utils/fullscreen';
 import type { AccountTarget } from './social/AccountModal';
 import { loadPhoto, ProfileCard, type CardAction } from './social/ProfileCard';
 import { DEDICATION } from './social/WelcomeGate';
-import { RailCornerButtons } from './RailCornerButtons';
 import { Flag, MonitorSmartphone } from 'lucide-react';
 import { InstallGuide } from './InstallGuide';
 import { installGuideSeen, installPlatform } from '../utils/installApp';
@@ -271,12 +270,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
         <Divider />
 
         {/* 3. Global navigation */}
-
-        <div className="flex flex-col items-center gap-0.5 mb-0.5">
-          <RailCornerButtons variant="rail" />
-        </div>
-        {/* خط يفصل الإعدادات الثابتة (البروفايل وملء الشاشة والقفل والتراجع) عن أدوات القسم */}
-        <span aria-hidden="true" className="rail-fixed-line" />
 
         <button
           type="button"

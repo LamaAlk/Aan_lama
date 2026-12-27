@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Lock, LockOpen, Maximize2, Minimize2, Undo2 } from 'lucide-react';
 import { FS_LOCK_EVENT, isFullscreenLocked, setFullscreenLocked } from '../utils/fullscreenLock';
 import { canFullscreen, isFullscreen, toggleFullscreen } from '../utils/fullscreen';
-import { UNDO_STATE_EVENT, UndoStateDetail, requestUndo } from '../utils/undo';
+import { UNDO_STATE_EVENT, UndoStateDetail, canUndoNow, requestUndo } from '../utils/undo';
 
 const btn =
   'w-8 h-8 rounded-full bg-[#141311] text-[#F3EFE6] flex items-center justify-center shadow-[0_8px_18px_-8px_rgba(0,0,0,0.5)] cursor-pointer hover:scale-105 transition-transform disabled:opacity-35 disabled:cursor-default disabled:hover:scale-100';
@@ -14,10 +14,14 @@ const barBtn =
 const railBtn =
   'w-5 h-5 rounded-md bg-[#FFFFFF] dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] text-[#1A1917] dark:text-[#F3EFE7] hover:border-[#C5A572] flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-35 disabled:cursor-default disabled:hover:border-[#E5E1D8]';
 
-export const RailCornerButtons: React.FC<{ variant?: 'round' | 'bar' | 'rail' }> = ({ variant = 'round' }) => {
-  const cls = variant === 'bar' ? barBtn : variant === 'rail' ? railBtn : btn;
+/** أول شريط التبويبات في بطاقة البروفايل */
+const cardBtn =
+  'w-7 h-9 rounded-lg bg-[#F3F3F3] dark:bg-[#24211D] text-[#1A1917] dark:text-[#F3EFE7] flex items-center justify-center cursor-pointer shrink-0 disabled:opacity-35 disabled:cursor-default';
+
+export const RailCornerButtons: React.FC<{ variant?: 'round' | 'bar' | 'rail' | 'card' }> = ({ variant = 'round' }) => {
+  const cls = variant === 'bar' ? barBtn : variant === 'rail' ? railBtn : variant === 'card' ? cardBtn : btn;
   const [full, setFull] = useState(() => (typeof document !== 'undefined' ? isFullscreen() : false));
-  const [canUndo, setCanUndo] = useState(false);
+  const [canUndo, setCanUndo] = useState(canUndoNow);
   const [locked, setLocked] = useState(() => (typeof window !== 'undefined' ? isFullscreenLocked() : false));
   useEffect(() => {
     const onLock = (e: Event) => setLocked(Boolean((e as CustomEvent<boolean>).detail));
@@ -53,7 +57,7 @@ export const RailCornerButtons: React.FC<{ variant?: 'round' | 'bar' | 'rail' }>
           {full ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
         </button>
       )}
-      {canFullscreen() && variant === 'rail' && (
+      {canFullscreen() && (variant === 'rail' || variant === 'card') && (
         <button
           type="button"
           onClick={() => void setFullscreenLocked(!locked)}

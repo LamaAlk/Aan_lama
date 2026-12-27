@@ -1,10 +1,10 @@
 /** مربعات لمى في كليم: صوتي، واستماع، وض ملوّنة، وض بخلفية. تُحفظ ويشترك فيها شريط «آن» والمصحف. */
 import { useEffect, useState } from 'react';
 
-export type ReadOpts = { mic: boolean; listen: boolean; ink: boolean; mark: boolean };
+export type ReadOpts = { mic: boolean; listen: boolean; ink: boolean; mark: boolean; see: boolean };
 const KEY = 'aan-read-opts';
 const EVENT = 'aan:read-opts';
-const DEFAULTS: ReadOpts = { mic: false, listen: false, ink: true, mark: false };
+const DEFAULTS: ReadOpts = { mic: false, listen: false, ink: true, mark: false, see: true };
 
 export const loadReadOpts = (): ReadOpts => {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return DEFAULTS; }

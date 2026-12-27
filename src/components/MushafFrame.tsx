@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookMarked, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Check, FileText, Headphones, Mic, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
-import { EarIcon } from './SenseIcons';
+import { BookMarked, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Check, FileText, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { EarIcon, EyeIcon, MouthIcon } from './SenseIcons';
 import { saveReadOpts, useReadOpts, type ReadOpts } from '../utils/readOpts';
 import { PageRail } from './PageRail';
 import { TESTS, type TestKind } from './TestIcons';
@@ -18,18 +19,41 @@ export type MushafSection = 'quran' | 'kaleem';
 /** أقسام كليم، أزرارها في الشريط الأيسر */
 type KaleemMode = 'memory' | 'visual' | 'recitation' | 'test';
 
-const KALEEM_MODES: Array<{ id: KaleemMode; label: string; icon: React.ReactNode }> = [
-  { id: 'memory', label: 'الذاكرة الصوتية', icon: <EarIcon /> },
-];
-
-
 /** مربعات لمى بدل أيقونتي العين والنطق: تُدمج كما تُختار */
-const CHECKS: Array<{ key: keyof ReadOpts; label: string; icon: React.ReactNode }> = [
-  { key: 'mic', label: 'صوتي', icon: <Mic className="w-4 h-4" /> },
-  { key: 'listen', label: 'استماع', icon: <Headphones className="w-4 h-4" /> },
-  { key: 'ink', label: 'تلوين الخط', icon: <span className="text-[15px] leading-4 font-bold" style={{ color: '#0000FF' }}>ض</span> },
-  { key: 'mark', label: 'تلوين الخلفية', icon: <span className="px-0.5 rounded-sm text-[13px] leading-4 font-bold text-black" style={{ background: '#FFFF00' }}>ض</span> },
+const CHECKS: Array<{ key: keyof ReadOpts; label: string; does: string; icon: React.ReactNode }> = [
+  { key: 'listen', label: 'استماع', does: 'تلاوة القارئ', icon: <EarIcon className="w-[18px] h-[18px]" /> },
+  { key: 'see', label: 'رؤية النص', does: 'ظهور كلمات الآيات، وبدونها تُخفى', icon: <EyeIcon className="w-[18px] h-[18px]" /> },
+  { key: 'mic', label: 'صوتي', does: 'القراءة بالصوت', icon: <MouthIcon className="w-[18px] h-[18px]" /> },
+  { key: 'ink', label: 'ض ملوّنة', does: 'تلوين الخط', icon: <span className="text-[16px] leading-[18px] font-bold" style={{ color: '#0000FF' }}>ض</span> },
+  { key: 'mark', label: 'ض بخلفية ملوّنة', does: 'تلوين خلفية الآية', icon: <span className="px-0.5 rounded-sm text-[14px] leading-[18px] font-bold text-black" style={{ background: '#FFFF00' }}>ض</span> },
 ];
+
+/** «!»: نتيجة الاختيارات الحالية، وشرح كل خيار */
+const ChoicesHelp: React.FC<{ opts: ReadOpts; onClose: () => void }> = ({ opts, onClose }) => {
+  const voice = opts.mic
+    ? (opts.listen ? 'يتلو القارئ الآية، ثم تُردَّد بالصوت.' : 'تُقرأ الآية بالصوت، ويكون الانتقال بعد اكتمال التكرار.')
+    : (opts.listen ? 'يتلو القارئ الآية حسب عدد التكرار، ثم ينتقل.' : 'يكون الانتقال بالنقر أو بتمرير الإصبع.');
+  const paint = opts.ink && opts.mark ? 'خلفية فاتحة وخط غامق من اللون نفسه' : opts.ink ? 'يتلون الخط' : opts.mark ? 'تتلون خلفية الآية' : 'يبقى النص أسود';
+  return createPortal(
+    <div dir="rtl" role="dialog" aria-modal="true" aria-label="نتيجة الاختيارات" onClick={onClose} className="fixed inset-0 z-[60] bg-black/45 grid place-items-center p-4">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[340px] rounded-xl bg-white dark:bg-[#1B1916] text-[#1A1917] dark:text-[#F3EFE7] p-4 space-y-3 text-[13px] leading-6">
+        <p className="font-bold text-[15px]">نتيجة الاختيارات</p>
+        <p>{voice} {opts.see ? `${paint}${opts.mic && (opts.ink || opts.mark) ? '، كلمةً كلمة مع الصوت' : ''}.` : opts.mic ? 'النص مخفي، وتظهر الكلمات المقروءة.' : 'النص مخفي.'}</p>
+        <ul className="space-y-1.5">
+          {CHECKS.map(({ key, label, does, icon }) => (
+            <li key={key} className={`flex items-center gap-2 ${opts[key] ? '' : 'opacity-45'}`}>
+              <span className="w-5 grid place-items-center">{icon}</span>
+              <span className="flex-1"><b>{label}</b>: {does}</span>
+              {opts[key] && <Check className="w-4 h-4 text-[#15803D]" />}
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={onClose} className="w-full h-10 rounded-lg bg-[#1A1917] text-white text-sm font-semibold cursor-pointer">تم</button>
+      </div>
+    </div>,
+    document.body
+  );
+};
 
 /** المتابعة: أدوات الإشراف العامة على كل أقسام كليم */
 const TOOLS = [
@@ -128,9 +152,10 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   );
   const [kaleemMode, setKaleemMode] = useState<KaleemMode>(() => {
     const kept = keptPlace<KaleemMode>('kaleem', 'visual');
-    return kept === 'recitation' ? 'visual' : kept;
+    return kept === 'recitation' || kept === 'memory' ? 'visual' : kept;
   });
   const readOpts = useReadOpts();
+  const [help, setHelp] = useState(false);
   const [test, setTest] = useState<TestKind>(() => keptPlace<TestKind>('test', 'full'));
   useEffect(() => { keepPlace('kaleem', kaleemMode); keepPlace('test', test); }, [kaleemMode, test]);
   const [follow, setFollow] = useState(false);
@@ -214,16 +239,9 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
           </>
         ) : (
           <>
-            {KALEEM_MODES.map(({ id, label, icon }) => {
-              const on = kaleemMode === id;
-              return (
-                <button key={id} type="button" aria-label={label} aria-pressed={on} title={label}
-                  onClick={() => { setKaleemMode(id); sendMode(id); }}
-                  className={`w-7 max-md:w-[min(6.6vw,28px)] h-7 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${on ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
-                  {icon}
-                </button>
-              );
-            })}
+            <span className="kaleem-word shrink-0 flex flex-col items-center justify-center text-[9px] font-bold leading-[11px]">
+              <span>تحديد</span><br className="md:hidden" /><span>متعدد</span>
+            </span>
             {CHECKS.map(({ key, label, icon }) => {
               const on = readOpts[key];
               return (
@@ -237,6 +255,9 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
                 </button>
               );
             })}
+            <button type="button" aria-label="نتيجة الاختيارات" title="نتيجة الاختيارات" aria-haspopup="dialog" onClick={() => setHelp(true)}
+              className="w-5 h-5 shrink-0 rounded-full grid place-items-center text-[13px] font-bold cursor-pointer !bg-[#EFEFEF] text-[#1A1917]">!</button>
+            {help && <ChoicesHelp opts={readOpts} onClose={() => setHelp(false)} />}
             <button type="button" aria-label="المتابعة" title="المتابعة: التقرير والمشرف وجدولة التمرين" onClick={() => setFollow(true)}
               className="kaleem-word shrink-0 max-md:ms-auto h-10 rounded-md flex flex-col max-md:flex-row items-center justify-center text-[14.5px] md:text-[10px] cursor-pointer">
               <ChevronRight className="md:hidden w-4 h-4 -me-0.5" />
