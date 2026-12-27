@@ -58,6 +58,11 @@ export const coverBackground = (color: string, angle = 170): React.CSSProperties
   backgroundSize: 'auto,60px',
   backgroundBlendMode: 'normal,soft-light',
 });
+/** خلفية الدفتر المفتوح: جلد أملس بلا حبيبات */
+export const smoothBackground = (color: string): React.CSSProperties => ({
+  backgroundColor: color,
+  backgroundImage: 'linear-gradient(170deg,rgba(255,255,255,.13),rgba(255,255,255,0) 42%,rgba(0,0,0,.35))',
+});
 /** لون الكتابة على الغلاف: داكن على الألوان الفاتحة */
 export const inkOn = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);

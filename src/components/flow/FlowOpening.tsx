@@ -4,7 +4,7 @@
  */
 import React, { useEffect } from 'react';
 import { BinderRings } from './FlowBinder';
-import { FlowNotebookCover, NOTEBOOK_W, coverBackground } from './FlowLayers';
+import { FlowNotebookCover, NOTEBOOK_W, coverBackground, smoothBackground } from './FlowLayers';
 
 export const OPEN_MS = 1700;
 const STRIPS = 6, LEAVES = 3;
@@ -58,7 +58,7 @@ export function FlowOpening({ w, h, spread, color, title, count, left, right, on
         {/* ظل الدفتر على ما تحته */}
         <div className="absolute" style={{ left: 0, width: w, top: 0, height: h, transform: `translateZ(${-T - 2}px)`, borderRadius: 12, boxShadow: '0 26px 44px rgba(0,0,0,.5)' }} />
         {/* الغلاف الخلفي، وحواف الورق بسمكها: اليسار والأسفل والأعلى */}
-        <div className="aan-o-board absolute" style={{ left: -9, width: w + 9, top: -8, height: h + 20, borderRadius: '10px 4px 4px 10px', boxShadow: '0 18px 34px rgba(0,0,0,.45)', '--T': `${-T}px`, ...coverBackground(color) } as React.CSSProperties} />
+        <div className="aan-o-board absolute" style={{ left: -9, width: w + 9, top: -8, height: h + 20, borderRadius: '10px 4px 4px 10px', boxShadow: '0 18px 34px rgba(0,0,0,.45)', '--T': `${-T}px`, ...smoothBackground(color) } as React.CSSProperties} />
         <div className="aan-o-side absolute top-0" style={{ left: 0, width: T, height: h, transformOrigin: '0 50%', transform: 'rotateY(90deg)', background: edges(90) }} />
         <div className="aan-o-side absolute left-0" style={{ width: w, height: T, top: h - T, transformOrigin: '50% 100%', transform: 'rotateX(-90deg)', background: edges(180) }} />
         {/* كعب الدفتر */}
