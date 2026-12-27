@@ -6,6 +6,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { PageFlip } from 'page-flip';
 import { BinderBar, BinderRings, Holes } from './FlowBinder';
 import { FlowIndex } from './FlowIndex';
+import { LEATHERS } from './FlowLeather';
 import { BOOK_RATIO, DEFAULT_COVER, NOTEBOOK_W, inkOn, smoothBackground } from './FlowLayers';
 import { FlowOpening, OPEN_MS } from './FlowOpening';
 
@@ -76,7 +77,9 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   strap?: React.ReactNode;
   /** على الغلاف فوق الفهرس وتحته */
   above?: React.ReactNode;
-  below?: React.ReactNode }> = ({ cards, activeKey, onEmptyClick, className = '', title, color = DEFAULT_COVER, onCard, strap, above, below }) => {
+  below?: React.ReactNode;
+  /** دائرتا لون الجلد أسفل يسار الغلاف */
+  onColor?: (color: string) => void }> = ({ cards, activeKey, onEmptyClick, className = '', title, color = DEFAULT_COVER, onCard, strap, above, below, onColor }) => {
   const strapped = !!strap;
   const box = useRef<HTMLDivElement>(null), mount = useRef<HTMLDivElement>(null), live = useRef<HTMLDivElement>(null), next = useRef<HTMLDivElement>(null);
   /** wide: يتسع المكان لورقتين متقابلتين؛ وعلى الجوال ورقة واحدة */
@@ -139,11 +142,11 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   })), ...cardPages];
   const count = pages.length;
   /** سماكة رصّة الورق: حافة لكل ورقة حقيقية في الدفتر، ولا تتجاوز بروز الجلد */
-  const thick = Math.min(10, count * 1.6), leaf = count ? thick / count : 0;
-  const stack = [...Array.from({ length: count }, (_, i) => {
+  const sheetsN = cardPages.length, thick = Math.min(9, sheetsN), leaf = sheetsN ? thick / sheetsN : 0;
+  const stack = [...Array.from({ length: sheetsN }, (_, i) => {
     const y = +((i + 1) * leaf).toFixed(2), light = +(y - Math.min(0.6, leaf * 0.4)).toFixed(2);
     return `-${light}px ${light}px 0 #efebe2, -${y}px ${y}px 0 #a9a296`;
-  }), `-${thick}px ${thick + 2}px 9px rgba(0,0,0,.35)`, '0 22px 38px rgba(0,0,0,.34)'].join(', ');
+  }), `-${thick}px ${thick + 2}px 6px rgba(0,0,0,.3)`, '0 22px 38px rgba(0,0,0,.34)'].join(', ');
   const spread = size.wide, step = spread ? 2 : 1;
   /** أول ورقة في الفتحة التي فيها الورقة i */
   const open = (i: number) => i - (i % step);
@@ -337,6 +340,14 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
                 <FlowIndex cards={cards} shownKey={shownKey} height={LIST_H} onPick={(key) => (key ? jump.current(key) : go(0))} />
                 {below}
               </div>
+              {onColor && (
+                <div dir="ltr" className="aan-strap-in absolute flex gap-1.5" style={{ left: -STRAP + 8, top: size.h - 7, visibility: opening ? 'hidden' : undefined }}>
+                  {Object.entries(LEATHERS).map(([hex, l]) => (
+                    <button key={hex} type="button" aria-label={l.name} title={l.name} aria-pressed={color === hex} onClick={() => onColor(hex)}
+                      className="rounded-full cursor-pointer" style={{ width: 12, height: 12, background: hex, boxShadow: color === hex ? '0 0 0 1.5px #C79A4B' : '0 0 0 1px rgba(255,255,255,.55)' }} />
+                  ))}
+                </div>
+              )}
             </>
           )}
           <div role="group" aria-roledescription="كتاب" aria-label={`البطاقة ${where}`} tabIndex={0}

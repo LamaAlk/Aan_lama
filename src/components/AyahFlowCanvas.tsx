@@ -1402,6 +1402,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         <TallyCounter width={122} item={card} onChange={(patch) => patchItem(node.id, card.id, patch)} onReps={() => setOpenRepBadgeKey(`${node.id}__${card.id}`)} />
                       ) : undefined}
                       color={greyOf(node.color, node.id)}
+                      onColor={(color) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === node.id ? { ...n, color } : n)) }))}
                       title={groupLabel(node.title, groupNumber)}
                       onEmptyClick={() => toggleOpened(node.id)}
                       activeKey={activePlayback?.entry.nodeId === node.id ? activePlayback.entry.itemId : undefined}

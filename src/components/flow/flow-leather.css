@@ -1,0 +1,29 @@
+/* جلد الغلاف (FlowLeather) */
+.lt-sheet { position: relative; transform-style: preserve-3d; }
+.lt-strip { position: absolute; top: 0; height: 100%; transform-style: preserve-3d; transform-origin: 100% 50%; will-change: transform; }
+/* وجها الجلد بينهما سماكته */
+.lt-face { position: absolute; inset: 0 -.6px; overflow: hidden; transform: translateZ(.9px); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.lt-rear { transform: rotateY(180deg) translateZ(.9px); }
+.lt-dim, .lt-glow { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.lt-dim { background: #000; }
+.lt-glow { background: linear-gradient(180deg, #fff3e2, rgba(255, 243, 226, .45) 55%, rgba(255, 243, 226, .1)); }
+/* حافة القص عند الطرف */
+.lt-edge { position: absolute; left: 0; width: 1.8px; transform-origin: 0 50%; transform: translateZ(-.9px) rotateY(-90deg); }
+
+/* كتابة مضغوطة في الجلد */
+.lt-press { text-shadow: 0 -1px 1px rgba(0, 0, 0, .75), 0 1px 0 rgba(255, 255, 255, .16); }
+
+/* كعب الغلاف: خط الثنية وانتفاخ خفيف جنبه */
+.lt-joint { position: absolute; inset-block: 0; right: 0; width: 11%; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .42) 7%, rgba(255, 244, 230, .2) 14%, rgba(255, 244, 230, .03) 45%, rgba(0, 0, 0, .3)); }
+
+/* الغلاف ينزل تحت الورقات بعد ما ينقلب */
+.lt-root { animation: lt-root var(--ms) linear both; }
+@keyframes lt-root { 0%, 52% { transform: translateZ(var(--z0)); } 78%, 100% { transform: translateZ(-.9px); } }
+
+/* ظل اللسان على الطاولة يظهر مع نزوله */
+.lt-ground { background: rgba(0, 0, 0, .42); filter: blur(16px); animation: lt-ground var(--ms) linear both; }
+@keyframes lt-ground { 0%, 20% { opacity: 0; } 44%, 100% { opacity: 1; } }
+
+/* ظل طرف اللسان على الغلاف، يخف مع ارتفاعه */
+.lt-under { background: linear-gradient(270deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .5) 16px); animation: lt-under var(--ms) linear both; }
+@keyframes lt-under { 0%, 6% { opacity: 1; } 24%, 100% { opacity: 0; } }

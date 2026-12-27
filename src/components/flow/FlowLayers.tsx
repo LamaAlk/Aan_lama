@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import leatherGrain from '../../assets/flow/leather-grain.webp';
+import { LEATHERS, LEATHER_BLACK, LEATHER_BROWN, leatherInside, leatherOutside } from './FlowLeather';
 import surahBook from '../../assets/flow/surah-book.webp';
 
 export type FlowKind = 'ayah' | 'ayat' | 'surah' | 'dua' | 'note';
@@ -46,20 +47,20 @@ const SPINE_W = 34, PAGES = 10;
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
 export const DEFAULT_COVER = '#3a3a3d';
-/** ألوان الدفاتر: درجات الأبيض والرمادي فقط */
-export const BOOK_COLORS = ['#fbfbfa', '#e4e4e2', '#bdbdbd', '#8e8e91', '#636367', DEFAULT_COVER, '#222224'];
+/** أغلفة الدفاتر: الجلد الأسود والبني، ثم درجات الأبيض والرمادي */
+export const BOOK_COLORS = [LEATHER_BLACK, LEATHER_BROWN, '#fbfbfa', '#e4e4e2', '#bdbdbd', '#8e8e91', '#636367', DEFAULT_COVER, '#222224'];
 /** اللون المحفوظ إن كان منها، وإلا رمادي رسمي ثابت لكل دفتر */
 export const greyOf = (color: string | undefined, id: string) =>
   color && BOOK_COLORS.includes(color) ? color : ['#222224', DEFAULT_COVER, '#636367', '#8e8e91'][[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 4];
 /** جلد الغلاف بلونه؛ الضوء والحبيبات فوق اللون */
-export const coverBackground = (color: string, angle = 170): React.CSSProperties => ({
+export const coverBackground = (color: string, angle = 170): React.CSSProperties => leatherOutside(color, angle) ?? ({
   backgroundColor: color,
   backgroundImage: `linear-gradient(${angle}deg,rgba(255,255,255,.13),rgba(255,255,255,0) 42%,rgba(0,0,0,.35)),url(${leatherGrain})`,
   backgroundSize: 'auto,60px',
   backgroundBlendMode: 'normal,soft-light',
 });
 /** خلفية الدفتر المفتوح: جلد أملس بلا حبيبات */
-export const smoothBackground = (color: string): React.CSSProperties => ({
+export const smoothBackground = (color: string): React.CSSProperties => leatherInside(color) ?? ({
   backgroundColor: color,
   backgroundImage: 'linear-gradient(170deg,rgba(255,255,255,.13),rgba(255,255,255,0) 42%,rgba(0,0,0,.35))',
 });
@@ -88,7 +89,7 @@ export const FlowNotebookCover: React.FC<{
     <div aria-hidden="true" className="absolute flex justify-center font-alexandria pointer-events-none opacity-50" style={{ left: PAGES, right: SPINE_W, bottom: '8%', color: 'var(--ink)', fontSize: 13 }}>لمى</div>
     <div className="aan-notebook-front absolute flex flex-col items-center px-4" style={{ left: PAGES, right: SPINE_W, top: 0, bottom: PAGES }}>
       <div className="absolute inset-x-4 flex flex-col items-center gap-2 text-center font-alexandria" style={{ top: '50%', color: 'var(--ink)' }}>
-        <div className="w-full font-bold" style={{ fontSize: 24 }}>{title}</div>
+        <div className={`w-full font-bold ${LEATHERS[color] ? 'lt-press' : ''}`} style={{ fontSize: 24 }}>{title}</div>
         <span className="opacity-60" style={{ fontSize: 12 }}>{toAr(count)} بطاقة</span>
       </div>
       <div className="mt-auto mb-[100px] w-full flex justify-center">{children}</div>

@@ -2,11 +2,12 @@
  * فتح دفتر ذكر فلو مجسمًا: الدفتر المغلق بسمكه مائل في الفضاء، ثم يدور غلافه حول الكعب (يمينًا)،
  * وتلحقه ورقات تنثني وهي تنقلب، ويستقيم الدفتر حتى يطابق الدفتر المفتوح تمامًا.
  */
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { BinderRings } from './FlowBinder';
-import { FlowNotebookCover, NOTEBOOK_W, coverBackground, smoothBackground } from './FlowLayers';
+import { NOTEBOOK_W, coverBackground, inkOn, smoothBackground } from './FlowLayers';
+import { LeatherSheet, coverMotion, flapMotion } from './FlowLeather';
 
-export const OPEN_MS = 1700;
+export const OPEN_MS = 2000;
 const STRIPS = 6, LEAVES = 3;
 const hidden: React.CSSProperties = { backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' };
 
@@ -27,14 +28,19 @@ function Strip({ i, w, front, back }: { i: number; w: number; front: React.React
   );
 }
 
-/** جلد مرن: شرائح متداخلة من الكعب إلى الطرف، ينحني طرفها وهو يتأخر عن الحركة */
-function Leather({ i, w, color }: { i: number; w: number; color: string }) {
-  const s = w / STRIPS, end = i === STRIPS - 1;
+const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+
+/** وجه الغلاف: جلد وكعب، والعنوان مضغوط فيه بنفس مواضع الدفتر على الرف */
+function CoverFace({ w, h, left, top, color, title, count }: { w: number; h: number; left: number; top: number; color: string; title: string; count: number }) {
+  const k = w / NOTEBOOK_W;
   return (
-    <div className={i ? 'aan-o-curl absolute top-0 h-full' : 'absolute top-0 h-full'}
-      style={{ width: s, transformStyle: 'preserve-3d', transformOrigin: '100% 50%', ...(i ? { right: '100%' } : { right: 0 }) }}>
-      <div className="absolute inset-y-0" style={{ left: -0.6, right: -0.6, borderRadius: end ? '10px 0 0 10px' : 0, ...smoothBackground(color) }} />
-      {!end && <Leather i={i + 1} w={w} color={color} />}
+    <div className="absolute inset-0" style={{ ...coverBackground(color), color: inkOn(color) }}>
+      <div className="lt-joint" />
+      <div className="lt-press absolute text-center font-alexandria" dir="rtl" style={{ left: left + 26 * k, width: w - 76 * k, top: top + h * 0.49 }}>
+        <div className="font-bold" style={{ fontSize: 24 * k }}>{title}</div>
+        <div className="opacity-60" style={{ fontSize: 12 * k, marginTop: 8 * k }}>{toAr(count)} بطاقة</div>
+      </div>
+      <div className="lt-press absolute text-center font-alexandria opacity-50" style={{ left: left + 26 * k, width: w - 76 * k, top: top + h * 0.89, fontSize: 13 * k }}>لمى</div>
     </div>
   );
 }
@@ -66,6 +72,13 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
   const edges = (dir: number) => `repeating-linear-gradient(${dir}deg,#f6f2e9 0 1.5px,#b9b3a6 1.5px 2.5px)`;
   const blank = <div className="flow-sheet absolute inset-0" />;
   const spineX = w;
+  // الغلاف واللسان والظهر قطعة جلد واحدة بارتفاع واحد. out: بروزها عن الورق
+  const out = 9, top = flap ? -30 : -8, tall = h + (flap ? 40 : 20), piece = flap + w * (spread ? 2 : 1) + (spread ? out : 0);
+  /** الظهر يدخل تحت جذر اللسان فلا يبان بينهما خط */
+  const tuck = flap ? 4 : 0;
+  const cover = useMemo(() => coverMotion(w + out), [w]);
+  const reach = T + (LEAVES + 1) * 0.8 + 6, tongue = useMemo(() => flapMotion(flap - out, reach), [flap, reach]);
+  const edge = `color-mix(in srgb, ${color} 72%, #000)`;
   return (
     <div aria-hidden="true" className="aan-o pointer-events-none absolute top-0 left-0 z-30" dir="ltr"
       style={{ width: w * (spread ? 2 : 1), height: h, perspective: w * 7, '--ms': `${OPEN_MS}ms`, '--from': `${spread ? w / 2 : 0}px` } as React.CSSProperties}>
@@ -74,11 +87,13 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
         {/* ظل الدفتر على ما تحته */}
         <div className="absolute" style={{ left: 0, width: w, top: 0, height: h, transform: `translateZ(${-T - 2}px)`, borderRadius: 12, boxShadow: '0 26px 44px rgba(0,0,0,.5)' }} />
         {/* الغلاف الخلفي، وحواف الورق بسمكها: اليسار والأسفل والأعلى */}
-        <div className="aan-o-board absolute" style={{ left: -9, width: w + 9, top: -8, height: h + 20, borderRadius: '10px 4px 4px 10px', boxShadow: '0 18px 34px rgba(0,0,0,.45)', '--T': `${-T}px`, ...smoothBackground(color) } as React.CSSProperties} />
+        <div className="aan-o-board absolute" style={{ left: -out - tuck, width: w + out + tuck + 2, top, height: tall, overflow: 'hidden', borderRadius: flap ? '0 4px 4px 0' : '10px 4px 4px 10px', boxShadow: '0 18px 34px rgba(0,0,0,.45)', '--T': `${-T}px` } as React.CSSProperties}>
+          <div className="absolute inset-y-0" style={{ left: -(flap ? flap - out - tuck : 0), width: piece, ...smoothBackground(color) }} />
+        </div>
         <div className="aan-o-side absolute top-0" style={{ left: 0, width: T, height: h, transformOrigin: '0 50%', transform: 'rotateY(90deg)', background: edges(90) }} />
         <div className="aan-o-side absolute left-0" style={{ width: w, height: T, top: h - T, transformOrigin: '50% 100%', transform: 'rotateX(-90deg)', background: edges(180) }} />
         {/* كعب الدفتر */}
-        <div className="aan-o-side absolute top-0" style={{ left: spineX - T, width: T, height: h, transformOrigin: '100% 50%', transform: 'rotateY(-90deg)', ...coverBackground(color, 90) }} />
+        <div className="aan-o-side absolute" style={{ left: spineX - T, width: T, top, height: tall, transformOrigin: '100% 50%', transform: 'rotateY(-90deg)', ...coverBackground(color, 90) }} />
         {/* الورقة التي تحت الغلاف، وعليها ظل ما يُرفع عنها */}
         <div className="flow-sheet absolute top-0 left-0" style={{ width: w, height: h }}>
           {left}
@@ -92,25 +107,29 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
           </div>
         ))}
 
-        {/* الغلاف: وجهه غلاف الدفتر، وباطنه جلد عليه ورقة */}
-        <div className="aan-o-flip aan-o-cover absolute top-0 left-0" style={{ width: w, height: h, transformStyle: 'preserve-3d', transformOrigin: '100% 50%', animationDelay: `${OPEN_MS * 0.29}ms`, '--z0': `${(LEAVES + 1) * 0.8}px`, '--z1': '.8px' } as React.CSSProperties}>
-          <div className="absolute inset-0" style={hidden}>
-            <div style={{ width: NOTEBOOK_W, transform: `scale(${w / NOTEBOOK_W})`, transformOrigin: '0 0' }}>
-              <FlowNotebookCover color={color} count={count} title={title} />
-            </div>
-            <div className="aan-o-shade absolute inset-0 bg-black rounded-lg" />
-          </div>
-          <div className="absolute inset-0" style={{ ...hidden, transform: 'rotateY(180deg)' }}>
-            <div className="absolute" style={{ left: 0, right: -9, top: -8, bottom: -12, borderRadius: '4px 10px 10px 4px', boxShadow: '0 18px 34px rgba(0,0,0,.45)', ...coverBackground(color) }} />
-            <div className="flow-sheet flow-sheet-r absolute inset-0" />
-            <div className="aan-o-shade absolute inset-0 bg-black" />
-          </div>
+        {/* الغلاف: جلد ينثني عند الكعب ويلحق طرفه، وباطنه عليه ورقة */}
+        <div className="lt-root absolute" style={{ left: -out, top, transformStyle: 'preserve-3d', '--z0': `${(LEAVES + 1) * 0.8 + 1}px` } as React.CSSProperties}>
+          <LeatherSheet motion={cover} h={tall} ms={OPEN_MS} edge={edge}
+            front={<CoverFace w={w} h={h} left={out} top={-top} color={color} title={title} count={count} />}
+            back={(
+              <div className="absolute inset-0" style={smoothBackground(color)}>
+                <div className="flow-sheet flow-sheet-r absolute left-0" style={{ top: -top, width: w, height: h }} />
+              </div>
+            )} />
         </div>
 
+        {/* اللسان: ملفوف حول سماكة الدفتر، ينفك ويستلقي على امتداد الغلاف الخلفي */}
         {flap > 0 && (
-          <div className="aan-o-flap absolute" style={{ left: -flap, width: flap, top: -30, height: h + 40, transformOrigin: '100% 50%', transformStyle: 'preserve-3d' }}>
-            <Leather i={0} w={flap} color={color} />
-          </div>
+          <>
+            <div className="lt-ground absolute" style={{ left: -flap, width: flap - out + 20, top, height: tall, transform: `translateZ(${-T - 1}px) translateY(14px)` }} />
+            {/* ظل طرف اللسان على وجه الغلاف قبل أن يرتفع */}
+            <div className="lt-under absolute" style={{ left: -out, width: flap - out - Math.min((flap - out) * 0.5, (Math.PI / 2) * reach) + 14, top: top + 4, height: tall - 8, transform: `translateZ(${(LEAVES + 1) * 0.8 + 2.4}px)` }} />
+            <div className="aan-o-board absolute" style={{ left: -flap, top, transformStyle: 'preserve-3d', '--T': `${-T}px` } as React.CSSProperties}>
+              <LeatherSheet motion={tongue} h={tall} ms={OPEN_MS} edge={edge}
+                front={<div className="absolute left-0 inset-y-0" style={{ width: piece, ...smoothBackground(color) }} />}
+                back={<div className="absolute inset-0" style={coverBackground(color)} />} />
+            </div>
+          </>
         )}
 
         <div className="aan-o-rings absolute inset-0" style={{ transform: `translateZ(${(LEAVES + 3) * 0.8}px)` }}>

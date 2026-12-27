@@ -5,6 +5,7 @@
  */
 import React, { useRef } from 'react';
 import { BOOK_RATIO, DEFAULT_COVER, inkOn } from './FlowLayers';
+import { LEATHERS } from './FlowLeather';
 import leatherGrain from '../../assets/flow/leather-grain.webp';
 import type { Shelf, ShelfBook } from './FlowShelf';
 
@@ -82,6 +83,11 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
           <pattern id="cab-leather" width="60" height="60" patternUnits="userSpaceOnUse">
             <image href={leatherGrain} width="60" height="60" opacity=".18" />
           </pattern>
+          {Object.entries(LEATHERS).map(([hex, l]) => (
+            <pattern key={hex} id={`cab-skin-${hex.slice(1)}`} width="120" height="120" patternUnits="userSpaceOnUse">
+              <image href={l.img} width="120" height="120" />
+            </pattern>
+          ))}
           <linearGradient id="cab-light" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#fff" stopOpacity=".13" />
             <stop offset=".42" stopColor="#fff" stopOpacity="0" />
@@ -126,7 +132,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                     <rect x={x0} y={yt} width={fw} height={H - d} rx="3" fill={color} />
                     <rect x={x0 + 1} y={yt + 1} width={fw - 1} height={H - d - 1} fill="url(#cab-pages)" />
                     <rect x={x0 + d} y={yt + d} width={fw} height={H - d} rx="4" fill={color} />
-                    <rect x={x0 + d} y={yt + d} width={fw} height={H - d} rx="4" fill="url(#cab-leather)" />
+                    <rect x={x0 + d} y={yt + d} width={fw} height={H - d} rx="4" fill={LEATHERS[color] ? `url(#cab-skin-${color.slice(1)})` : 'url(#cab-leather)'} />
                     <rect x={x0 + d} y={yt + d} width={fw} height={H - d} rx="4" fill="url(#cab-light)" />
                     <rect x={x0 + t - spine} y={yt + d} width={spine} height={H - d} rx="3" fill="url(#cab-round)" />
                     <rect x={x0 + t - spine} y={yt + d} width="1" height={H - d} fill="#000" opacity=".3" />
