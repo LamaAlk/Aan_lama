@@ -27,7 +27,7 @@ function Strip({ i, w, front, back }: { i: number; w: number; front: React.React
   );
 }
 
-export function FlowOpening({ w, h, spread, color, title, count, thick, left, right, onDone }: {
+export function FlowOpening({ w, h, spread, color, title, count, thick, left, right, onDone, flap }: {
   w: number;
   h: number;
   spread: boolean;
@@ -41,6 +41,8 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
   /** الورقة المقابلة، على آخر ورقة تنقلب (في الفتحة فقط) */
   right: React.ReactNode;
   onDone: () => void;
+  /** عرض طيّة الجلد المطوية فوق الغلاف، أو صفر */
+  flap: number;
 }) {
   // ضمانة: لا يبقى الدفتر مخفيًا لو لم يصل حدث نهاية الحركة
   useEffect(() => {
@@ -73,13 +75,13 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
 
         {/* الورقات التي تلحق الغلاف؛ آخرها يحمل الورقة المقابلة */}
         {Array.from({ length: LEAVES }, (_, n) => (
-          <div key={n} className="aan-o-flip absolute top-0 left-0" style={{ width: w, height: h, transformStyle: 'preserve-3d', transformOrigin: '100% 50%', animationDelay: `${OPEN_MS * (0.27 + n * 0.08)}ms`, '--z0': `${(LEAVES - n) * 0.8}px`, '--z1': `${(n + 2) * 0.8}px` } as React.CSSProperties}>
+          <div key={n} className="aan-o-flip absolute top-0 left-0" style={{ width: w, height: h, transformStyle: 'preserve-3d', transformOrigin: '100% 50%', animationDelay: `${OPEN_MS * (0.36 + n * 0.05)}ms`, '--z0': `${(LEAVES - n) * 0.8}px`, '--z1': `${(n + 2) * 0.8}px` } as React.CSSProperties}>
             <Strip i={0} w={w} front={blank} back={n === LEAVES - 1 && spread ? <div className="flow-sheet flow-sheet-r absolute inset-0">{right}</div> : blank} />
           </div>
         ))}
 
         {/* الغلاف: وجهه غلاف الدفتر، وباطنه جلد عليه ورقة */}
-        <div className="aan-o-flip aan-o-cover absolute top-0 left-0" style={{ width: w, height: h, transformStyle: 'preserve-3d', transformOrigin: '100% 50%', animationDelay: `${OPEN_MS * 0.18}ms`, '--z0': `${(LEAVES + 1) * 0.8}px`, '--z1': '.8px' } as React.CSSProperties}>
+        <div className="aan-o-flip aan-o-cover absolute top-0 left-0" style={{ width: w, height: h, transformStyle: 'preserve-3d', transformOrigin: '100% 50%', animationDelay: `${OPEN_MS * 0.29}ms`, '--z0': `${(LEAVES + 1) * 0.8}px`, '--z1': '.8px' } as React.CSSProperties}>
           <div className="absolute inset-0" style={hidden}>
             <div style={{ width: NOTEBOOK_W, transform: `scale(${w / NOTEBOOK_W})`, transformOrigin: '0 0' }}>
               <FlowNotebookCover color={color} count={count} title={title} />
@@ -92,6 +94,8 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
             <div className="aan-o-shade absolute inset-0 bg-black" />
           </div>
         </div>
+
+        {flap > 0 && <div className="aan-o-flap absolute" style={{ left: -flap, width: flap, top: -30, height: h + 40, transformOrigin: '100% 50%', borderRadius: '10px 0 0 10px', boxShadow: '0 12px 26px rgba(0,0,0,.4)', ...smoothBackground(color) }} />}
 
         <div className="aan-o-rings absolute inset-0" style={{ transform: `translateZ(${(LEAVES + 3) * 0.8}px)` }}>
           <BinderRings w={w} from={spineX - u * 0.95} to={spineX + u * (spread ? 0.95 : 1.45)} />

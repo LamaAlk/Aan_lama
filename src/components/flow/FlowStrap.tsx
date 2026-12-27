@@ -1,6 +1,6 @@
-/** أزرار الذاكرة الصوتية على الغلاف يسار الدفتر المفتوح، عمودًا واحدًا، وأولها البدء */
-import React from 'react';
-import { BookX, Play, Repeat, Volume2, X } from 'lucide-react';
+/** قائمتان منسدلتان فوق الدفتر: إعدادات الصوت (كل أيقونة ومعناها) والقارئ */
+import React, { useEffect, useRef, useState } from 'react';
+import { BookX, ChevronDown, Play, Repeat, Volume2, X } from 'lucide-react';
 
 export type Rotation = 'ayah' | 'rep' | 'card' | '';
 
@@ -17,7 +17,7 @@ const CARDS = {
 };
 function Voices({ cards, mics }: { cards: keyof typeof CARDS; mics: 1 | 2 }) {
   return (
-    <svg viewBox="0 0 33 32" width="19" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 33 32" width="15" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {CARDS[cards].map((d) => <path key={d} d={d} />)}
       {(mics === 1 ? [25] : [18.5, 28]).map((x) => (
         <g key={x}>
@@ -29,6 +29,45 @@ function Voices({ cards, mics }: { cards: keyof typeof CARDS; mics: 1 | 2 }) {
   );
 }
 
+/** مستطيل بارتفاع ٢٠ تنزل منه خياراته، ويُطوى بالاختيار أو بالضغط خارجه */
+function Drop({ label, children }: { label: string; children: (close: () => void) => React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', out, true);
+    return () => document.removeEventListener('pointerdown', out, true);
+  }, [open]);
+  return (
+    <div ref={box} dir="rtl" className="relative flex-1 min-w-0 font-alexandria" style={{ fontSize: 10 }}>
+      <button type="button" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}
+        className="w-full h-5 px-1.5 flex items-center justify-between gap-1 rounded bg-black text-white cursor-pointer">
+        <span className="min-w-0 truncate">{label}</span>
+        <ChevronDown className={`w-3 h-3 shrink-0 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="aan-index absolute top-[22px] inset-x-0 max-h-[220px] overflow-y-auto overscroll-contain rounded bg-black text-white shadow-lg">
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const row = (key: string, text: string, onClick: () => void, icon: React.ReactNode, on?: boolean, disabled?: boolean) => (
+  <button key={key} type="button" aria-pressed={on} onClick={onClick} disabled={disabled} title={text}
+    className={`w-full h-5 px-1.5 flex items-center gap-1.5 text-right cursor-pointer disabled:opacity-30 active:text-[#C79A4B] ${on ? 'text-[#C79A4B]' : ''}`}>
+    {icon && <span aria-hidden="true" className="w-5 shrink-0 grid place-items-center">{icon}</span>}
+    <span className="min-w-0 truncate">{text}</span>
+  </button>
+);
+
+export const ReciterDrop: React.FC<{ reciters: { id: string; nameAr: string }[]; selected: string; onPick: (id: string) => void }> = ({ reciters, selected, onPick }) => (
+  <Drop label={reciters.find((r) => r.id === selected)?.nameAr ?? 'القارئ'}>
+    {(close) => reciters.map((r) => row(r.id, r.nameAr, () => { onPick(r.id); close(); }, null, r.id === selected))}
+  </Drop>
+);
 export const FlowStrap: React.FC<{
   /** في الدفتر ما يُتلى */
   audio: boolean;
@@ -45,26 +84,26 @@ export const FlowStrap: React.FC<{
   onLoop: () => void;
   onClose: () => void;
 }> = ({ audio, playing, onStart, reps, onReps, onReciter, rotation, onRotation, looped, onLoop, onClose }) => {
-  const btn = (label: string, onClick: () => void, child: React.ReactNode, on?: boolean, disabled?: boolean) => (
-    <button type="button" aria-label={label} title={label} aria-pressed={on} onClick={onClick} disabled={disabled}
-      className={`w-6 h-6 shrink-0 grid place-items-center cursor-pointer disabled:opacity-30 active:text-[#C79A4B] ${on ? 'text-[#C79A4B]' : ''}`}>
-      {child}
-    </button>
-  );
+  const icon = 'w-3 h-3';
   return (
-    <div className="flex flex-col items-center gap-[17px]">
-      {audio && <>
-        {btn(playing ? 'إيقاف' : 'بدء', onStart, playing ? <X className="w-4 h-4" strokeWidth={2.5} /> : <Play className="w-3.5 h-3.5 fill-current" />)}
-        {btn('تكرار مستمر', onLoop, <Repeat className="w-3.5 h-3.5" />, looped)}
-        {btn('صوت القارئ', onReciter, <Volume2 className="w-3.5 h-3.5" />)}
-        {/* ٢٠ بكسل، خط، ٢٠ بكسل (الفراغ بين الأزرار ١٧ منها) */}
-        <span aria-hidden="true" className="w-6 h-px shrink-0 bg-current opacity-40 my-[3px]" />
-        {btn('قارئ واحد لكل الصفحات', () => onRotation(''), <Voices cards="all" mics={1} />, rotation === '')}
-        {btn('قارئ لكل صفحة', () => onRotation('card'), <Voices cards="page" mics={2} />, rotation === 'card')}
-        {btn('قارئ لكل كرّة', () => onRotation('rep'), <Voices cards="rep" mics={2} />, rotation === 'rep')}
-        {btn('عدد التكرار', onReps, <span className="w-4 h-4 rounded-full grid place-items-center bg-current/15 font-alexandria font-bold tabular-nums" style={{ fontSize: 10 }}>{reps === undefined ? '–' : toAr(reps)}</span>, undefined, reps === undefined)}
-      </>}
-      {btn('إغلاق الدفتر', onClose, <BookX className="w-3.5 h-3.5" />)}
-    </div>
+    <Drop label="إعدادات الصوت">
+      {(close) => {
+        const item = (label: string, onClick: () => void, child: React.ReactNode, on?: boolean, disabled?: boolean) =>
+          row(label, label, () => { onClick(); close(); }, child, on, disabled);
+        return <>
+          {audio && <>
+            {item(playing ? 'إيقاف' : 'بدء', onStart, playing ? <X className={icon} strokeWidth={2.5} /> : <Play className={`${icon} fill-current`} />)}
+            {item('تكرار مستمر', onLoop, <Repeat className={icon} />, looped)}
+            {item('صوت القارئ', onReciter, <Volume2 className={icon} />)}
+            <span aria-hidden="true" className="block h-px bg-white/30 my-1" />
+            {item('قارئ واحد لكل الصفحات', () => onRotation(''), <Voices cards="all" mics={1} />, rotation === '')}
+            {item('قارئ لكل صفحة', () => onRotation('card'), <Voices cards="page" mics={2} />, rotation === 'card')}
+            {item('قارئ لكل كرّة', () => onRotation('rep'), <Voices cards="rep" mics={2} />, rotation === 'rep')}
+            {item(`عدد التكرار${reps === undefined ? '' : ` (${toAr(reps)})`}`, onReps, <span className="font-bold">{reps === undefined ? '–' : toAr(reps)}</span>, undefined, reps === undefined)}
+          </>}
+          {item('إغلاق الدفتر', onClose, <BookX className={icon} />)}
+        </>;
+      }}
+    </Drop>
   );
 };

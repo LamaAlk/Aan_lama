@@ -14,7 +14,7 @@ export function cardTitle(item: AyahFlowItem): string {
   const { surahNumber: s, ayahNumber: a, surahName } = item, end = item.ayahEnd ?? a;
   if (s === 2 && a === 255 && end === 255) return 'آية الكرسي';
   if (a === 1 && end === SURAHS_META.find((m) => m.number === s)?.versesCount) return `سورة ${surahName}`;
-  return end !== a ? `سورة ${surahName} ${toAr(a)}–${toAr(end)}` : `سورة ${surahName} · آية ${toAr(a)}`;
+  return `سورة ${surahName} (${toAr(a)}${end !== a ? `-${toAr(end)}` : ''})`;
 }
 
 /** نص المقطع مع رقم كل آية بعدها. النص المحفوظ يفصل الآيات بعلامة ۝ بلا أرقام */

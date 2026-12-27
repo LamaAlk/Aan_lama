@@ -38,7 +38,8 @@ import { PageTitle, autoTitle } from './flow/FlowTitle';
 import { FlowBook, type BookCard } from './flow/FlowBook';
 import { cardTitle, numberedText } from './flow/FlowCardParts';
 import { TallyCounter } from './flow/FlowTally';
-import { FlowStrap } from './flow/FlowStrap';
+import { isZikr } from './flow/FlowIndex';
+import { FlowStrap, ReciterDrop } from './flow/FlowStrap';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
 import { FlowNotebookCover, greyOf, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
@@ -1395,17 +1396,10 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         />
                       }
                       above={node.items.some(hasAudio) ? (
-                        <div dir="rtl" role="listbox" aria-label="قائمة القرّاء" className="aan-index w-[100px] flex-1 min-h-[40px] max-h-[96px] overflow-y-auto overscroll-contain rounded-lg bg-black/20 font-alexandria">
-                          {activeGroupReciters.map((r) => (
-                            <button key={r.id} type="button" role="option" aria-selected={r.id === startReciterForPlayback.id} title={r.nameAr} onClick={() => setSelectedReciter(r.id)}
-                              className={`w-full h-6 px-1 truncate text-center cursor-pointer ${r.id === startReciterForPlayback.id ? 'bg-black text-white' : ''}`} style={{ fontSize: 10 }}>
-                              {r.nameAr}
-                            </button>
-                          ))}
-                        </div>
+                        <ReciterDrop reciters={activeGroupReciters} selected={startReciterForPlayback.id} onPick={setSelectedReciter} />
                       ) : undefined}
                       below={card && card.kind !== 'note' ? (
-                        <TallyCounter item={card} onChange={(patch) => patchItem(node.id, card.id, patch)} onReps={() => setOpenRepBadgeKey(`${node.id}__${card.id}`)} />
+                        <TallyCounter width={134} item={card} onChange={(patch) => patchItem(node.id, card.id, patch)} onReps={() => setOpenRepBadgeKey(`${node.id}__${card.id}`)} />
                       ) : undefined}
                       color={greyOf(node.color, node.id)}
                       title={groupLabel(node.title, groupNumber)}
@@ -1444,6 +1438,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                                             const body = isCover ? '' : isDua ? `«${item.text}»` : isNote ? item.text : numberedText(item);
                       return {
                         key: item.id,
+                        group: cardKind === 'surah' ? 'سور' : cardKind === 'ayah' || cardKind === 'ayat' ? 'آيات' : cardKind === 'note' ? 'ملاحظات' : isZikr(item.text) ? 'ذكر' : 'أدعية',
                         label: title || autoTitle(item.text) || FLOW_KIND_LABEL[cardKind],
                         count: isNote ? undefined : { n: item.doneOn === todayKey() ? item.repetitions || 1 : item.tapped?.day === todayKey() ? item.tapped.n : 0, total: item.repetitions || 1 },
                         text: body,

@@ -5,6 +5,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PageFlip } from 'page-flip';
 import { BinderBar, BinderRings, Holes } from './FlowBinder';
+import { FlowIndex } from './FlowIndex';
 import { BOOK_RATIO, DEFAULT_COVER, NOTEBOOK_W, inkOn, smoothBackground } from './FlowLayers';
 import { FlowOpening, OPEN_MS } from './FlowOpening';
 
@@ -14,7 +15,7 @@ const textWidth = (w: number) => Math.round(w * 0.79) - 38;
 const textHeight = (h: number) => Math.floor((h - 7) * 0.78) - 8;
 const FLIP_MS = 1400;
 /** مساحة الغلاف يسار الدفتر، وارتفاع حاوية الفهرس */
-const STRAP = 150, LIST_H = 150, ROW_H = 34;
+const STRAP = 150, LIST_H = 150;
 /** كم تسبق الورقةُ الإصبعَ */
 const GAIN = 1.8;
 
@@ -22,6 +23,8 @@ export interface BookCard {
   key: string;
   /** اسمها في فهرس الدفتر */
   label: string;
+  /** قسمها في فهرس الغلاف */
+  group: string;
   /** ما قرئ من تكرار البطاقة اليوم؛ بلا شيء للملاحظة */
   count?: { n: number; total: number };
   text: string;
@@ -176,12 +179,6 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
 
   /** بطاقة الورقة المفتوحة، وفارغة في صفحات الفهرس */
   const shownKey = visible.some((p) => p.key) ? current ?? '' : '';
-  const list = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = list.current, row = el?.querySelector<HTMLElement>('[data-on]');
-    if (el && row) el.scrollTo({ top: row.offsetTop - (el.clientHeight - row.offsetHeight) / 2, behavior: 'smooth' });
-  }, [shownKey, size.h, strapped]);
-
   const flip = useRef<PageFlip | null>(null);
   const finger = useRef<{ id: number; x: number; y: number; t: number; dx: number; dy: number; on: boolean; up: boolean } | null>(null);
   const release = useRef<() => void>(() => undefined);
@@ -330,32 +327,15 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
           style={{ width: size.w * step, '--slide': `${Math.max(0, (window.innerWidth - size.w) / 2 - 6)}px`, '--open-ms': `${OPEN_MS}ms` } as React.CSSProperties}>
           {strapped && (
             <>
-              <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -30, height: size.h + 40, borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', ...smoothBackground(color) }} />
-              <div className="aan-strap-in absolute top-0 flex items-center justify-center gap-1.5" style={{ left: -STRAP, width: STRAP, height: size.h, color: inkOn(color) }}>
-                {/* العناوين والفهرس: الورقة المفتوحة في وسط الحاوية */}
-                <div className="w-[100px] h-full min-h-0 flex flex-col items-center justify-center gap-1.5">
+              <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -30, height: size.h + 40, borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', visibility: opening ? 'hidden' : undefined, ...smoothBackground(color) }} />
+              {/* القائمتان المنسدلتان فوق الدفتر */}
+              <div dir="ltr" className="aan-strap-in absolute flex gap-2" style={{ left: -STRAP + 8, right: 8, top: -25, zIndex: 40, visibility: opening ? 'hidden' : undefined }}>
                 {above}
-                <nav ref={list} dir="rtl" aria-label="الفهرس" className="aan-index relative w-[100px] shrink-0 overflow-y-auto overscroll-contain rounded-lg bg-black/20 font-alexandria"
-                  style={{ height: LIST_H, paddingBlock: (LIST_H - ROW_H) / 2 }}>
-                  {[{ key: '', label: 'الفهرس', count: undefined }, ...cards].map((c) => {
-                    const on = c.key === shownKey, done = !!c.count && c.count.n >= c.count.total;
-                    return (
-                      <button key={c.key || 'index'} type="button" data-on={on || undefined} aria-current={on ? 'page' : undefined} title={c.label}
-                        onClick={() => (c.key ? jump.current(c.key) : go(0))} style={{ height: ROW_H }}
-                        className={`w-full px-1 flex flex-col items-center justify-center leading-tight cursor-pointer ${on ? 'bg-black text-white' : ''}`}>
-                        <span className="w-full truncate text-center" style={{ fontSize: 10.5 }}>{c.label}</span>
-                        {c.count && (
-                          <span className={`tabular-nums font-bold ${done ? 'text-[#4ADE80]' : 'opacity-70'}`} style={{ fontSize: 10 }}>
-                            <bdi dir="ltr">{toAr(c.count.n)}/{toAr(c.count.total)}</bdi>{done && ' ✓'}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </nav>
-                {below}
-                </div>
                 {strap}
+              </div>
+              <div className="aan-strap-in absolute top-0 flex flex-col items-center justify-center gap-1.5" style={{ left: -STRAP + 8, width: STRAP - 16, height: size.h, color: inkOn(color), visibility: opening ? 'hidden' : undefined }}>
+                <FlowIndex cards={cards} shownKey={shownKey} height={LIST_H} onPick={(key) => (key ? jump.current(key) : go(0))} />
+                {below}
               </div>
             </>
           )}
@@ -373,7 +353,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
           </div>
           {opening && (
             <FlowOpening w={size.w} h={size.h} spread={spread} color={color} title={title} count={cards.length} thick={thick}
-              left={page(spread ? at + 1 : at)} right={spread ? page(at) : null} onDone={() => setOpening(false)} />
+              left={page(spread ? at + 1 : at)} right={spread ? page(at) : null} onDone={() => setOpening(false)} flap={strapped ? STRAP : 0} />
           )}
         </div>
       )}
