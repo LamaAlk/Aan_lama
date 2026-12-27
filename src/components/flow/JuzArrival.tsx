@@ -127,10 +127,13 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
       <div ref={backdrop} data-juz-backdrop inert className="absolute inset-0 z-0 isolate bg-[#F6F4EF] dark:bg-[#141311]" />
       {/* يبدأ بحجمه العادي ويكبر ٥٠٪ مع انفتاح الورق حتى يطابق الصفحة */}
       {spot && (
-        <div className="absolute z-10" style={{ ...spot, animation: `aan-juz-grow ${SETTLE_MS}ms cubic-bezier(.4,0,.3,1) both` }}>
+        /* لا يغطي الكتاب الشريطين: يُقص عند حدي صفحة المصحف */
+        <div className="absolute inset-0 z-10" style={{ clipPath: `inset(${spot.top - 2}px 0 ${Math.max(0, window.innerHeight - spot.top - spot.height - 4)}px 0)` }}>
+        <div className="absolute" style={{ ...spot, animation: `aan-juz-grow ${SETTLE_MS}ms cubic-bezier(.4,0,.3,1) both` }}>
           <FlowOpening w={spot.width} h={spot.height} spread={false} ms={JUZ_MS} color="#f4f1ea" title="" count={0} thick={8} flap={0} plain
             face={<JuzFace i={juz} w={spot.width} />} left={<div className="flow-sheet absolute inset-0" />} right={null}
             onDone={() => {}} />
+        </div>
         </div>
       )}
     </div>
