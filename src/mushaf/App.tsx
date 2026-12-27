@@ -73,7 +73,9 @@ const LAYOUT_STORAGE_KEY = 'mushaf_layout_v1';
 // a phone keeps its own choice and starts on one page
 const PHONE_LAYOUT_STORAGE_KEY = 'mushaf_layout_phone_v1';
 const isPhoneWidth = () => window.matchMedia('(max-width: 767px)').matches;
-const layoutKey = () => (isPhoneWidth() ? PHONE_LAYOUT_STORAGE_KEY : LAYOUT_STORAGE_KEY);
+/** الآيباد: شاشة لمس أعرض من الجوال؛ يفتح صفحتين، واختياره يُحفظ في مفتاح خاص به */
+const isTablet = () => !isPhoneWidth() && window.matchMedia('(pointer: coarse)').matches;
+const layoutKey = () => (isPhoneWidth() ? PHONE_LAYOUT_STORAGE_KEY : isTablet() ? 'aan-tablet-layout' : LAYOUT_STORAGE_KEY);
 const DEFAULT_PAGE = 2; // Al-Baqarah opening page (both corners active & multi-page Surah for donut charts)
 const DEFAULT_BASELINE_SECONDS_PER_PAGE = 90;
 
@@ -143,7 +145,7 @@ function loadLayoutMode(): PageLayoutMode {
   } catch {
     // ignore
   }
-  return 'single';
+  return isTablet() ? 'double' : 'single';
 }
 
 function loadGoals(): ReadingGoal[] {

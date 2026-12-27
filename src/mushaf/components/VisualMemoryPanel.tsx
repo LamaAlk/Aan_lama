@@ -6,7 +6,7 @@
  * الاختبارات في KaleemRecitationPanel، وأيقونتها في الشريط الأيسر.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Pause, Play, RotateCcw } from 'lucide-react';
+import { Loader2, Pause, Play, RotateCcw, Check, ChevronDown } from 'lucide-react';
 import { AyahItem } from '../types/quran';
 import { toArabicDigits } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
@@ -32,11 +32,7 @@ const keep = (key: string, value: string) => { try { localStorage.setItem(key, v
 
 /** مرات القراءة لكل آية: يكتبها القارئ في خانة «تكرار» */
 const REPEATS_KEY = 'aan-visual-repeats';
-const MAX_REPEATS = 50;
-/** من الذي يكرر حين يجتمع القارئ وصوتي */
-type Who = 'reciter' | 'me' | 'both';
-const WHO_KEY = 'aan-visual-who';
-const loadWho = (): Who => { const v = read(WHO_KEY); return v === 'reciter' || v === 'me' ? v : 'both'; };
+const MAX_REPEATS = 7;
 const loadRepeats = () => Math.min(MAX_REPEATS, Math.max(1, Math.round(Number(read(REPEATS_KEY))) || 3));
 const BASMALAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const SIZE_KEY = 'aan-visual-font-size';
@@ -61,8 +57,8 @@ const SizeField: React.FC<{ label: string; color: string; value: number; max: nu
   const [draft, setDraft] = useState(String(value));
   useEffect(() => { setDraft(String(value)); }, [value]);
   return (
-    <label title={label} className="shrink-0 flex items-center gap-1.5">
-      <span aria-hidden="true" className={`text-xl leading-none font-bold ${color}`}>ض</span>
+    <label title={label} className="shrink-0 flex items-center gap-0.5 sm:gap-1.5">
+      <span aria-hidden="true" className={`text-lg sm:text-xl leading-none font-bold ${color}`}>ض</span>
       <input type="number" inputMode="numeric" aria-label={label} min={MIN_SIZE} max={max} value={draft}
         onChange={(e) => {
           setDraft(e.target.value);
@@ -70,7 +66,7 @@ const SizeField: React.FC<{ label: string; color: string; value: number; max: nu
           if (n >= MIN_SIZE && n <= max) onChange(Math.round(n));
         }}
         onBlur={() => { const n = clampSize(Number(draft) || value, max); onChange(n); setDraft(String(n)); }}
-        className={`${option} w-11 text-center tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none max-[699px]:h-10 max-[699px]:bg-[#F1F1F1]`} />
+        className={`${option} w-8 sm:w-11 text-center tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none`} />
     </label>
   );
 };
@@ -84,19 +80,12 @@ export const VisualMemoryPanel: React.FC = () => {
   const [run, setRun] = useState(0);
   const [count, setCount] = useState(0);
   const [repeats, setRepeats] = useState(loadRepeats);
-  const [repeatDraft, setRepeatDraft] = useState(() => String(loadRepeats()));
   /** يقرؤه الصوت والقارئ وهما يعملان، فلا يبدأ المقطع من أوله عند تغيير العدد */
   const repeatsRef = useRef(repeats);
   repeatsRef.current = repeats;
   const opts = useReadOpts();
-  const [who, setWho] = useState(loadWho);
-  const repeater: Who | '' = opts.mic && opts.listen ? who : opts.listen ? 'reciter' : opts.mic ? 'me' : '';
-  /** اختيار المكرِّر يشغّل ما يحتاجه من صوت */
-  const chooseWho = (w: Who) => {
-    setWho(w);
-    keep(WHO_KEY, w);
-    saveReadOpts({ ...opts, mic: opts.mic || w !== 'reciter', listen: opts.listen || w !== 'me' });
-  };
+  /** قائمة التكرار: مكانها تحت زرها، وnull وهي مغلقة */
+  const [menu, setMenu] = useState<{ top: number; left: number } | null>(null);
   /** كلمات الآية التي سُمعت من صوت المستخدم، فتتلون معها كلمة كلمة */
   const [spoken, setSpoken] = useState(0);
   /** في الترديد: الدور الآن على المستخدم */
@@ -143,7 +132,11 @@ export const VisualMemoryPanel: React.FC = () => {
     // الآية الأطول من الشاشة تنزل أولًا إلى بقيتها
     const box = boxRef.current, el = box?.querySelector<HTMLElement>('[data-focus]');
     sweptAt.current = Date.now();
-    if (box && el && el.offsetHeight > box.clientHeight * 0.7 && progress < 1) setProgress((v) => Math.min(1, v + 0.5));
+    // خطوة أقل من نصف الشاشة، ليبقى آخر ما قُرئ ظاهرًا ولا يفوت سطر
+    if (box && el && el.offsetHeight > box.clientHeight * 0.7 && progress < 1) {
+      const step = Math.min(0.5, (box.clientHeight * 0.45) / Math.max(1, el.offsetHeight - box.clientHeight * 0.8));
+      setProgress((v) => Math.min(1, v + step));
+    }
     else nextAyah();
   };
   const finger = {
@@ -191,13 +184,12 @@ export const VisualMemoryPanel: React.FC = () => {
     const later = (fn: () => void) => { timer = window.setTimeout(() => { if (!gone) fn(); }, 500); };
     const next = () => { if (focus < ayahs.length - 1) focusOn(focus + 1); else setPaused(true); };
     const replay = () => { el.currentTime = 0; el.play().catch(() => setPaused(true)); };
-    /** بعد ترديد صوتي: من يعيد الآن حسب الاختيار */
+    /** بعد ترديدي: يعيد القارئ، أو التالية بعد اكتمال العدد */
     const after = () => {
       setHearing(false);
       setProgress(1);
-      if (who === 'reciter') { later(next); return; }
       tick();
-      later(times >= need ? next : who === 'me' ? hear : replay);
+      later(times >= need ? next : replay);
     };
     /** يسمع ترديد الآية مرة واحدة كاملة */
     const hear = () => {
@@ -248,7 +240,6 @@ export const VisualMemoryPanel: React.FC = () => {
     };
     el.onended = () => {
       if (advanceBy === 'listen') { setProgress(1); tick(); later(times < need ? replay : next); return; }
-      if (who === 'reciter') { tick(); if (times < need) { later(replay); return; } }
       hear();
     };
     el.ontimeupdate = () => { if (el.duration > 0) setProgress(Math.round((el.currentTime / el.duration) * 10) / 10); };
@@ -263,7 +254,7 @@ export const VisualMemoryPanel: React.FC = () => {
       });
     }, 450);
     return () => { gone = true; window.clearTimeout(timer); el.onended = null; el.ontimeupdate = null; el.onerror = null; el.pause(); try { rec?.abort(); } catch { /* already stopped */ } };
-  }, [sequencing, advanceBy, paused, focus, ayahs, reciter, run, who]);
+  }, [sequencing, advanceBy, paused, focus, ayahs, reciter, run]);
 
   // بصوتي: يسمع التلاوة، وبعد اكتمال عدد التكرار ينتقل للآية التالية
   useEffect(() => {
@@ -383,7 +374,8 @@ export const VisualMemoryPanel: React.FC = () => {
     // الآية الأطول من الشاشة تُعرض من أولها وتنزل على مرات قراءتها
     const long = a.height > b.height * 0.7;
     const offset = long
-      ? a.top - b.top - b.height * 0.1 + Math.max(0, a.height - b.height * 0.8) * progress
+      // يتأخر الصعود بسطر ونصف، ليبقى ما قبل موضع القراءة ظاهرًا
+      ? a.top - b.top - b.height * 0.1 + Math.max(0, Math.max(0, a.height - b.height * 0.8) * progress - focusSize * 2.6)
       : a.top + a.height / 2 - b.top - b.height * 0.4;
     const target = Math.min(max, Math.max(0, box.scrollTop + offset));
     box.scrollTo({ top: target, behavior: 'smooth' });
@@ -405,8 +397,7 @@ export const VisualMemoryPanel: React.FC = () => {
     return () => { gone = true; };
   }, [passage]);
 
-  const [styling, setStyling] = useState(false);
-  /** أيقونتا الإبراز وقياسا النص: في الصف نفسه على الشاشة الواسعة، وفي نافذة «ض» على الجوال */
+  /** قياسا النص في صف الخيارات */
   const styleControls = (
     <>
       <SizeField label="حجم النص الملون" color="text-[#0000FF]" value={focusSize} max={MAX_FOCUS} onChange={(n) => { setFocusSize(n); keep(FOCUS_SIZE_KEY, String(n)); }} />
@@ -426,45 +417,49 @@ export const VisualMemoryPanel: React.FC = () => {
               </select>
             </label>
           ) : null} />
-        <label className={`${option} shrink-0 flex items-center gap-1`}>
-          تكرار
-          <input type="number" inputMode="numeric" aria-label="عدد التكرار" min={1} max={MAX_REPEATS} value={repeatDraft}
-            onChange={(e) => {
-              setRepeatDraft(e.target.value);
-              const n = Number(e.target.value);
-              if (Number.isInteger(n) && n >= 1 && n <= MAX_REPEATS) { setRepeats(n); keep(REPEATS_KEY, String(n)); }
-            }}
-            onBlur={() => setRepeatDraft(String(repeats))}
-            className="w-7 bg-transparent text-center font-bold tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
-        </label>
-        <select aria-label="من يكرر" title="من يكرر" className={`${option} shrink-0`} value={repeater}
-          onChange={(e) => chooseWho(e.target.value as Who)}>
-          {!repeater && <option value="" disabled>من يكرر؟</option>}
-          <option value="reciter">القارئ</option>
-          <option value="me">أنا</option>
-          <option value="both">كلهم</option>
-        </select>
+        <button type="button" aria-label="التكرار" title="التكرار" aria-haspopup="dialog" aria-expanded={!!menu}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setMenu({ top: r.bottom + 4, left: Math.max(8, Math.min(window.innerWidth - 228, r.right - 220)) });
+          }}
+          className={`${option} shrink-0 flex items-center gap-1`}>
+          تكرار <b className="tabular-nums">{toArabicDigits(repeats)}</b>
+          <ChevronDown aria-hidden="true" className="w-3.5 h-3.5" />
+        </button>
         {withReciter ? (
           <button type="button" aria-label={paused ? 'إكمال الاستماع' : 'إيقاف الاستماع مؤقتًا'} title={paused ? 'إكمال الاستماع' : 'إيقاف مؤقت'} onClick={() => setPaused(!paused)}
             className={`${option} shrink-0 w-7 sm:w-9 flex items-center justify-center`}>
             {paused ? <Play className="w-4 h-4 fill-current" /> : <Pause className="w-4 h-4" />}
           </button>
         ) : null}
-        <button type="button" aria-label="لون النص وحجمه" title="لون النص وحجمه" onClick={() => setStyling(true)}
-          className={`${option} min-[700px]:hidden shrink-0 w-9 !px-1 flex items-center justify-center`}>
-          <span aria-hidden="true" className="text-lg leading-none font-bold">ض</span>
-        </button>
-        <div className="max-[699px]:hidden flex items-center gap-2 ms-2">{styleControls}</div>
+        <div className="shrink-0 flex items-center gap-1 sm:gap-2 sm:ms-2">{styleControls}</div>
       </OptionsRow>
       {micError
         ? <p role="alert" className="shrink-0 text-[10.5px] leading-5 font-bold text-center text-[#B91C1C]">{micError}</p>
         : <OptionsTitle title={{ voice: 'قراءة بصوتي', listen: 'استماع', echo: 'استماع ثم ترديد', tap: 'التنقل بالنقر' }[advanceBy]} />}
 
-      {styling && (
-        <div dir="rtl" role="dialog" aria-modal="true" aria-label="لون النص وحجمه" onClick={() => setStyling(false)} className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[340px] rounded-md bg-white dark:bg-[#1B1916] text-[#1C1917] dark:text-[#F5EFE2] p-4 flex flex-col gap-3 shadow-2xl">
-            <div className="flex items-center justify-between gap-2">{styleControls}</div>
-            <button type="button" onClick={() => setStyling(false)} className="h-10 rounded-md bg-[#1C1917] text-white text-sm font-semibold cursor-pointer">تم</button>
+      {menu && (
+        <div className="fixed inset-0 z-[70]" onClick={() => setMenu(null)}>
+          <div dir="rtl" role="dialog" aria-label="التكرار" onClick={(e) => e.stopPropagation()} style={menu}
+            className="absolute w-[220px] flex flex-col gap-1 rounded-md bg-white dark:bg-[#1B1916] text-[#1C1917] dark:text-[#F5EFE2] shadow-2xl p-2">
+            {([['mic', 'أنا'], ['listen', 'القارئ']] as const).map(([key, name]) => (
+              <button key={key} type="button" role="checkbox" aria-checked={opts[key]} onClick={() => saveReadOpts({ ...opts, [key]: !opts[key] })}
+                className="h-9 px-2 flex items-center justify-between text-[13px] cursor-pointer">
+                {name}
+                <span aria-hidden="true" className="w-5 h-5 grid place-items-center rounded bg-[#EFEFEF] dark:bg-[#2A261F]">
+                  {opts[key] && <Check className="w-4 h-4 text-[#00A651]" strokeWidth={4} />}
+                </span>
+              </button>
+            ))}
+            <p className="px-2 pt-1 text-[11px] text-[#767B78]">عدد التكرار</p>
+            <div role="radiogroup" aria-label="عدد التكرار" className="grid grid-cols-7 gap-1">
+              {Array.from({ length: MAX_REPEATS }, (_, k) => k + 1).map((n) => (
+                <button key={n} type="button" role="radio" aria-checked={repeats === n} onClick={() => { setRepeats(n); keep(REPEATS_KEY, String(n)); }}
+                  className={`aspect-square rounded grid place-items-center text-[13px] font-bold tabular-nums cursor-pointer ${repeats === n ? 'bg-[#15803D] text-white' : 'bg-[#EFEFEF] dark:bg-[#2A261F]'}`}>
+                  {toArabicDigits(n)}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}

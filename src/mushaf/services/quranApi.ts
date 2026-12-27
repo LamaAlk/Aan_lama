@@ -1,21 +1,16 @@
 import { AyahItem, MushafPageData } from '../types/quran';
 import { getSurahByNumber } from '../data/surahs';
 
-const BISMILLAH_PREFIX = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
-const BISMILLAH_ALT = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+/** حروف الكلمة بلا حركات: ترتيب الحركات يختلف بين المصادر فلا تصلح المقارنة الحرفية */
+const bare = (w: string) => w.replace(/[\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF\uFEFF]/g, '').replace(/ٱ/g, 'ا').replace(/ی/g, 'ي');
 
-function cleanAyahText(text: string, surahNumber: number, numberInSurah: number): string {
-  let cleaned = text.trim();
+export function cleanAyahText(text: string, surahNumber: number, numberInSurah: number): string {
+  const cleaned = text.trim();
   // Al-Fatihah ayah 1 IS Bismillah, At-Tawbah has no Bismillah;
   // for other surahs, API prepends Bismillah to ayah 1—strip it since we render the Surah header + Bismillah ornament.
-  if (surahNumber !== 1 && surahNumber !== 9 && numberInSurah === 1) {
-    if (cleaned.startsWith(BISMILLAH_PREFIX)) {
-      cleaned = cleaned.slice(BISMILLAH_PREFIX.length).trim();
-    } else if (cleaned.startsWith(BISMILLAH_ALT)) {
-      cleaned = cleaned.slice(BISMILLAH_ALT.length).trim();
-    }
-  }
-  return cleaned;
+  if (surahNumber === 1 || surahNumber === 9 || numberInSurah !== 1) return cleaned;
+  const words = cleaned.split(/\s+/);
+  return words.length > 4 && words.slice(0, 4).map(bare).join(' ') === 'بسم الله الرحمن الرحيم' ? words.slice(4).join(' ') : cleaned;
 }
 
 /**
