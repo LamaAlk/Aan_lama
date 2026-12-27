@@ -8,6 +8,7 @@ import { BOOK_RATIO, DEFAULT_COVER, inkOn } from './FlowLayers';
 import { COVER_RELIEF, LEATHERS } from './FlowLeather';
 import { JUZ_ART, JuzShelf, TILT } from './JuzShelf';
 import { useLeatherText } from './LeatherText';
+import { SurahShelf } from './SurahShelf';
 import leatherGrain from '../../assets/flow/leather-grain.webp';
 import type { Shelf, ShelfBook } from './FlowShelf';
 import './flow-arrive.css';
@@ -34,7 +35,7 @@ function wrap(name: string, max: number): string[] {
   return out;
 }
 
-export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, onHold, bookProps, onOpenPage }: {
+export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, onHold, bookProps, onOpenPage, onOpenSurah }: {
   w: number;
   h: number;
   books: ShelfBook[];
@@ -49,6 +50,8 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
   bookProps?: (id: string) => React.HTMLAttributes<HTMLElement>;
   /** به يظهر رف الأجزاء في الرف الثاني */
   onOpenPage?: (page: number) => void;
+  /** به يظهر رف السور تحت رف الأجزاء */
+  onOpenSurah?: (surah: number) => void;
 }) {
   const brand = useLeatherText();
   const timer = useRef(0), held = useRef(false);
@@ -71,15 +74,20 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
     : { x: 0, y: 0, w, h, top: 66, bottom: h - 76 };
   const count = wide ? 5 : 4;
   const pitch = (box.bottom - box.top) / count;
-  // الرف الثاني للأجزاء الثلاثين، ورفوف الدفاتر من حوله
-  const juz = onOpenPage ? 1 : -1;
-  const pages = Math.max(1, Math.ceil((shelves.length + (onOpenPage ? 1 : 0)) / count));
+  // الرف الثاني للأجزاء الثلاثين والثالث للسور، ورفوف الدفاتر من حولهما
+  const slots: (Shelf | 'juz' | 'surahs')[] = [...shelves];
+  if (onOpenPage) slots.splice(1, 0, 'juz');
+  if (onOpenSurah) slots.splice(2, 0, 'surahs');
+  // لا صفحة خزانة لرفوف فارغة في الآخر
+  const used = slots.reduce((last, s, i) => (typeof s === 'string' || books.some((b) => home(b) === s.id) ? i : last), 0);
+  const pages = Math.floor(used / count) + 1;
   const at = Math.min(page, pages - 1);
   const left = box.x + FRAME, right = box.x + box.w - FRAME;
 
   const rows = Array.from({ length: count }, (_, row) => {
     const slot = at * count + row;
-    const shelf = slot === juz ? undefined : shelves[juz >= 0 && slot > juz ? slot - 1 : slot];
+    const entry = slots[slot];
+    const shelf = typeof entry === 'string' ? undefined : entry;
     const yb = box.top + pitch * (row + 1) - BOARD_H - 14; // سطح الرف، وتحته اللوح
     // منظور أمامي بنقطة واحدة والعين أعلى الرفوف: كل ما نزل الرف بان من سطحه أكثر
     const depth = 7 + 3 * (yb - box.top) / (box.bottom - box.top);
@@ -111,7 +119,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
           {Object.entries(LEATHERS).map(([hex, l]) => (
             <pattern key={hex} id={`cab-skin-${hex.slice(1)}`} width="1" height="1" patternContentUnits="objectBoundingBox">
               <image href={l.img} width="1" height="1" preserveAspectRatio="none" />
-              <image href={COVER_RELIEF.slice(4, -1)} opacity={l.light ? 0.6 : 1} width="1" height="1" preserveAspectRatio="none" />
+              <image href={COVER_RELIEF.slice(4, -1)} opacity={l.light ? 0.22 : 1} width="1" height="1" preserveAspectRatio="none" />
             </pattern>
           ))}
           <linearGradient id="cab-light" x1="0" y1="0" x2="0" y2="1">
@@ -185,6 +193,8 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                 const spine = t * 0.13, cx = x0 + (t - spine) / 2;
                 const size = Math.max(8, Math.min(13, t * 0.09));
                 const lines = wrap(book.name, Math.max(4, Math.floor((t - spine - 6) / (size * 0.42))));
+                // الأبيض أبيض فعلًا: ضوؤه وظله خفيفان
+                const shade = LEATHERS[color]?.light ? 0.25 : 1;
                 const extra = bookProps?.(book.id) as React.SVGProps<SVGGElement> | undefined;
                 const name = brand(book.name, size, t - spine - 8, color, ink !== '#f3efe7');
                 const arrive = !settled.current.has(book.id), c = (name: string) => (arrive ? name : undefined);
@@ -204,18 +214,18 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                       {/* السطح العلوي: دفتا الغلاف وبينهما الورق، والكعب من طرفه */}
                       <g transform={`translate(${x1} ${yt})`}><g className={c('aan-bk-top')} transform={`matrix(1 0 0 ${TILT} 0 0)`} style={ORIGIN}>
                         <rect x={-t} y={-thick} width={t} height={thick} fill={color} />
-                        <rect x={-t} y={-thick} width={t} height={thick} fill={ink === '#f3efe7' ? '#fff' : '#000'} opacity=".14" />
+                        <rect x={-t} y={-thick} width={t} height={thick} fill={ink === '#f3efe7' ? '#fff' : '#000'} opacity={0.14 * shade} />
                         <rect x={-t + 1.5} y={-thick * 0.88} width={t - thick * 0.3} height={thick * 0.76} fill="url(#cab-leaves)" />
-                        <rect x={-t} y={-thick} width={t} height={thick * 0.3} fill="#000" opacity=".12" />
+                        <rect x={-t} y={-thick} width={t} height={thick * 0.3} fill="#000" opacity={0.12 * shade} />
                       </g></g>
                       <g transform={`translate(${x1} ${yb})`}><g className={c('aan-bk-face')} style={ORIGIN}><g transform={`translate(${-x1} ${-yb})`}>
                         <rect x={x0} y={yb - 1} width={t} height="2.5" rx="1" fill="#000" opacity=".5" />
                         {/* الطرف العلوي بلا تدوير حتى يلتقي بالسطح */}
                         <path d={`M${x0} ${yt}H${x1}V${yb - 3}q0 3 -3 3H${x0 + 3}q-3 0 -3 -3Z`} fill={color} />
                         <rect x={x0} y={yt} width={t} height={H} rx="3" fill={skin} />
-                        <rect x={x0} y={yt} width={t} height={H} rx="3" fill="url(#cab-light)" />
-                        <rect x={x1 - spine} y={yt} width={spine} height={H} rx="3" fill="url(#cab-round)" />
-                        <rect x={x1 - spine} y={yt} width="1" height={H} fill="#000" opacity=".3" />
+                        <rect x={x0} y={yt} width={t} height={H} rx="3" fill="url(#cab-light)" opacity={shade} />
+                        <rect x={x1 - spine} y={yt} width={spine} height={H} rx="3" fill="url(#cab-round)" opacity={shade} />
+                        <rect x={x1 - spine} y={yt} width="1" height={H} fill="#000" opacity={0.3 * shade} />
                         {/* الاسم بارز من الجلد، بعضه محروق وبعضه محكوك؛ وقبل وصول الخط نص عادي */}
                         {name ? <image href={name.url} x={cx - name.w / 2} y={yt + H * 0.36 - name.h / 2} width={name.w} height={name.h} />
                           : lines.map((line, i) => (
@@ -229,8 +239,8 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                         <g transform={`translate(${x1} ${yb})`}><g className="aan-bk-spine" style={ORIGIN}><g transform={`translate(${-x1} ${-yb})`}>
                           <rect x={x1 - thick} y={yt} width={thick} height={H} fill={color} />
                           <rect x={x1 - thick} y={yt} width={thick} height={H} rx="2" fill={skin} />
-                          <rect x={x1 - thick} y={yt} width={thick} height={H} rx="2" fill="url(#cab-light)" />
-                          <rect x={x1 - thick} y={yt} width={thick} height={H} rx="2" fill="url(#cab-round)" />
+                          <rect x={x1 - thick} y={yt} width={thick} height={H} rx="2" fill="url(#cab-light)" opacity={shade} />
+                          <rect x={x1 - thick} y={yt} width={thick} height={H} rx="2" fill="url(#cab-round)" opacity={shade} />
                         </g></g></g>
                       )}
                     </g>
@@ -250,6 +260,11 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
         const room = pitch - BOARD_H - 22;
         const height = Math.round((room + 4) / (1 + JUZ_ART * TILT)); // ومعه سطحه العلوي والكعب للأمام
         return <JuzShelf left={box.x} width={box.w} bottom={box.top + pitch * 2 - BOARD_H - 14} height={height} />;
+      })()}
+
+      {onOpenSurah && at === Math.floor(slots.indexOf('surahs') / count) && (() => {
+        const row = slots.indexOf('surahs') % count;
+        return <SurahShelf left={box.x} width={box.w} bottom={box.top + pitch * (row + 1) - BOARD_H - 14} height={pitch - BOARD_H - 22} onOpen={onOpenSurah} />;
       })()}
 
       {pages > 1 && (

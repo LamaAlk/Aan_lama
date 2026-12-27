@@ -1245,6 +1245,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         {/* رف الدفاتر */}
         <FlowShelf
           onOpenPage={onOpenPage}
+          onOpenSurah={onOpenVerseInQuran && ((n: number) => onOpenVerseInQuran(n, 1))}
           books={nodes.map((n, i) => ({ id: n.id, name: groupLabel(n.title, i + 1), count: n.items.length, color: greyOf(n.color, n.id), shelfId: n.shelfId }))}
           shelves={flowState.shelves?.length ? flowState.shelves : DEFAULT_SHELVES}
           onMove={(id, shelfId) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === id ? { ...n, shelfId } : n)) }))}

@@ -20,7 +20,7 @@ export const LEATHER_BLACK = '#1b1a1c', LEATHER_BROWN = '#5a321d', LEATHER_WHITE
 export const LEATHERS: Record<string, { name: string; img: string; inside: string; panel: string; light?: boolean }> = {
   [LEATHER_BLACK]: { name: 'جلد أسود', img: blackLeather, inside: '#262321', panel: blackPanel },
   [LEATHER_BROWN]: { name: 'جلد بني', img: brownLeather, inside: '#623a23', panel: brownPanel },
-  [LEATHER_WHITE]: { name: 'جلد أبيض', img: whiteLeather, inside: '#e5e1d9', panel: whitePanel, light: true },
+  [LEATHER_WHITE]: { name: 'جلد أبيض', img: whiteLeather, inside: '#f8f8f7', panel: whitePanel, light: true },
 };
 /** بلاطة حبيبات الباطن بالبكسل: أكبر = حبيبات أكبر */
 const GRAIN = 92;
@@ -30,7 +30,7 @@ export const COVER_RELIEF = `url(${coverRelief})`;
 /** حرق حواف قطعة جلد: يغمق عند الطرف ويتلاشى للداخل */
 const burn = (px: number, a: number, c = '20,9,4') => ['90deg', '180deg'].map((d) =>
   `linear-gradient(${d},rgba(${c},${a}),rgba(${c},${a * 0.45}) ${px * 0.3}px,rgba(${c},0) ${px}px,rgba(${c},0) calc(100% - ${px}px),rgba(${c},${a * 0.45}) calc(100% - ${px * 0.3}px),rgba(${c},${a}))`).join(',');
-const EDGE = burn(20, 0.78), EDGE_LIGHT = burn(20, 0.5, '104,80,56');
+const EDGE = burn(20, 0.78), EDGE_LIGHT = burn(20, 0.16, '90,90,90');
 const edgeOf = (color: string) => (LEATHERS[color]?.light ? EDGE_LIGHT : EDGE);
 
 /** وجه الجلد للخلفيات، أو null إن لم يكن اللون جلدًا */

@@ -66,7 +66,7 @@ export const flapBackground = (color: string): React.CSSProperties => leatherFla
 /** كتابة مضغوطة، وظلها على الجلد الفاتح أخف */
 export const press = (color: string) => (LEATHERS[color]?.light ? 'lt-press lt-press-light' : 'lt-press');
 /** مجسم الغلاف فوق الخامة */
-export const CoverRelief = ({ color }: { color: string }) => <div aria-hidden="true" className="absolute inset-0" style={{ borderRadius: 'inherit', opacity: LEATHERS[color]?.light ? 0.6 : 1, backgroundImage: COVER_RELIEF, backgroundSize: '100% 100%' }} />;
+export const CoverRelief = ({ color }: { color: string }) => <div aria-hidden="true" className="absolute inset-0" style={{ borderRadius: 'inherit', opacity: LEATHERS[color]?.light ? 0.22 : 1, backgroundImage: COVER_RELIEF, backgroundSize: '100% 100%' }} />;
 /** خلفية الدفتر المفتوح: جلد أملس بلا حبيبات */
 export const smoothBackground = (color: string): React.CSSProperties => leatherInside(color) ?? ({
   backgroundColor: color,

@@ -56,8 +56,9 @@ function Pulled({ book, width, children }: { book: ShelfBook; width: number; chi
   );
 }
 
-export function FlowShelf({ books, shelves, selectedId, onSelect, onOpen, onColor, onMove, renderCover, bookProps, reading, onOpenPage }: {
+export function FlowShelf({ books, shelves, selectedId, onSelect, onOpen, onColor, onMove, renderCover, bookProps, reading, onOpenPage, onOpenSurah }: {
   onOpenPage?: (page: number) => void;
+  onOpenSurah?: (surah: number) => void;
   /** دفتر مفتوح الآن: يختفي المسحوب من خلفه */
   reading?: boolean;
   books: ShelfBook[];
@@ -97,7 +98,7 @@ export function FlowShelf({ books, shelves, selectedId, onSelect, onOpen, onColo
     <div ref={root} dir="rtl" className="relative w-full h-full overflow-hidden">
       {area.screenH > 0 && (
         <FlowCabinet w={area.screenW} h={area.screenH} books={books} shelves={shelves} home={home} hiddenId={selectedId} page={page} onPage={setPage}
-          onPick={onOpen} onHold={onSelect} bookProps={bookProps} onOpenPage={onOpenPage} />
+          onPick={onOpen} onHold={onSelect} bookProps={bookProps} onOpenPage={onOpenPage} onOpenSurah={onOpenSurah} />
       )}
 
       {pulled && !reading && area.h > 0 && (

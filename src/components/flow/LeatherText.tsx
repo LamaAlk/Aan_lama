@@ -93,8 +93,8 @@ function draw(text: string, size: number, width: number, light: boolean, align: 
     const i = y * w + x, m = M[i];
     let a = 0, r = 0, g = 0, b = 0;
     const over = (col: RGB, k: number) => { const q = clamp(k); r = col[0] * q + r * (1 - q); g = col[1] * q + g * (1 - q); b = col[2] * q + b * (1 - q); a = q + a * (1 - q); };
-    over(BLACK, clamp(far[i] * 2) * 0.46);
-    over(BLACK, base[i] * 0.9);
+    over(BLACK, clamp(far[i] * 2) * (light ? 0.14 : 0.46));
+    over(BLACK, base[i] * (light ? 0.55 : 0.9));
     // حافة القاعدة المتفحمة تلتقط ضوءًا خفيفًا من أسفل، فتبان طبقة تحت الحرف
     if (y >= 2) over(WHITE, Math.max(0, base[i - 2 * w] - base[i]) * (light ? 0.3 : 0.2));
     if (y >= drop && x >= dx) over(BLACK, b2[i - drop * w - dx] * 0.9);
