@@ -8,8 +8,9 @@ import { FlowOpening, OPEN_MS } from './FlowOpening';
 import { JUZ_EVENT, JuzFace } from './JuzShelf';
 import './flow-leather.css';
 
-const CHROME_MS = 700, FADE_MS = 220;
-const EASE = 'cubic-bezier(.3,.7,.2,1)';
+/** الآيات تبدأ تظهر قبل نهاية الحركة بثانية */
+const CHROME_MS = 1000;
+const EASE = 'cubic-bezier(.3,.6,.35,1)';
 
 /** صفحة المصحف داخل إطاره، إن جهزت */
 function mushafPage() {
@@ -76,11 +77,12 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
       if (found) {
         const { frame, page } = found;
         const f = frame.getBoundingClientRect(), k = f.width / frame.offsetWidth, r = page.getBoundingClientRect();
-        const now = [f.left + r.left * k, f.top + r.top * k, r.width * k, r.height * k].map(Math.round);
+        const exact = [f.left + r.left * k, f.top + r.top * k, r.width * k, r.height * k], now = exact.map(Math.round);
         if (now.join() === last) {
-          const [left, top, width, height] = now;
+          // مقاسات الصفحة كما هي بكسورها، لتنطبق الورقة عليها تمامًا
+          const [left, top, width, height] = exact;
           // في العرض الواسع صفحتان متجاورتان: الحركة بمقاس اليسرى
-          setSpot({ left, top, width: width > height ? Math.round(width / 2) : width, height });
+          setSpot({ left, top, width: width > height ? width / 2 : width, height });
           return;
         }
         last = now.join();
@@ -91,7 +93,13 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
     return () => window.clearTimeout(timer);
   }, [juz]);
 
-  // ثم يظهر النص وما حوله وهو يصغر إلى مقاسه
+  useEffect(() => {
+    if (!spot) return;
+    const t = window.setTimeout(() => setOpened(true), OPEN_MS - CHROME_MS);
+    return () => window.clearTimeout(t);
+  }, [spot]);
+
+  // يظهر النص وما حوله وهو يصغر إلى مقاسه، وتتلاشى الورقة المتحركة فوقه حتى تنتهي الحركة
   useEffect(() => {
     if (!opened) return;
     const found = mushafPage();
@@ -105,7 +113,7 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
     }
     const release = () => { held.splice(0).reverse().forEach(([el, was]) => { el.style.overflow = was; }); };
     [page, ...around(page, frame)].forEach((el) => running.push(el.animate([{ opacity: 0, scale: '1.18' }, { opacity: 1, scale: '1' }], { duration: CHROME_MS, easing: EASE, fill: 'both' })));
-    if (overlay.current) running.push(overlay.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, fill: 'forwards' }));
+    if (overlay.current) running.push(overlay.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CHROME_MS, easing: 'ease-in', fill: 'forwards' }));
     const timer = window.setTimeout(() => { running.forEach((a) => a.cancel()); release(); setJuz(null); }, CHROME_MS);
     return () => { window.clearTimeout(timer); running.forEach((a) => a.cancel()); release(); };
   }, [opened]);
@@ -119,8 +127,7 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
         <div className="absolute z-10" style={{ ...spot, animation: `aan-juz-grow ${OPEN_MS}ms cubic-bezier(.45,.05,.35,1) both` }}>
           <FlowOpening w={spot.width} h={spot.height} spread={false} color="#f4f1ea" title="" count={0} thick={8} flap={0} plain
             face={<JuzFace i={juz} w={spot.width} />} left={<div className="flow-sheet absolute inset-0" />} right={null}
-            onDone={() => setOpened(true)} />
-          {opened && <div className="flow-sheet absolute inset-0 z-40" />}
+            onDone={() => {}} />
         </div>
       )}
     </div>
