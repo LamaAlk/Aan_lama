@@ -33,6 +33,8 @@ const keep = (key: string, value: string) => { try { localStorage.setItem(key, v
 /** مرات القراءة لكل آية: يكتبها القارئ في خانة «تكرار» */
 const REPEATS_KEY = 'aan-visual-repeats';
 const MAX_REPEATS = 7;
+/** ما يُترك بعد التعرف على آخر كلمة قبل الانتقال، ليكتمل نطقها */
+const TAIL_MS = 1500;
 const loadRepeats = () => Math.min(MAX_REPEATS, Math.max(1, Math.round(Number(read(REPEATS_KEY))) || 3));
 const BASMALAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const SIZE_KEY = 'aan-visual-font-size';
@@ -198,7 +200,7 @@ export const VisualMemoryPanel: React.FC = () => {
       if (!Speech) { setMicError('هذا المتصفح لا يدعم التعرف الصوتي.'); setPaused(true); return; }
       const target = focus < 0 ? BASMALAH : ayahs[focus].text;
       const heard: string[] = [];
-      let done = false;
+      let done = false, closing = 0;
       const session = (rec = new Speech());
       session.lang = 'ar-SA';
       session.continuous = true;
@@ -222,7 +224,7 @@ export const VisualMemoryPanel: React.FC = () => {
         }
         const r = countRecitations([...heard, ...interim.split(/\s+/).filter(Boolean)], target, 1);
         setSpoken(r.at);
-        if (r.passes >= 1) finish();
+        if (r.passes >= 1 && !closing) closing = window.setTimeout(finish, TAIL_MS);
       };
       session.onerror = (e: any) => {
         if (gone || e.error === 'no-speech' || e.error === 'aborted') return;
@@ -266,7 +268,7 @@ export const VisualMemoryPanel: React.FC = () => {
       return;
     }
     let step = opening ? -1 : 0;
-    let done = false;
+    let done = false, closing = 0;
     /** الكلمات النهائية عبر كل الجلسات، وما استُهلك منها للآيات السابقة */
     const heard: string[] = [];
     let offset = 0;
@@ -281,6 +283,7 @@ export const VisualMemoryPanel: React.FC = () => {
     rec.interimResults = true;
     const stop = () => {
       done = true;
+      window.clearTimeout(closing);
       try { rec.stop(); } catch { /* already stopped */ }
     };
     const advance = (from: number) => {
@@ -292,7 +295,7 @@ export const VisualMemoryPanel: React.FC = () => {
       setSpoken(0);
       if (step >= ayahs.length) stop();
     };
-    skipRef.current = () => { if (!done) advance(latest.length); };
+    skipRef.current = () => { if (!done) { window.clearTimeout(closing); closing = 0; advance(latest.length); } };
     rec.onresult = (event: any) => {
       if (done) return;
       let interim = '';
@@ -307,9 +310,12 @@ export const VisualMemoryPanel: React.FC = () => {
       const need = step < 0 ? 1 : repeatsRef.current; // البسملة مرة واحدة
       const r = countRecitations(latest.slice(offset), target, need);
       if (r.passes >= need) {
-        advance(offset + r.used);
+        setSpoken(r.at);
+        const used = offset + r.used;
+        if (!closing) closing = window.setTimeout(() => { closing = 0; if (!done) advance(used); }, TAIL_MS);
         return;
       }
+      if (closing) return;
       setCount(r.passes);
       setSpoken(r.at);
       setProgress((r.passes + r.at / target.split(/\s+/).length) / need);
@@ -504,16 +510,18 @@ export const VisualMemoryPanel: React.FC = () => {
                   const tint: React.CSSProperties = {
                     ...(opts.mark ? { backgroundColor: opts.ink ? `${MARKS[c]}38` : MARKS[c], color: opts.ink ? DARKS[c] : onMark(MARKS[c]) } : opts.ink ? { color: INKS[c] } : {}),
                   };
+                  const leading = focused && whole && opts.mark ? '' : 'leading-[1.7]';
                   const words = list.map((word, k) => (
                     <React.Fragment key={k}>
-                      <span data-word={k} className="inline-block leading-[1.7] rounded-md px-0.5"
+                      <span data-word={k} className={`inline-block ${leading} rounded-md px-0.5`}
                         style={focused ? { ...dim(k), ...(!whole && k < shown ? tint : {}) } : undefined}>{word}</span>{' '}
                     </React.Fragment>
                   ));
                   const marked = focused && whole && opts.mark;
                   const ink = focused && whole && !opts.mark && opts.ink ? { color: INKS[c] } : undefined;
                   const mark: React.CSSProperties | undefined = marked
-                    ? { ...tint, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }
+                    // الهامش السفلي يعوّض نزول خط المصحف عن وسط سطره (قيس على الخط نفسه)
+                    ? { ...tint, display: 'inline-block', lineHeight: 1.6, padding: '0 .2em .4em', borderRadius: 6 }
                     : undefined;
                   return (
                     <span key={a.number} data-focus={focused ? '' : undefined}
@@ -521,9 +529,9 @@ export const VisualMemoryPanel: React.FC = () => {
                       onClick={sequencing && !voice && !focused ? () => { if (Date.now() - sweptAt.current > 400) focusOn(i); } : undefined}
                       className={`${focused ? 'block my-4' : ''} ${!focused ? 'text-black dark:text-[#F5F1E8]' : ''}`}
                       style={{ ...(focused ? { fontSize: focusSize } : {}), ...ink, ...(focused && byFinger ? { touchAction: 'none', cursor: 'pointer' } : {}) }}>
-                      <span className={marked ? 'px-2 py-1 rounded-sm' : undefined} style={mark}>
+                      <span style={mark}>
                         {words}
-                        <span className="inline-block leading-[1.7] px-0.5 rounded-md">﴿{toArabicDigits(a.numberInSurah)}﴾</span>
+                        <span className={`inline-block ${leading} px-0.5 rounded-md`}>﴿{toArabicDigits(a.numberInSurah)}﴾</span>
                       </span>{' '}
                     </span>
                   );
