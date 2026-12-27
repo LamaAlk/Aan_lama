@@ -6,7 +6,7 @@
  * الاختبارات في KaleemRecitationPanel، وأيقونتها في الشريط الأيسر.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Pause, Play, RotateCcw, Check, ChevronDown } from 'lucide-react';
+import { Loader2, Pause, Play, RotateCcw, Check, ChevronDown, Volume1, Volume2 } from 'lucide-react';
 import { AyahItem } from '../types/quran';
 import { toArabicDigits } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
@@ -33,6 +33,11 @@ const keep = (key: string, value: string) => { try { localStorage.setItem(key, v
 /** مرات القراءة لكل آية: يكتبها القارئ في خانة «تكرار» */
 const REPEATS_KEY = 'aan-visual-repeats';
 const MAX_REPEATS = 7;
+/** توزيع القرّاء: واحد، أو قارئ لكل آية، أو لكل مرة تكرار */
+type Voicing = 'one' | 'ayah' | 'turn';
+const VOICINGS: Array<[Voicing, string]> = [['one', 'قارئ واحد'], ['ayah', 'لكل آية قارئ'], ['turn', 'لكل كرّة قارئ']];
+const VOICING_KEY = 'aan-visual-voicing';
+const VOLUME_KEY = 'aan-visual-volume';
 /** ما يُترك بعد التعرف على آخر كلمة قبل الانتقال، ليكتمل نطقها */
 const TAIL_MS = 2000;
 const loadRepeats = () => Math.min(MAX_REPEATS, Math.max(1, Math.round(Number(read(REPEATS_KEY))) || 3));
@@ -90,6 +95,13 @@ export const VisualMemoryPanel: React.FC = () => {
   const [menu, setMenu] = useState<{ top: number; left: number } | null>(null);
   /** كلمات الآية التي سُمعت من صوت المستخدم، فتتلون معها كلمة كلمة */
   const [spoken, setSpoken] = useState(0);
+  const [voicing, setVoicing] = useState<Voicing>(() => VOICINGS.find((v) => v[0] === read(VOICING_KEY))?.[0] ?? 'one');
+  const [volume, setVolume] = useState(() => { const v = Number(read(VOLUME_KEY) ?? 1); return v >= 0 && v <= 1 ? v : 1; });
+  const changeVolume = (by: number) => {
+    const v = Math.round(Math.min(1, Math.max(0, volume + by)) * 10) / 10;
+    setVolume(v);
+    keep(VOLUME_KEY, String(v));
+  };
   /** في الترديد: الدور الآن على المستخدم */
   const [hearing, setHearing] = useState(false);
   const [size, setSize] = useState(loadSize);
@@ -178,6 +190,13 @@ export const VisualMemoryPanel: React.FC = () => {
     const number = focus < 0 ? 1 : ayahs[focus]?.number;
     if (!number) return;
     const el = (player.current ??= new Audio());
+    el.volume = volume;
+    const base = Math.max(0, VOICES.findIndex((v) => v[0] === reciter[0]));
+    /** ملف الآية بصوت القارئ الذي عليه الدور */
+    const source = (turn: number) => {
+      const v = voicing === 'one' ? reciter : VOICES[(base + (voicing === 'ayah' ? Math.max(focus, 0) : turn)) % VOICES.length];
+      return `https://cdn.islamic.network/quran/audio/${v[2]}/${v[0]}/${number}.mp3`;
+    };
     let gone = false, timer = 0, times = 0;
     let rec: any = null;
     setHearing(false);
@@ -185,7 +204,10 @@ export const VisualMemoryPanel: React.FC = () => {
     const tick = () => { times += 1; setCount(times); };
     const later = (fn: () => void) => { timer = window.setTimeout(() => { if (!gone) fn(); }, 500); };
     const next = () => { if (focus < ayahs.length - 1) focusOn(focus + 1); else setPaused(true); };
-    const replay = () => { el.currentTime = 0; el.play().catch(() => setPaused(true)); };
+    const replay = () => {
+      if (voicing === 'turn') el.src = source(times); else el.currentTime = 0;
+      el.play().catch(() => setPaused(true));
+    };
     /** بعد ترديدي: يعيد القارئ، أو التالية بعد اكتمال العدد */
     const after = () => {
       setHearing(false);
@@ -248,7 +270,7 @@ export const VisualMemoryPanel: React.FC = () => {
     el.onerror = () => { if (!gone) { setMicError('تعذّر تشغيل صوت القارئ، يلزم التحقق من الاتصال.'); setPaused(true); } };
     // بعد أن تتلون الآية وتقف في مكانها
     timer = window.setTimeout(() => {
-      el.src = `https://cdn.islamic.network/quran/audio/${reciter[2]}/${reciter[0]}/${number}.mp3`;
+      el.src = source(0);
       el.play().catch((e) => {
         if (gone || e?.name !== 'NotAllowedError') return;
         setMicError('يلزم النقر على زر التشغيل لبدء الصوت.');
@@ -256,7 +278,8 @@ export const VisualMemoryPanel: React.FC = () => {
       });
     }, 450);
     return () => { gone = true; window.clearTimeout(timer); el.onended = null; el.ontimeupdate = null; el.onerror = null; el.pause(); try { rec?.abort(); } catch { /* already stopped */ } };
-  }, [sequencing, advanceBy, paused, focus, ayahs, reciter, run]);
+  }, [sequencing, advanceBy, paused, focus, ayahs, reciter, run, voicing]);
+  useEffect(() => { if (player.current) player.current.volume = volume; }, [volume]);
 
   // بصوتي: يسمع التلاوة، وبعد اكتمال عدد التكرار ينتقل للآية التالية
   useEffect(() => {
@@ -542,6 +565,24 @@ export const VisualMemoryPanel: React.FC = () => {
           {sequencing && <div className="h-[60%]" />}
         </div>
       </main>
+      <div className="shrink-0 flex items-center justify-center gap-1 text-[#111] dark:text-[#F5F1E8]">
+        {VOICINGS.map(([id, name]) => (
+          <button key={id} type="button" role="radio" aria-checked={voicing === id}
+            onClick={() => { setVoicing(id); keep(VOICING_KEY, id); if (!opts.listen) saveReadOpts({ ...opts, listen: true }); }}
+            className="h-9 px-1.5 sm:px-3 flex items-center gap-1.5 rounded bg-white dark:bg-[#23201B] text-[11px] sm:text-[12px] whitespace-nowrap cursor-pointer">
+            <span aria-hidden="true" className="w-4 h-4 shrink-0 grid place-items-center border border-current">
+              {voicing === id && <Check className="w-3 h-3" strokeWidth={4} />}
+            </span>
+            {name}
+          </button>
+        ))}
+        {([[-0.2, 'خفض الصوت', Volume1], [0.2, 'رفع الصوت', Volume2]] as const).map(([by, label, Icon]) => (
+          <button key={label} type="button" aria-label={label} title={label} onClick={() => changeVolume(by)} disabled={by < 0 ? volume <= 0 : volume >= 1}
+            className="w-8 h-9 shrink-0 grid place-items-center cursor-pointer disabled:opacity-35">
+            <Icon className="w-5 h-5" fill="currentColor" />
+          </button>
+        ))}
+      </div>
     </div>
   );
 };
