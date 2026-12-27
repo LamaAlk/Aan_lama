@@ -14,6 +14,7 @@ import { RemoteFriendRecord, RemoteProfileDoc } from './firebase';
 import type { ViewPerspective } from './components/Header';
 import { RaqimNavPill } from './components/RaqimNavPill';
 import { requestLibrarySection } from './utils/libraryRequest';
+import { JuzArrival } from './components/flow/JuzArrival';
 import { keepPlace, keptPlace } from './utils/place';
 import { TarteelMode, TarteelOverlay } from './components/TarteelOverlay';
 import { AppLeftRail } from './components/AppLeftRail';
@@ -601,6 +602,8 @@ export default function App() {
           isImmersive={isImmersive}
         />
       </div>
+
+      <JuzArrival onOpenPage={handleJumpToPage} />
 
       <RaqimNavPill
         activeTab={activeTab}

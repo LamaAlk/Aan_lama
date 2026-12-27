@@ -1,9 +1,7 @@
 /** رف الأجزاء الثلاثين: أغلفتها برسمة لمى، تُسحب جانبيًا، ويُفتح الجزء بحركة فتح الدفتر ثم ينتقل إلى المصحف */
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import front from '../../assets/juz/front.webp';
 import spine from '../../assets/juz/spine.webp';
-import { PART_STARTS } from '../../utils/khatmaSchedule';
-import { FlowOpening } from './FlowOpening';
 
 /** ما له اسم مشهور يُكتب باسمه، والباقي برقمه كتابةً */
 const ORDINALS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر',
@@ -11,10 +9,12 @@ const ORDINALS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 
   'الحادي والعشرون', 'الثاني والعشرون', 'الثالث والعشرون', 'الرابع والعشرون', 'الخامس والعشرون'];
 export const JUZ_NAMES = [...ORDINALS.map((n) => `الجزء ${n}`), 'جزء الأحقاف', 'جزء الذاريات', 'جزء قد سمع', 'جزء تبارك', 'جزء عمّ'];
 /** نسبة عرض رسمة الغلاف إلى طولها */
-const ART = 670 / 969;
+export const JUZ_ART = 670 / 969;
+/** يطلب فتح جزء؛ يسمعه JuzArrival */
+export const JUZ_EVENT = 'aan:juz-open';
 
 /** وجه الغلاف: الرسمة كما هي، والاسم داخل القوس */
-function Face({ i, w }: { i: number; w: number }) {
+export function JuzFace({ i, w }: { i: number; w: number }) {
   return (
     <div className="absolute inset-0 bg-white">
       <img src={front} alt="" draggable={false} className="absolute inset-0 w-full h-full" />
@@ -25,19 +25,15 @@ function Face({ i, w }: { i: number; w: number }) {
   );
 }
 
-export function JuzShelf({ left, width, bottom, height, screenW, onOpenPage }: {
+export function JuzShelf({ left, width, bottom, height }: {
   left: number; width: number;
   /** سطح الرف */
   bottom: number;
   /** طول الكتاب */
   height: number;
-  screenW: number;
-  onOpenPage: (page: number) => void;
 }) {
-  const [opening, setOpening] = useState<number | null>(null);
   const drag = useRef<{ x: number; at: number; moved: boolean } | null>(null);
-  const spineW = Math.round(height * (91 / 1008)), faceW = Math.round(height * ART);
-  const bigW = Math.round(Math.min(280, screenW * 0.7)), bigH = Math.round(bigW / ART);
+  const spineW = Math.round(height * (91 / 1008)), faceW = Math.round(height * JUZ_ART);
   return (
     <>
       <div dir="rtl" role="list" aria-label="أجزاء القرآن" className="absolute flex items-end gap-[10px] overflow-x-auto overscroll-x-contain px-2 pb-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -51,22 +47,13 @@ export function JuzShelf({ left, width, bottom, height, screenW, onOpenPage }: {
         }}
         onClickCapture={(e) => { if (drag.current?.moved) { e.stopPropagation(); drag.current = null; } }}>
         {JUZ_NAMES.map((name, i) => (
-          <button key={i} type="button" role="listitem" aria-label={name} onClick={() => setOpening(i)}
+          <button key={i} type="button" role="listitem" aria-label={name} onClick={() => window.dispatchEvent(new CustomEvent(JUZ_EVENT, { detail: i }))}
             className="relative shrink-0 flex cursor-pointer" dir="ltr" style={{ width: faceW + spineW, height, boxShadow: '0 3px 5px rgba(0,0,0,.28)' }}>
-            <span className="relative block h-full" style={{ width: faceW }}><Face i={i} w={faceW} /></span>
+            <span className="relative block h-full" style={{ width: faceW }}><JuzFace i={i} w={faceW} /></span>
             <img src={spine} alt="" draggable={false} className="h-full" style={{ width: spineW }} />
           </button>
         ))}
       </div>
-      {opening !== null && (
-        <div className="fixed inset-0 z-[60] grid place-items-center bg-black/50 backdrop-blur-sm">
-          <div className="relative" style={{ width: bigW, height: bigH }}>
-            <FlowOpening w={bigW} h={bigH} spread={false} color="#f4f1ea" title={JUZ_NAMES[opening]} count={0} thick={8} flap={0} plain
-              face={<Face i={opening} w={bigW} />} left={<div className="flow-sheet absolute inset-0" />} right={null}
-              onDone={() => onOpenPage(PART_STARTS[opening])} />
-          </div>
-        </div>
-      )}
     </>
   );
 }

@@ -177,7 +177,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
       {onOpenPage && at === 0 && (() => {
         const room = pitch - BOARD_H - 22;
         const height = Math.round(room);
-        return <JuzShelf left={left} width={right - left} bottom={box.top + pitch * 2 - BOARD_H - 14} height={height} screenW={w} onOpenPage={onOpenPage} />;
+        return <JuzShelf left={left} width={right - left} bottom={box.top + pitch * 2 - BOARD_H - 14} height={height} />;
       })()}
 
       {pages > 1 && (
