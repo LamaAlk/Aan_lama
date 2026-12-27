@@ -36,7 +36,7 @@ function wrap(name: string, max: number): string[] {
   return out;
 }
 
-export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, onHold, bookProps, onOpenPage, onOpenSurah }: {
+export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, onHold, bookProps, onOpenPage }: {
   w: number;
   h: number;
   books: ShelfBook[];
@@ -51,8 +51,6 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
   bookProps?: (id: string) => React.HTMLAttributes<HTMLElement>;
   /** به يظهر رف الأجزاء في الرف الثاني */
   onOpenPage?: (page: number) => void;
-  /** به يظهر رف السور تحت رف الأجزاء */
-  onOpenSurah?: (surah: number) => void;
 }) {
   const brand = useLeatherText();
   const timer = useRef(0), held = useRef(false);
@@ -72,16 +70,16 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
   // على الجوال تبدأ الرفوف تحت الشريط العلوي وتنتهي فوق السفلي، والخلفية ممتدة خلفهما
   const box = wide
     ? { x: BOARD.x0 * sx, y: BOARD.y0 * sy, w: (BOARD.x1 - BOARD.x0) * sx, h: (BOARD.y1 - BOARD.y0) * sy, top: BOARD.y0 * sy + FRAME, bottom: BOARD.y1 * sy - FRAME }
-    : { x: 0, y: 0, w, h, top: 66, bottom: h - 76 };
+    : { x: 0, y: 0, w, h, top: 96, bottom: h - 54 };
   const count = wide ? 5 : 4;
   const pitch = (box.bottom - box.top) / count;
   // الرف الثاني للسور والثالث للأجزاء الثلاثين، ورفوف الدفاتر من حولهما
   const slots: (Shelf | 'juz' | 'surahs')[] = [...shelves];
   if (onOpenPage) slots.splice(1, 0, 'juz');
-  if (onOpenSurah) slots.splice(1, 0, 'surahs');
+  if (onOpenPage) slots.splice(1, 0, 'surahs');
   // سطر الإيميل على أول رف فارغ تحت السور والأجزاء، فلا يزيح دفترًا
   let mail = -1;
-  if (onOpenSurah) {
+  if (onOpenPage) {
     mail = slots.findIndex((s, i) => i > 2 && typeof s !== 'string' && !books.some((b) => home(b) === s.id));
     if (mail < 0) mail = Math.max(3, slots.length);
   }
@@ -273,9 +271,9 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
         return <JuzShelf left={box.x} width={box.w} bottom={box.top + pitch * (row + 1) - BOARD_H - 14} height={height} />;
       })()}
 
-      {onOpenSurah && at === Math.floor(slots.indexOf('surahs') / count) && (() => {
+      {onOpenPage && at === Math.floor(slots.indexOf('surahs') / count) && (() => {
         const row = slots.indexOf('surahs') % count;
-        return <SurahShelf left={box.x} width={box.w} bottom={box.top + pitch * (row + 1) - BOARD_H - 14} height={Math.round((pitch - BOARD_H - 18) / (1 + JUZ_ART * TILT))} onOpen={onOpenSurah} />;
+        return <SurahShelf left={box.x} width={box.w} bottom={box.top + pitch * (row + 1) - BOARD_H - 14} height={Math.round((pitch - BOARD_H - 18) / (1 + JUZ_ART * TILT))} />;
       })()}
 
       {mail >= 0 && at === Math.floor(mail / count) && <EmailLine left={box.x} width={box.w} bottom={box.top + pitch * (mail % count + 1) - BOARD_H - 14} />}

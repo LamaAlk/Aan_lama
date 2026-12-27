@@ -39,7 +39,7 @@ const TURN = 170;
 const GAP = 5, SIDE = 16;
 
 /** وقفة الرف وهو متروك: أجزاء ملفوفة قليلًا تشد الفضول (رقم الجزء من صفر: مقدار لفته) */
-const REST: Record<number, number> = { 7: 0.8, 8: 0.62, 9: 0.25, 10: 0.18 };
+const REST: Record<number, number> = { 7: 1, 8: 0.62, 9: 0.25, 10: 0.18 };
 const rest = (i: number) => REST[i] || 0;
 const REST_SUM = Object.values(REST).reduce((a, b) => a + b, 0);
 
@@ -65,12 +65,15 @@ export function JuzShelf({ left, width, bottom, height }: {
     let x = -pan;
     for (let i = 0; i < N; i++) {
       const book = el.children[i] as HTMLElement, face = book.querySelector<HTMLElement>('[data-face]')!, back = book.querySelector<HTMLElement>('[data-spine]')!, top = book.querySelector<HTMLElement>('[data-top]')!;
-      const c = 1 - p[i], spine = spineW * c, open = faceW * p[i];
+      // المواجه بارتفاع كعوب جيرانه مع ورقها البارز فوقها: يكبر بقدره
+      const front = Math.max(0, (p[i] - 0.8) / 0.2), k = 1 + front * TILT * faceW / height;
+      const c = 1 - p[i], spine = spineW * c, open = faceW * p[i] * k;
       book.style.transform = `translateX(${-x}px)`;
       // صندوق يدور تحت عين أعلى منه قليلًا: الأوجه الثلاثة تلتقي عند ركنه الأمامي
       back.style.transform = `matrix(${c}, ${-p[i] * TILT}, 0, 1, 0, ${-spineW * p[i] * TILT})`;
       face.style.visibility = p[i] > 0.002 ? 'visible' : 'hidden';
-      face.style.transform = `matrix(${p[i]}, ${c * TILT}, 0, 1, ${-spine}, 0)`;
+      face.style.transform = `matrix(${p[i] * k}, ${c * TILT}, 0, ${k}, ${-spine}, 0)`;
+      top.style.opacity = String(1 - front);
       top.style.transform = `matrix(${p[i]}, ${c * TILT}, ${-c}, ${p[i] * TILT}, ${-spine}, 0)`;
       (face.lastElementChild as HTMLElement).style.opacity = String(0.6 * (1 - p[i]));
       const cast = book.querySelector<HTMLElement>('[data-cast]')!;
@@ -125,7 +128,7 @@ export function JuzShelf({ left, width, bottom, height }: {
   };
   const enter = (i: number) => { window.dispatchEvent(new CustomEvent(JUZ_EVENT, { detail: i })); };
 
-  useEffect(() => { draw.current(); }, [spineW, faceW]);
+  useEffect(() => { draw.current(); }, [spineW, faceW, height]);
   useEffect(() => {
     const away = (e: PointerEvent) => { if (!row.current?.contains(e.target as Node)) { st.current.from = null; if (st.current.on >= 0) face(-1, st.current.to); } };
     window.addEventListener('pointerdown', away);

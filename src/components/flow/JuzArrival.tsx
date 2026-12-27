@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PART_STARTS } from '../../utils/khatmaSchedule';
 import { FlowOpening } from './FlowOpening';
-import { JUZ_EVENT, JuzFace } from './JuzShelf';
+import { JUZ_EVENT, JUZ_NAMES, JuzFace } from './JuzShelf';
 import './flow-leather.css';
 
 /** الآيات تبدأ تظهر قبل نهاية الحركة بثانية */
@@ -48,7 +48,7 @@ function snapshot() {
 }
 
 export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void }) {
-  const [juz, setJuz] = useState<number | null>(null);
+  const [juz, setJuz] = useState<{ page: number; name: string } | null>(null);
   /** موضع صفحة المصحف على الشاشة؛ الحركة تُرسم بمقاسه */
   const [spot, setSpot] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const [opened, setOpened] = useState(false);
@@ -64,7 +64,7 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
   open.current = onOpenPage;
 
   useEffect(() => {
-    const on = (e: Event) => { behind.current = snapshot(); setSpot(null); setOpened(false); setJuz((e as CustomEvent<number>).detail); };
+    const on = (e: Event) => { behind.current = snapshot(); setSpot(null); setOpened(false); const d = (e as CustomEvent<number | { page: number; name: string }>).detail; setJuz(typeof d === 'number' ? { page: PART_STARTS[d], name: JUZ_NAMES[d] } : d); };
     window.addEventListener(JUZ_EVENT, on);
     return () => window.removeEventListener(JUZ_EVENT, on);
   }, []);
@@ -72,7 +72,7 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
   // يُجهَّز المصحف تحت الغطاء، ويُقاس موضع صفحته بعد أن يثبت
   useEffect(() => {
     if (juz === null) return;
-    open.current(PART_STARTS[juz]);
+    open.current(juz.page);
     let timer = 0, tries = 0, last = '';
     const measure = () => {
       const found = mushafPage();
@@ -131,7 +131,7 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
         <div className="absolute inset-0 z-10" style={{ clipPath: `inset(${spot.top - 2}px 0 ${Math.max(0, window.innerHeight - spot.top - spot.height - 4)}px 0)` }}>
         <div className="absolute" style={{ ...spot, animation: `aan-juz-grow ${SETTLE_MS}ms cubic-bezier(.4,0,.3,1) both` }}>
           <FlowOpening w={spot.width} h={spot.height} spread={false} ms={JUZ_MS} color="#f4f1ea" title="" count={0} thick={8} flap={0} plain
-            face={<JuzFace i={juz} w={spot.width} />} left={<div className="flow-sheet absolute inset-0" />} right={null}
+            face={<JuzFace name={juz.name} w={spot.width} />} left={<div className="flow-sheet absolute inset-0" />} right={null}
             onDone={() => {}} />
         </div>
         </div>

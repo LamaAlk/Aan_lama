@@ -571,7 +571,7 @@ export const VisualMemoryPanel: React.FC = () => {
         {VOICINGS.map(([id, name]) => (
           <button key={id} type="button" role="radio" aria-checked={voicing === id}
             onClick={() => { setVoicing(id); keep(VOICING_KEY, id); if (!opts.listen) saveReadOpts({ ...opts, listen: true }); }}
-            className="h-9 px-1.5 sm:px-3 flex items-center gap-1.5 rounded bg-white dark:bg-[#23201B] text-[11px] sm:text-[12px] whitespace-nowrap cursor-pointer">
+            className="h-9 px-1.5 sm:px-3 flex items-center gap-1.5 text-[11px] sm:text-[12px] whitespace-nowrap cursor-pointer">
             <span aria-hidden="true" className="w-4 h-4 shrink-0 grid place-items-center border border-current">
               {voicing === id && <Check className="w-3 h-3" strokeWidth={4} />}
             </span>
