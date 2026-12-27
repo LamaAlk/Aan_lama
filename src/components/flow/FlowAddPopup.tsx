@@ -123,10 +123,10 @@ export function FlowAddPopup({
 
   return (
     <div dir="rtl" role="dialog" aria-label="إضافة إلى ذكر فلو"
-      className="absolute z-40 top-14 bottom-3 left-3 w-[50%] min-w-[560px] max-w-[860px] flex rounded-[22px] bg-white dark:bg-[#191816] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)] overflow-hidden">
+      className="aan-add-sheet absolute z-40 top-14 bottom-3 left-3 w-[50%] min-w-[560px] max-w-[860px] flex max-md:top-2 max-md:bottom-2 max-md:right-3 max-md:w-auto max-md:min-w-0 max-md:flex-col-reverse rounded-[22px] bg-white dark:bg-[#191816] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)] overflow-hidden">
 
       {/* ── the right strip: what was picked ── */}
-      <aside aria-label="المحدد" className="w-[236px] shrink-0 flex flex-col bg-[#F6F5F2] dark:bg-[#1F1D1A]">
+      <aside aria-label="المحدد" className="w-[236px] max-md:w-full max-md:max-h-[42%] shrink-0 flex flex-col bg-[#F6F5F2] dark:bg-[#1F1D1A]">
         <div className="p-2.5 space-y-1.5">
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان الملف" aria-label="عنوان ملف ذكر فلو"
             className="w-full rounded-full bg-white dark:bg-[#24211D] px-3 py-1.5 text-xs font-bold focus:outline-none" />
@@ -155,7 +155,7 @@ export function FlowAddPopup({
       </aside>
 
       {/* ── the finding side ── */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col">
         <div className="flex items-center gap-1 p-2">
           {TABS.map(([id, label]) => (
             <button key={id} type="button" onClick={() => { setTab(id); setQ(''); }} aria-pressed={tab === id}

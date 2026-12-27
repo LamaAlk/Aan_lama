@@ -63,7 +63,7 @@ export function QuranFavPicker({ favs, onSurah, onAyah, onClose }: {
   };
   return (
     <div dir="rtl" role="dialog" aria-label="إضافة من القرآن"
-      className="absolute z-40 top-2 bottom-2 left-3 right-3 md:top-14 md:bottom-3 md:right-auto md:w-[400px] flex flex-col rounded-[22px] overflow-hidden font-tajawal bg-white dark:bg-[#191816] text-[#161513] dark:text-[#F3EFE7] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)]">
+      className="aan-add-sheet absolute z-40 top-2 bottom-2 left-3 right-3 md:top-14 md:bottom-3 md:right-auto md:w-[400px] flex flex-col rounded-[22px] overflow-hidden font-tajawal bg-white dark:bg-[#191816] text-[#161513] dark:text-[#F3EFE7] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)]">
       <div className="shrink-0 flex items-center gap-2 px-4 pt-3 pb-2">
         <h2 className="flex-1 text-[14px] font-bold">إضافة من القرآن</h2>
         <button type="button" onClick={onClose} aria-label="إغلاق" className="w-8 h-8 grid place-items-center rounded-full cursor-pointer"><X size={16} /></button>
