@@ -9,7 +9,7 @@ import { tapsToday } from './FlowCardParts';
 const SEG = ['M3 0H21', 'M24 3V27', 'M24 33V57', 'M3 60H21', 'M0 33V57', 'M0 3V27', 'M3 30H21'];
 const ON = ['012345', '12', '01643', '01623', '5612', '05623', '054326', '012', '0123456', '012356'];
 
-export const TallyCounter: React.FC<{ item: AyahFlowItem; onChange: (patch: Partial<AyahFlowItem>) => void; onReps: () => void; width?: number }> = ({ item, onChange, onReps, width = 80 }) => {
+export const TallyCounter: React.FC<{ item: AyahFlowItem; onChange: (patch: Partial<AyahFlowItem>) => void; onReps: () => void; width?: number }> = ({ item, onChange, onReps, width = 100 }) => {
   const reps = item.repetitions || 1, n = tapsToday(item), full = n >= reps;
   const set = (v: number) => onChange({ tapped: { day: todayKey(), n: v }, doneOn: v >= reps ? todayKey() : undefined });
   const digits = String(n).padStart(6, ' ').slice(-6).split('');
@@ -20,7 +20,7 @@ export const TallyCounter: React.FC<{ item: AyahFlowItem; onChange: (patch: Part
   return (
     <div dir="ltr" data-rep-popover="true" className="relative shrink-0 select-none" style={{ width, aspectRatio: '1' }}>
       <svg aria-hidden="true" viewBox="0 0 100 100" className="absolute inset-0 w-full h-full">
-        <rect x="1" y="1" width="98" height="98" rx="7" fill="#462b26" stroke="#b08b80" strokeWidth="2" />
+        <rect x="1" y="1" width="98" height="98" rx="7" fill="#000" />
         <rect x="10" y="10" width="80" height="34" rx="3" fill="#dcd3cc" />
         <g fill="none" strokeWidth="6.5" transform="translate(17.5 16) scale(.37)">
           {digits.map((d, i) => (
