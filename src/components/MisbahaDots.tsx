@@ -57,7 +57,7 @@ export const MisbahaDots: React.FC<{ count: number; range: DotsRange; title: str
     <button type="button" onClick={onTap} aria-label={`تسبيح: ${shown} من ${range}`}
       className="w-full flex-1 min-h-0 flex flex-col items-center gap-2 cursor-pointer select-none touch-manipulation focus:outline-none">
       <div className="w-full max-w-[420px] min-h-0 flex-[2]"><Overview range={range} pos={pos} count={count} /></div>
-      <div className="w-full min-h-0 flex-[3]">
+      <div className="w-full max-w-[200px] min-h-0 flex-[3]">
         <svg viewBox="0 0 48 48" className="w-full h-full" aria-hidden="true">
           {/* النقطة تظهر فجأة بلا حركة */}
           {order(block).slice(0, step).map((slot) => (
