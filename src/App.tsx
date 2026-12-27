@@ -89,10 +89,8 @@ export default function App() {
   );
   // The app opens on محفوظ
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => keptPlace<ActiveTab>('tab', 'inputs'));
-  const [inputsSubTab, setInputsSubTab] = useState<InputsSubTab>(() => {
-    const kept = keptPlace<InputsSubTab | 'books'>('inputs', 'quran');
-    return kept === 'books' ? 'quran' : kept; // تبويب المكتبة حُذف
-  });
+  // محفوظ يفتح على المكتبة (رف الدفاتر والأجزاء) لا على المصحف
+  const [inputsSubTab, setInputsSubTab] = useState<InputsSubTab>('duas');
   const [outputsSubTab, setOutputsSubTab] = useState<OutputsSubTab>(() => keptPlace<OutputsSubTab>('outputs', 'stats'));
   const [statsSection, setStatsSection] = useState<StatsViewSection>(() => keptPlace<StatsViewSection>('stats', 'charts'));
   useEffect(() => {
@@ -461,7 +459,8 @@ export default function App() {
       setIsImmersive(false);
       if (page === 'library') {
         setActiveTab('inputs');
-        setInputsSubTab('quran');
+        setInputsSubTab('duas');
+        requestLibrarySection('ayah_flow');
       } else if (page === 'stats') {
         setActiveTab('outputs');
         setOutputsSubTab('stats');
