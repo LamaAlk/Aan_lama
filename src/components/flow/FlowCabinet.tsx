@@ -3,7 +3,7 @@
  * بالطول (الجوال): أربعة رفوف على الشاشة كلها. بالعرض (الايباد والكمبيوتر): مساحة خالية يُفتح فيها الدفتر،
  * وعن يمينه المكتبة بخمسة رفوف.
  */
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { BOOK_RATIO, DEFAULT_COVER, inkOn } from './FlowLayers';
 import { COVER_RELIEF, LEATHERS } from './FlowLeather';
 import { JuzShelf } from './JuzShelf';
@@ -47,6 +47,9 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
   const timer = useRef(0), held = useRef(false);
   const letGo = () => window.clearTimeout(timer.current);
   const wide = w > h;
+  /** سحب رف الدفاتر جانبيًا إذا لم تتسع لها الشاشة بطول الرف */
+  const [scroll, setScroll] = useState<Record<number, number>>({});
+  const drag = useRef<{ x: number; at: number; moved: boolean } | null>(null);
   const sx = w / BOARD.iw, sy = h / BOARD.ih;
   // على الجوال تبدأ الرفوف تحت الشريط العلوي وتنتهي فوق السفلي، والخلفية ممتدة خلفهما
   const box = wide
@@ -66,16 +69,16 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
     const yb = box.top + pitch * (row + 1) - BOARD_H - 14; // سطح الرف، وتحته اللوح
     const room = pitch - BOARD_H - 22;
     const here = shelf ? books.filter((b) => home(b) === shelf.id) : [];
-    // الغلاف كاملًا للأمام بمقاس الدفتر؛ ويصغر إذا كثرت دفاتر الرف حتى تتسع كلها
-    const gap = 10, n = here.length || 1;
-    const t = Math.min(room * 0.9 * BOOK_RATIO, (right - left - 16 - gap * (n - 1)) / n), H = t / BOOK_RATIO;
+    // الدفتر بطول الرف كله، وما زاد عن العرض يُسحب
+    const gap = 10, H = room, t = H * BOOK_RATIO;
     let x = right - 8;
     const placed = here.map((book) => {
       const x1 = x, x0 = x1 - t;
       x = x0 - gap;
       return { book, x0, x1, H };
     });
-    return { row, yb, placed };
+    const over = Math.max(0, left + 8 - (x + gap));
+    return { row, yb, placed, over };
   });
 
   return (
@@ -116,10 +119,19 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
           </linearGradient>
         </defs>
         <rect x={box.x} y={box.y} width={box.w} height={box.h} fill={WALL} />
-        {rows.map(({ row, yb, placed }) => {
+        {rows.map(({ row, yb, placed, over }) => {
+          const off = Math.min(over, scroll[row] || 0);
           const under = yb + BOARD_H;
           return (
             <g key={row}>
+              <g transform={`translate(${off} 0)`} style={{ touchAction: over ? 'none' : undefined }}
+                onPointerDown={(e) => { drag.current = { x: e.clientX, at: off, moved: false }; }}
+                onPointerMove={(e) => {
+                  const d = drag.current;
+                  if (!d || !over || !e.buttons || Math.abs(e.clientX - d.x) <= 6) return;
+                  d.moved = true; letGo();
+                  setScroll((all) => ({ ...all, [row]: Math.max(0, Math.min(over, d.at + e.clientX - d.x)) }));
+                }}>
               {placed.map(({ book, x0, x1, H }) => {
                 if (book.id === hiddenId) return null;
                 const color = book.color || DEFAULT_COVER, ink = inkOn(color), t = x1 - x0, yt = yb - H;
@@ -133,7 +145,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                     onPointerDown={() => { held.current = false; letGo(); timer.current = window.setTimeout(() => { held.current = true; onHold(book.id); }, 500); }}
                     onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo}
                     onContextMenu={(e) => { e.preventDefault(); letGo(); held.current = true; onHold(book.id); }}
-                    onClick={() => { if (!held.current) onPick(book.id); held.current = false; }} style={{ WebkitTouchCallout: 'none', userSelect: 'none' }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(book.id); } }}>
+                    onClick={() => { if (!held.current && !drag.current?.moved) onPick(book.id); held.current = false; }} style={{ WebkitTouchCallout: 'none', userSelect: 'none' }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(book.id); } }}>
                     <title>{book.name}</title>
                     <rect x={x0 + 1} y={yb - 4} width={t} height="6" rx="3" fill="#000" opacity=".16" />
                     <rect x={x0} y={yt} width={fw} height={H - d} rx="3" fill={color} />
@@ -149,6 +161,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                   </g>
                 );
               })}
+              </g>
               {/* لوح الرف */}
               <rect x={box.x} y={yb} width={box.w} height={BOARD_H} fill={SHELF} />
               <rect x={box.x} y={yb} width={box.w} height="2" fill={SHELF_LIGHT} />
@@ -163,7 +176,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
 
       {onOpenPage && at === 0 && (() => {
         const room = pitch - BOARD_H - 22;
-        const height = Math.round(Math.min(room * 0.9, (right - left - 46) / 4 / BOOK_RATIO));
+        const height = Math.round(room);
         return <JuzShelf left={left} width={right - left} bottom={box.top + pitch * 2 - BOARD_H - 14} height={height} screenW={w} onOpenPage={onOpenPage} />;
       })()}
 
