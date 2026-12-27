@@ -41,7 +41,6 @@ const GAP = 5, SIDE = 16;
 /** وقفة الرف وهو متروك: كتب الاستعراض ثلاثة، واحد أمامي واثنان بزاوية (رقم الجزء من صفر: مقدار لفته) */
 const REST: Record<number, number> = { 7: 1, 8: 0.25, 9: 0.18 };
 const rest = (i: number) => REST[i] || 0;
-const REST_SUM = Object.values(REST).reduce((a, b) => a + b, 0);
 
 export function JuzShelf({ left, width, bottom, height }: {
   left: number; width: number;
@@ -51,7 +50,16 @@ export function JuzShelf({ left, width, bottom, height }: {
   height: number;
 }) {
   const faceW = Math.round(height * JUZ_ART), spineW = height * (91 / 1008);
-  const step = spineW + GAP, more = faceW - spineW, view = width - SIDE * 2;
+  /** ارتفاع الكعب مع ورقه البارز فوقه: ارتفاع كل كتاب بأي زاوية كان */
+  const full = height + TILT * faceW;
+  /** ما فوق الواجهة من ورق يختفي حين يواجهك الكتاب */
+  const frontal = (p: number) => Math.max(0, (p - 0.8) / 0.2);
+  const zoom = (p: number) => full / (height + TILT * (faceW * (1 - p) + spineW * p * (1 - frontal(p))));
+  /** عرض الكتاب وهو ملفوف بمقدار p */
+  const wideAt = (p: number) => (spineW * (1 - p) + faceW * p) * zoom(p);
+  const openW = wideAt(1);
+  const step = spineW + GAP, more = openW - spineW, view = width - SIDE * 2;
+  const restMore = Object.values(REST).reduce((a, p) => a + wideAt(p) - spineW, 0);
   const row = useRef<HTMLDivElement>(null);
   /**
    * p: مقدار لفة كل جزء من ٠ (كعب) إلى ١ (واجهة). pan: ما خرج من الصف يمين الشاشة، وto هدفه.
@@ -65,21 +73,20 @@ export function JuzShelf({ left, width, bottom, height }: {
     let x = -pan;
     for (let i = 0; i < N; i++) {
       const book = el.children[i] as HTMLElement, face = book.querySelector<HTMLElement>('[data-face]')!, back = book.querySelector<HTMLElement>('[data-spine]')!, top = book.querySelector<HTMLElement>('[data-top]')!;
-      // المواجه بارتفاع كعوب جيرانه مع ورقها البارز فوقها: يكبر بقدره
-      const front = Math.max(0, (p[i] - 0.8) / 0.2), k = 1 + front * TILT * faceW / height;
-      const c = 1 - p[i], spine = spineW * c, open = faceW * p[i] * k;
-      book.style.transform = `translateX(${-x}px)`;
+      const c = 1 - p[i], spine = spineW * c, open = faceW * p[i];
+      // بنفس الارتفاع في كل زواياه
+      book.style.transform = `translateX(${-x}px) scale(${zoom(p[i])})`;
       // صندوق يدور تحت عين أعلى منه قليلًا: الأوجه الثلاثة تلتقي عند ركنه الأمامي
       back.style.transform = `matrix(${c}, ${-p[i] * TILT}, 0, 1, 0, ${-spineW * p[i] * TILT})`;
       face.style.visibility = p[i] > 0.002 ? 'visible' : 'hidden';
-      face.style.transform = `matrix(${p[i] * k}, ${c * TILT}, 0, ${k}, ${-spine}, 0)`;
-      top.style.opacity = String(1 - front);
+      face.style.transform = `matrix(${p[i]}, ${c * TILT}, 0, 1, ${-spine}, 0)`;
+      top.style.opacity = String(1 - frontal(p[i]));
       top.style.transform = `matrix(${p[i]}, ${c * TILT}, ${-c}, ${p[i] * TILT}, ${-spine}, 0)`;
       (face.lastElementChild as HTMLElement).style.opacity = String(0.6 * (1 - p[i]));
       const cast = book.querySelector<HTMLElement>('[data-cast]')!;
       cast.style.width = `${spine + open}px`;
       cast.style.opacity = String(1 - 2.6 * c * p[i]); // قاعدته مائلة وقت اللفة
-      x += spine + open + GAP;
+      x += wideAt(p[i]) + GAP;
     }
   };
   const draw = useRef(lay);
@@ -100,9 +107,9 @@ export function JuzShelf({ left, width, bottom, height }: {
   };
   /** يواجه الجزء i (أو لا شيء) ويتمرر الصف إلى pan */
   const face = (i: number, pan: number) => {
-    const s = st.current, full = step * N - GAP + more * (i >= 0 ? 1 : REST_SUM);
+    const s = st.current, length = step * N - GAP + (i >= 0 ? more : restMore);
     s.on = i;
-    s.to = Math.max(0, Math.min(full - view, pan));
+    s.to = Math.max(0, Math.min(length - view, pan));
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { s.p = s.p.map((_, n) => (i < 0 ? rest(n) : n === i ? 1 : 0)); s.pan = s.to; draw.current(); return; }
     if (!s.raf) { s.last = performance.now(); s.raf = requestAnimationFrame(run); }
   };
@@ -112,11 +119,11 @@ export function JuzShelf({ left, width, bottom, height }: {
     const s = st.current;
     let x = d + s.to, i = 0;
     for (; i < N - 1; i++) {
-      const wide = spineW * (1 - s.p[i]) + faceW * s.p[i] + GAP;
+      const wide = wideAt(s.p[i]) + GAP;
       if (x < wide) break;
       x -= wide;
     }
-    s.from = { d, f: i + Math.max(0, Math.min(0.98, x / faceW)) };
+    s.from = { d, f: i + Math.max(0, Math.min(0.98, x / openW)) };
   };
   /** من نقطة الدخول إلى طرفي الرف تتوزع بقية الأجزاء، والصف يتمرر ليبقى الجزء المواجه تحت المؤشر */
   const pass = (d: number) => {
@@ -124,7 +131,7 @@ export function JuzShelf({ left, width, bottom, height }: {
     if (!from) return;
     const f = Math.max(0, Math.min(N - 0.02, d < from.d ? from.f * Math.max(0, d) / Math.max(1, from.d) : from.f + (N - from.f) * (d - from.d) / Math.max(1, view - from.d)));
     const i = Math.floor(f);
-    face(i, i * step + (f - i) * faceW - d);
+    face(i, i * step + (f - i) * openW - d);
   };
   const enter = (i: number) => { window.dispatchEvent(new CustomEvent(JUZ_EVENT, { detail: i })); };
 
@@ -158,9 +165,9 @@ export function JuzShelf({ left, width, bottom, height }: {
       }}
       onClick={(e) => { const s = st.current; if (e.detail > 0 && s.enter && s.on >= 0) enter(s.on); }}>
       {JUZ_NAMES.map((name, i) => (
-        <div key={i} className="absolute top-0 h-full" style={{ right: SIDE, width: spineW }}>
+        <div key={i} className="absolute top-0 h-full" style={{ right: SIDE, width: spineW, transformOrigin: '100% 100%' }}>
           <button type="button" aria-label={name} className="aan-bk block w-full h-full cursor-pointer focus:outline-none" style={{ '--d': `${0.09 + i * 0.022}s` } as React.CSSProperties}
-            onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) { row.current!.scrollLeft = 0; face(i, i * step + faceW / 2 - view / 2); } }} onClick={(e) => { if (e.detail === 0) enter(i); }}>
+            onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) { row.current!.scrollLeft = 0; face(i, i * step + openW / 2 - view / 2); } }} onClick={(e) => { if (e.detail === 0) enter(i); }}>
             {/* ظل الكتاب على سطح الرف */}
             <span data-cast="" aria-hidden="true" className="absolute right-0 bottom-0 h-[2px]" style={{ zIndex: -1, width: spineW, boxShadow: '0 2px 2px rgba(0,0,0,.4), 0 4px 6px rgba(0,0,0,.36)' }} />
             {/* السطح العلوي: الورق بين الدفتين */}

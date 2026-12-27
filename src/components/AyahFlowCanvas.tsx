@@ -46,6 +46,7 @@ import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
 import { LeatherText } from './flow/LeatherText';
 import { FlowNotebookCover, NOTEBOOK_W, inkOn, greyOf, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
 import { FlowShelf, DEFAULT_SHELVES } from './flow/FlowShelf';
+import type { ShelfAdd } from './flow/FlowCabinet';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
 import { CARDS_VERSION, renewCards } from '../data/tahsinCard';
@@ -97,6 +98,8 @@ interface AyahFlowCanvasProps {
   onRecord?: (itemId: string, title: string, delta: number) => void;
   /** فتح صفحة المصحف من رف الأجزاء */
   onOpenPage?: (page: number) => void;
+  /** أزرار الإضافة على الرفوف ومفضلات القرآن */
+  shelfAdd?: ShelfAdd;
 }
 
 interface QueueEntry {
@@ -265,6 +268,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       onOpenVerseInQuran,
       onRecord,
       onOpenPage,
+      shelfAdd,
     },
     ref
   ) => {
@@ -1245,6 +1249,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         {/* رف الدفاتر */}
         <FlowShelf
           onOpenPage={onOpenPage}
+          add={shelfAdd}
           books={nodes.map((n, i) => ({ id: n.id, name: groupLabel(n.title, i + 1), count: n.items.length, color: greyOf(n.color, n.id), shelfId: n.shelfId }))}
           shelves={flowState.shelves?.length ? flowState.shelves : DEFAULT_SHELVES}
           onMove={(id, shelfId) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === id ? { ...n, shelfId } : n)) }))}

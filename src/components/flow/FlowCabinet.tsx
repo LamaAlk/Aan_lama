@@ -8,8 +8,8 @@ import { BOOK_RATIO, DEFAULT_COVER, inkOn } from './FlowLayers';
 import { COVER_RELIEF, LEATHERS } from './FlowLeather';
 import { JUZ_ART, JuzShelf, TILT } from './JuzShelf';
 import { useLeatherText } from './LeatherText';
-import { SurahShelf } from './SurahShelf';
-import { EmailLine } from './EmailLine';
+import { SurahShelf, type QuranFav } from './SurahShelf';
+import { BookPlus } from 'lucide-react';
 import leatherGrain from '../../assets/flow/leather-grain.webp';
 import type { Shelf, ShelfBook } from './FlowShelf';
 import './flow-arrive.css';
@@ -22,6 +22,11 @@ const ORIGIN: React.CSSProperties = { transformOrigin: '0 0' };
 const FRAME = 8, BOARD_H = 7;
 /** سماكة حافة اللوح */
 const LIP = 9;
+
+/** أزرار الإضافة على الرفوف، ومفضلات القرآن التي تقف على رفه */
+export interface ShelfAdd { onAdd: () => void; onAddQuran: () => void; favs: QuranFav[] }
+/** مساحة زر «إضافة من القرآن» فوق كتب رفه */
+const QURAN_HEAD = 28;
 
 /** عنوان الغلاف على ثلاثة أسطر على الأكثر */
 function wrap(name: string, max: number): string[] {
@@ -36,7 +41,7 @@ function wrap(name: string, max: number): string[] {
   return out;
 }
 
-export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, onHold, bookProps, onOpenPage }: {
+export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, onHold, bookProps, onOpenPage, add }: {
   w: number;
   h: number;
   books: ShelfBook[];
@@ -51,6 +56,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
   bookProps?: (id: string) => React.HTMLAttributes<HTMLElement>;
   /** به يظهر رف الأجزاء في الرف الثاني */
   onOpenPage?: (page: number) => void;
+  add?: ShelfAdd;
 }) {
   const brand = useLeatherText();
   const timer = useRef(0), held = useRef(false);
@@ -72,28 +78,28 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
     ? { x: BOARD.x0 * sx, y: BOARD.y0 * sy, w: (BOARD.x1 - BOARD.x0) * sx, h: (BOARD.y1 - BOARD.y0) * sy, top: BOARD.y0 * sy + FRAME, bottom: BOARD.y1 * sy - FRAME }
     : { x: 0, y: 0, w, h, top: 96, bottom: h - 54 };
   const count = wide ? 5 : 4;
-  const pitch = (box.bottom - box.top) / count;
   // الرف الثاني للسور والثالث للأجزاء الثلاثين، ورفوف الدفاتر من حولهما
   const slots: (Shelf | 'juz' | 'surahs')[] = [...shelves];
   if (onOpenPage) slots.splice(1, 0, 'juz');
   if (onOpenPage) slots.splice(1, 0, 'surahs');
-  // سطر الإيميل على أول رف فارغ تحت السور والأجزاء، فلا يزيح دفترًا
-  let mail = -1;
-  if (onOpenPage) {
-    mail = slots.findIndex((s, i) => i > 2 && typeof s !== 'string' && !books.some((b) => home(b) === s.id));
-    if (mail < 0) mail = Math.max(3, slots.length);
-  }
   // لا صفحة خزانة لرفوف فارغة في الآخر
-  const used = slots.reduce((last, s, i) => (typeof s === 'string' || books.some((b) => home(b) === s.id) ? i : last), Math.max(0, mail));
+  const used = slots.reduce((last, s, i) => (typeof s === 'string' || books.some((b) => home(b) === s.id) ? i : last), 0);
   const pages = Math.floor(used / count) + 1;
   const at = Math.min(page, pages - 1);
+  // فوق رف القرآن مساحة زره: من آخر رف إن كان فارغًا على الجوال، وإلا من الرفوف كلها
+  const quranRow = add && at === 0 ? slots.indexOf('surahs') : -1, head = quranRow >= 0 ? QURAN_HEAD : 0;
+  const tail = slots[at * count + count - 1];
+  const bareTail = !wide && typeof tail !== 'string' && !books.some((b) => home(b) === tail?.id);
+  const pitch = (box.bottom - box.top - (bareTail ? 0 : head)) / count;
+  /** سطح الرف، وتحته اللوح */
+  const floorOf = (row: number) => box.top + pitch * (row + 1) + (quranRow >= 0 && row >= quranRow ? head : 0) - BOARD_H - 14;
   const left = box.x + FRAME, right = box.x + box.w - FRAME;
 
   const rows = Array.from({ length: count }, (_, row) => {
     const slot = at * count + row;
     const entry = slots[slot];
     const shelf = typeof entry === 'string' ? undefined : entry;
-    const yb = box.top + pitch * (row + 1) - BOARD_H - 14; // سطح الرف، وتحته اللوح
+    const yb = floorOf(row);
     // منظور أمامي بنقطة واحدة والعين أعلى الرفوف: كل ما نزل الرف بان من سطحه أكثر
     const depth = 7 + 3 * (yb - box.top) / (box.bottom - box.top);
     const room = pitch - BOARD_H - 22;
@@ -177,7 +183,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
           // السطح من خلف الكتب إلى أمامها: طرفه الخلفي أضيق بنسبة المنظور
           const y0 = yb - (pitch - BOARD_H - 22) * JUZ_ART * TILT * 0.95, y1 = yb + depth, under = y1 + LIP, pull = wide ? (y1 - y0) * 0.6 : 0;
           // على الجوال: آخر رف إذا خلا من الكتب بلا لوح، فتمتد الخلفية إلى الشريط السفلي
-          const bare = !wide && row === count - 1 && !placed.length;
+          const bare = bareTail && row === count - 1;
           return (
             <g key={row}>
               {/* الرف: سطح يستقبل الكتب، ثم حافته الأمامية، ثم ظله على الجدار تحته */}
@@ -272,15 +278,22 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
         const room = pitch - BOARD_H - 22;
         const row = slots.indexOf('juz');
         const height = Math.round((room + 4) / (1 + JUZ_ART * TILT)); // ومعه سطحه العلوي والكعب للأمام
-        return <JuzShelf left={box.x} width={box.w} bottom={box.top + pitch * (row + 1) - BOARD_H - 14} height={height} />;
+        return <JuzShelf left={box.x} width={box.w} bottom={floorOf(row)} height={height} />;
       })()}
 
       {onOpenPage && at === Math.floor(slots.indexOf('surahs') / count) && (() => {
         const row = slots.indexOf('surahs') % count;
-        return <SurahShelf left={box.x} width={box.w} bottom={box.top + pitch * (row + 1) - BOARD_H - 14} height={Math.round((pitch - BOARD_H - 18) / (1 + JUZ_ART * TILT))} />;
+        return <SurahShelf left={box.x} width={box.w} bottom={floorOf(row)} height={pitch - BOARD_H - 18} favs={add?.favs ?? []} />;
       })()}
 
-      {mail >= 0 && at === Math.floor(mail / count) && <EmailLine left={box.x} width={box.w} bottom={box.top + pitch * (mail % count + 1) - BOARD_H - 14} />}
+      {add && quranRow > 0 && ([
+        ['إضافة', add.onAdd, wide ? box.y - 30 : 64],
+        ['إضافة من القرآن', add.onAddQuran, floorOf(quranRow - 1) + 10 + LIP + 3],
+      ] as const).map(([label, onClick, top]) => (
+        <button key={label} type="button" onClick={onClick} className="absolute z-10 h-7 flex items-center gap-1.5 cursor-pointer font-tajawal font-bold text-[12px] text-[#1A1917]" style={{ left: box.x + 14, top }}>
+          <BookPlus className="w-[18px] h-[18px]" aria-hidden="true" />{label}
+        </button>
+      ))}
 
       {pages > 1 && (
         <div className="absolute flex items-center justify-center gap-4" style={{ top: box.bottom - 10, left: box.x, width: box.w }}>

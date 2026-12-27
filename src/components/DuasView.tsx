@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { recordDaily } from '../utils/dailyRecord';
 import { APPEARANCE_EVENT, takeAppearanceRequest } from '../utils/openAppearance';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookPlus, BookOpen, BookOpenText, Check, ChevronDown,     Copy,  FolderOpen, GitBranch, Heart, ImagePlus,  Loader2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X } from 'lucide-react';
+import { BookOpen, BookOpenText, Check, ChevronDown,     Copy,  FolderOpen, GitBranch, Heart, ImagePlus,  Loader2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X } from 'lucide-react';
 import {
   AppState,
   AyahFlowState,
@@ -38,6 +38,8 @@ import { AlphaOverlayControl, SeamlessAlphaPbrLayer } from './AlphaOverlayContro
 import { AyahFlowCanvas, AyahFlowCanvasHandle } from './AyahFlowCanvas';
 import { VerseCardsPanel } from './VerseCardsPanel';
 import { FlowAddPopup, type SavedDhikr } from './flow/FlowAddPopup';
+import { QuranFavPicker } from './flow/QuranFavPicker';
+import type { QuranFav } from './flow/SurahShelf';
 import type { DraggedVerse } from './AyahFlowCanvas';
 import { fetchVerseRun } from '../utils/quranSearch';
 import { createDefaultAyahFlowState } from '../data/reciterGroups';
@@ -446,6 +448,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
   );
 
   const [showFlowAdd, setShowFlowAdd] = useState(false);
+  const [showQuranFav, setShowQuranFav] = useState(false);
   // the saved azkar and duas for the «+» frame
   const savedFlowAzkar: SavedDhikr[] = useMemo(() => {
     const out: SavedDhikr[] = [];
@@ -1286,6 +1289,18 @@ export const DuasView: React.FC<DuasViewProps> = ({
   const toggleSavedSurah=(number:number)=>onUpdateState(prev=>({...prev,favoriteSurahs:(prev.favoriteSurahs||[]).includes(number)?(prev.favoriteSurahs||[]).filter(n=>n!==number):[...(prev.favoriteSurahs||[]),number]}));
   const toggleSavedVerse=(id:string)=>onUpdateState(prev=>{const old=prev.libraryFavoriteIds||[];const saved=id.startsWith('quran-saved-');return {...prev,libraryFavoriteIds:old.includes(id)||saved?old.filter(x=>x!==id):[...old,id],customLibraryVerses:saved?(prev.customLibraryVerses||[]).filter(v=>v.id!==id):prev.customLibraryVerses}});
 
+  /** المفضلات التي تقف على رف القرآن: السور ثم الآيات */
+  const isFavVerse = (v: LibraryVerseItem) => v.id.startsWith('quran-saved-') || favoriteIdSet.has(v.id);
+  const allFavs: QuranFav[] = [
+    ...(state.favoriteSurahs || []).map((surah): QuranFav => ({ surah })),
+    ...allVerseItems.filter((v) => v.surahNumber && v.ayahNumber && isFavVerse(v)).map((v): QuranFav => ({ surah: v.surahNumber!, ayah: v.ayahNumber! })),
+  ];
+  const quranFavs = allFavs.filter((f, i) => allFavs.findIndex((x) => x.surah === f.surah && x.ayah === f.ayah) === i);
+  const toggleFavAyah = async (surah: number, ayah: number, on: boolean) => {
+    if (!on) { await saveQuranFavorite({ surahNumber: surah, ayahNumber: ayah, surahName: '', text: '' }); return; }
+    allVerseItems.filter((v) => v.surahNumber === surah && v.ayahNumber === ayah && isFavVerse(v)).forEach((v) => toggleSavedVerse(v.id));
+  };
+
   const isDarkTheme = state.theme === 'dark';
   const pbrLightAngleDeg = state.calendarPreferences?.pbrLightAngleDeg ?? 45;
   const isAyahFlowActive = librarySection === 'ayah_flow';
@@ -1309,6 +1324,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
           <AyahFlowCanvas
             ref={flowCanvasRef}
             onOpenPage={onJumpToPage}
+            shelfAdd={{ onAdd: () => { setShowQuranFav(false); setShowFlowAdd(true); }, onAddQuran: () => { setShowFlowAdd(false); setShowQuranFav(true); }, favs: quranFavs }}
             onRecord={(itemId, title, delta) => onUpdateState((prev) => ({ ...prev, sessions: recordDaily(prev.sessions || [], `flow_${itemId}`, title, delta, 'ذكر فلو') }))}
             flowState={ayahFlowState}
             onChangeFlowState={handleUpdateAyahFlow}
@@ -1320,6 +1336,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
             onOpenVerseInQuran={onJumpToPage ? handleOpenSurahAyahInQuran : undefined}
           />
           {/* Lama: the additions open from «+» as a frame — إضافة · البحث من القرآن · البحث من الأذكار */}
+          {showQuranFav && <QuranFavPicker favs={quranFavs} onSurah={toggleSavedSurah} onAyah={toggleFavAyah} onClose={() => setShowQuranFav(false)} />}
           {showFlowAdd && (
             <FlowAddPopup
               saved={savedFlowAzkar}
@@ -1976,14 +1993,6 @@ export const DuasView: React.FC<DuasViewProps> = ({
       {/* Left Vertical Library Rail (30px width) — tabs, search, view modes, typography & add actions */}
       <PageRail label="أدوات محفوظ" className="py-1.5 px-0.5">
         <QuranBarTools onOpen={() => onJumpToPage(state.page || 1)} />
-        {isAyahFlowActive && (
-          <div className="flex flex-col items-center w-full px-0.5 pb-1.5 mb-1.5 border-b border-[#E5E1D8] dark:border-[#2C2A26] max-md:!w-auto max-md:border-0 max-md:p-0 max-md:m-0">
-            <button type="button" onClick={() => setShowFlowAdd(true)} data-tip="إضافة إلى ذكر فلو" aria-label="إضافة إلى ذكر فلو" aria-pressed={showFlowAdd}
-              className="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer text-[#1A1917] dark:text-[#F3EFE7]">
-              <BookPlus className="w-5 h-5" />
-            </button>
-          </div>
-        )}
         {/* Top: Library Section Tabs */}
         <div className="flex flex-col items-center gap-1 w-full max-md:!w-auto px-0.5">
 

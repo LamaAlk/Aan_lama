@@ -171,14 +171,17 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   const open = (i: number) => i - (i % step);
   const at = open(Math.min(index, Math.max(0, count - 1)));
   /** رصّة الورق: حافة لكل ورقة باقية تحت المفتوحة، فتنقص مع التقليب حتى تنتهي؛ وفي الفتحة تنتقل المقلوبة إلى اليمين.
-      الورقة بكسل، ولا تتجاوز الرصّة بروز الجلد (١٠) في الدفاتر الكبيرة. thick: سماكة الدفتر كله، ثابتة */
-  const total = Math.max(0, Math.ceil(count / step) - 1), thick = Math.min(10, total), leaf = total ? thick / total : 0;
-  const read = Math.floor(at / step) + (jumping ? Math.sign(jumping.to - at) * jumping.past : 0), left = Math.max(0, total - read), edgeW = +(left * leaf).toFixed(2);
-  const pile = (n: number, dir: number) => Array.from({ length: n }, (_, i) => {
-    const y = +((i + 1) * leaf).toFixed(2), light = +(y - Math.min(0.6, leaf * 0.4)).toFixed(2);
+      لا تتجاوز الرصّة بروز الجلد (١٠) في الدفاتر الكبيرة. thick: سماكة الدفتر كله، ثابتة */
+  const total = Math.max(0, Math.ceil(count / step) - 1);
+  /** الدفتر الذي أوراقه أقل من عشرين: عمق ورقه ٨ بكسل ثابتة */
+  const slim = count < 20, thick = slim ? 8 : Math.min(10, total), leaf = total ? thick / total : 0;
+  const read = Math.floor(at / step) + (jumping ? Math.sign(jumping.to - at) * jumping.past : 0), left = Math.max(0, total - read), edgeW = slim ? thick : +(left * leaf).toFixed(2);
+  /** حواف الورق بعمق deep: ورقة كل بكسل */
+  const pile = (deep: number, dir: number) => Array.from({ length: Math.round(deep) }, (_, i) => {
+    const one = deep / Math.round(deep), y = +((i + 1) * one).toFixed(2), light = +(y - one * 0.4).toFixed(2);
     return `${dir * light}px ${light}px 0 #efebe2, ${dir * y}px ${y}px 0 #a9a296`;
   });
-  const stack = [...pile(left, -1), ...(spread ? pile(read, 1) : []), `-${edgeW}px ${edgeW + 2}px 6px rgba(0,0,0,.3)`, '0 22px 38px rgba(0,0,0,.34)'].join(', ');
+  const stack = [...pile(edgeW, -1), ...(spread ? pile(Math.min(thick, read * leaf), 1) : []), `-${edgeW}px ${edgeW + 2}px 6px rgba(0,0,0,.3)`, '0 22px 38px rgba(0,0,0,.34)'].join(', ');
   /** ألسنة الأقسام على طرف الورق: لكل نوع محتوى لسان يفتح أول أوراقه */
   const tabs = TABS.map((t) => ({ ...t, page: pages.findIndex((p) => t.groups.includes(cards.find((c) => c.key === p.key)?.group ?? '')) })).filter((t) => t.page >= 0);
 
@@ -442,7 +445,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
               {below && <div className="absolute" style={{ left: -STRAP, top: tallyAt - boxW * 0.06, visibility: moving ? 'hidden' : undefined }}>{tally}</div>}
               {/* هامش سفلي فيه إيميل لمى */}
               <div className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: size.h + 10, zIndex: 40, visibility: moving ? 'hidden' : undefined }}>
-                <EmailFoot width={STRAP + size.w * step} color={color} light={light} />
+                <EmailFoot light={light} />
               </div>
               {/* ألوان الجلد: حبّات بيضاوية عمودية في الممر بين الفهرس والورق، فوق السبحة */}
               {onColor && (
