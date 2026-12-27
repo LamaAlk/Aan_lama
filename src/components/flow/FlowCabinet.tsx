@@ -7,7 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BOOK_RATIO, DEFAULT_COVER, inkOn } from './FlowLayers';
 import { COVER_RELIEF, LEATHERS } from './FlowLeather';
 import { JUZ_ART, JuzShelf, TILT } from './JuzShelf';
-import { useLeatherText } from './LeatherText';
+import { fitSize, useLeatherText } from './LeatherText';
 import { SurahShelf, type QuranFav } from './SurahShelf';
 import { BookPlus } from 'lucide-react';
 import leatherGrain from '../../assets/flow/leather-grain.webp';
@@ -208,8 +208,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                 const spine = t * 0.13, cx = x0 + (t - spine) / 2;
                 // أسماء دفاتر الرف الأول بضعف الحجم، ما دامت أطول كلمة تتسع على الغلاف
                 const base = Math.max(8, Math.min(13, t * 0.09));
-                const longest = Math.max(...book.name.split(/\s+/).map((word) => word.length));
-                const size = at === 0 && row === 0 ? Math.max(base, Math.min(base * 2, (t - spine - 4) / (longest * 0.42))) : base;
+                const size = at === 0 && row === 0 ? fitSize(book.name, base, base * 2, t - spine - 8) : base;
                 const lines = wrap(book.name, Math.max(4, Math.floor((t - spine - 6) / (size * 0.42))));
                 // الأبيض أبيض فعلًا: ضوؤه وظله خفيفان
                 const shade = LEATHERS[color]?.light ? 0.25 : 1;

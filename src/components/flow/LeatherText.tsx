@@ -136,6 +136,17 @@ export function useLeatherText() {
   };
 }
 
+let ruler: CanvasRenderingContext2D | null = null;
+/** أكبر حجم حتى max تتسع به أطول كلمة في العرض بلا قص، ولا ينزل عن min */
+export function fitSize(text: string, min: number, max: number, width: number) {
+  ruler ??= document.createElement('canvas').getContext('2d');
+  if (!ruler) return min;
+  ruler.font = `700 100px ${FONT}`;
+  const longest = Math.max(1, ...text.split(/\s+/).map((word) => ruler!.measureText(word).width));
+  // الحجم يُقرَّب عند الرسم إلى نصف بكسل
+  return Math.max(min, Math.min(max, Math.floor((width / longest) * 200) / 2));
+}
+
 /** الاسم على وجه الدفتر، من اليمين */
 export function LeatherText({ text, size, width, color, light }: { text: string; size: number; width: number; color: string; light: boolean }) {
   const t = useLeatherText()(text, size, width, color, light, 'right');
