@@ -34,7 +34,7 @@ const keep = (key: string, value: string) => { try { localStorage.setItem(key, v
 const REPEATS_KEY = 'aan-visual-repeats';
 const MAX_REPEATS = 7;
 /** ما يُترك بعد التعرف على آخر كلمة قبل الانتقال، ليكتمل نطقها */
-const TAIL_MS = 1500;
+const TAIL_MS = 2000;
 const loadRepeats = () => Math.min(MAX_REPEATS, Math.max(1, Math.round(Number(read(REPEATS_KEY))) || 3));
 const BASMALAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const SIZE_KEY = 'aan-visual-font-size';

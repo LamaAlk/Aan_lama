@@ -623,12 +623,13 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         await new Promise<void>((resolve, reject) => {
           audio.onerror = () => reject(new Error('audio'));
           audio.onloadedmetadata = () => {
-            audio.currentTime = start[0];
+            // يبدأ قبل موضع القطع بثانيتين كي لا تضيع أوائل الحروف
+            audio.currentTime = Math.max(0, start[0] - 2);
             audio.play().catch(reject);
           };
           audio.src = url;
           const watch = window.setInterval(() => {
-            if (mine() && !audio.ended && audio.currentTime < end[1]) return;
+            if (mine() && !audio.ended && audio.currentTime < end[1] + 0.25) return; // ربع ثانية لذيل آخر حرف
             window.clearInterval(watch);
             audio.pause();
             resolve();
