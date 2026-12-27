@@ -2,7 +2,7 @@
  * فتح جزء من الرف: يبدأ بحجمه العادي ويكبر مع انفتاح الورق، حتى تقع ورقته اليسرى في موضع صفحة المصحف
  * والغلاف خارج الشاشة، وبعدها يظهر النص وباقي الأدوات وهي تصغر إلى مقاسها.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PART_STARTS } from '../../utils/khatmaSchedule';
 import { FlowOpening, OPEN_MS } from './FlowOpening';
 import { JUZ_EVENT, JuzFace } from './JuzShelf';
@@ -31,17 +31,37 @@ function around(page: HTMLElement, frame: HTMLElement) {
   return list;
 }
 
+/** صورة ساكنة للمكتبة كما هي الآن، تبقى خلف الحركة بينما يُجهَّز المصحف تحتها */
+function snapshot() {
+  const root = document.getElementById('root');
+  if (!root) return null;
+  const box = root.getBoundingClientRect(), node = root.cloneNode(true) as HTMLElement;
+  const from = Array.from(root.querySelectorAll<HTMLElement>('*')), to = Array.from(node.querySelectorAll<HTMLElement>('*'));
+  // مواضع تمرير الرفوف كما تركتها
+  const scrolls = from.flatMap((el, n) => (el.scrollLeft || el.scrollTop ? [[to[n], el.scrollLeft, el.scrollTop] as const] : []));
+  node.querySelectorAll('iframe,script,audio,video').forEach((el) => el.remove());
+  Object.assign(node.style, { position: 'absolute', left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+  return { node, scrolls };
+}
+
 export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void }) {
   const [juz, setJuz] = useState<number | null>(null);
   /** موضع صفحة المصحف على الشاشة؛ الحركة تُرسم بمقاسه */
   const [spot, setSpot] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const [opened, setOpened] = useState(false);
   const overlay = useRef<HTMLDivElement>(null);
+  const behind = useRef<ReturnType<typeof snapshot>>(null);
+  const backdrop = useCallback((host: HTMLDivElement | null) => {
+    const shot = behind.current;
+    if (!host || !shot) return;
+    host.appendChild(shot.node);
+    shot.scrolls.forEach(([el, x, y]) => { el.scrollLeft = x; el.scrollTop = y; });
+  }, []);
   const open = useRef(onOpenPage);
   open.current = onOpenPage;
 
   useEffect(() => {
-    const on = (e: Event) => { setSpot(null); setOpened(false); setJuz((e as CustomEvent<number>).detail); };
+    const on = (e: Event) => { behind.current = snapshot(); setSpot(null); setOpened(false); setJuz((e as CustomEvent<number>).detail); };
     window.addEventListener(JUZ_EVENT, on);
     return () => window.removeEventListener(JUZ_EVENT, on);
   }, []);
@@ -92,7 +112,8 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
 
   if (juz === null) return null;
   return (
-    <div ref={overlay} data-juz-arrival className="fixed inset-0 z-[80] overflow-hidden bg-[#77736c]">
+    <div ref={overlay} data-juz-arrival className="fixed inset-0 z-[80] overflow-hidden">
+      <div ref={backdrop} data-juz-backdrop inert className="absolute inset-0 bg-[#F6F4EF] dark:bg-[#141311]" />
       {/* يبدأ بحجمه العادي ويكبر ٥٠٪ مع انفتاح الورق حتى يطابق الصفحة */}
       {spot && (
         <div className="absolute" style={{ ...spot, animation: `aan-juz-grow ${OPEN_MS}ms cubic-bezier(.45,.05,.35,1) both` }}>

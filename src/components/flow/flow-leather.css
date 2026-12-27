@@ -52,3 +52,4 @@
 
 /* فتح جزء القرآن: من حجمه العادي إلى ١٫٥ ضعفه */
 @keyframes aan-juz-grow { from { scale: .6667; } to { scale: 1; } }
+[data-juz-backdrop] * { animation: none !important; transition: none !important; }
