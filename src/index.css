@@ -354,7 +354,7 @@ img {
 /* Library: the grey-and-white look is for the buttons (top bar, side rail) and the Quran only (Lama, Dec 2026) —
    ذكر فلو, السبحة and كليم keep their colours. */
 [data-library-monochrome="true"] .raqim-topbar,
-[data-library-monochrome="true"] aside[aria-label="الشريط الجانبي"]:not(:has(.aan-alert-dot, .kaleem-level)) {
+[data-library-monochrome="true"] aside[aria-label="الشريط الجانبي"]:not(:has(.aan-alert-dot, .kaleem-level, .kaleem-senses)) {
   filter: grayscale(1);
 }
 /* أيقونات الاختبارات بألوانها على أبيض، والمختار تحته خط */
@@ -487,7 +487,11 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
 /* دائرة البروفايل على الجوال، وقائمتها بحجم يُقرأ */
 @media (max-width: 767px) {
   aside[aria-label="الشريط الجانبي"] > div .raqim-avatar { zoom: 1; width: 30px; height: 30px; font-size: 10px; }
-  aside[aria-label="الشريط الجانبي"]:has(.kaleem-swap [role="checkbox"]) > div .raqim-avatar { width: 46px; height: 46px; font-size: 12px; }
+  /* صف الحواس بمقاسات تصميم لمى: لوحة 1871×297، ودائرة الحساب 244 على بعد 16 من اليمين و21 عن الصف */
+  aside[aria-label="الشريط الجانبي"]:has(.kaleem-senses) { --u: calc((100vw - 16px) / 1871); height: calc(297 * var(--u)); padding: 0 calc(16 * var(--u)) 0 0; gap: calc(21 * var(--u)); }
+  aside[aria-label="الشريط الجانبي"]:has(.kaleem-senses) > div .raqim-avatar { width: calc(244 * var(--u)); height: calc(244 * var(--u)); font-size: calc(38 * var(--u)); }
+  aside[aria-label="الشريط الجانبي"]:has(.kaleem-senses) > div > div.relative { margin: 0; }
+  aside[aria-label="الشريط الجانبي"]:has(.kaleem-senses) .kaleem-swap { padding: 0; gap: 0; }
   /* لمى: الإعدادات الثابتة صغيرة، وبعدها خط */
   aside[aria-label="الشريط الجانبي"] > div button[aria-label*="ملء الشاشة"], aside[aria-label="الشريط الجانبي"] > div button[aria-label="تراجع"] { zoom: 1; width: 24px; height: 24px; }
   aside[aria-label="الشريط الجانبي"] > div .rail-fixed-line { width: 1px; height: 22px; margin: 0 4px; }

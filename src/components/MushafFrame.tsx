@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BookMarked, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Check, FileText, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import { KaleemSenses } from './KaleemSenses';
 import { EarIcon, MouthIcon } from './SenseIcons';
 import { saveReadOpts, useReadOpts, type ReadOpts } from '../utils/readOpts';
 import { PageRail } from './PageRail';
@@ -244,6 +245,13 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
                 </button>
               ))}
             </span>
+          </>
+        ) : phone ? (
+          <>
+            <KaleemSenses opts={readOpts}
+              onToggle={(key) => { saveReadOpts({ ...readOpts, [key]: !readOpts[key] }); setKaleemMode('visual'); sendMode('visual'); }}
+              onHelp={() => setHelp(true)} onFollow={() => setFollow(true)} onTest={() => { setKaleemMode('test'); sendMode('test'); }} />
+            {help && <ChoicesHelp opts={readOpts} onClose={() => setHelp(false)} />}
           </>
         ) : (
           <>
