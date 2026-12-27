@@ -43,7 +43,8 @@ import { FlowStrap, ReciterDrop } from './flow/FlowStrap';
 import { FlowPanel } from './flow/FlowPanel';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
-import { FlowNotebookCover, greyOf, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
+import { LeatherText } from './flow/LeatherText';
+import { FlowNotebookCover, NOTEBOOK_W, inkOn, greyOf, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
 import { FlowShelf, DEFAULT_SHELVES } from './flow/FlowShelf';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
@@ -1304,7 +1305,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         title="الضغط لتعديل اسم المجموعة"
                         className="max-w-full break-words cursor-text hover:opacity-75"
                       >
-                        {groupLabel(node.title, groupNumber)}
+                        <LeatherText text={groupLabel(node.title, groupNumber)} size={28} width={NOTEBOOK_W * 0.42} color={greyOf(node.color, node.id)} light={inkOn(greyOf(node.color, node.id)) !== '#f3efe7'} />
                       </button>
                     )}
               >

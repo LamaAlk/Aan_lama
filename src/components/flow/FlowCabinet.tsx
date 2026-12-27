@@ -3,17 +3,23 @@
  * بالطول (الجوال): أربعة رفوف على الشاشة كلها. بالعرض (الايباد والكمبيوتر): مساحة خالية يُفتح فيها الدفتر،
  * وعن يمينه المكتبة بخمسة رفوف.
  */
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BOOK_RATIO, DEFAULT_COVER, inkOn } from './FlowLayers';
 import { COVER_RELIEF, LEATHERS } from './FlowLeather';
-import { JuzShelf } from './JuzShelf';
+import { JUZ_ART, JuzShelf, TILT } from './JuzShelf';
+import { useLeatherText } from './LeatherText';
 import leatherGrain from '../../assets/flow/leather-grain.webp';
 import type { Shelf, ShelfBook } from './FlowShelf';
+import './flow-arrive.css';
 
 /** موضع المكتبة في العرض الواسع */
 const BOARD = { iw: 1536, ih: 1024, x0: 1096, x1: 1512, y0: 116, y1: 894 };
-const WALL = '#f5f5f4', SHELF = '#d6d6d4', SHELF_LIGHT = '#e9e9e7';
+const WALL = '#f5f5f4';
+/** تدور أوجه الكتاب حول ركنه الأمامي */
+const ORIGIN: React.CSSProperties = { transformOrigin: '0 0' };
 const FRAME = 8, BOARD_H = 7;
+/** سماكة حافة اللوح */
+const LIP = 9;
 
 /** عنوان الغلاف على ثلاثة أسطر على الأكثر */
 function wrap(name: string, max: number): string[] {
@@ -44,12 +50,20 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
   /** به يظهر رف الأجزاء في الرف الثاني */
   onOpenPage?: (page: number) => void;
 }) {
+  const brand = useLeatherText();
   const timer = useRef(0), held = useRef(false);
   const letGo = () => window.clearTimeout(timer.current);
   const wide = w > h;
   /** سحب رف الدفاتر جانبيًا إذا لم تتسع لها الشاشة بطول الرف */
   const [scroll, setScroll] = useState<Record<number, number>>({});
   const drag = useRef<{ x: number; at: number; moved: boolean } | null>(null);
+  /** ما استقر على الرف: لا يعيد حركة ظهوره إذا رجع من القراءة أو من السحب. الدفتر الجديد وصفحة الخزانة الجديدة يظهران بها */
+  const settled = useRef(new Set<string>());
+  const ids = books.map((b) => b.id).join();
+  useEffect(() => {
+    const t = window.setTimeout(() => ids.split(',').forEach((id) => settled.current.add(id)), 2600);
+    return () => window.clearTimeout(t);
+  }, [ids, page]);
   const sx = w / BOARD.iw, sy = h / BOARD.ih;
   // على الجوال تبدأ الرفوف تحت الشريط العلوي وتنتهي فوق السفلي، والخلفية ممتدة خلفهما
   const box = wide
@@ -67,10 +81,12 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
     const slot = at * count + row;
     const shelf = slot === juz ? undefined : shelves[juz >= 0 && slot > juz ? slot - 1 : slot];
     const yb = box.top + pitch * (row + 1) - BOARD_H - 14; // سطح الرف، وتحته اللوح
+    // منظور أمامي بنقطة واحدة والعين أعلى الرفوف: كل ما نزل الرف بان من سطحه أكثر
+    const depth = 7 + 3 * (yb - box.top) / (box.bottom - box.top);
     const room = pitch - BOARD_H - 22;
     const here = shelf ? books.filter((b) => home(b) === shelf.id) : [];
-    // الدفتر بطول الرف كله، وما زاد عن العرض يُسحب
-    const gap = 10, H = room, t = H * BOOK_RATIO;
+    // الدفتر مع سطحه العلوي بطول الرف كله، وما زاد عن العرض يُسحب
+    const gap = 10, H = (room + 4) / (1 + BOOK_RATIO * 0.2 * TILT), t = H * BOOK_RATIO;
     let x = right - 8;
     const placed = here.map((book) => {
       const x1 = x, x0 = x1 - t;
@@ -78,16 +94,16 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
       return { book, x0, x1, H };
     });
     const over = Math.max(0, left + 8 - (x + gap));
-    return { row, yb, placed, over };
+    return { row, yb, depth, placed, over };
   });
 
   return (
     <div dir="rtl" className="aan-cabinet fixed inset-0 select-none" style={{ background: wide ? '#ececeb' : WALL }}>
-      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 font-tajawal font-bold">
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 aan-cover-name font-bold">
         <defs>
-          <pattern id="cab-pages" width="4" height="2.5" patternUnits="userSpaceOnUse">
-            <rect width="4" height="2.5" fill="#efebe2" />
-            <rect y="1.5" width="4" height="1" fill="#b9b3a6" />
+          <pattern id="cab-leaves" width="8" height="3" patternUnits="userSpaceOnUse">
+            <rect width="8" height="3" fill="#f4f0e6" />
+            <rect y="1.9" width="8" height="1.1" fill="#c3bcac" />
           </pattern>
           <pattern id="cab-leather" width="60" height="60" patternUnits="userSpaceOnUse">
             <image href={leatherGrain} width="60" height="60" opacity=".18" />
@@ -109,6 +125,30 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
             <stop offset=".7" stopColor="#000" stopOpacity="0" />
             <stop offset="1" stopColor="#000" stopOpacity=".16" />
           </linearGradient>
+          <linearGradient id="cab-top" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#c3c3c0" />
+            <stop offset=".5" stopColor="#dededb" />
+            <stop offset="1" stopColor="#efefed" />
+          </linearGradient>
+          <linearGradient id="cab-lip" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#e6e6e4" />
+            <stop offset="1" stopColor="#bfbfbc" />
+          </linearGradient>
+          <linearGradient id="cab-under" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#000" stopOpacity=".2" />
+            <stop offset=".3" stopColor="#000" stopOpacity=".08" />
+            <stop offset="1" stopColor="#000" stopOpacity="0" />
+          </linearGradient>
+          <radialGradient id="cab-contact">
+            <stop offset=".55" stopColor="#000" stopOpacity=".36" />
+            <stop offset=".9" stopColor="#000" stopOpacity=".12" />
+            <stop offset="1" stopColor="#000" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="cab-sheen" x1="0" y1="0" x2="1" y2=".35">
+            <stop offset=".15" stopColor="#fff" stopOpacity="0" />
+            <stop offset=".5" stopColor="#fff" stopOpacity=".2" />
+            <stop offset=".85" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
           <linearGradient id="cab-edge-top" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#000" stopOpacity=".24" />
             <stop offset="1" stopColor="#000" stopOpacity="0" />
@@ -119,11 +159,17 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
           </linearGradient>
         </defs>
         <rect x={box.x} y={box.y} width={box.w} height={box.h} fill={WALL} />
-        {rows.map(({ row, yb, placed, over }) => {
+        {rows.map(({ row, yb, depth, placed, over }) => {
           const off = Math.min(over, scroll[row] || 0);
-          const under = yb + BOARD_H;
+          // السطح من خلف الكتب إلى أمامها: طرفه الخلفي أضيق بنسبة المنظور
+          const y0 = yb - (pitch - BOARD_H - 22) * JUZ_ART * TILT * 0.95, y1 = yb + depth, under = y1 + LIP, pull = wide ? (y1 - y0) * 0.6 : 0;
           return (
             <g key={row}>
+              {/* الرف: سطح يستقبل الكتب، ثم حافته الأمامية، ثم ظله على الجدار تحته */}
+              <polygon points={`${box.x + pull},${y0} ${box.x + box.w - pull},${y0} ${box.x + box.w},${y1} ${box.x},${y1}`} fill="url(#cab-top)" />
+              <rect x={box.x} y={under} width={box.w} height="26" fill="url(#cab-under)" />
+              <rect x={box.x} y={y1} width={box.w} height={LIP} fill="url(#cab-lip)" />
+              <rect x={box.x} y={y1} width={box.w} height="1" fill="#fff" />
               <g transform={`translate(${off} 0)`} style={{ touchAction: over ? 'none' : undefined }}
                 onPointerDown={(e) => { drag.current = { x: e.clientX, at: off, moved: false }; }}
                 onPointerMove={(e) => {
@@ -132,14 +178,17 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                   d.moved = true; letGo();
                   setScroll((all) => ({ ...all, [row]: Math.max(0, Math.min(over, d.at + e.clientX - d.x)) }));
                 }}>
-              {placed.map(({ book, x0, x1, H }) => {
+              {placed.map(({ book, x0, x1, H }, n) => {
                 if (book.id === hiddenId) return null;
                 const color = book.color || DEFAULT_COVER, ink = inkOn(color), t = x1 - x0, yt = yb - H;
-                // سمك الورق يظهر يسارًا وأعلى، والكعب شريط يمينًا، والعنوان وسط الغلاف
-                const d = Math.max(2, t * 0.06), spine = t * 0.13, fw = t - d, cx = x0 + d + (fw - spine) / 2;
-                const size = Math.max(7, Math.min(15, t * 0.15));
-                const lines = wrap(book.name, Math.max(4, Math.floor((fw - spine - 4) / (size * 0.5))));
+                // واجهة أمامية مصمتة: الغلاف وحده، والكعب شريط يمينًا، والعنوان وسط الغلاف
+                const spine = t * 0.13, cx = x0 + (t - spine) / 2;
+                const size = Math.max(8, Math.min(13, t * 0.09));
+                const lines = wrap(book.name, Math.max(4, Math.floor((t - spine - 6) / (size * 0.42))));
                 const extra = bookProps?.(book.id) as React.SVGProps<SVGGElement> | undefined;
+                const name = brand(book.name, size, t - spine - 8, color, ink !== '#f3efe7');
+                const arrive = !settled.current.has(book.id), c = (name: string) => (arrive ? name : undefined);
+                const thick = t * 0.2, skin = LEATHERS[color] ? `url(#cab-skin-${color.slice(1)})` : 'url(#cab-leather)', turn: React.CSSProperties = { transformOrigin: `${x1}px 0` };
                 return (
                   <g key={book.id} {...extra} role="button" tabIndex={0} aria-label={`دفتر ${book.name}`} className="cursor-pointer focus:outline-none"
                     onPointerDown={() => { held.current = false; letGo(); timer.current = window.setTimeout(() => { held.current = true; onHold(book.id); }, 500); }}
@@ -147,25 +196,48 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                     onContextMenu={(e) => { e.preventDefault(); letGo(); held.current = true; onHold(book.id); }}
                     onClick={() => { if (!held.current && !drag.current?.moved) onPick(book.id); held.current = false; }} style={{ WebkitTouchCallout: 'none', userSelect: 'none' }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(book.id); } }}>
                     <title>{book.name}</title>
-                    <rect x={x0 + 1} y={yb - 4} width={t} height="6" rx="3" fill="#000" opacity=".16" />
-                    <rect x={x0} y={yt} width={fw} height={H - d} rx="3" fill={color} />
-                    <rect x={x0 + 1} y={yt + 1} width={fw - 1} height={H - d - 1} fill="url(#cab-pages)" />
-                    <rect x={x0 + d} y={yt + d} width={fw} height={H - d} rx="4" fill={color} />
-                    <rect x={x0 + d} y={yt + d} width={fw} height={H - d} rx="4" fill={LEATHERS[color] ? `url(#cab-skin-${color.slice(1)})` : 'url(#cab-leather)'} />
-                    <rect x={x0 + d} y={yt + d} width={fw} height={H - d} rx="4" fill="url(#cab-light)" />
-                    <rect x={x0 + t - spine} y={yt + d} width={spine} height={H - d} rx="3" fill="url(#cab-round)" />
-                    <rect x={x0 + t - spine} y={yt + d} width="1" height={H - d} fill="#000" opacity=".3" />
-                    {lines.map((line, i) => (
-                      <text key={i} x={cx} y={yt + H * 0.45 + (i - (lines.length - 1) / 2) * size * 1.5} fill={ink} fontSize={size} textAnchor="middle" dominantBaseline="central">{line}</text>
-                    ))}
+                    <g className={c('aan-bk')} style={{ '--d': `${row * 0.09 + n * 0.08}s`, '--bt': `${thick}px` } as React.CSSProperties}>
+                      {/* ظل الكتاب على سطح الرف، وأغمقه عند قاعدته */}
+                      <g className={c('aan-bk-cast')} style={turn}>
+                        <ellipse cx={(x0 + x1) / 2} cy={yb - 1} rx={t * 0.55} ry={depth + 2} fill="url(#cab-contact)" />
+                      </g>
+                      {/* السطح العلوي: دفتا الغلاف وبينهما الورق، والكعب من طرفه */}
+                      <g transform={`translate(${x1} ${yt})`}><g className={c('aan-bk-top')} transform={`matrix(1 0 0 ${TILT} 0 0)`} style={ORIGIN}>
+                        <rect x={-t} y={-thick} width={t} height={thick} fill={color} />
+                        <rect x={-t} y={-thick} width={t} height={thick} fill={ink === '#f3efe7' ? '#fff' : '#000'} opacity=".14" />
+                        <rect x={-t + 1.5} y={-thick * 0.88} width={t - thick * 0.3} height={thick * 0.76} fill="url(#cab-leaves)" />
+                        <rect x={-t} y={-thick} width={t} height={thick * 0.3} fill="#000" opacity=".12" />
+                      </g></g>
+                      <g transform={`translate(${x1} ${yb})`}><g className={c('aan-bk-face')} style={ORIGIN}><g transform={`translate(${-x1} ${-yb})`}>
+                        <rect x={x0} y={yb - 1} width={t} height="2.5" rx="1" fill="#000" opacity=".5" />
+                        {/* الطرف العلوي بلا تدوير حتى يلتقي بالسطح */}
+                        <path d={`M${x0} ${yt}H${x1}V${yb - 3}q0 3 -3 3H${x0 + 3}q-3 0 -3 -3Z`} fill={color} />
+                        <rect x={x0} y={yt} width={t} height={H} rx="3" fill={skin} />
+                        <rect x={x0} y={yt} width={t} height={H} rx="3" fill="url(#cab-light)" />
+                        <rect x={x1 - spine} y={yt} width={spine} height={H} rx="3" fill="url(#cab-round)" />
+                        <rect x={x1 - spine} y={yt} width="1" height={H} fill="#000" opacity=".3" />
+                        {/* الاسم بارز من الجلد، بعضه محروق وبعضه محكوك؛ وقبل وصول الخط نص عادي */}
+                        {name ? <image href={name.url} x={cx - name.w / 2} y={yt + H * 0.36 - name.h / 2} width={name.w} height={name.h} />
+                          : lines.map((line, i) => (
+                          <text key={i} x={cx} y={yt + H * 0.36 + (i - (lines.length - 1) / 2) * size * 1.35} fill={ink} fontSize={size} textAnchor="middle" dominantBaseline="central">{line}</text>
+                        ))}
+                        {arrive && <rect className="aan-bk-sheen" x={x0} y={yt} width={t} height={H} rx="3" fill="url(#cab-sheen)" />}
+                        {arrive && <rect className="aan-bk-dim" x={x0} y={yt} width={t} height={H} rx="3" fill="#0d0a08" />}
+                      </g></g></g>
+                      {/* الكعب مواجهًا في أول الظهور */}
+                      {arrive && (
+                        <g transform={`translate(${x1} ${yb})`}><g className="aan-bk-spine" style={ORIGIN}><g transform={`translate(${-x1} ${-yb})`}>
+                          <rect x={x1 - thick} y={yt} width={thick} height={H} fill={color} />
+                          <rect x={x1 - thick} y={yt} width={thick} height={H} rx="2" fill={skin} />
+                          <rect x={x1 - thick} y={yt} width={thick} height={H} rx="2" fill="url(#cab-light)" />
+                          <rect x={x1 - thick} y={yt} width={thick} height={H} rx="2" fill="url(#cab-round)" />
+                        </g></g></g>
+                      )}
+                    </g>
                   </g>
                 );
               })}
               </g>
-              {/* لوح الرف */}
-              <rect x={box.x} y={yb} width={box.w} height={BOARD_H} fill={SHELF} />
-              <rect x={box.x} y={yb} width={box.w} height="2" fill={SHELF_LIGHT} />
-              <rect x={box.x} y={under} width={box.w} height="4" fill="#000" opacity=".06" />
             </g>
           );
         })}
@@ -176,14 +248,14 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
 
       {onOpenPage && at === 0 && (() => {
         const room = pitch - BOARD_H - 22;
-        const height = Math.round(room);
-        return <JuzShelf left={left} width={right - left} bottom={box.top + pitch * 2 - BOARD_H - 14} height={height} />;
+        const height = Math.round((room + 4) / (1 + JUZ_ART * TILT)); // ومعه سطحه العلوي والكعب للأمام
+        return <JuzShelf left={box.x} width={box.w} bottom={box.top + pitch * 2 - BOARD_H - 14} height={height} />;
       })()}
 
       {pages > 1 && (
         <div className="absolute flex items-center justify-center gap-4" style={{ top: box.bottom - 10, left: box.x, width: box.w }}>
           {Array.from({ length: pages }, (_, i) => (
-            <button key={i} type="button" aria-label={`خزانة ${i + 1}`} aria-pressed={i === at} onClick={() => onPage(i)} className="w-3 h-3 rounded-full bg-[#555555] opacity-35 aria-pressed:opacity-100 cursor-pointer" />
+            <button key={i} type="button" aria-label={`خزانة ${i + 1}`} aria-pressed={i === at} onClick={() => { if (i !== at) settled.current.clear(); onPage(i); }} className="w-3 h-3 rounded-full bg-[#555555] opacity-35 aria-pressed:opacity-100 cursor-pointer" />
           ))}
         </div>
       )}

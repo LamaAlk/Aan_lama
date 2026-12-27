@@ -2,6 +2,7 @@
  * فتح دفتر ذكر فلو مجسمًا: الدفتر المغلق بسمكه مائل في الفضاء، ثم يدور غلافه حول الكعب (يمينًا)،
  * وتلحقه ورقات تنثني وهي تنقلب، ويستقيم الدفتر حتى يطابق الدفتر المفتوح تمامًا.
  */
+import { LeatherText } from './LeatherText';
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { BinderRings } from './FlowBinder';
 import { CoverRelief, FLAP, NOTEBOOK_W, coverBackground, flapBackground, inkOn, press, smoothBackground } from './FlowLayers';
@@ -36,11 +37,11 @@ function CoverFace({ w, h, top, color, title, count }: { w: number; h: number; t
   return (
     <div className="absolute inset-0" style={{ ...coverBackground(color), color: inkOn(color) }}>
       <CoverRelief color={color} />
-      <div className={`${press(color)} absolute text-right font-tajawal`} dir="rtl" style={{ left: `${FLAP * 100 + 3}%`, right: '21%', top: top + h * 0.34 }}>
-        <div className="font-bold" style={{ fontSize: 24 * k, lineHeight: 1.4 }}>{title}</div>
+      <div className={`${press(color)} absolute text-right aan-cover-name`} dir="rtl" style={{ left: `${FLAP * 100 + 3}%`, right: '21%', top: top + h * 0.34 }}>
+        <div className="font-bold" style={{ fontSize: 28 * k, lineHeight: 1.3 }}><LeatherText text={title} size={28 * k} width={w * 0.42} color={color} light={inkOn(color) !== '#f3efe7'} /></div>
         <div className="opacity-60" style={{ fontSize: 12 * k, marginTop: 6 * k }}>{toAr(count)} بطاقة</div>
       </div>
-      <div className={`${press(color)} absolute text-right font-tajawal opacity-50`} style={{ left: `${FLAP * 100 + 5}%`, top: top + h * 0.87, fontSize: 13 * k }}>لمى</div>
+      <div className={`${press(color)} absolute text-right aan-cover-name opacity-50`} style={{ left: `${FLAP * 100 + 5}%`, top: top + h * 0.87, fontSize: 13 * k }}>لمى</div>
     </div>
   );
 }

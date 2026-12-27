@@ -95,11 +95,11 @@ export const FlowNotebookCover: React.FC<{
       {/* اللسان ملفوف من الظهر على الوجه */}
       <div className="lt-tongue absolute inset-y-0 left-0" style={{ width: `${FLAP * 100}%`, ...flapBackground(color) }} />
     </div>
-    <div className={`${press(color)} absolute text-right font-tajawal [&_button]:text-right`} dir="rtl" style={{ left: `${FLAP * 100 + 3}%`, right: '21%', top: '36%', color: 'var(--ink)' }}>
-      <div className="font-bold" style={{ fontSize: 24, lineHeight: 1.4 }}>{title}</div>
+    <div className={`${press(color)} absolute text-right aan-cover-name [&_button]:text-right`} dir="rtl" style={{ left: `${FLAP * 100 + 3}%`, right: '21%', top: '36%', color: 'var(--ink)' }}>
+      <div className="font-bold" style={{ fontSize: 28, lineHeight: 1.3 }}>{title}</div>
       <div className="opacity-60" style={{ fontSize: 12, marginTop: 6 }}>{toAr(count)} بطاقة</div>
     </div>
-    <div aria-hidden="true" className={`${press(color)} absolute text-right font-tajawal pointer-events-none opacity-50`} style={{ left: `${FLAP * 100 + 5}%`, bottom: '9%', color: 'var(--ink)', fontSize: 13 }}>لمى</div>
+    <div aria-hidden="true" className={`${press(color)} absolute text-right aan-cover-name pointer-events-none opacity-50`} style={{ left: `${FLAP * 100 + 5}%`, bottom: '9%', color: 'var(--ink)', fontSize: 13 }}>لمى</div>
     <div className="aan-notebook-front absolute flex flex-col items-center px-4 pointer-events-none [&>*]:pointer-events-auto" style={{ left: PAGES, right: SPINE_W, top: 0, bottom: PAGES }}>
       <div className="mt-auto mb-[100px] w-full flex justify-center">{children}</div>
     </div>
