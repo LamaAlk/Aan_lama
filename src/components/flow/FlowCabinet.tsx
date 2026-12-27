@@ -76,7 +76,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
   // على الجوال تبدأ الرفوف تحت الشريط العلوي وتنتهي فوق السفلي، والخلفية ممتدة خلفهما
   const box = wide
     ? { x: BOARD.x0 * sx, y: BOARD.y0 * sy, w: (BOARD.x1 - BOARD.x0) * sx, h: (BOARD.y1 - BOARD.y0) * sy, top: BOARD.y0 * sy + FRAME, bottom: BOARD.y1 * sy - FRAME }
-    : { x: 0, y: 0, w, h, top: 96, bottom: h - 54 };
+    : { x: 0, y: 0, w, h, top: 96, bottom: h - 74 };
   const count = wide ? 5 : 4;
   // الرف الثاني للسور والثالث للأجزاء الثلاثين، ورفوف الدفاتر من حولهما
   const slots: (Shelf | 'juz' | 'surahs')[] = [...shelves];

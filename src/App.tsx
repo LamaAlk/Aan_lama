@@ -89,8 +89,9 @@ export default function App() {
   );
   // The app opens on محفوظ
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => keptPlace<ActiveTab>('tab', 'inputs'));
-  // محفوظ يفتح على المكتبة (رف الدفاتر والأجزاء) لا على المصحف
-  const [inputsSubTab, setInputsSubTab] = useState<InputsSubTab>('duas');
+  // محفوظ يفتح على المكتبة (رف الدفاتر والأجزاء) لا على المصحف، إلا بعد زر تحديث الصفحة فيبقى القسم نفسه
+  const [inputsSubTab, setInputsSubTab] = useState<InputsSubTab>(() => (keptPlace('refresh', false) ? keptPlace<InputsSubTab>('inputs', 'duas') : 'duas'));
+  useEffect(() => { keepPlace('refresh', false); }, []);
   const [outputsSubTab, setOutputsSubTab] = useState<OutputsSubTab>(() => keptPlace<OutputsSubTab>('outputs', 'stats'));
   const [statsSection, setStatsSection] = useState<StatsViewSection>(() => keptPlace<StatsViewSection>('stats', 'charts'));
   useEffect(() => {
