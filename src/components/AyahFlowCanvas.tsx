@@ -1399,7 +1399,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         <ReciterDrop reciters={activeGroupReciters} selected={startReciterForPlayback.id} onPick={setSelectedReciter} />
                       ) : undefined}
                       below={card && card.kind !== 'note' ? (
-                        <TallyCounter width={134} item={card} onChange={(patch) => patchItem(node.id, card.id, patch)} onReps={() => setOpenRepBadgeKey(`${node.id}__${card.id}`)} />
+                        <TallyCounter width={122} item={card} onChange={(patch) => patchItem(node.id, card.id, patch)} onReps={() => setOpenRepBadgeKey(`${node.id}__${card.id}`)} />
                       ) : undefined}
                       color={greyOf(node.color, node.id)}
                       title={groupLabel(node.title, groupNumber)}

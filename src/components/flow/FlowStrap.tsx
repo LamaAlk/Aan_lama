@@ -1,4 +1,4 @@
-/** قائمتان منسدلتان فوق الدفتر: إعدادات الصوت (كل أيقونة ومعناها) والقارئ */
+/** فوق الدفتر: قائمة القارئ، ثم كل إعداد بأيقونة لحاله، ثم قائمة توزيع القرّاء (الثلاثة بأيقوناتها ومعانيها) */
 import React, { useEffect, useRef, useState } from 'react';
 import { BookX, ChevronDown, Play, Repeat, Volume2, X } from 'lucide-react';
 
@@ -85,25 +85,34 @@ export const FlowStrap: React.FC<{
   onClose: () => void;
 }> = ({ audio, playing, onStart, reps, onReps, onReciter, rotation, onRotation, looped, onLoop, onClose }) => {
   const icon = 'w-3 h-3';
+  const btn = (label: string, onClick: () => void, child: React.ReactNode, on?: boolean, disabled?: boolean) => (
+    <button type="button" aria-label={label} title={label} aria-pressed={on} onClick={onClick} disabled={disabled}
+      className={`w-5 h-5 shrink-0 rounded bg-black grid place-items-center cursor-pointer disabled:opacity-30 active:text-[#C79A4B] ${on ? 'text-[#C79A4B]' : 'text-white'}`}>
+      {child}
+    </button>
+  );
+  const modes: { id: Rotation; label: string; art: React.ReactNode }[] = [
+    { id: '', label: 'قارئ واحد لكل الصفحات', art: <Voices cards="all" mics={1} /> },
+    { id: 'card', label: 'قارئ لكل صفحة', art: <Voices cards="page" mics={2} /> },
+    { id: 'rep', label: 'قارئ لكل كرّة', art: <Voices cards="rep" mics={2} /> },
+  ];
+  const mode = modes.find((m) => m.id === rotation);
   return (
-    <Drop label="إعدادات الصوت">
-      {(close) => {
-        const item = (label: string, onClick: () => void, child: React.ReactNode, on?: boolean, disabled?: boolean) =>
-          row(label, label, () => { onClick(); close(); }, child, on, disabled);
-        return <>
-          {audio && <>
-            {item(playing ? 'إيقاف' : 'بدء', onStart, playing ? <X className={icon} strokeWidth={2.5} /> : <Play className={`${icon} fill-current`} />)}
-            {item('تكرار مستمر', onLoop, <Repeat className={icon} />, looped)}
-            {item('صوت القارئ', onReciter, <Volume2 className={icon} />)}
-            <span aria-hidden="true" className="block h-px bg-white/30 my-1" />
-            {item('قارئ واحد لكل الصفحات', () => onRotation(''), <Voices cards="all" mics={1} />, rotation === '')}
-            {item('قارئ لكل صفحة', () => onRotation('card'), <Voices cards="page" mics={2} />, rotation === 'card')}
-            {item('قارئ لكل كرّة', () => onRotation('rep'), <Voices cards="rep" mics={2} />, rotation === 'rep')}
-            {item(`عدد التكرار${reps === undefined ? '' : ` (${toAr(reps)})`}`, onReps, <span className="font-bold">{reps === undefined ? '–' : toAr(reps)}</span>, undefined, reps === undefined)}
-          </>}
-          {item('إغلاق الدفتر', onClose, <BookX className={icon} />)}
-        </>;
-      }}
-    </Drop>
+    <>
+      <div className="flex gap-1 shrink-0">
+        {audio && <>
+          {btn(playing ? 'إيقاف' : 'بدء', onStart, playing ? <X className={icon} strokeWidth={2.5} /> : <Play className={`${icon} fill-current`} />)}
+          {btn('تكرار مستمر', onLoop, <Repeat className={icon} />, looped)}
+          {btn('صوت القارئ', onReciter, <Volume2 className={icon} />)}
+          {btn('عدد التكرار', onReps, <span className="font-alexandria font-bold tabular-nums" style={{ fontSize: 11 }}>{reps === undefined ? '–' : toAr(reps)}</span>, undefined, reps === undefined)}
+        </>}
+        {btn('إغلاق الدفتر', onClose, <BookX className={icon} />)}
+      </div>
+      {audio && (
+        <Drop label={mode?.label ?? 'توزيع القرّاء'}>
+          {(close) => modes.map((m) => row(m.id || 'all', m.label, () => { onRotation(m.id); close(); }, m.art, m.id === rotation))}
+        </Drop>
+      )}
+    </>
   );
 };

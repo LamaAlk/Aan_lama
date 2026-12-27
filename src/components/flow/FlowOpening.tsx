@@ -27,6 +27,18 @@ function Strip({ i, w, front, back }: { i: number; w: number; front: React.React
   );
 }
 
+/** جلد مرن: شرائح متداخلة من الكعب إلى الطرف، ينحني طرفها وهو يتأخر عن الحركة */
+function Leather({ i, w, color }: { i: number; w: number; color: string }) {
+  const s = w / STRIPS, end = i === STRIPS - 1;
+  return (
+    <div className={i ? 'aan-o-curl absolute top-0 h-full' : 'absolute top-0 h-full'}
+      style={{ width: s, transformStyle: 'preserve-3d', transformOrigin: '100% 50%', ...(i ? { right: '100%' } : { right: 0 }) }}>
+      <div className="absolute inset-y-0" style={{ left: -0.6, right: -0.6, borderRadius: end ? '10px 0 0 10px' : 0, ...smoothBackground(color) }} />
+      {!end && <Leather i={i + 1} w={w} color={color} />}
+    </div>
+  );
+}
+
 export function FlowOpening({ w, h, spread, color, title, count, thick, left, right, onDone, flap }: {
   w: number;
   h: number;
@@ -95,7 +107,11 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
           </div>
         </div>
 
-        {flap > 0 && <div className="aan-o-flap absolute" style={{ left: -flap, width: flap, top: -30, height: h + 40, transformOrigin: '100% 50%', borderRadius: '10px 0 0 10px', boxShadow: '0 12px 26px rgba(0,0,0,.4)', ...smoothBackground(color) }} />}
+        {flap > 0 && (
+          <div className="aan-o-flap absolute" style={{ left: -flap, width: flap, top: -30, height: h + 40, transformOrigin: '100% 50%', transformStyle: 'preserve-3d' }}>
+            <Leather i={0} w={flap} color={color} />
+          </div>
+        )}
 
         <div className="aan-o-rings absolute inset-0" style={{ transform: `translateZ(${(LEAVES + 3) * 0.8}px)` }}>
           <BinderRings w={w} from={spineX - u * 0.95} to={spineX + u * (spread ? 0.95 : 1.45)} />

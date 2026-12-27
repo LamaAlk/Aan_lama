@@ -329,11 +329,11 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             <>
               <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -30, height: size.h + 40, borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', visibility: opening ? 'hidden' : undefined, ...smoothBackground(color) }} />
               {/* القائمتان المنسدلتان فوق الدفتر */}
-              <div dir="ltr" className="aan-strap-in absolute flex gap-2" style={{ left: -STRAP + 8, right: 8, top: -25, zIndex: 40, visibility: opening ? 'hidden' : undefined }}>
+              <div dir="ltr" className="aan-strap-in absolute flex gap-1" style={{ left: -STRAP + 4, right: 4, top: -25, zIndex: 40, color: inkOn(color), visibility: opening ? 'hidden' : undefined }}>
                 {above}
                 {strap}
               </div>
-              <div className="aan-strap-in absolute top-0 flex flex-col items-center justify-center gap-1.5" style={{ left: -STRAP + 8, width: STRAP - 16, height: size.h, color: inkOn(color), visibility: opening ? 'hidden' : undefined }}>
+              <div className="aan-strap-in absolute top-0 flex flex-col items-center justify-center gap-1.5" style={{ left: -STRAP + 8, width: STRAP - 18 - thick, height: size.h, color: inkOn(color), visibility: opening ? 'hidden' : undefined }}>
                 <FlowIndex cards={cards} shownKey={shownKey} height={LIST_H} onPick={(key) => (key ? jump.current(key) : go(0))} />
                 {below}
               </div>
