@@ -7,7 +7,8 @@
 import { MARQUM_TABS, setMarqumTab, useMarqumTab } from '../utils/marqumTab';
 import quranBook from '../assets/brand/nav/quran-book.png';
 import React from 'react';
-import { Smartphone } from 'lucide-react';
+import { RotateCw, Smartphone } from 'lucide-react';
+import { keepPlace } from '../utils/place';
 import { canPreviewPhone, enterPhonePreview } from '../ui/phonePreview';
 import { ActiveTab, InputsSubTab, OutputsSubTab } from '../types';
 // Lama (Dec 2026): her own lettering for every word of the bar
@@ -222,6 +223,12 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
           ))}
         </span>
       )}
+
+      {/* الجوال: تحديث الصفحة في الركن اليسار، ويُفتح القسم نفسه بعدها. لونه في الرسم نفسه لأن الشريط يسوّد أيقوناته */}
+      <button type="button" aria-label="تحديث الصفحة" title="تحديث الصفحة" onClick={() => { keepPlace('refresh', true); window.location.reload(); }}
+        className="md:hidden absolute left-1 top-1.5 w-11 h-11 grid place-items-center cursor-pointer">
+        <RotateCw size={17} color="#D6D6D6" aria-hidden="true" />
+      </button>
 
       {canPreviewPhone() && (
         <button

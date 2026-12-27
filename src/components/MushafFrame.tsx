@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { RotateCw, BookMarked, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Check, FileText, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
+import { BookMarked, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Check, FileText, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { KaleemSenses } from './KaleemSenses';
 import { EarIcon, MouthIcon } from './SenseIcons';
@@ -164,8 +164,6 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
     return kept === 'recitation' || kept === 'memory' ? 'visual' : kept;
   });
   const readOpts = useReadOpts();
-  /** تحديث الصفحة، ويُفتح القسم نفسه بعدها */
-  const refreshHere = () => { keepPlace('refresh', true); window.location.reload(); };
   const [help, setHelp] = useState(false);
   const [test, setTest] = useState<TestKind>(() => keptPlace<TestKind>('test', 'full'));
   useEffect(() => { keepPlace('kaleem', kaleemMode); keepPlace('test', test); }, [kaleemMode, test]);
@@ -253,17 +251,14 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
           <>
             <KaleemSenses opts={readOpts}
               onToggle={(key) => { saveReadOpts({ ...readOpts, [key]: !readOpts[key] }); setKaleemMode('visual'); sendMode('visual'); }}
-              onHelp={() => setHelp(true)} onFollow={() => setFollow(true)} onTest={() => { setKaleemMode('test'); sendMode('test'); }} onRefresh={refreshHere} />
+              onHelp={() => setHelp(true)} onFollow={() => setFollow(true)} onTest={() => { setKaleemMode('test'); sendMode('test'); }} />
             {help && <ChoicesHelp opts={readOpts} onClose={() => setHelp(false)} />}
           </>
         ) : (
           <>
             <button type="button" aria-label="نتيجة الاختيارات" title="نتيجة الاختيارات" aria-haspopup="dialog" onClick={() => setHelp(true)}
-              className="w-7 h-6 shrink-0 flex justify-center items-start pt-0.5 cursor-pointer">
+              className="w-4 h-10 shrink-0 flex justify-center items-start pt-0.5 cursor-pointer">
               <svg viewBox="0 0 6 20" className="w-1.5 h-5" aria-hidden="true" fill="#A33B36"><path d="M1.2 0h3.6L4 13H2z" /><circle cx="3" cy="17.5" r="2.2" /></svg>
-            </button>
-            <button type="button" aria-label="تحديث الصفحة" title="تحديث الصفحة" onClick={refreshHere} className="w-7 h-7 shrink-0 grid place-items-center cursor-pointer">
-              <RotateCw className="w-4 h-4" />
             </button>
             {CHECKS.map(({ key, label, icon }) => {
               const on = readOpts[key];
