@@ -16,7 +16,7 @@ const textWidth = (w: number) => Math.round(w * 0.79) - 38;
 const textHeight = (h: number) => Math.floor((h - 7) * 0.78) - 34;
 const FLIP_MS = 1400;
 /** مساحة الغلاف يسار الدفتر، وارتفاع حاوية الفهرس */
-const STRAP = 150, LIST_H = 150;
+const STRAP = 150;
 /** كم تسبق الورقةُ الإصبعَ */
 const GAIN = 1.8;
 
@@ -331,17 +331,18 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
           {strapped && (
             <>
               <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -30, height: size.h + 40, borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', visibility: opening ? 'hidden' : undefined, ...smoothBackground(color) }} />
-              {/* القائمتان المنسدلتان فوق الدفتر */}
-              <div dir="ltr" className="aan-strap-in absolute flex gap-1" style={{ left: -STRAP + 4, right: 4, top: -25, zIndex: 40, color: inkOn(color), visibility: opening ? 'hidden' : undefined }}>
-                {above}
+              {/* أيقونات الإعدادات فوق الدفتر */}
+              <div dir="ltr" className="aan-strap-in absolute flex justify-center gap-1" style={{ left: 0, right: 0, top: -25, zIndex: 40, color: inkOn(color), visibility: opening ? 'hidden' : undefined }}>
                 {strap}
               </div>
-              <div className="aan-strap-in absolute top-0 flex flex-col items-center justify-center gap-1.5" style={{ left: -STRAP + 8, width: STRAP - 18 - thick, height: size.h, color: inkOn(color), visibility: opening ? 'hidden' : undefined }}>
-                <FlowIndex cards={cards} shownKey={shownKey} height={LIST_H} onPick={(key) => (key ? jump.current(key) : go(0))} />
-                {below}
+              {/* على جنب: القائمتان المنسدلتان، ثم الفهرس، ثم المسبحة صغيرة في الأسفل */}
+              <div className="aan-strap-in absolute flex flex-col items-center justify-between gap-1" style={{ left: -STRAP + 8, width: STRAP - 18 - thick, top: -25, height: size.h + 31, color: inkOn(color), visibility: opening ? 'hidden' : undefined }}>
+                <div className="relative w-full shrink-0 flex flex-col gap-[3px]" style={{ zIndex: 40 }}>{above}</div>
+                <FlowIndex cards={cards} shownKey={shownKey} height={Math.max(90, size.h - 100)} onPick={(key) => (key ? jump.current(key) : go(0))} />
+                <div className="shrink-0 self-end" style={{ minHeight: 78 }}>{below}</div>
               </div>
               {onColor && (
-                <div dir="ltr" className="aan-strap-in absolute flex gap-1.5" style={{ left: -STRAP + 8, top: size.h - 7, visibility: opening ? 'hidden' : undefined }}>
+                <div dir="ltr" className="aan-strap-in absolute flex gap-1.5" style={{ left: -STRAP + 8, top: size.h - 6, visibility: opening ? 'hidden' : undefined }}>
                   {Object.entries(LEATHERS).map(([hex, l]) => (
                     <button key={hex} type="button" aria-label={l.name} title={l.name} aria-pressed={color === hex} onClick={() => onColor(hex)}
                       className="rounded-full cursor-pointer" style={{ width: 12, height: 12, background: hex, boxShadow: color === hex ? '0 0 0 1.5px #C79A4B' : '0 0 0 1px rgba(255,255,255,.55)' }} />

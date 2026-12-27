@@ -39,7 +39,7 @@ import { FlowBook, type BookCard } from './flow/FlowBook';
 import { cardTitle, numberedText } from './flow/FlowCardParts';
 import { TallyCounter } from './flow/FlowTally';
 import { isZikr } from './flow/FlowIndex';
-import { FlowStrap, ReciterDrop } from './flow/FlowStrap';
+import { FlowStrap, ReciterDrop, ModeDrop } from './flow/FlowStrap';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
 import { FlowNotebookCover, greyOf, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
@@ -1409,17 +1409,18 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                           playing={isPlaying}
                           onStart={() => handleTogglePlayGroup(node, isPlaying || !card || !node.items.slice(node.items.indexOf(card)).some(hasAudio) ? undefined : card.id)}
                           onReciter={() => onToggleReciterSettings?.()}
-                          rotation={rotation}
-                          onRotation={pickRotation}
                           looped={isLooped}
                           onLoop={() => toggleGroupLoop(node.id)}
                         />
                       }
                       above={node.items.some(hasAudio) ? (
-                        <ReciterDrop reciters={activeGroupReciters} selected={startReciterForPlayback.id} onPick={setSelectedReciter} />
+                        <>
+                          <ReciterDrop reciters={activeGroupReciters} selected={startReciterForPlayback.id} onPick={setSelectedReciter} />
+                          <ModeDrop rotation={rotation} onRotation={pickRotation} />
+                        </>
                       ) : undefined}
                       below={card && card.kind !== 'note' ? (
-                        <TallyCounter width={122} item={card} onChange={(patch) => patchItem(node.id, card.id, patch)} onReps={() => setOpenRepBadgeKey(`${node.id}__${card.id}`)} />
+                        <TallyCounter width={78} item={card} onChange={(patch) => patchItem(node.id, card.id, patch)} onReps={() => setOpenRepBadgeKey(`${node.id}__${card.id}`)} />
                       ) : undefined}
                       color={greyOf(node.color, node.id)}
                       onColor={(color) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === node.id ? { ...n, color } : n)) }))}

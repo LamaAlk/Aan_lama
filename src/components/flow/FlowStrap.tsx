@@ -1,4 +1,4 @@
-/** فوق الدفتر: قائمة القارئ، ثم كل إعداد بأيقونة لحاله، ثم قائمة توزيع القرّاء (الثلاثة بأيقوناتها ومعانيها) */
+/** أيقونات الإعدادات فوق الدفتر، وقائمتا القارئ وتوزيع القرّاء على جنب */
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Play, Repeat, Volume2, X } from 'lucide-react';
 
@@ -74,12 +74,9 @@ export const FlowStrap: React.FC<{
   playing: boolean;
   onStart: () => void;
   onReciter: () => void;
-  rotation: Rotation;
-  /** فارغ: قارئ واحد */
-  onRotation: (mode: Rotation) => void;
   looped: boolean;
   onLoop: () => void;
-}> = ({ audio, playing, onStart, onReciter, rotation, onRotation, looped, onLoop }) => {
+}> = ({ audio, playing, onStart, onReciter, looped, onLoop }) => {
   const icon = 'w-3 h-3';
   const btn = (label: string, onClick: () => void, child: React.ReactNode, on?: boolean, disabled?: boolean) => (
     <button type="button" aria-label={label} title={label} aria-pressed={on} onClick={onClick} disabled={disabled}
@@ -87,12 +84,6 @@ export const FlowStrap: React.FC<{
       {child}
     </button>
   );
-  const modes: { id: Rotation; label: string; art: React.ReactNode }[] = [
-    { id: '', label: 'قارئ واحد لكل الصفحات', art: <Voices cards="all" mics={1} /> },
-    { id: 'card', label: 'قارئ لكل صفحة', art: <Voices cards="page" mics={2} /> },
-    { id: 'rep', label: 'قارئ لكل كرّة', art: <Voices cards="rep" mics={2} /> },
-  ];
-  const mode = modes.find((m) => m.id === rotation);
   return (
     <>
       <div className="flex gap-1 shrink-0">
@@ -102,11 +93,20 @@ export const FlowStrap: React.FC<{
           {btn('صوت القارئ', onReciter, <Volume2 className={icon} />)}
         </>}
       </div>
-      {audio && (
-        <Drop label={mode?.label ?? 'توزيع القرّاء'}>
-          {(close) => modes.map((m) => row(m.id || 'all', m.label, () => { onRotation(m.id); close(); }, m.art, m.id === rotation))}
-        </Drop>
-      )}
     </>
+  );
+};
+
+/** قائمة توزيع القرّاء: الثلاثة بأيقوناتها ومعانيها */
+export const ModeDrop: React.FC<{ rotation: Rotation; /** فارغ: قارئ واحد */ onRotation: (mode: Rotation) => void }> = ({ rotation, onRotation }) => {
+  const modes: { id: Rotation; label: string; art: React.ReactNode }[] = [
+    { id: '', label: 'قارئ واحد لكل الصفحات', art: <Voices cards="all" mics={1} /> },
+    { id: 'card', label: 'قارئ لكل صفحة', art: <Voices cards="page" mics={2} /> },
+    { id: 'rep', label: 'قارئ لكل كرّة', art: <Voices cards="rep" mics={2} /> },
+  ];
+  return (
+    <Drop label={modes.find((m) => m.id === rotation)?.label ?? 'توزيع القرّاء'}>
+      {(close) => modes.map((m) => row(m.id || 'all', m.label, () => { onRotation(m.id); close(); }, m.art, m.id === rotation))}
+    </Drop>
   );
 };
