@@ -6,7 +6,7 @@
  * الاختبارات في KaleemRecitationPanel، وأيقونتها في الشريط الأيسر.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Pause, Play, RotateCcw, Check, ChevronDown, Volume1, Volume2 } from 'lucide-react';
+import { Loader2, Pause, Play, RotateCcw, Check, Volume1, Volume2 } from 'lucide-react';
 import { AyahItem } from '../types/quran';
 import { toArabicDigits } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
@@ -92,7 +92,7 @@ export const VisualMemoryPanel: React.FC = () => {
   repeatsRef.current = repeats;
   const opts = useReadOpts();
   /** قائمة التكرار: مكانها تحت زرها، وnull وهي مغلقة */
-  const [menu, setMenu] = useState<{ top: number; left: number } | null>(null);
+  const [menu, setMenu] = useState<{ bottom: number; left: number } | null>(null);
   /** كلمات الآية التي سُمعت من صوت المستخدم، فتتلون معها كلمة كلمة */
   const [spoken, setSpoken] = useState(0);
   const [voicing, setVoicing] = useState<Voicing>(() => VOICINGS.find((v) => v[0] === read(VOICING_KEY))?.[0] ?? 'one');
@@ -446,15 +446,6 @@ export const VisualMemoryPanel: React.FC = () => {
               </select>
             </label>
           ) : null} />
-        <button type="button" aria-label="التكرار" title="التكرار" aria-haspopup="dialog" aria-expanded={!!menu}
-          onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            setMenu({ top: r.bottom + 4, left: Math.max(8, Math.min(window.innerWidth - 228, r.right - 220)) });
-          }}
-          className={`${option} shrink-0 flex items-center gap-1`}>
-          تكرار <b className="tabular-nums">{toArabicDigits(repeats)}</b>
-          <ChevronDown aria-hidden="true" className="w-3.5 h-3.5" />
-        </button>
         {withReciter ? (
           <button type="button" aria-label={paused ? 'إكمال الاستماع' : 'إيقاف الاستماع مؤقتًا'} title={paused ? 'إكمال الاستماع' : 'إيقاف مؤقت'} onClick={() => setPaused(!paused)}
             className={`${option} shrink-0 w-7 sm:w-9 flex items-center justify-center`}>
@@ -469,21 +460,11 @@ export const VisualMemoryPanel: React.FC = () => {
 
       {menu && (
         <div className="fixed inset-0 z-[70]" onClick={() => setMenu(null)}>
-          <div dir="rtl" role="dialog" aria-label="التكرار" onClick={(e) => e.stopPropagation()} style={menu}
+          <div dir="rtl" role="dialog" aria-label="عدد التكرار" onClick={(e) => e.stopPropagation()} style={menu}
             className="absolute w-[220px] flex flex-col gap-1 rounded-md bg-white dark:bg-[#1B1916] text-[#1C1917] dark:text-[#F5EFE2] shadow-2xl p-2">
-            {([['mic', 'أنا'], ['listen', 'القارئ']] as const).map(([key, name]) => (
-              <button key={key} type="button" role="checkbox" aria-checked={opts[key]} onClick={() => saveReadOpts({ ...opts, [key]: !opts[key] })}
-                className="h-9 px-2 flex items-center justify-between text-[13px] cursor-pointer">
-                {name}
-                <span aria-hidden="true" className="w-5 h-5 grid place-items-center rounded bg-[#EFEFEF] dark:bg-[#2A261F]">
-                  {opts[key] && <Check className="w-4 h-4 text-[#00A651]" strokeWidth={4} />}
-                </span>
-              </button>
-            ))}
-            <p className="px-2 pt-1 text-[11px] text-[#767B78]">عدد التكرار</p>
             <div role="radiogroup" aria-label="عدد التكرار" className="grid grid-cols-7 gap-1">
               {Array.from({ length: MAX_REPEATS }, (_, k) => k + 1).map((n) => (
-                <button key={n} type="button" role="radio" aria-checked={repeats === n} onClick={() => { setRepeats(n); keep(REPEATS_KEY, String(n)); }}
+                <button key={n} type="button" role="radio" aria-checked={repeats === n} onClick={() => { setRepeats(n); keep(REPEATS_KEY, String(n)); setMenu(null); }}
                   className={`aspect-square rounded grid place-items-center text-[13px] font-bold tabular-nums cursor-pointer ${repeats === n ? 'bg-[#15803D] text-white' : 'bg-[#EFEFEF] dark:bg-[#2A261F]'}`}>
                   {toArabicDigits(n)}
                 </button>
@@ -565,6 +546,27 @@ export const VisualMemoryPanel: React.FC = () => {
           {sequencing && <div className="h-[60%]" />}
         </div>
       </main>
+      <div className="shrink-0 flex items-center justify-center gap-1 text-[#111] dark:text-[#F5F1E8] text-[11px] sm:text-[12px]">
+        <span className="font-bold whitespace-nowrap">التكرار :</span>
+        {([['mic', 'أنا'], ['listen', 'القارئ']] as const).map(([key, name]) => (
+          <button key={key} type="button" role="checkbox" aria-checked={opts[key]} onClick={() => saveReadOpts({ ...opts, [key]: !opts[key] })}
+            className="h-9 px-2 sm:px-3 flex items-center gap-1.5 rounded bg-white dark:bg-[#23201B] whitespace-nowrap cursor-pointer">
+            <span aria-hidden="true" className="w-4 h-4 shrink-0 grid place-items-center border border-current">
+              {opts[key] && <Check className="w-3 h-3" strokeWidth={4} />}
+            </span>
+            {name}
+          </button>
+        ))}
+        <button type="button" aria-label="عدد التكرار" aria-haspopup="dialog" aria-expanded={!!menu}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setMenu({ bottom: window.innerHeight - r.top + 4, left: Math.max(8, Math.min(window.innerWidth - 228, r.left)) });
+          }}
+          className="h-9 px-2 sm:px-3 flex items-center gap-1.5 rounded bg-white dark:bg-[#23201B] whitespace-nowrap cursor-pointer">
+          العدد
+          <b aria-hidden="true" className="w-5 h-5 grid place-items-center border border-current tabular-nums">{toArabicDigits(repeats)}</b>
+        </button>
+      </div>
       <div className="shrink-0 flex items-center justify-center gap-1 text-[#111] dark:text-[#F5F1E8]">
         {VOICINGS.map(([id, name]) => (
           <button key={id} type="button" role="radio" aria-checked={voicing === id}
