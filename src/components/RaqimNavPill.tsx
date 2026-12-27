@@ -84,19 +84,29 @@ const Misbaha = () => (
 );
 
 /** Lama (Dec 2026): القرآن is the closed mushaf she sent; the others are line icons —
- *  ذكر فلو is her stacked files with their name tabs, كليم a microphone with the voice on both sides. */
+ *  ذكر فلو is her stacked files with their name tabs, كليم the mushaf with the voice arcs on both sides. */
 export function SectionIcon({ id }: { id: 'ayah_flow' | 'quran' | 'misbaha' | 'voice_quran' }) {
   if (id === 'quran') {
     const mask = `url(${quranBook}) center / contain no-repeat`;
     return <span aria-hidden="true" className="block" style={{ width: 21, height: 28, backgroundColor: 'currentColor', WebkitMask: mask, mask }} />;
   }
   if (id === 'misbaha') return <Misbaha />;
+  if (id === 'voice_quran') {
+    // المصحف وعن يمينه ويساره أقواس الصوت
+    const mask = `url(${quranBook}) center / contain no-repeat`;
+    return (
+      <span aria-hidden="true" className="relative block" style={{ width: 40, height: 28 }}>
+        <svg viewBox="0 0 44 28" width="40" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="absolute inset-0">
+          <path d="M34.5 8C37 11.5 37 16.5 34.5 20M38.5 4C43.5 10.5 43.5 17.5 38.5 24M9.5 8C7 11.5 7 16.5 9.5 20M5.5 4C.5 10.5.5 17.5 5.5 24" />
+        </svg>
+        <span className="absolute top-0" style={{ left: 10.5, width: 19, height: 28, backgroundColor: 'currentColor', WebkitMask: mask, mask }} />
+      </span>
+    );
+  }
   return (
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {id === 'ayah_flow' ? (
         <path d="M3.5 20.5V13h8.2l2.3-2.6h6.5v10.1zM5 9.6h5.6L12.9 7H19M6.6 6.2h3.2L12 3.7h5.4" />
-      ) : id === 'voice_quran' ? (
-        <path d="M12 3a3 3 0 0 1 3 3v5.5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7V21M2.5 7.5v4M21.5 7.5v4" />
       ) : null}
     </svg>
   );
