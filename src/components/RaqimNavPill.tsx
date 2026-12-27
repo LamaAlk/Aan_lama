@@ -166,7 +166,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
       <span role="heading" aria-level={1} aria-label={name.label} className="ms-5 shrink-0 flex items-center justify-center text-[#4D553F] dark:text-[#A9B88F]" style={{ width: NAME_W, height: WORD_H }}>
         {name.src ? <Art src={name.src} ratio={name.ratio!} h={WORD_H} /> : <span className="text-[15px] font-bold leading-none whitespace-nowrap">{name.label}</span>}
       </span>
-      <span className="ms-4 flex items-center gap-3">
+      <span className="ms-4 flex items-center gap-8">
         {MARKS.map((m) => (
           <button
             key={m.id}

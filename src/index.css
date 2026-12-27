@@ -441,7 +441,7 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
   .raqim-topbar.frost-dark .raqim-pages { flex-direction: row; align-items: center; gap: 8px; }
   .raqim-topbar.frost-dark .raqim-pages > * { margin-inline-start: 0; }
   .raqim-topbar.frost-dark .raqim-pages button { height: 22px; padding-inline: 0; }
-  .raqim-topbar.frost-dark .raqim-pages > span:not([role="heading"]) { gap: 8px; }
+  .raqim-topbar.frost-dark .raqim-pages > span:not([role="heading"]) { gap: 16px; }
   .raqim-topbar.frost-dark .raqim-pages [role="heading"] { zoom: .72; }
   /* the library's sections start at the far left, 30px in: القرآن، السبحة، الكتب، كليم، ذكر فلو, 30px apart
      (gap and order are set inside the .72 zoom — 41.7px there is 30px on screen — and the bar reads right to left) */

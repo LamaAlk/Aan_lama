@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookMarked, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FileText, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
-import { EarIcon, EyeIcon, MouthIcon } from './SenseIcons';
+import { BookMarked, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Check, FileText, Headphones, Mic, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
+import { EarIcon } from './SenseIcons';
+import { saveReadOpts, useReadOpts, type ReadOpts } from '../utils/readOpts';
 import { PageRail } from './PageRail';
 import { TESTS, type TestKind } from './TestIcons';
 import { keepPlace, keptPlace } from '../utils/place';
@@ -19,10 +20,16 @@ type KaleemMode = 'memory' | 'visual' | 'recitation' | 'test';
 
 const KALEEM_MODES: Array<{ id: KaleemMode; label: string; icon: React.ReactNode }> = [
   { id: 'memory', label: 'الذاكرة الصوتية', icon: <EarIcon /> },
-  { id: 'visual', label: 'الذاكرة البصرية', icon: <EyeIcon /> },
-  { id: 'recitation', label: 'ذاكرة النطق', icon: <MouthIcon /> },
 ];
 
+
+/** مربعات لمى بدل أيقونتي العين والنطق: تُدمج كما تُختار */
+const CHECKS: Array<{ key: keyof ReadOpts; label: string; icon: React.ReactNode }> = [
+  { key: 'mic', label: 'صوتي', icon: <Mic className="w-4 h-4" /> },
+  { key: 'listen', label: 'استماع', icon: <Headphones className="w-4 h-4" /> },
+  { key: 'ink', label: 'تلوين الخط', icon: <span className="text-[15px] leading-4 font-bold" style={{ color: '#0000FF' }}>ض</span> },
+  { key: 'mark', label: 'تلوين الخلفية', icon: <span className="px-0.5 rounded-sm text-[13px] leading-4 font-bold text-black" style={{ background: '#FFFF00' }}>ض</span> },
+];
 
 /** المتابعة: أدوات الإشراف العامة على كل أقسام كليم */
 const TOOLS = [
@@ -119,7 +126,11 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
       {icon}
     </button>
   );
-  const [kaleemMode, setKaleemMode] = useState<KaleemMode>(() => keptPlace<KaleemMode>('kaleem', 'recitation'));
+  const [kaleemMode, setKaleemMode] = useState<KaleemMode>(() => {
+    const kept = keptPlace<KaleemMode>('kaleem', 'visual');
+    return kept === 'recitation' ? 'visual' : kept;
+  });
+  const readOpts = useReadOpts();
   const [test, setTest] = useState<TestKind>(() => keptPlace<TestKind>('test', 'full'));
   useEffect(() => { keepPlace('kaleem', kaleemMode); keepPlace('test', test); }, [kaleemMode, test]);
   const [follow, setFollow] = useState(false);
@@ -139,7 +150,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
     return () => window.clearTimeout(t);
   }, [toolsShown, kaleemMode]);
   // الرجوع من الاختبارات يعيد آخر نمط حفظ كان مفتوحًا
-  const lastSense = useRef<KaleemMode>('recitation');
+  const lastSense = useRef<KaleemMode>('visual');
   if (kaleemMode !== 'test') lastSense.current = kaleemMode;
   const tools = TOOLS.map(({ id, label, short, icon }) => (
     <button key={id} type="button" aria-label={label} title={label}
@@ -161,7 +172,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   useEffect(() => {
     const onOpen = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow || e.data?.type !== 'aan:kaleem-open') return;
-      if (e.data.mode === 'test' || KALEEM_MODES.some((m) => m.id === e.data.mode)) openFromIntro.current(e.data.mode, TESTS.find((t) => t.kind === e.data.test)?.kind);
+      if (['test', 'recitation', 'visual', 'memory'].includes(e.data.mode)) openFromIntro.current(e.data.mode, TESTS.find((t) => t.kind === e.data.test)?.kind);
     };
     window.addEventListener('message', onOpen);
     return () => window.removeEventListener('message', onOpen);
@@ -210,6 +221,19 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
                   onClick={() => { setKaleemMode(id); sendMode(id); }}
                   className={`w-7 max-md:w-[min(6.6vw,28px)] h-7 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${on ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
                   {icon}
+                </button>
+              );
+            })}
+            {CHECKS.map(({ key, label, icon }) => {
+              const on = readOpts[key];
+              return (
+                <button key={key} type="button" role="checkbox" aria-checked={on} aria-label={label} title={label}
+                  onClick={() => { saveReadOpts({ ...readOpts, [key]: !on }); setKaleemMode('visual'); sendMode('visual'); }}
+                  className="w-7 max-md:w-[min(6.4vw,28px)] h-10 shrink-0 flex flex-col items-center justify-center gap-0.5 cursor-pointer text-[#1A1917]">
+                  <span aria-hidden="true" className="h-4 flex items-center">{icon}</span>
+                  <span aria-hidden="true" className="w-3 h-3 rounded-[3px] grid place-items-center" style={{ background: on ? '#15803D' : '#D4D4D4' }}>
+                    {on && <Check className="w-2.5 h-2.5" color="#fff" strokeWidth={4} />}
+                  </span>
                 </button>
               );
             })}

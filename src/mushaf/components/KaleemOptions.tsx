@@ -1,5 +1,6 @@
 /** صف الخيارات الموحد في كل أقسام كليم: خلفية رمادية وخانات بيضاء في صف واحد لا ينكسر، وما زاد يدخل في القوائم. */
 import React, { useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { SURAHS } from '../data/surahs';
 
 export type Passage = { surah: number; from: number; to: number };
@@ -41,22 +42,47 @@ const AyahField: React.FC<{ label: string; min: number; max: number; value: numb
   );
 };
 
-/** السورة، من وإلى */
-export const PassageFields: React.FC<{ passage: Passage; onChange: (p: Passage) => void }> = ({ passage, onChange }) => {
-  const count = (SURAHS.find((s) => s.number === passage.surah) ?? SURAHS[0]).ayahCount;
+/** السورة، ومن وإلى في أول سطر داخل قائمتها. وextra سطر إضافي تحتهما (القارئ) */
+export const PassageFields: React.FC<{ passage: Passage; onChange: (p: Passage) => void; extra?: React.ReactNode }> = ({ passage, onChange, extra }) => {
+  const surah = SURAHS.find((s) => s.number === passage.surah) ?? SURAHS[0];
+  const count = surah.ayahCount;
+  /** مكان القائمة تحت زرها، وnull وهي مغلقة */
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
   return (
     <>
-      <select aria-label="السورة" title="السورة" value={passage.surah}
-        onChange={(e) => {
-          const n = Number(e.target.value);
-          onChange({ surah: n, from: 1, to: (SURAHS.find((s) => s.number === n) ?? SURAHS[0]).ayahCount });
+      <button type="button" aria-label="السورة والآيات" title="السورة والآيات" aria-haspopup="dialog" aria-expanded={!!at}
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setAt({ top: r.bottom + 4, left: Math.max(8, Math.min(window.innerWidth - 228, r.right - 220)) });
         }}
-        className={`${option} shrink-0 w-[68px] sm:w-[80px]`}>
-        {SURAHS.map((s) => <option key={s.number} value={s.number}>{s.name.replace(/^سورة\s+/, '')}</option>)}
-      </select>
-      <AyahField label="من آية" min={1} max={count} value={passage.from} onChange={(n) => onChange({ ...passage, from: n, to: Math.max(n, passage.to) })} />
-      <span className="shrink-0 text-[11px] text-[#767B78]">إلى</span>
-      <AyahField label="إلى آية" min={passage.from} max={count} value={passage.to} onChange={(n) => onChange({ ...passage, to: n })} />
+        className={`${option} shrink-0 flex items-center gap-1`}>
+        {surah.name.replace(/^سورة\s+/, '')}
+        <ChevronDown aria-hidden="true" className="w-3.5 h-3.5" />
+      </button>
+      {at && (
+        <div className="fixed inset-0 z-[70]" onClick={(e) => { e.stopPropagation(); setAt(null); }}>
+          <div dir="rtl" role="dialog" aria-label="السورة والآيات" onClick={(e) => e.stopPropagation()} style={at}
+            className="absolute w-[220px] max-h-[65%] flex flex-col rounded-md bg-[#F1F1F1] dark:bg-[#1B1916] text-[#1C1917] dark:text-[#F5EFE2] shadow-2xl p-1.5 gap-1.5">
+            <div className="shrink-0 flex items-center justify-center gap-1.5 text-[11px]">
+              <span className="text-[#767B78]">من</span>
+              <AyahField label="من آية" min={1} max={count} value={passage.from} onChange={(n) => onChange({ ...passage, from: n, to: Math.max(n, passage.to) })} />
+              <span className="text-[#767B78]">إلى</span>
+              <AyahField label="إلى آية" min={passage.from} max={count} value={passage.to} onChange={(n) => onChange({ ...passage, to: n })} />
+            </div>
+            {extra}
+            <div role="listbox" aria-label="السورة" className="min-h-0 overflow-y-auto rounded-md bg-white dark:bg-[#23201B]">
+              {SURAHS.map((s) => (
+                <button key={s.number} type="button" role="option" aria-selected={s.number === passage.surah}
+                  ref={s.number === passage.surah ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined}
+                  onClick={() => onChange({ surah: s.number, from: 1, to: s.ayahCount })}
+                  className={`block w-full text-right px-3 py-1.5 text-[13px] cursor-pointer ${s.number === passage.surah ? 'bg-[#2F6F6A] text-white' : ''}`}>
+                  {s.name.replace(/^سورة\s+/, '')}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

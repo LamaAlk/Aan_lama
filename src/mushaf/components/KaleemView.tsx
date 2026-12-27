@@ -4,7 +4,8 @@ import { MushafBookmark } from './BookmarkPopover';
 import { KaleemRecitationPanel, type RecitationKind } from './KaleemRecitationPanel';
 import { VoiceMemoryPanel } from './VoiceMemoryPanel';
 import { KaleemFollowUp } from './KaleemFollowUp';
-import { ADVANCE_KEY, VisualMemoryPanel } from './VisualMemoryPanel';
+import { loadReadOpts, saveReadOpts } from '../../utils/readOpts';
+import { VisualMemoryPanel } from './VisualMemoryPanel';
 
 export type KaleemMode = 'memory' | 'visual' | 'recitation' | 'test';
 
@@ -26,7 +27,6 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
   onSaveAsDhikr,
 }) => {
   const [intro, setIntro] = useState(() => { try { return !localStorage.getItem(INTRO_KEY); } catch { return true; } });
-  const [visualKey, setVisualKey] = useState(0);
   const closeIntro = () => {
     setIntro(false);
     try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* private window */ }
@@ -35,10 +35,8 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
     closeIntro();
     if (t === 'touch') { onOpenQuranPage(currentQuranPage); return; }
     const [next, by] = t.startsWith('test:') ? ['test', ''] : t.split('-');
-    if (by) {
-      try { localStorage.setItem(ADVANCE_KEY, by); } catch { /* private window */ }
-      setVisualKey((k) => k + 1);
-    }
+    // أنماط المقدمة البصرية تضبط مربعي «صوتي» و«استماع»
+    if (by) saveReadOpts({ ...loadReadOpts(), mic: by === 'voice', listen: by === 'listen' });
     // الأزرار في شريط «آن»، فهو الذي يبدّل القسم
     window.parent?.postMessage({ type: 'aan:kaleem-open', mode: next, test: t.startsWith('test:') ? t.slice(5) : undefined }, window.location.origin);
   };
@@ -50,7 +48,7 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
       {mode === 'memory' ? (
         <VoiceMemoryPanel />
       ) : mode === 'visual' ? (
-        <VisualMemoryPanel key={visualKey} />
+        <VisualMemoryPanel />
       ) : (
         <KaleemRecitationPanel
           key={mode === 'test' ? test : 'echo'}
