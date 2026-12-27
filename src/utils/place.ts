@@ -8,7 +8,7 @@ const switched = (() => {
 })();
 const atOpen = switched ? read() : {};
 
-/** يُستدعى قبل فتح وضعية الجوال أو الرجوع منها */
+/** يُستدعى قبل فتح وضعية الجوال أو الرجوع منها، وقبل زر تحديث الصفحة */
 export const markPlaceSwitch = () => { try { sessionStorage.setItem(SWITCHED, String(Date.now())); } catch { /* private window */ } };
 /** القيمة المحفوظة إن كان الفتح انتقالًا بين الوضعيتين، وإلا القيمة المعتادة */
 export const keptPlace = <T,>(key: string, usual: T): T => (key in atOpen ? (atOpen[key] as T) : usual);
