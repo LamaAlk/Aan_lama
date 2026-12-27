@@ -1,10 +1,10 @@
 /**
- * فتح جزء من الرف: الحركة كلها بحجم صفحة المصحف، ورقتها اليسرى في موضع الصفحة نفسه والغلاف ينفتح
- * خارج الشاشة، وبعدها يظهر النص وباقي الأدوات وهي تصغر إلى مقاسها.
+ * فتح جزء من الرف: يبدأ بحجمه العادي ويكبر مع انفتاح الورق، حتى تقع ورقته اليسرى في موضع صفحة المصحف
+ * والغلاف خارج الشاشة، وبعدها يظهر النص وباقي الأدوات وهي تصغر إلى مقاسها.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { PART_STARTS } from '../../utils/khatmaSchedule';
-import { FlowOpening } from './FlowOpening';
+import { FlowOpening, OPEN_MS } from './FlowOpening';
 import { JUZ_EVENT, JuzFace } from './JuzShelf';
 import './flow-leather.css';
 
@@ -93,8 +93,9 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
   if (juz === null) return null;
   return (
     <div ref={overlay} data-juz-arrival className="fixed inset-0 z-[80] overflow-hidden bg-[#77736c]">
+      {/* يبدأ بحجمه العادي ويكبر ٥٠٪ مع انفتاح الورق حتى يطابق الصفحة */}
       {spot && (
-        <div className="absolute" style={spot}>
+        <div className="absolute" style={{ ...spot, animation: `aan-juz-grow ${OPEN_MS}ms cubic-bezier(.45,.05,.35,1) both` }}>
           <FlowOpening w={spot.width} h={spot.height} spread={false} color="#f4f1ea" title="" count={0} thick={8} flap={0} plain
             face={<JuzFace i={juz} w={spot.width} />} left={<div className="flow-sheet absolute inset-0" />} right={null}
             onDone={() => setOpened(true)} />

@@ -49,3 +49,6 @@
 .aan-tip { position: absolute; top: 40px; z-index: 5; padding: 5px 9px 4px; border-radius: 7px; background: #1b1916; color: #f3efe7; font-size: 11px; line-height: 1.35; white-space: nowrap; box-shadow: 0 4px 10px rgba(0, 0, 0, .35); opacity: 0; pointer-events: none; transition: opacity .15s ease; }
 .aan-tip[data-on], .aan-tool:focus-visible .aan-tip { opacity: 1; }
 @media (hover: hover) { .aan-tool:hover .aan-tip { opacity: 1; transition-delay: .25s; } }
+
+/* فتح جزء القرآن: من حجمه العادي إلى ١٫٥ ضعفه */
+@keyframes aan-juz-grow { from { scale: .6667; } to { scale: 1; } }
