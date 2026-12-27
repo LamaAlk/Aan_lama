@@ -45,7 +45,7 @@ function CoverFace({ w, h, top, color, title, count }: { w: number; h: number; t
   );
 }
 
-export function FlowOpening({ w, h, spread, color, title, count, thick, left, right, onDone, flap, onFlap, side, closing }: {
+export function FlowOpening({ w, h, spread, color, title, count, thick, left, right, onDone, flap, onFlap, side, closing, face, plain }: {
   w: number;
   h: number;
   spread: boolean;
@@ -67,6 +67,10 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
   side?: React.ReactNode;
   /** الإغلاق: نفس حركة الفتح تمشي للخلف، من آخرها أو من حيث وصلت */
   closing?: boolean;
+  /** وجه غلاف بديل (أجزاء القرآن) */
+  face?: React.ReactNode;
+  /** بلا حلقات التجليد */
+  plain?: boolean;
 }) {
   // ضمانة: لا يبقى الدفتر مخفيًا لو لم يصل حدث نهاية الحركة
   useEffect(() => {
@@ -132,7 +136,7 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
         {/* الغلاف: جلد ينثني عند الكعب ويلحق طرفه، وباطنه عليه ورقة */}
         <div className="lt-root absolute" style={{ left: -out, top, transformStyle: 'preserve-3d', '--z0': `${(LEAVES + 1) * 0.8 + 1}px` } as React.CSSProperties}>
           <LeatherSheet motion={cover} h={tall} ms={OPEN_MS} edge={edge}
-            front={<CoverFace w={w} h={h} top={-top} color={color} title={title} count={count} />}
+            front={face ?? <CoverFace w={w} h={h} top={-top} color={color} title={title} count={count} />}
             back={(
               <div className="absolute inset-0 overflow-hidden">
                 {/* الباطن قطعة واحدة على عرض الدفتر كله، وهذا نصفها الأيمن */}
@@ -157,7 +161,7 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
         )}
 
         <div className="aan-o-rings absolute inset-0" style={{ transform: `translateZ(${(LEAVES + 3) * 0.8}px)` }}>
-          <BinderRings w={w} from={spineX - u * 0.95} to={spineX + u * (spread ? 0.95 : 1.45)} />
+          {!plain && <BinderRings w={w} from={spineX - u * 0.95} to={spineX + u * (spread ? 0.95 : 1.45)} />}
         </div>
       </div>
     </div>

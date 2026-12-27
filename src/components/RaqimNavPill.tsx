@@ -114,7 +114,6 @@ export function SectionIcon({ id }: { id: 'ayah_flow' | 'quran' | 'misbaha' | 'v
 
 type LibraryPick = 'ayah_flow' | 'quran' | 'voice_quran' | 'misbaha' | 'voice_misbaha' | 'dhikr';
 const LIBRARY_SECTIONS: Array<{ id: 'ayah_flow' | 'quran' | 'misbaha' | 'voice_quran'; label: string }> = [
-  { id: 'ayah_flow', label: 'ذكر فلو' },
   { id: 'quran', label: 'القرآن' },
   { id: 'misbaha', label: 'السبحة' },
   { id: 'voice_quran', label: 'كليم — التسميع' },

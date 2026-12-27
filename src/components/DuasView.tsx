@@ -1309,6 +1309,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
         <div className="relative z-10 flex-1 min-w-0 min-h-0 overflow-hidden">
           <AyahFlowCanvas
             ref={flowCanvasRef}
+            onOpenPage={onJumpToPage}
             onRecord={(itemId, title, delta) => onUpdateState((prev) => ({ ...prev, sessions: recordDaily(prev.sessions || [], `flow_${itemId}`, title, delta, 'ذكر فلو') }))}
             flowState={ayahFlowState}
             onChangeFlowState={handleUpdateAyahFlow}

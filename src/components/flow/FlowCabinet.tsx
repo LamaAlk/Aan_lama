@@ -6,6 +6,7 @@
 import React, { useRef } from 'react';
 import { BOOK_RATIO, DEFAULT_COVER, inkOn } from './FlowLayers';
 import { COVER_RELIEF, LEATHERS } from './FlowLeather';
+import { JuzShelf } from './JuzShelf';
 import leatherGrain from '../../assets/flow/leather-grain.webp';
 import type { Shelf, ShelfBook } from './FlowShelf';
 
@@ -27,7 +28,7 @@ function wrap(name: string, max: number): string[] {
   return out;
 }
 
-export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, onHold, bookProps }: {
+export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage, onPick, onHold, bookProps, onOpenPage }: {
   w: number;
   h: number;
   books: ShelfBook[];
@@ -40,6 +41,8 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
   /** ضغط مطول أو زر الفأرة الأيمن */
   onHold: (id: string) => void;
   bookProps?: (id: string) => React.HTMLAttributes<HTMLElement>;
+  /** به يظهر رف الأجزاء في الرف الثاني */
+  onOpenPage?: (page: number) => void;
 }) {
   const timer = useRef(0), held = useRef(false);
   const letGo = () => window.clearTimeout(timer.current);
@@ -51,12 +54,15 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
     : { x: 0, y: 0, w, h, top: 66, bottom: h - 76 };
   const count = wide ? 5 : 4;
   const pitch = (box.bottom - box.top) / count;
-  const pages = Math.max(1, Math.ceil(shelves.length / count));
+  // الرف الثاني للأجزاء الثلاثين، ورفوف الدفاتر من حوله
+  const juz = onOpenPage ? 1 : -1;
+  const pages = Math.max(1, Math.ceil((shelves.length + (onOpenPage ? 1 : 0)) / count));
   const at = Math.min(page, pages - 1);
   const left = box.x + FRAME, right = box.x + box.w - FRAME;
 
   const rows = Array.from({ length: count }, (_, row) => {
-    const shelf = shelves[at * count + row];
+    const slot = at * count + row;
+    const shelf = slot === juz ? undefined : shelves[juz >= 0 && slot > juz ? slot - 1 : slot];
     const yb = box.top + pitch * (row + 1) - BOARD_H - 14; // سطح الرف، وتحته اللوح
     const room = pitch - BOARD_H - 22;
     const here = shelf ? books.filter((b) => home(b) === shelf.id) : [];
@@ -154,6 +160,12 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
         <rect x="0" y="0" width={w} height="120" fill="url(#cab-edge-top)" pointerEvents="none" />
         <rect x="0" y={h - 120} width={w} height="120" fill="url(#cab-edge-bottom)" pointerEvents="none" />
       </svg>
+
+      {onOpenPage && at === 0 && (() => {
+        const room = pitch - BOARD_H - 22;
+        const height = Math.round(Math.min(room * 0.9, (right - left - 46) / 4 / BOOK_RATIO));
+        return <JuzShelf left={left} width={right - left} bottom={box.top + pitch * 2 - BOARD_H - 14} height={height} screenW={w} onOpenPage={onOpenPage} />;
+      })()}
 
       {pages > 1 && (
         <div className="absolute flex items-center justify-center gap-4" style={{ top: box.bottom - 10, left: box.x, width: box.w }}>

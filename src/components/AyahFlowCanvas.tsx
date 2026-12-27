@@ -93,6 +93,8 @@ interface AyahFlowCanvasProps {
   onOpenVerseInQuran?: (surahNumber: number, ayahNumber: number) => void;
   /** ما عُدّ أو تُلي من البطاقة، ليُسجَّل في يومه بلوحة الإحصاءات */
   onRecord?: (itemId: string, title: string, delta: number) => void;
+  /** فتح صفحة المصحف من رف الأجزاء */
+  onOpenPage?: (page: number) => void;
 }
 
 interface QueueEntry {
@@ -260,6 +262,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       onPlaybackChange,
       onOpenVerseInQuran,
       onRecord,
+      onOpenPage,
     },
     ref
   ) => {
@@ -1230,6 +1233,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         {shareNode && <CardShareDialog node={shareNode} onClose={() => setShareNode(null)} />}
         {/* رف الدفاتر */}
         <FlowShelf
+          onOpenPage={onOpenPage}
           books={nodes.map((n, i) => ({ id: n.id, name: groupLabel(n.title, i + 1), count: n.items.length, color: greyOf(n.color, n.id), shelfId: n.shelfId }))}
           shelves={flowState.shelves?.length ? flowState.shelves : DEFAULT_SHELVES}
           onMove={(id, shelfId) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === id ? { ...n, shelfId } : n)) }))}

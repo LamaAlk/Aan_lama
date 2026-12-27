@@ -633,8 +633,10 @@ export default function App() {
           setActiveTab('outputs');
         }}
         onSelectLibrary={() => {
+          // محفوظ يبدأ برف الدفاتر والأجزاء
           setIsImmersive(false);
-          setInputsSubTab('quran');
+          setInputsSubTab('duas');
+          requestLibrarySection('ayah_flow');
           setActiveTab('inputs');
         }}
         isImmersive={isImmersive}
