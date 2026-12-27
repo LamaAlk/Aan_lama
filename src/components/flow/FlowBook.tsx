@@ -330,11 +330,10 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
           style={{ width: size.w * step, '--slide': `${Math.max(0, (window.innerWidth - size.w) / 2 - 6)}px`, '--open-ms': `${OPEN_MS}ms` } as React.CSSProperties}>
           {strapped && (
             <>
-              <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -10, height: size.h + 20, borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', ...smoothBackground(color) }} />
-              <div className="aan-strap-in absolute top-0 flex items-center justify-center gap-1.5" style={{ left: -STRAP, width: STRAP, height: size.h, color: inkOn(color) }}>
+              <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -30, height: size.h + 40, borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', ...smoothBackground(color) }} />
+              <div className="aan-strap-in absolute flex items-center justify-center gap-1.5" style={{ left: -STRAP, width: STRAP, top: -20, height: size.h + 20, color: inkOn(color) }}>
                 {/* العناوين والفهرس: الورقة المفتوحة في وسط الحاوية */}
-                <div className="w-[100px] h-full min-h-0 flex flex-col items-center justify-center gap-1.5">
-                {above}
+                <div className="w-[100px] h-full min-h-0 flex flex-col items-center justify-start gap-1.5">
                 <nav ref={list} dir="rtl" aria-label="الفهرس" className="aan-index relative w-[100px] shrink-0 overflow-y-auto overscroll-contain rounded-lg bg-black/20 font-alexandria"
                   style={{ height: LIST_H, paddingBlock: (LIST_H - ROW_H) / 2 }}>
                   {[{ key: '', label: 'الفهرس', count: undefined }, ...cards].map((c) => {
@@ -342,10 +341,10 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
                     return (
                       <button key={c.key || 'index'} type="button" data-on={on || undefined} aria-current={on ? 'page' : undefined} title={c.label}
                         onClick={() => (c.key ? jump.current(c.key) : go(0))} style={{ height: ROW_H }}
-                        className={`w-full px-1 flex flex-col items-center justify-center leading-tight cursor-pointer ${on ? 'bg-white/90 text-[#1B1A18]' : ''}`}>
+                        className={`w-full px-1 flex flex-col items-center justify-center leading-tight cursor-pointer ${on ? 'bg-black text-white' : ''}`}>
                         <span className="w-full truncate text-center" style={{ fontSize: 10.5 }}>{c.label}</span>
                         {c.count && (
-                          <span className={`tabular-nums font-bold ${done ? (on ? 'text-[#12813A]' : 'text-[#4ADE80]') : 'opacity-70'}`} style={{ fontSize: 10 }}>
+                          <span className={`tabular-nums font-bold ${done ? 'text-[#4ADE80]' : 'opacity-70'}`} style={{ fontSize: 10 }}>
                             <bdi dir="ltr">{toAr(c.count.n)}/{toAr(c.count.total)}</bdi>{done && ' ✓'}
                           </span>
                         )}
@@ -354,6 +353,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
                   })}
                 </nav>
                 {below}
+                {above}
                 </div>
                 {strap}
               </div>

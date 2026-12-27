@@ -1398,7 +1398,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         <div dir="rtl" role="listbox" aria-label="قائمة القرّاء" className="aan-index w-[100px] flex-1 min-h-[40px] max-h-[96px] overflow-y-auto overscroll-contain rounded-lg bg-black/20 font-alexandria">
                           {activeGroupReciters.map((r) => (
                             <button key={r.id} type="button" role="option" aria-selected={r.id === startReciterForPlayback.id} title={r.nameAr} onClick={() => setSelectedReciter(r.id)}
-                              className={`w-full h-6 px-1 truncate text-center cursor-pointer ${r.id === startReciterForPlayback.id ? 'bg-white/90 text-[#1B1A18]' : ''}`} style={{ fontSize: 10 }}>
+                              className={`w-full h-6 px-1 truncate text-center cursor-pointer ${r.id === startReciterForPlayback.id ? 'bg-black text-white' : ''}`} style={{ fontSize: 10 }}>
                               {r.nameAr}
                             </button>
                           ))}
