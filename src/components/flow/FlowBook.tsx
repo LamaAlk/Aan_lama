@@ -5,6 +5,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PageFlip } from 'page-flip';
 import { BinderBar, BinderRings, Holes } from './FlowBinder';
+import { EMAIL_FOOT, EmailFoot } from './EmailLine';
 import { FlowIndex } from './FlowIndex';
 import { LEATHERS, LeatherRecess } from './FlowLeather';
 import { BOOK_RATIO, DEFAULT_COVER, NOTEBOOK_W, inkOn, smoothBackground } from './FlowLayers';
@@ -404,7 +405,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
           style={{ width: size.w * step, '--slide': `${size.slide}px`, '--open-ms': `${OPEN_MS}ms` } as React.CSSProperties}>
           {strapped && (
             <>
-              <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -lip, height: size.h + 10 + lip, borderRadius: spread ? 10 : '10px 0 0 10px', zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', visibility: moving ? 'hidden' : undefined, ...smoothBackground(color) }} />
+              <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -lip, height: size.h + 10 + EMAIL_FOOT + lip, borderRadius: spread ? 10 : '10px 0 0 10px', zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', visibility: moving ? 'hidden' : undefined, ...smoothBackground(color) }} />
               {tall ? (
                 <div dir="ltr" className="aan-strap-in absolute pointer-events-none" style={{ left: -STRAP, width: STRAP + size.w, top: 0, height: size.h, zIndex: 40, visibility: moving ? 'hidden' : undefined }}>
                   {strap?.(false, { kx, ky })}
@@ -439,6 +440,10 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
               </div>
               {/* السبحة أسفل اللسان، وتنفتح معه (FlowOpening) */}
               {below && <div className="absolute" style={{ left: -STRAP, top: tallyAt - boxW * 0.06, visibility: moving ? 'hidden' : undefined }}>{tally}</div>}
+              {/* هامش سفلي فيه إيميل لمى */}
+              <div className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: size.h + 10, zIndex: 40, visibility: moving ? 'hidden' : undefined }}>
+                <EmailFoot width={STRAP + size.w * step} color={color} light={light} />
+              </div>
               {/* ألوان الجلد: حبّات بيضاوية عمودية في الممر بين الفهرس والورق، فوق السبحة */}
               {onColor && (
                 <div dir="ltr" className="aan-strap-in absolute flex flex-col items-center" style={{ left: -STRAP + (tall ? 89 * kx : 10 + face), width: tall ? 20 * kx : STRAP - 10 - face - edgeW, top: tall ? 315 * ky : Math.round(size.h * 0.76) - 36, visibility: moving ? 'hidden' : undefined }}>
@@ -473,7 +478,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
           </div>
           {moving && (
             <FlowOpening w={size.w} h={size.h} spread={spread} color={color} title={title} count={cards.length} thick={thick}
-              left={page(spread ? at + 1 : at)} right={spread ? page(at) : null} side={tall ? null : tongues} closing={closing} onDone={() => (closing ? onClosed?.() : setOpening(false))} flap={strapped ? STRAP : 0} lip={lip}
+              left={page(spread ? at + 1 : at)} right={spread ? page(at) : null} side={tall ? null : tongues} closing={closing} onDone={() => (closing ? onClosed?.() : setOpening(false))} flap={strapped ? STRAP : 0} lip={lip} foot={10 + EMAIL_FOOT}
               onFlap={strapped ? <><div className="absolute left-0" style={{ top: nookTop + lip }}>{hollow}</div>{below && <div className="absolute left-0" style={{ top: tallyAt - boxW * 0.06 + lip }}>{tally}</div>}</> : null} />
           )}
         </div>

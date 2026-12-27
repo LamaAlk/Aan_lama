@@ -7,6 +7,9 @@ const GROUPS = ['سور', 'آيات', 'ذكر', 'أدعية', 'ملاحظات'];
 export const isZikr = (text: string) =>
   /^(سبحان|الحمد لله|لا اله|لا إله|الله اكبر|الله أكبر|استغفر|أستغفر|لا حول|بسم الله|اللهم صل)/.test(text.replace(/[\u064B-\u065F\u0670]/g, '').replace(/^[\s«"(]+/, ''));
 
+/** الاسم بلا أرقام الآيات التي بين القوسين */
+const bare = (label: string) => label.replace(/\s*\([^()]*\)\s*$/, '') || label;
+
 export interface IndexCard { key: string; label: string; group: string; count?: { n: number; total: number } }
 
 export function FlowIndex({ cards, shownKey, height, onPick }: { cards: IndexCard[]; shownKey: string; height: number; onPick: (key: string) => void }) {
@@ -50,7 +53,7 @@ export function FlowIndex({ cards, shownKey, height, onPick }: { cards: IndexCar
               const on = c.key === shownKey, done = !!c.count && c.count.n >= c.count.total;
               return (
                 <button key={c.key} type="button" data-on={on || undefined} aria-current={on ? 'page' : undefined} title={c.label} onClick={() => onPick(c.key)} className={`${rowClass(on)} h-6`}>
-                  <span className="min-w-0 truncate">{c.label}</span>
+                  <span className="min-w-0 truncate">{bare(c.label)}</span>
                   {done && <span className="shrink-0 text-[#4ADE80]">✓</span>}
                 </button>
               );

@@ -38,8 +38,8 @@ const TURN = 170;
 /** الفراغ بين كل جزء وجاره، وهامش الصف من طرفي الرف */
 const GAP = 5, SIDE = 16;
 
-/** وقفة الرف وهو متروك: أجزاء ملفوفة قليلًا تشد الفضول (رقم الجزء من صفر: مقدار لفته) */
-const REST: Record<number, number> = { 7: 1, 8: 0.62, 9: 0.25, 10: 0.18 };
+/** وقفة الرف وهو متروك: كتب الاستعراض ثلاثة، واحد أمامي واثنان بزاوية (رقم الجزء من صفر: مقدار لفته) */
+const REST: Record<number, number> = { 7: 1, 8: 0.25, 9: 0.18 };
 const rest = (i: number) => REST[i] || 0;
 const REST_SUM = Object.values(REST).reduce((a, b) => a + b, 0);
 
@@ -130,7 +130,7 @@ export function JuzShelf({ left, width, bottom, height }: {
 
   useEffect(() => { draw.current(); }, [spineW, faceW, height]);
   useEffect(() => {
-    const away = (e: PointerEvent) => { if (!row.current?.contains(e.target as Node)) { st.current.from = null; if (st.current.on >= 0) face(-1, st.current.to); } };
+    const away = (e: PointerEvent) => { if (!row.current?.contains(e.target as Node)) { st.current.from = null; if (st.current.on >= 0) face(-1, 0); } };
     window.addEventListener('pointerdown', away);
     return () => { window.removeEventListener('pointerdown', away); cancelAnimationFrame(st.current.raf); st.current.raf = 0; };
   }, [height, width]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -150,7 +150,7 @@ export function JuzShelf({ left, width, bottom, height }: {
         pass(d);
         if (s.on !== was) s.enter = !touch;
       }}
-      onPointerLeave={(e) => { if (e.pointerType === 'mouse') { st.current.from = null; face(-1, st.current.to); } }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') { st.current.from = null; face(-1, 0); } }}
       onWheel={(e) => {
         const s = st.current, d = dist(e.clientX);
         s.to = Math.max(0, Math.min(step * N - GAP + more - view, s.to + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? -e.deltaX : e.deltaY)));

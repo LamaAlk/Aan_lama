@@ -46,7 +46,7 @@ function CoverFace({ w, h, top, color, title, count }: { w: number; h: number; t
   );
 }
 
-export function FlowOpening({ w, h, spread, color, title, count, thick, left, right, onDone, flap, onFlap, side, closing, face, plain, ms = OPEN_MS, lip = 29 }: {
+export function FlowOpening({ w, h, spread, color, title, count, thick, left, right, onDone, flap, onFlap, side, closing, face, plain, ms = OPEN_MS, lip = 29, foot = 10 }: {
   w: number;
   h: number;
   spread: boolean;
@@ -76,6 +76,8 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
   ms?: number;
   /** ارتفاع الجلد فوق الورق حين يكون له لسان */
   lip?: number;
+  /** ارتفاع الجلد تحت الورق حين يكون له لسان */
+  foot?: number;
 }) {
   // ضمانة: لا يبقى الدفتر مخفيًا لو لم يصل حدث نهاية الحركة
   useEffect(() => {
@@ -102,7 +104,7 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
   const blank = <div className="flow-sheet absolute inset-0" />;
   const spineX = w;
   // الغلاف واللسان والظهر قطعة جلد واحدة بارتفاع واحد. out: بروزها عن الورق
-  const out = 9, top = flap ? -lip : -8, tall = h + (flap ? lip + 10 : 20), piece = flap + w * (spread ? 2 : 1) + (spread ? out : 0);
+  const out = 9, top = flap ? -lip : -8, tall = h + (flap ? lip + foot : 20), piece = flap + w * (spread ? 2 : 1) + (spread ? out : 0);
   /** الظهر يدخل تحت جذر اللسان فلا يبان بينهما خط */
   const tuck = flap ? 4 : 0;
   const cover = useMemo(() => coverMotion(w + out), [w]);
