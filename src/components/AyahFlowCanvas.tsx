@@ -1452,7 +1452,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                             <div className="shrink-0 h-[15%] flex items-end justify-center pb-1">
                               <PageTitle title={title || autoTitle(item.text) || FLOW_KIND_LABEL[cardKind]} onSave={(t) => patchItem(node.id, item.id, { title: t })} />
                             </div>
-                            <div className={`flex-1 min-h-0 flex flex-col ${isCover ? '' : `aan-ruled ${isExtra ? 'aan-ruled-x' : ''}`}`}>
+                            <div className={`mt-[26px] flex-1 min-h-0 flex flex-col ${isCover ? '' : `aan-ruled ${isExtra ? 'aan-ruled-x' : ''}`}`}>
                             <div dir="rtl" className="flex-1 min-h-0 overflow-hidden flex items-start">
                             <div className={`w-full flex items-center justify-center gap-1.5 ${isCover ? 'h-full' : ''}`}>
                               {isCover ? (

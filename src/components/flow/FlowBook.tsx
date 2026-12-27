@@ -12,7 +12,7 @@ import { FlowOpening, OPEN_MS } from './FlowOpening';
 const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 /** مساحة النص في الورقة: العنوان ١٥٪، الإعدادات ٧٪ وتحتها ٧ بكسل، وعلى الجانبين الهوامش وقوسا الآية */
 const textWidth = (w: number) => Math.round(w * 0.79) - 38;
-const textHeight = (h: number) => Math.floor((h - 7) * 0.78) - 8;
+const textHeight = (h: number) => Math.floor((h - 7) * 0.78) - 34;
 const FLIP_MS = 1400;
 /** مساحة الغلاف يسار الدفتر، وارتفاع حاوية الفهرس */
 const STRAP = 150, LIST_H = 150;
