@@ -490,7 +490,8 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
   /* صف الحواس بمقاسات تصميم لمى: لوحة 1871×297، ودائرة الحساب 244 على بعد 16 من اليمين و21 عن الصف */
   aside[aria-label="الشريط الجانبي"]:has(.kaleem-senses) { --u: calc((100vw - 16px) / 1871); height: calc(297 * var(--u)); padding: 0 calc(16 * var(--u)) 0 0; gap: calc(21 * var(--u)); }
   aside[aria-label="الشريط الجانبي"]:has(.kaleem-senses) > div .raqim-avatar { width: calc(244 * var(--u)); height: calc(244 * var(--u)); font-size: calc(38 * var(--u)); }
-  aside[aria-label="الشريط الجانبي"]:has(.kaleem-senses) > div > div.relative { margin: 0; }
+  aside[aria-label="الشريط الجانبي"]:has(.kaleem-senses) > div > div.relative { margin: 0; top: calc(-3 * var(--u)); }
+  aside[aria-label="الشريط الجانبي"]:has(.kaleem-senses) > div:has(.raqim-avatar) > :not(.relative) { display: none; }
   aside[aria-label="الشريط الجانبي"]:has(.kaleem-senses) .kaleem-swap { padding: 0; gap: 0; }
   /* لمى: الإعدادات الثابتة صغيرة، وبعدها خط */
   aside[aria-label="الشريط الجانبي"] > div button[aria-label*="ملء الشاشة"], aside[aria-label="الشريط الجانبي"] > div button[aria-label="تراجع"] { zoom: 1; width: 24px; height: 24px; }
