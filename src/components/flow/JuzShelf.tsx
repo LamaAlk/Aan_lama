@@ -5,10 +5,11 @@ import spine from '../../assets/juz/spine.webp';
 import { PART_STARTS } from '../../utils/khatmaSchedule';
 import { FlowOpening } from './FlowOpening';
 
-export const JUZ_NAMES = ['الم', 'سيقول', 'تلك الرسل', 'لن تنالوا', 'والمحصنات', 'لا يحب الله', 'وإذا سمعوا', 'ولو أننا', 'قال الملأ', 'واعلموا',
-  'يعتذرون', 'وما من دابة', 'وما أبرئ', 'ربما', 'سبحان الذي', 'قال ألم', 'اقترب للناس', 'قد أفلح', 'وقال الذين', 'أمّن خلق',
-  'اتل ما أوحي', 'ومن يقنت', 'وما لي', 'فمن أظلم', 'إليه يرد', 'حم', 'قال فما خطبكم', 'قد سمع الله', 'تبارك', 'عمّ'];
-const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+/** ما له اسم مشهور يُكتب باسمه، والباقي برقمه كتابةً */
+const ORDINALS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر',
+  'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر', 'السادس عشر', 'السابع عشر', 'الثامن عشر', 'التاسع عشر', 'العشرون',
+  'الحادي والعشرون', 'الثاني والعشرون', 'الثالث والعشرون', 'الرابع والعشرون', 'الخامس والعشرون'];
+export const JUZ_NAMES = [...ORDINALS.map((n) => `الجزء ${n}`), 'جزء الأحقاف', 'جزء الذاريات', 'جزء قد سمع', 'جزء تبارك', 'جزء عمّ'];
 /** نسبة عرض رسمة الغلاف إلى طولها */
 const ART = 670 / 969;
 
@@ -18,8 +19,7 @@ function Face({ i, w }: { i: number; w: number }) {
     <div className="absolute inset-0 bg-white">
       <img src={front} alt="" draggable={false} className="absolute inset-0 w-full h-full" />
       <div dir="rtl" className="absolute inset-x-[10%] top-[46%] text-center text-black font-quran" style={{ lineHeight: 1.7 }}>
-        <div style={{ fontSize: Math.max(10, w * 0.145) }}>{JUZ_NAMES[i]}</div>
-        <div className="font-tajawal" style={{ fontSize: Math.max(8, w * 0.085) }}>الجزء {toAr(i + 1)}</div>
+        <div style={{ fontSize: Math.max(10, w * 0.125) }}>{JUZ_NAMES[i]}</div>
       </div>
     </div>
   );
@@ -51,7 +51,7 @@ export function JuzShelf({ left, width, bottom, height, screenW, onOpenPage }: {
         }}
         onClickCapture={(e) => { if (drag.current?.moved) { e.stopPropagation(); drag.current = null; } }}>
         {JUZ_NAMES.map((name, i) => (
-          <button key={i} type="button" role="listitem" aria-label={`الجزء ${toAr(i + 1)}: ${name}`} onClick={() => setOpening(i)}
+          <button key={i} type="button" role="listitem" aria-label={name} onClick={() => setOpening(i)}
             className="relative shrink-0 flex cursor-pointer" dir="ltr" style={{ width: faceW + spineW, height, boxShadow: '0 3px 5px rgba(0,0,0,.28)' }}>
             <span className="relative block h-full" style={{ width: faceW }}><Face i={i} w={faceW} /></span>
             <img src={spine} alt="" draggable={false} className="h-full" style={{ width: spineW }} />
