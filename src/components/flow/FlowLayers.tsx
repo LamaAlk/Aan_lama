@@ -50,10 +50,10 @@ const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨�
 
 export const DEFAULT_COVER = '#3a3a3d';
 /** أغلفة الدفاتر: الجلد الأسود والبني والأبيض، ثم درجات الرمادي */
-export const BOOK_COLORS = [LEATHER_BLACK, LEATHER_BROWN, LEATHER_WHITE, '#e4e4e2', '#bdbdbd', '#8e8e91', '#636367', DEFAULT_COVER, '#222224'];
+export const BOOK_COLORS = [LEATHER_BLACK, LEATHER_BROWN, LEATHER_WHITE];
 /** اللون المحفوظ إن كان منها، وإلا رمادي رسمي ثابت لكل دفتر */
 export const greyOf = (color: string | undefined, id: string) =>
-  color && BOOK_COLORS.includes(color) ? color : ['#222224', DEFAULT_COVER, '#636367', '#8e8e91'][[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 4];
+  color && BOOK_COLORS.includes(color) ? color : BOOK_COLORS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % BOOK_COLORS.length];
 /** جلد الغلاف بلونه؛ الضوء والحبيبات فوق اللون */
 export const coverBackground = (color: string, angle = 170): React.CSSProperties => leatherOutside(color) ?? ({
   backgroundColor: color,

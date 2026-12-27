@@ -106,7 +106,7 @@ export function FlowShelf({ books, shelves, selectedId, onSelect, onOpen, onColo
           <div key={pulled.id} className="cursor-pointer" onClick={(e) => { if (!(e.target as HTMLElement).closest('button,input')) onOpen(pulled.id); }}>
             <Pulled book={pulled} width={pulledW}>{renderCover(pulled.id)}</Pulled>
           </div>
-          <Swatches label="لون الدفتر" colors={BOOK_COLORS} value={pulled.color || DEFAULT_COVER} onPick={(c) => onColor(pulled.id, c)} />
+          <Swatches label="لون الدفتر" colors={BOOK_COLORS} value={pulled.color || BOOK_COLORS[0]} onPick={(c) => onColor(pulled.id, c)} />
           <div className="max-md:hidden flex items-center gap-4 font-alexandria text-[13px] text-[#4A4742] dark:text-[#CFC8BA]">
             <label className="flex items-center gap-1">
               الرف
