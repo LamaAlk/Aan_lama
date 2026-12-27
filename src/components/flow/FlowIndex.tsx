@@ -1,8 +1,7 @@
-/** فهرس الغلاف: أقسام تُطوى (سور، آيات، ذكر، أدعية) حسب الموجود، وأمام كل قسم عدده ورقم أول صفحة */
+/** فهرس الغلاف: أقسام تُطوى (سور، آيات، ذكر، أدعية) حسب الموجود، بأسمائها بلا أرقام صفحات */
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
-const toAr = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 const GROUPS = ['سور', 'آيات', 'ذكر', 'أدعية', 'ملاحظات'];
 /** الذكر: ما يبدأ بتسبيح أو تحميد أو تهليل أو تكبير أو استغفار أو صلاة على النبي؛ وما سواه دعاء */
 export const isZikr = (text: string) =>
@@ -38,7 +37,7 @@ export function FlowIndex({ cards, shownKey, height, onPick }: { cards: IndexCar
   return (
     <nav ref={list} {...dragProps} dir="rtl" aria-label="الفهرس" className="aan-index relative w-full shrink-0 overflow-y-auto overscroll-contain rounded-[7px] font-tajawal" style={{ height, fontSize: 9 }}>
       {GROUPS.map((g) => {
-        const items = cards.map((c, i) => ({ c, page: i + 1 })).filter((x) => x.c.group === g);
+        const items = cards.map((c) => ({ c })).filter((x) => x.c.group === g);
         if (!items.length) return null;
         const open = !folded.includes(g);
         return (
@@ -46,16 +45,13 @@ export function FlowIndex({ cards, shownKey, height, onPick }: { cards: IndexCar
             <button type="button" aria-expanded={open} onClick={() => setFolded((f) => (open ? [...f, g] : f.filter((x) => x !== g)))}
               className="w-full h-6 px-1.5 flex items-center justify-between gap-1 cursor-pointer bg-black/25 font-bold">
               <span className="flex items-center gap-0.5"><ChevronDown className={`w-3 h-3 ${open ? '' : 'rotate-90'}`} />{g}</span>
-              <span className="tabular-nums shrink-0">ص{toAr(items[0].page)}</span>
             </button>
-            {open && items.map(({ c, page }) => {
+            {open && items.map(({ c }) => {
               const on = c.key === shownKey, done = !!c.count && c.count.n >= c.count.total;
               return (
                 <button key={c.key} type="button" data-on={on || undefined} aria-current={on ? 'page' : undefined} title={c.label} onClick={() => onPick(c.key)} className={`${rowClass(on)} h-6`}>
                   <span className="min-w-0 truncate">{c.label}</span>
-                  <span className={`shrink-0 tabular-nums ${done ? 'text-[#4ADE80]' : 'opacity-70'}`}>
-                    ص{toAr(page)}{done && ' ✓'}
-                  </span>
+                  {done && <span className="shrink-0 text-[#4ADE80]">✓</span>}
                 </button>
               );
             })}
