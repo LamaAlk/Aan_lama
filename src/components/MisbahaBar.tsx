@@ -5,7 +5,7 @@ import { Circle, Mic, Pointer, TreeDeciduous } from 'lucide-react';
 function Pair({ label, first, second }: { label: string; first: [string, boolean, React.ReactNode, () => void]; second: [string, boolean, React.ReactNode, () => void] }) {
   const btn = ([name, on, icon, pick]: typeof first) => (
     <button type="button" role="radio" aria-checked={on} aria-label={name} title={name} onClick={pick}
-      className={`w-6 h-6 flex items-center justify-center cursor-pointer ${on ? '' : 'opacity-30'}`}>{icon}</button>
+      className={`w-6 h-6 flex items-center justify-center cursor-pointer active:text-[#2F6F6A] ${on ? 'text-[#2F6F6A]' : 'opacity-30'}`}>{icon}</button>
   );
   return (
     <div role="radiogroup" aria-label={label} className="flex items-center h-8 px-3 rounded-full bg-black/5 dark:bg-white/10">

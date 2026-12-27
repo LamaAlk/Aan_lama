@@ -93,7 +93,7 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
   const blank = <div className="flow-sheet absolute inset-0" />;
   const spineX = w;
   // الغلاف واللسان والظهر قطعة جلد واحدة بارتفاع واحد. out: بروزها عن الورق
-  const out = 9, top = flap ? -15 : -8, tall = h + (flap ? 25 : 20), piece = flap + w * (spread ? 2 : 1) + (spread ? out : 0);
+  const out = 9, top = flap ? -29 : -8, tall = h + (flap ? 39 : 20), piece = flap + w * (spread ? 2 : 1) + (spread ? out : 0);
   /** الظهر يدخل تحت جذر اللسان فلا يبان بينهما خط */
   const tuck = flap ? 4 : 0;
   const cover = useMemo(() => coverMotion(w + out), [w]);

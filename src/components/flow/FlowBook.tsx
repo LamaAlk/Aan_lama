@@ -118,8 +118,8 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
       const phone = window.innerWidth <= 640, side = phone ? Math.max(88, Math.min(118, Math.round(window.innerWidth * 0.27))) : STRAP_W;
       const zone = TABS_W, strap = side + zone;
       const w = Math.floor(wide
-        ? Math.min(440, strapped ? (el.clientWidth - strap - 9) / 2 : el.clientWidth / 2.1, (el.clientHeight - (strapped ? 33 : 28)) * BOOK_RATIO)
-        : Math.min(strapped && window.innerWidth <= 640 ? Infinity : NOTEBOOK_W, el.clientWidth - 16, strapped ? window.innerWidth - strap : Infinity, (el.clientHeight - 28) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
+        ? Math.min(440, strapped ? (el.clientWidth - strap - 9) / 2 : el.clientWidth / 2.1, (el.clientHeight - (strapped ? 58 : 28)) * BOOK_RATIO)
+        : Math.min(strapped && window.innerWidth <= 640 ? Infinity : NOTEBOOK_W, el.clientWidth - 16, strapped ? window.innerWidth - strap : Infinity, (el.clientHeight - (strapped ? 58 : 28)) * BOOK_RATIO)), h = Math.round(w / BOOK_RATIO);
       // على الجوال: الشريط والورقة يملآن عرض الشاشة من حافتها لحافتها
       const at = el.getBoundingClientRect(), slide = wide ? (strap - 9) / 2 : Math.max(0, window.innerWidth - (at.left + at.width / 2 + w / 2) - (strapped ? 0 : 6));
       setSize((s) => (s.w === w && s.h === h && s.wide === wide && s.slide === slide && s.strap === strap && s.zone === zone ? s : { w, h, wide, slide, strap, zone }));
@@ -397,7 +397,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
           style={{ width: size.w * step, '--slide': `${size.slide}px`, '--open-ms': `${OPEN_MS}ms` } as React.CSSProperties}>
           {strapped && (
             <>
-              <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -15, height: size.h + 25, borderRadius: spread ? 10 : '10px 0 0 10px', zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', visibility: moving ? 'hidden' : undefined, ...smoothBackground(color) }} />
+              <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -29, height: size.h + 39, borderRadius: spread ? 10 : '10px 0 0 10px', zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', visibility: moving ? 'hidden' : undefined, ...smoothBackground(color) }} />
               {/* أيقونات الدفتر موزعة على الشريط العلوي من يمينه، أولها شرطة الإغلاق */}
               <div dir="rtl" className={`aan-strap-in absolute flex ${spread ? '' : 'justify-between'}`} style={{ right: spread ? 0 : 2, width: spread ? undefined : size.w - 6, top: -24, zIndex: 40, color: inkOn(color), visibility: moving ? 'hidden' : undefined }}>
                 {strap?.(spread)}
@@ -449,7 +449,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
           {moving && (
             <FlowOpening w={size.w} h={size.h} spread={spread} color={color} title={title} count={cards.length} thick={thick}
               left={page(spread ? at + 1 : at)} right={spread ? page(at) : null} side={tongues} closing={closing} onDone={() => (closing ? onClosed?.() : setOpening(false))} flap={strapped ? STRAP : 0}
-              onFlap={strapped ? <><div className="absolute left-0" style={{ top: nookTop + 15 }}>{hollow}</div>{below && <div className="absolute left-0" style={{ top: tallyTop - box100 * 0.06 + 15 }}>{tally}</div>}</> : null} />
+              onFlap={strapped ? <><div className="absolute left-0" style={{ top: nookTop + 29 }}>{hollow}</div>{below && <div className="absolute left-0" style={{ top: tallyTop - box100 * 0.06 + 29 }}>{tally}</div>}</> : null} />
           )}
         </div>
       )}

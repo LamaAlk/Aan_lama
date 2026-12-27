@@ -9,6 +9,8 @@ import { MisbahaBar } from './MisbahaBar';
 import { MisbahaRing, MisbahaStage, RingWithMic, TreeBackdrop, useTreePreview } from './MisbahaRing';
 import { VoiceSabhahPanel } from './VoiceSabhahPanel';
 import { addVoiceDhikr, voiceToday } from '../utils/voiceDhikr';
+import { recordDaily } from '../utils/dailyRecord';
+import { todayKey } from '../utils/flowProgress';
 import { pressesOf, sameDhikr, treeOf, type GroupedDhikr } from '../data/dhikrGroups';
 
 /** شجرة بتاج مستدير وجذع متفرع، عليها شرطة مائلة: بلا شجرة */
@@ -60,7 +62,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
       const addedCount = activeMis.count - sessionStartCountRef.current;
 
       if (addedCount > 0) {
-        const todayStr = new Date().toISOString().split('T')[0];
+        const todayStr = todayKey();
         const newSession: SessionRecord = {
           id: 'dhikr_' + Date.now(),
           type: 'dhikr',
@@ -200,6 +202,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
     setVoiceTotal(addVoiceDhikr(delta));
     onUpdateState((prev) => ({
       ...prev,
+      sessions: recordDaily(prev.sessions || [], `voice_${activeMis.id}`, activeMis.title, delta, 'تسبيح بالصوت'),
       misbahas: (prev.misbahas?.length ? prev.misbahas : [activeMis]).map((m) =>
         m.id === activeMis.id ? { ...m, count: Math.max(0, m.count + delta), tree: Math.max(0, pressesOf(m) + delta) } : m
       ),

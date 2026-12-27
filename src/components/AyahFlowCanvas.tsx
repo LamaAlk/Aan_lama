@@ -36,7 +36,7 @@ import { SURAHS_META } from '../utils/quranData';
 import { DuaRefsMark, Popup, SourceMark, VerseCheckMark } from './FlowMarks';
 import { PageTitle, autoTitle } from './flow/FlowTitle';
 import { FlowBook, type BookCard } from './flow/FlowBook';
-import { cardTitle, numberedText } from './flow/FlowCardParts';
+import { cardTitle, numberedText, tapsToday } from './flow/FlowCardParts';
 import { TallyCounter } from './flow/FlowTally';
 import { isZikr } from './flow/FlowIndex';
 import { FlowStrap, ReciterDrop } from './flow/FlowStrap';
@@ -91,6 +91,8 @@ interface AyahFlowCanvasProps {
   onCloseReciterSettings: () => void;
   onPlaybackChange?: (isPlaying: boolean) => void;
   onOpenVerseInQuran?: (surahNumber: number, ayahNumber: number) => void;
+  /** ما عُدّ أو تُلي من البطاقة، ليُسجَّل في يومه بلوحة الإحصاءات */
+  onRecord?: (itemId: string, title: string, delta: number) => void;
 }
 
 interface QueueEntry {
@@ -257,6 +259,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       onCloseReciterSettings,
       onPlaybackChange,
       onOpenVerseInQuran,
+      onRecord,
     },
     ref
   ) => {
@@ -875,9 +878,15 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         })),
       [onChangeFlowState]
     );
+    /** يعدّ البطاقة ويسجل الفرق. التصفير يبدأ جولة جديدة ولا يمحو ما سُجّل */
+    const countItem = (nodeId: string, item: AyahFlowItem, patch: Partial<AyahFlowItem>) => {
+      const before = tapsToday(item), after = patch.tapped ? patch.tapped.n : item.repetitions || 1;
+      if (!(after === 0 && before > 1)) onRecord?.(item.id, cardTitle(item) || autoTitle(item.text), after - before);
+      patchItem(nodeId, item.id, patch);
+    };
     markDoneRef.current = (e: QueueEntry) => {
       const item = flowState.nodes.find((n) => n.id === e.nodeId)?.items.find((it) => it.id === e.itemId);
-      if (item && e.ayahNumber === (item.ayahEnd ?? item.ayahNumber)) patchItem(e.nodeId, e.itemId, { doneOn: todayKey() });
+      if (item && e.ayahNumber === (item.ayahEnd ?? item.ayahNumber)) countItem(e.nodeId, item, { doneOn: todayKey() });
     };
     const checkingRef = useRef<Set<string>>(new Set());
     // the checks run on while the canvas is open (each fill changes the nodes, which must not stop the rest)
@@ -1431,7 +1440,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         </>
                       ) : undefined}
                       below={card && card.kind !== 'note' ? (width) => (
-                        <TallyCounter width={width} color={greyOf(node.color, node.id)} item={card} onChange={(patch) => patchItem(node.id, card.id, patch)} onReps={() => setOpenRepBadgeKey(`${node.id}__${card.id}`)} />
+                        <TallyCounter width={width} color={greyOf(node.color, node.id)} item={card} onChange={(patch) => countItem(node.id, card, patch)} onReps={() => setOpenRepBadgeKey(`${node.id}__${card.id}`)} />
                       ) : undefined}
                       color={greyOf(node.color, node.id)}
                       onColor={(color) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === node.id ? { ...n, color } : n)) }))}

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { recordDaily } from '../utils/dailyRecord';
 import { APPEARANCE_EVENT, takeAppearanceRequest } from '../utils/openAppearance';
 import { motion, AnimatePresence } from 'motion/react';
 import {  Headphones, BookOpen, BookOpenText, Check, ChevronDown,     Copy,  FolderOpen, GitBranch, Heart, ImagePlus,  Loader2, Minus, Palette, Pause, Play, Plus, Repeat, RotateCcw, Search, Shield, Shuffle, Trash2, Type, X } from 'lucide-react';
@@ -1308,6 +1309,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
         <div className="relative z-10 flex-1 min-w-0 min-h-0 overflow-hidden">
           <AyahFlowCanvas
             ref={flowCanvasRef}
+            onRecord={(itemId, title, delta) => onUpdateState((prev) => ({ ...prev, sessions: recordDaily(prev.sessions || [], `flow_${itemId}`, title, delta, 'ذكر فلو') }))}
             flowState={ayahFlowState}
             onChangeFlowState={handleUpdateAyahFlow}
             libraryVerses={allVerseItems}
