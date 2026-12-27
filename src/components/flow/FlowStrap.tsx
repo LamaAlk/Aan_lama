@@ -91,10 +91,10 @@ export const FlowStrap: React.FC<{
   useEffect(() => () => window.clearTimeout(hide.current), []);
   const tell = (name: string) => { window.clearTimeout(hide.current); setTip(name); hide.current = window.setTimeout(() => setTip(''), 2000); };
   const [down, setDown] = useState('');
-  // أزرار التلاوة متقاربة (بينها ٨ بكسل)، وأزرار توزيع القرّاء أوسع وأسماؤها فوقها
+  // أزرار التلاوة متقاربة، وأزرار توزيع القرّاء أوسع وأسماؤها فوقها
   const btn = (label: string, short: string, name: (typeof ICONS)[number], onClick: () => void, on?: boolean) => (
     <button type="button" aria-label={label} aria-pressed={on} onClick={onClick} onPointerDown={(e) => { setDown(label); if (e.pointerType !== 'mouse') tell(name === 'stop' ? 'play' : name); }} onPointerUp={() => setDown('')} onPointerLeave={() => setDown('')} onPointerCancel={() => setDown('')}
-      style={{ ...(short ? (wide ? { width: 90 } : { flex: '0 1 52px', minWidth: 0, ...(name === 'one' ? { marginRight: 'auto' } : {}) }) : { flex: '0 1 24px', minWidth: 20 }), height: 33 }} className={`aan-tool relative cursor-pointer transition-[filter] duration-100 active:brightness-75 ${wide ? 'flex items-center gap-[5px]' : 'grid place-items-center'}`}>
+      style={{ ...(short ? (wide ? { width: 90 } : { flex: '0 1 72px', minWidth: 0, ...(name === 'one' ? { marginRight: 'auto' } : {}) }) : { flex: '0 1 30px', minWidth: 20 }), height: 33 }} className={`aan-tool relative cursor-pointer transition-[filter] duration-100 active:brightness-75 ${wide ? 'flex items-center gap-[5px]' : 'grid place-items-center'}`}>
       <span className="grid place-items-center shrink-0" style={{ width: 16 }}><Icon name={name} row={base} on={on || down === label} /></span>
       {/* الأربع الأولى رموزها واضحة: بلا نصوص. الاسم لتوزيع القرّاء فقط */}
       {!short ? null : (

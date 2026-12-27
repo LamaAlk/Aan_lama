@@ -399,7 +399,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             <>
               <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -29, height: size.h + 39, borderRadius: spread ? 10 : '10px 0 0 10px', zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', visibility: moving ? 'hidden' : undefined, ...smoothBackground(color) }} />
               {/* أيقونات الدفتر موزعة على الشريط العلوي من يمينه، أولها شرطة الإغلاق */}
-              <div dir="rtl" className={`aan-strap-in absolute flex ${spread ? '' : 'justify-between'}`} style={{ right: spread ? 0 : 2, width: spread ? undefined : size.w - 6, top: -24, zIndex: 40, color: inkOn(color), visibility: moving ? 'hidden' : undefined }}>
+              <div dir="rtl" className={`aan-strap-in absolute flex ${spread ? '' : 'justify-between'}`} style={{ right: spread ? 0 : 2, width: spread ? undefined : size.w + STRAP - 10, top: -24, zIndex: 40, color: inkOn(color), visibility: moving ? 'hidden' : undefined }}>
                 {strap?.(spread)}
               </div>
               {/* على جنب: القائمتان المنسدلتان، ثم الفهرس في تجويفه، ثم المسبحة */}
@@ -414,12 +414,12 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
               </div>
               {/* السبحة أسفل اللسان، وتنفتح معه (FlowOpening) */}
               {below && <div className="absolute" style={{ left: -STRAP, top: tallyTop - box100 * 0.06, visibility: moving ? 'hidden' : undefined }}>{tally}</div>}
-              {/* ألوان الجلد: حبّات بيضاوية في الزاوية اليسرى العليا، بعرض الفهرس */}
+              {/* ألوان الجلد: حبّات بيضاوية عمودية في الممر بين الفهرس والورق، فوق السبحة */}
               {onColor && (
-                <div dir="ltr" className="aan-strap-in absolute flex justify-between" style={{ left: -STRAP + 8, width: Math.min(face + 4, 82), top: -23, visibility: moving ? 'hidden' : undefined }}>
+                <div dir="ltr" className="aan-strap-in absolute flex flex-col items-center" style={{ left: -STRAP + 10 + face, width: STRAP - 10 - face - edgeW, top: Math.round(size.h * 0.76) - 36, visibility: moving ? 'hidden' : undefined }}>
                   {Object.entries(LEATHERS).map(([hex, l]) => (
-                    <button key={hex} type="button" aria-label={l.name} title={l.name} aria-pressed={color === hex} onClick={() => onColor(hex)} className="grid place-items-center cursor-pointer" style={{ width: 23, height: 33 }}>
-                      <span className="block rounded-full" style={{ width: 19, height: 8, backgroundColor: hex, backgroundImage: `linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 45%,rgba(0,0,0,.28)),url(${l.img})`, backgroundSize: 'auto,60px',
+                    <button key={hex} type="button" aria-label={l.name} title={l.name} aria-pressed={color === hex} onClick={() => onColor(hex)} className="grid place-items-center cursor-pointer" style={{ width: 20, height: 24 }}>
+                      <span className="block rounded-full" style={{ width: 8, height: 19, backgroundColor: hex, backgroundImage: `linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,0) 45%,rgba(0,0,0,.28)),url(${l.img})`, backgroundSize: 'auto,60px',
                         boxShadow: `${color === hex ? '0 0 0 1.5px #C79A4B,' : ''}0 1px 2px rgba(0,0,0,.6),0 0 1px ${light ? 'rgba(90,72,54,.6)' : 'rgba(255,255,255,.4)'}` }} />
                     </button>
                   ))}
