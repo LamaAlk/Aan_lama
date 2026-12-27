@@ -187,11 +187,12 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   const lastSense = useRef<KaleemMode>('visual');
   if (kaleemMode !== 'test') lastSense.current = kaleemMode;
   const tools = TOOLS.map(({ id, label, short, icon }) => (
-    <button key={id} type="button" aria-label={label} title={label}
-      onClick={() => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-tool', tool: id }, window.location.origin)}
-      className="kaleem-tool w-[34px] max-md:w-auto max-md:min-w-9 h-10 shrink-0 rounded-md flex flex-col items-center justify-center gap-1 cursor-pointer">
+    // رمادية حتى تجهز
+    <button key={id} type="button" disabled aria-label={`${label} — قريبًا`} title={`${label} — قريبًا`}
+      className="kaleem-tool w-[34px] max-md:w-auto max-md:min-w-9 h-11 shrink-0 rounded-md flex flex-col items-center justify-center gap-0.5 opacity-35 grayscale cursor-default">
       {icon}
       <span className="font-bold leading-none whitespace-nowrap" style={{ fontSize: 8.5 }}>{short}</span>
+      <span className="leading-none whitespace-nowrap" style={{ fontSize: 7.5 }}>قريبًا</span>
     </button>
   ));
   const sendMode = (mode: KaleemMode, kind = test) => frameRef.current?.contentWindow?.postMessage({ type: 'aan:kaleem-mode', mode, test: kind }, window.location.origin);
