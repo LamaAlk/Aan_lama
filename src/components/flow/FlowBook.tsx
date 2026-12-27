@@ -83,7 +83,7 @@ interface FlipInside {
 
 export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmptyClick?: () => void; className?: string; title: string; color?: string;  onCard?: (key: string) => void;
   /** أزرار الشريط الجلدي؛ وجوده يضع ظهر الجلد خلف الدفتر */
-  strap?: (wide: boolean) => React.ReactNode;
+  strap?: (wide: boolean, geo: { kx: number; ky: number }) => React.ReactNode;
   /** على الغلاف فوق الفهرس وتحته */
   above?: React.ReactNode;
   /** السبحة أسفل الشريط، تأخذ عرضها منه */
@@ -371,16 +371,23 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
     );
   });
   /** تجويف الفهرس: هامشه ١٠ من جانبي الطيّة، وارتفاعه ٦٠٪ منها أو ما تتركه القائمتان والسبحة، وبينه وبين السبحة ١٠ */
-  const nookEnd = size.h - face - 10, nook = { w: face, h: Math.min(Math.round((size.h + 25) * 0.6), nookEnd - 54) }, nookTop = nookEnd - nook.h;
+  /** دفتر الجوال بتقسيمة لمى (docs/notebook-layout.md): kx لعرض العمود وky لارتفاع الورقة */
+  const tall = strapped && !spread, kx = STRAP / 121, ky = size.h / 382, lip = tall ? 16 : 29;
+  const nookEnd = tall ? 301 * ky : size.h - face - 10;
+  const nook = tall ? { w: 99 * kx, h: 219 * ky } : { w: face, h: Math.min(Math.round((size.h + 25) * 0.6), nookEnd - 54) };
+  const nookTop = nookEnd - nook.h, nookLeft = tall ? 6 * kx : 10;
   /** فوق الفهرس تجويف قائمة القارئ: ارتفاعه ٢٠ وبينهما ١٠ */
   const light = !!LEATHERS[color]?.light;
   const hollow = <>
-    {above && <div className="absolute" style={{ left: 10, top: -48, width: face, height: 20 }}><LeatherRecess slim light={light} /></div>}
-    <div className="absolute" style={{ left: 10, top: 0, width: nook.w, height: nook.h }}><LeatherRecess light={light} /></div>
+    {above && !tall && <div className="absolute" style={{ left: 10, top: -48, width: face, height: 20 }}><LeatherRecess slim light={light} /></div>}
+    <div className="absolute" style={{ left: nookLeft, top: 0, width: nook.w, height: nook.h }}><LeatherRecess light={light} /></div>
   </>;
+  /** وجه العداد: عرضه ٧٤ من ١٢١ في تقسيمة الجوال */
+  const boxW = tall ? (74 * kx) / 0.94 : box100;
+  const tallyAt = tall ? 308 * ky - boxW * 0.03 : tallyTop;
   const tally = below && (
-    <div className="absolute overflow-hidden" style={{ left: 0, top: 0, width: strip, height: box100 * 1.12 }}>
-      <div className="absolute" style={{ left: 10 - box100 * 0.03, top: box100 * 0.06 }}>{below(box100)}</div>
+    <div className="absolute overflow-hidden" style={{ left: 0, top: 0, width: tall ? 93 * kx : strip, height: boxW * 1.12 }}>
+      <div className="absolute" style={{ left: (tall ? 12.8 * kx : 10) - boxW * 0.03, top: boxW * 0.06 }}>{below(boxW)}</div>
     </div>
   );
   const numbers = [...new Set(visible.filter((p) => p.key).map((p) => cards.findIndex((c) => c.key === p.key) + 1))];
@@ -397,29 +404,47 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
           style={{ width: size.w * step, '--slide': `${size.slide}px`, '--open-ms': `${OPEN_MS}ms` } as React.CSSProperties}>
           {strapped && (
             <>
-              <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -29, height: size.h + 39, borderRadius: spread ? 10 : '10px 0 0 10px', zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', visibility: moving ? 'hidden' : undefined, ...smoothBackground(color) }} />
-              {/* أيقونات الدفتر موزعة على الشريط العلوي من يمينه، أولها شرطة الإغلاق */}
-              <div dir="rtl" className={`aan-strap-in absolute flex ${spread ? '' : 'justify-between'}`} style={{ right: spread ? 0 : 2, width: spread ? undefined : size.w + STRAP - 10, top: -24, zIndex: 40, color: inkOn(color), visibility: moving ? 'hidden' : undefined }}>
-                {strap?.(spread)}
-              </div>
-              {/* على جنب: القائمتان المنسدلتان، ثم الفهرس في تجويفه، ثم المسبحة */}
-              <div className="aan-strap-in absolute flex flex-col gap-[10px]" style={{ left: -STRAP + 10, width: face, top: nookTop - 48, zIndex: 40, color: inkOn(color), visibility: moving ? 'hidden' : undefined }}>{above}</div>
+              <div aria-hidden="true" className="aan-strap-in absolute" style={{ left: -STRAP, right: spread ? -9 : 0, top: -lip, height: size.h + 10 + lip, borderRadius: spread ? 10 : '10px 0 0 10px', zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.45), 0 3px 8px rgba(0,0,0,.35)', visibility: moving ? 'hidden' : undefined, ...smoothBackground(color) }} />
+              {tall ? (
+                <div dir="ltr" className="aan-strap-in absolute pointer-events-none" style={{ left: -STRAP, width: STRAP + size.w, top: 0, height: size.h, zIndex: 40, visibility: moving ? 'hidden' : undefined }}>
+                  {strap?.(false, { kx, ky })}
+                  {/* ألسنة الأقسام أفقية على رأس الورقة، أولها القرآن من اليمين */}
+                  {TABS.map((t, i) => {
+                    const k = size.w / 269, first = tabs.find((x) => x.name === t.name);
+                    const on = t.groups.includes(cards.find((c) => c.key === shownKey)?.group ?? '');
+                    return (
+                      <button key={t.name} type="button" aria-label={`قسم ${t.name}`} aria-current={on || undefined} disabled={!first} onClick={() => first && go(first.page, false, true)}
+                        className="pointer-events-auto absolute flex items-end cursor-pointer disabled:cursor-default" style={{ right: [31, 92, 146][i] * k, width: [60, 52, 52][i] * k, top: -18, height: 18 }}>
+                        <span dir="rtl" className={`block w-full text-center font-tajawal whitespace-nowrap ${on ? 'font-bold' : ''}`}
+                          style={{ height: 12.5, lineHeight: '12.5px', fontSize: 8.5, color: first ? '#2b2926' : '#8d877c', background: 'linear-gradient(180deg,#f3f0ea,#d9d4ca)', borderRadius: '0 2px 0 0', clipPath: 'polygon(6px 0,100% 0,100% 100%,0 100%,0 6px)' }}>{['القــرآن الكريم', 'الأدعــية', 'الذكـــــر'][i]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <>
+                  <div dir="rtl" className="aan-strap-in absolute flex" style={{ right: 0, top: -24, zIndex: 40, color: inkOn(color), visibility: moving ? 'hidden' : undefined }}>
+                    {strap?.(true, { kx, ky })}
+                  </div>
+                  <div className="aan-strap-in absolute flex flex-col gap-[10px]" style={{ left: -STRAP + 10, width: face, top: nookTop - 48, zIndex: 40, color: inkOn(color), visibility: moving ? 'hidden' : undefined }}>{above}</div>
+                </>
+              )}
               <div className="absolute" style={{ left: -STRAP, top: nookTop, visibility: moving ? 'hidden' : undefined }}>
                 {hollow}
                 {/* العنوان فوق الحاوية، يمين، بلا خلفية */}
-                <button type="button" dir="rtl" onClick={() => go(0, false, true)} className="aan-toc aan-strap-in absolute text-right font-tajawal font-bold cursor-pointer" style={{ left: 10, top: -22, width: face, height: 20, paddingRight: 2, fontSize: 12, lineHeight: '20px', color: light ? '#000000' : inkOn(color) }}>الفهرس</button>
-                <div className="aan-strap-in absolute" style={{ left: 13, top: 3, width: nook.w - 6, color: inkOn(color) }}>
+                <button type="button" dir="rtl" onClick={() => go(0, false, true)} className="aan-toc aan-strap-in absolute text-right font-tajawal font-bold cursor-pointer" style={{ ...(tall ? { left: 68 * kx - 30, width: 60, top: -12, height: 12, textAlign: 'center', fontSize: 11 * kx, lineHeight: '12px' } : { left: 10, top: -22, width: face, height: 20, paddingRight: 2, fontSize: 12, lineHeight: '20px' }), color: light ? '#000000' : inkOn(color) }}>الفهرس</button>
+                <div className="aan-strap-in absolute" style={{ left: nookLeft + 3, top: 3, width: nook.w - 6, color: inkOn(color) }}>
                   <FlowIndex cards={cards} shownKey={shownKey} height={nook.h - 6} onPick={(key) => (key ? jump.current(key) : go(0, false, true))} />
                 </div>
               </div>
               {/* السبحة أسفل اللسان، وتنفتح معه (FlowOpening) */}
-              {below && <div className="absolute" style={{ left: -STRAP, top: tallyTop - box100 * 0.06, visibility: moving ? 'hidden' : undefined }}>{tally}</div>}
+              {below && <div className="absolute" style={{ left: -STRAP, top: tallyAt - boxW * 0.06, visibility: moving ? 'hidden' : undefined }}>{tally}</div>}
               {/* ألوان الجلد: حبّات بيضاوية عمودية في الممر بين الفهرس والورق، فوق السبحة */}
               {onColor && (
-                <div dir="ltr" className="aan-strap-in absolute flex flex-col items-center" style={{ left: -STRAP + 10 + face, width: STRAP - 10 - face - edgeW, top: Math.round(size.h * 0.76) - 36, visibility: moving ? 'hidden' : undefined }}>
+                <div dir="ltr" className="aan-strap-in absolute flex flex-col items-center" style={{ left: -STRAP + (tall ? 89 * kx : 10 + face), width: tall ? 20 * kx : STRAP - 10 - face - edgeW, top: tall ? 315 * ky : Math.round(size.h * 0.76) - 36, visibility: moving ? 'hidden' : undefined }}>
                   {Object.entries(LEATHERS).map(([hex, l]) => (
-                    <button key={hex} type="button" aria-label={l.name} title={l.name} aria-pressed={color === hex} onClick={() => onColor(hex)} className="grid place-items-center cursor-pointer" style={{ width: 20, height: 24 }}>
-                      <span className="block rounded-full" style={{ width: 8, height: 19, backgroundColor: hex, backgroundImage: `linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,0) 45%,rgba(0,0,0,.28)),url(${l.img})`, backgroundSize: 'auto,60px',
+                    <button key={hex} type="button" aria-label={l.name} title={l.name} aria-pressed={color === hex} onClick={() => onColor(hex)} className="grid place-items-center cursor-pointer" style={{ width: 20, height: tall ? 18 * ky : 24 }}>
+                      <span className="block rounded-full" style={{ width: 8, height: tall ? 16 * ky : 19, backgroundColor: hex, backgroundImage: `linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,0) 45%,rgba(0,0,0,.28)),url(${l.img})`, backgroundSize: 'auto,60px',
                         boxShadow: `${color === hex ? '0 0 0 1.5px #C79A4B,' : ''}0 1px 2px rgba(0,0,0,.6),0 0 1px ${light ? 'rgba(90,72,54,.6)' : 'rgba(255,255,255,.4)'}` }} />
                     </button>
                   ))}
@@ -431,7 +456,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             onKeyDown={(e) => { if (e.key === 'ArrowLeft') go(at + step); if (e.key === 'ArrowRight') go(at - step); }}
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
             className="flow-book relative shrink-0 focus:outline-none" style={{ width: size.w * step, height: size.h, touchAction: 'pan-y', userSelect: 'none', visibility: moving ? 'hidden' : undefined, '--stack': stack } as React.CSSProperties}>
-            {tongues}
+            {!tall && tongues}
             {/* الغلاف مفتوحًا تحت الورقتين */}
             {spread && !strapped && <div aria-hidden="true" className="absolute" style={{ inset: '-8px -9px -12px', borderRadius: 10, zIndex: -1, boxShadow: '0 18px 34px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.45)', ...smoothBackground(color) }} />}
             <BinderBar x={spread ? size.w : size.w + u * 0.45} w={size.w} h={size.h} />
@@ -448,8 +473,8 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
           </div>
           {moving && (
             <FlowOpening w={size.w} h={size.h} spread={spread} color={color} title={title} count={cards.length} thick={thick}
-              left={page(spread ? at + 1 : at)} right={spread ? page(at) : null} side={tongues} closing={closing} onDone={() => (closing ? onClosed?.() : setOpening(false))} flap={strapped ? STRAP : 0}
-              onFlap={strapped ? <><div className="absolute left-0" style={{ top: nookTop + 29 }}>{hollow}</div>{below && <div className="absolute left-0" style={{ top: tallyTop - box100 * 0.06 + 29 }}>{tally}</div>}</> : null} />
+              left={page(spread ? at + 1 : at)} right={spread ? page(at) : null} side={tall ? null : tongues} closing={closing} onDone={() => (closing ? onClosed?.() : setOpening(false))} flap={strapped ? STRAP : 0} lip={lip}
+              onFlap={strapped ? <><div className="absolute left-0" style={{ top: nookTop + lip }}>{hollow}</div>{below && <div className="absolute left-0" style={{ top: tallyAt - boxW * 0.06 + lip }}>{tally}</div>}</> : null} />
           )}
         </div>
       )}

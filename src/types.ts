@@ -436,6 +436,8 @@ export interface AyahFlowPlaybackSettings {
   favoriteReciterIds: string[];
   /** The recitation volume, 0 … 1 (default 1). */
   volume?: number;
+  /** ترتيب البطاقات في التلاوة عشوائي */
+  shuffle?: boolean;
 }
 
 export interface AyahFlowState {

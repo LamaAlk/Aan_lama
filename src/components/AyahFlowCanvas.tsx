@@ -40,6 +40,7 @@ import { cardTitle, numberedText, tapsToday } from './flow/FlowCardParts';
 import { TallyCounter } from './flow/FlowTally';
 import { isZikr } from './flow/FlowIndex';
 import { FlowStrap, ReciterDrop } from './flow/FlowStrap';
+import { FlowPanel } from './flow/FlowPanel';
 import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
 import { FlowNotebookCover, greyOf, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
@@ -510,6 +511,14 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           return;
         }
 
+        // عشوائي: تُخلط البطاقات، وما بُدئ منه يبقى أولها
+        if (playback.shuffle) {
+          for (let i = orderedPairs.length - 1, low = startFromItemId ? 1 : 0; i > low; i--) {
+            const j = low + Math.floor(Math.random() * (i - low + 1));
+            [orderedPairs[i], orderedPairs[j]] = [orderedPairs[j], orderedPairs[i]];
+          }
+        }
+
         const queue: QueueEntry[] = [];
         const firstPair = orderedPairs[0];
         const firstIsBasmalah =
@@ -567,6 +576,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         playback.rotateReciterPerRep,
         playback.rotateReciterPerAyah,
         playback.rotateReciterPerCard,
+        playback.shuffle,
         startReciterForPlayback,
       ]
     );
@@ -1422,7 +1432,27 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                   ) : (
                     <FlowBook
                       onCard={setOpenCard}
-                      strap={(wide) => (
+                      strap={(wide, geo) => (!wide ? (
+                        <FlowPanel
+                          geo={geo}
+                          color={greyOf(node.color, node.id)}
+                          audio={node.items.some(hasAudio)}
+                          enabled={canPlay}
+                          playing={isPlaying}
+                          onStart={() => handleTogglePlayGroup(node, isPlaying || !card || !node.items.slice(node.items.indexOf(card)).some(hasAudio) ? undefined : card.id)}
+                          looped={isLooped}
+                          onLoop={() => toggleGroupLoop(node.id)}
+                          shuffled={!!playback.shuffle}
+                          onShuffle={() => onChangeFlowState((prev) => ({ ...prev, playback: { ...prev.playback, shuffle: !prev.playback.shuffle } }))}
+                          onVolume={(step) => onChangeFlowState((prev) => ({ ...prev, playback: { ...prev.playback, volume: Math.round(Math.max(0, Math.min(1, (prev.playback.volume ?? 1) + step)) * 10) / 10 } }))}
+                          rotation={rotation}
+                          onRotation={(mode) => { if (mode !== rotation) pickRotation(mode); }}
+                          reciters={activeGroupReciters}
+                          reciter={startReciterForPlayback.id}
+                          onReciter={setSelectedReciter}
+                          onClose={() => toggleOpened(node.id)}
+                        />
+                      ) : (
                         <FlowStrap
                           wide={wide}
                           audio={node.items.some(hasAudio)}
@@ -1437,7 +1467,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                           onRotation={pickRotation}
                           color={greyOf(node.color, node.id)}
                         />
-                      )}
+                      ))}
                       above={node.items.some(hasAudio) ? (
                         <>
                           <ReciterDrop off={!canPlay} reciters={activeGroupReciters} selected={startReciterForPlayback.id} onPick={setSelectedReciter} />
