@@ -112,7 +112,8 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
       for (let el = start.parentElement; el; el = el.parentElement) { held.push([el, el.style.overflow]); el.style.overflow = 'hidden'; }
     }
     const release = () => { held.splice(0).reverse().forEach(([el, was]) => { el.style.overflow = was; }); };
-    [page, ...around(page, frame)].forEach((el) => running.push(el.animate([{ opacity: 0, scale: '1.18' }, { opacity: 1, scale: '1' }], { duration: CHROME_MS, easing: EASE, fill: 'both' })));
+    // الشريطان العلوي والسفلي ثابتان: لا يكبَّران ولا يُخفيان، تتلاشى فوقهما صورة المكتبة فقط
+    [page, ...around(page, frame).filter((el) => !el.matches('aside, .raqim-topbar') && !el.querySelector('.raqim-topbar'))].forEach((el) => running.push(el.animate([{ opacity: 0, scale: '1.18' }, { opacity: 1, scale: '1' }], { duration: CHROME_MS, easing: EASE, fill: 'both' })));
     if (overlay.current) running.push(overlay.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CHROME_MS, easing: 'ease-in', fill: 'forwards' }));
     const timer = window.setTimeout(() => { running.forEach((a) => a.cancel()); release(); setJuz(null); }, CHROME_MS);
     return () => { window.clearTimeout(timer); running.forEach((a) => a.cancel()); release(); };

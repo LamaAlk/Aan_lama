@@ -46,6 +46,32 @@ interface MushafFrameProps {
   onSaveDhikr: (entry: { title: string; text: string; source: string }) => void;
 }
 
+/** أمر ضُغط من شريط المكتبة، ينفَّذ حين يظهر المصحف */
+let queued: string | null = null;
+
+/** أدوات المصحف نفسها في شريط المكتبة على الجوال، ليبقى الشريط واحدًا: الضغط يفتح المصحف وينفّذ الأمر */
+export function QuranBarTools({ onOpen }: { onOpen: () => void }) {
+  const [phone] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+  if (!phone) return null;
+  const tools: Array<[string, string, React.ReactNode]> = [
+    ['double', 'صفحتين', <Columns2 className="w-4 h-4" />],
+    ['goals', 'الأهداف', <Target className="w-4 h-4" />],
+    ['bookmark', 'علامة الوقف', <BookMarked className="w-4 h-4" />],
+    ['bigger', 'تكبير الخط', 'أ+'],
+    ['smaller', 'تصغير الخط', 'أ−'],
+  ];
+  return (
+    <div className="flex items-center gap-0.5 shrink-0">
+      {tools.map(([cmd, label, icon]) => (
+        <button key={cmd} type="button" aria-label={label} title={label} onClick={() => { queued = cmd; onOpen(); }}
+          className="w-7 h-7 shrink-0 flex items-center justify-center rounded-full cursor-pointer text-[13px] font-bold">
+          {icon}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true, page, openAtPage, onSectionChanged, onSaveDhikr }) => {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const initialSrc = useRef(
@@ -61,12 +87,23 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   // on a phone the Quran's buttons sit in the app's top bar
   const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const [double, setDouble] = useState(false);
+  const loaded = useRef(false);
+  const runQueued = () => {
+    if (!queued) return;
+    const cmd = queued;
+    queued = null;
+    frameRef.current?.contentWindow?.postMessage({ type: 'aan:mushaf-cmd', cmd }, window.location.origin);
+  };
+  useEffect(() => { if (active && loaded.current) runQueued(); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
     const onChange = () => setPhone(mq.matches);
     mq.addEventListener('change', onChange);
     const onState = (e: MessageEvent) => {
-      if (e.origin === window.location.origin && e.data?.type === 'aan:mushaf-state') setDouble(Boolean(e.data.double));
+      if (e.origin !== window.location.origin || e.data?.type !== 'aan:mushaf-state') return;
+      setDouble(Boolean(e.data.double));
+      loaded.current = true;
+      runQueued();
     };
     window.addEventListener('message', onState);
     frameRef.current?.contentWindow?.postMessage({ type: 'aan:mushaf-cmd', cmd: 'state' }, window.location.origin);

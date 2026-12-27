@@ -571,6 +571,8 @@ select:focus, select:focus-visible { outline: none; }
 .dark .flow-sheet-r { background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 14px, rgba(0,0,0,0) 34px), #1d1b18; }
 .flow-book { isolation: isolate; }
 
+/* على الجوال يبقى الشريطان كما هما في كل مكان: أبيضين (لمى) */
+@media (min-width: 768px) {
 /* خزانة ذكر فلو تمتد خلف الشريطين: ضباب فقط بلا لون (لمى). الرمادي يُلغى لأنه يصبغ الخلفية التي خلفهما */
 html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"],
 html body:has(.aan-cabinet) .raqim-topbar.frost-dark,
@@ -588,6 +590,7 @@ html body:has(.aan-cabinet) .raqim-topbar.frost-dark :is(span, p, button, h1, sv
 html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div button[aria-pressed="true"],
 html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div .kaleem-word:not(.raqim-avatar),
 html body:has(.aan-cabinet) aside[aria-label="الشريط الجانبي"] > div .kaleem-word:not(.raqim-avatar) span { background: transparent !important; color: #3a3a3d !important; }
+}
 
 /* زر الإضافة داكن الخلفية فتبقى علامته بيضاء */
 html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][aria-label][aria-label][aria-label],

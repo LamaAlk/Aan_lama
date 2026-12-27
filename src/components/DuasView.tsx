@@ -43,6 +43,7 @@ import { fetchVerseRun } from '../utils/quranSearch';
 import { createDefaultAyahFlowState } from '../data/reciterGroups';
 import { ListeningPanel } from './ListeningPanel';
 import { PageRail } from './PageRail';
+import { QuranBarTools } from './MushafFrame';
 import { LIBRARY_SECTION_EVENT, LibrarySectionRequest, takePendingLibrarySection } from '../utils/libraryRequest';
 
 type VersePlayMode = 'play' | 'repeat' | 'shuffle_cards' | 'rotate_reciter';
@@ -1984,6 +1985,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
 
       {/* Left Vertical Library Rail (30px width) — tabs, search, view modes, typography & add actions */}
       <PageRail label="أدوات محفوظ" className="py-1.5 px-0.5">
+        <QuranBarTools onOpen={() => onJumpToPage(state.page || 1)} />
         {/* Core library tools — slightly larger, set apart by a thin line */}
         <div className="flex flex-col items-center gap-1.5 w-full px-0.5 pb-1.5 mb-1.5 border-b border-[#E5E1D8] dark:border-[#2C2A26]">
           {(
