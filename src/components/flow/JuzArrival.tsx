@@ -51,7 +51,13 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
     if (juz === null || !opened) return;
     const running: Animation[] = [];
     let timer = 0, tries = 0;
-    const done = () => { running.forEach((a) => a.cancel()); setJuz(null); };
+    /** لا يظهر شريط تمرير من التكبير أثناء الحركة */
+    const held: Array<[HTMLElement, string]> = [];
+    const still = (start: HTMLElement) => {
+      for (let el = start.parentElement; el; el = el.parentElement) { held.push([el, el.style.overflow]); el.style.overflow = 'hidden'; }
+    };
+    const release = () => { held.splice(0).reverse().forEach(([el, was]) => { el.style.overflow = was; }); };
+    const done = () => { running.forEach((a) => a.cancel()); release(); setJuz(null); };
     const arrive = () => {
       const found = mushafPage(), from = book.current?.getBoundingClientRect();
       if (!found || !from) {
@@ -62,6 +68,8 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
       const f = frame.getBoundingClientRect(), k = f.width / frame.offsetWidth, r = page.getBoundingClientRect();
       const dx = (from.left - f.left) / k - r.left, dy = (from.top - f.top) / k - r.top;
       const sx = from.width / k / r.width, sy = from.height / k / r.height;
+      still(page);
+      still(frame);
       // ما حول الصفحة يبقى مخفيًا حتى تستقر، ثم يظهر وهو يصغر
       around(page, frame).forEach((el) => running.push(el.animate([{ opacity: 0, scale: '1.18' }, { opacity: 1, scale: '1' }], { duration: CHROME_MS, delay: GROW_MS, easing: EASE, fill: 'both' })));
       running.push(page.animate([{ transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: GROW_MS, easing: EASE, fill: 'both' }));
@@ -69,7 +77,7 @@ export function JuzArrival({ onOpenPage }: { onOpenPage: (page: number) => void 
       timer = window.setTimeout(done, GROW_MS + CHROME_MS);
     };
     arrive();
-    return () => { window.clearTimeout(timer); running.forEach((a) => a.cancel()); };
+    return () => { window.clearTimeout(timer); running.forEach((a) => a.cancel()); release(); };
   }, [juz, opened]);
 
   if (juz === null) return null;
