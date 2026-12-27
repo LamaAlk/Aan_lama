@@ -69,9 +69,9 @@ export function FlowPanel({ geo, color, audio, enabled, playing, onStart, looped
       <ChevronDown className="shrink-0" style={{ width: 11, height: 11 }} />
     </button>
   );
-  const list = (top: number, rows: { id: string; label: string; on: boolean; pick: () => void }[]) => (
+  const list = (top: number, width: number, rows: { id: string; label: string; on: boolean; pick: () => void }[]) => (
     <div data-flow-drop dir="rtl" className="aan-index pointer-events-auto absolute z-10 overflow-y-auto overscroll-contain bg-[#161616] text-white shadow-lg font-tajawal"
-      style={{ left: 5.8 * kx, width: 99.8 * kx, top: top * ky, maxHeight: 180 * ky, fontSize: 8.5 * kx }}>
+      style={{ left: 5.8 * kx, width: width * kx, top: top * ky, maxHeight: 180 * ky, fontSize: 8.5 * kx }}>
       {rows.map((r) => (
         <button key={r.id} type="button" role="checkbox" aria-checked={r.on} onClick={() => { r.pick(); setOpen(''); }}
           className="w-full flex items-center gap-[6px] px-[5px] text-right cursor-pointer" style={{ height: 16 * ky }}>
@@ -97,8 +97,8 @@ export function FlowPanel({ geo, color, audio, enabled, playing, onStart, looped
         {tool('رفع الصوت', 102, 17.2, () => onVolume(0.2), <Glyph w={9} h={5.8} box="0 0 15.5 11">{speaker(true)}</Glyph>, undefined, off)}
         {field_('mode', 'القائمة التنوع الصوتي', 27.5, off)}
         {field_('voice', 'القائمة الصوتية', 46.5, off)}
-        {open === 'mode' && !off && list(43, MODES.map((m) => ({ id: m.id || 'one', label: m.label, on: rotation === m.id, pick: () => onRotation(m.id) })))}
-        {open === 'voice' && !off && list(62.5, reciters.map((r) => ({ id: r.id, label: r.nameAr, on: reciter === r.id, pick: () => onReciter(r.id) })))}
+        {open === 'mode' && !off && list(62.5, 99.8, MODES.map((m) => ({ id: m.id || 'one', label: m.label, on: rotation === m.id, pick: () => onRotation(m.id) })))}
+        {open === 'voice' && !off && list(62.5, 142, reciters.map((r) => ({ id: r.id, label: r.nameAr, on: reciter === r.id, pick: () => onReciter(r.id) })))}
       </>}
     </div>
   );
