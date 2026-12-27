@@ -45,7 +45,7 @@ function CoverFace({ w, h, top, color, title, count }: { w: number; h: number; t
   );
 }
 
-export function FlowOpening({ w, h, spread, color, title, count, thick, left, right, onDone, flap, onFlap, side, closing, face, plain }: {
+export function FlowOpening({ w, h, spread, color, title, count, thick, left, right, onDone, flap, onFlap, side, closing, face, plain, ms = OPEN_MS }: {
   w: number;
   h: number;
   spread: boolean;
@@ -71,11 +71,13 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
   face?: React.ReactNode;
   /** بلا حلقات التجليد */
   plain?: boolean;
+  /** مدة الفتح */
+  ms?: number;
 }) {
   // ضمانة: لا يبقى الدفتر مخفيًا لو لم يصل حدث نهاية الحركة
   useEffect(() => {
     if (closing) return;
-    const t = window.setTimeout(onDone, OPEN_MS + 250);
+    const t = window.setTimeout(onDone, ms + 250);
     return () => window.clearTimeout(t);
   }, [closing]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -105,7 +107,7 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
   const edge = `color-mix(in srgb, ${color} 72%, #000)`;
   return (
     <div ref={root} aria-hidden="true" className="aan-o pointer-events-none absolute top-0 left-0 z-30" dir="ltr"
-      style={{ width: w * (spread ? 2 : 1), height: h, perspective: w * 7, '--ms': `${OPEN_MS}ms`, '--from': `${spread ? w / 2 : 0}px` } as React.CSSProperties}>
+      style={{ width: w * (spread ? 2 : 1), height: h, perspective: w * 7, '--ms': `${ms}ms`, '--from': `${spread ? w / 2 : 0}px` } as React.CSSProperties}>
       <div className="aan-o-book absolute inset-0" style={{ transformStyle: 'preserve-3d', transformOrigin: `${spread ? w : w / 2}px 50%` }}
         onAnimationEnd={(e) => { if (e.target === e.currentTarget && !closing) onDone(); }}>
         {/* ظل الدفتر على ما تحته، يتحول إلى ظل الدفتر المفتوح كاملًا */}
@@ -128,14 +130,14 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
 
         {/* الورقات التي تلحق الغلاف؛ آخرها يحمل الورقة المقابلة */}
         {Array.from({ length: LEAVES }, (_, n) => (
-          <div key={n} className="aan-o-flip absolute top-0 left-0" style={{ width: w, height: h, transformStyle: 'preserve-3d', transformOrigin: '100% 50%', animationDelay: `${OPEN_MS * (0.36 + n * 0.05)}ms`, '--z0': `${(LEAVES - n) * 0.8}px`, '--z1': `${(n + 2) * 0.8}px` } as React.CSSProperties}>
+          <div key={n} className="aan-o-flip absolute top-0 left-0" style={{ width: w, height: h, transformStyle: 'preserve-3d', transformOrigin: '100% 50%', animationDelay: `${ms * (0.36 + n * 0.05)}ms`, '--z0': `${(LEAVES - n) * 0.8}px`, '--z1': `${(n + 2) * 0.8}px` } as React.CSSProperties}>
             <Strip i={0} w={w} front={blank} back={n === LEAVES - 1 && spread ? <div className="flow-sheet flow-sheet-r absolute inset-0">{right}</div> : blank} />
           </div>
         ))}
 
         {/* الغلاف: جلد ينثني عند الكعب ويلحق طرفه، وباطنه عليه ورقة */}
         <div className="lt-root absolute" style={{ left: -out, top, transformStyle: 'preserve-3d', '--z0': `${(LEAVES + 1) * 0.8 + 1}px` } as React.CSSProperties}>
-          <LeatherSheet motion={cover} h={tall} ms={OPEN_MS} edge={edge}
+          <LeatherSheet motion={cover} h={tall} ms={ms} edge={edge}
             front={face ?? <CoverFace w={w} h={h} top={-top} color={color} title={title} count={count} />}
             back={(
               <div className="absolute inset-0 overflow-hidden">
@@ -153,7 +155,7 @@ export function FlowOpening({ w, h, spread, color, title, count, thick, left, ri
             {/* ظل طرف اللسان على وجه الغلاف قبل أن يرتفع */}
             <div className="lt-under absolute" style={{ left: -out, width: flap - out - Math.min((flap - out) * 0.5, (Math.PI / 2) * reach) + 14, top: top + 4, height: tall - 8, transform: `translateZ(${(LEAVES + 1) * 0.8 + 2.4}px)` }} />
             <div className="aan-o-board absolute" style={{ left: -flap, top, transformStyle: 'preserve-3d', '--T': `${-T}px` } as React.CSSProperties}>
-              <LeatherSheet motion={tongue} h={tall} ms={OPEN_MS} edge={edge}
+              <LeatherSheet motion={tongue} h={tall} ms={ms} edge={edge}
                 front={<div className="absolute left-0 inset-y-0" style={{ width: piece, ...smoothBackground(color) }}>{onFlap}</div>}
                 back={<div className="absolute inset-0" style={flapBackground(color)} />} />
             </div>

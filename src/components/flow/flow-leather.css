@@ -53,3 +53,10 @@
 /* فتح جزء القرآن: من حجمه العادي إلى ١٫٥ ضعفه */
 @keyframes aan-juz-grow { from { scale: .6667; } to { scale: 1; } }
 [data-juz-backdrop] * { animation: none !important; transition: none !important; }
+/* يستقيم الكتاب في منتصف المدة (مع تمام تكبيره)، ثم تكمل الأوراق تقليبها وهو ثابت في موضع الصفحة */
+[data-juz-arrival] .aan-o-book { animation-name: aan-juz-book; animation-timing-function: cubic-bezier(.4,0,.3,1); }
+@keyframes aan-juz-book {
+  0% { transform: rotateX(8deg) rotateY(30deg) scale(.82); }
+  22% { transform: rotateX(20deg) rotateY(16deg) scale(.92); }
+  50%, 100% { transform: rotateX(0deg) rotateY(0deg) scale(1); }
+}
