@@ -19,9 +19,23 @@ export function FlowIndex({ cards, shownKey, height, onPick }: { cards: IndexCar
     const el = list.current, row = el?.querySelector<HTMLElement>('[data-on]');
     if (el && row) el.scrollTo({ top: row.offsetTop - (el.clientHeight - row.offsetHeight) / 2, behavior: 'smooth' });
   }, [shownKey, folded.length, height]);
+  // السحب بالفأرة يمرّر كالإصبع، ولا يُحسب ضغطًا على السطر
+  const drag = useRef({ y: 0, top: 0, on: false, moved: false });
+  const dragProps = {
+    onPointerDown: (e: React.PointerEvent) => { if (e.pointerType === 'mouse') drag.current = { y: e.clientY, top: list.current?.scrollTop ?? 0, on: true, moved: false }; },
+    onPointerMove: (e: React.PointerEvent) => {
+      const d = drag.current;
+      if (!d.on || !list.current) return;
+      if (!(e.buttons & 1)) { d.on = false; return; }
+      if (Math.abs(e.clientY - d.y) > 4) d.moved = true;
+      if (d.moved) list.current.scrollTop = d.top - (e.clientY - d.y);
+    },
+    onPointerUp: () => { drag.current.on = false; },
+    onClickCapture: (e: React.MouseEvent) => { if (drag.current.moved) { e.stopPropagation(); e.preventDefault(); drag.current.moved = false; } },
+  };
   const rowClass = (on: boolean) => `w-full px-1.5 flex items-center justify-between gap-1 cursor-pointer ${on ? 'bg-black text-white' : ''}`;
   return (
-    <nav ref={list} dir="rtl" aria-label="الفهرس" className="aan-index relative w-full shrink-0 overflow-y-auto overscroll-contain rounded-lg bg-black/20 font-alexandria" style={{ height, fontSize: 9 }}>
+    <nav ref={list} {...dragProps} dir="rtl" aria-label="الفهرس" className="aan-index relative w-full shrink-0 overflow-y-auto overscroll-contain rounded-lg bg-black/20 font-alexandria" style={{ height, fontSize: 9 }}>
       <button type="button" data-on={!shownKey || undefined} onClick={() => onPick('')} className={`${rowClass(!shownKey)} h-6 justify-center font-bold`}>الفهرس</button>
       {GROUPS.map((g) => {
         const items = cards.map((c, i) => ({ c, page: i + 1 })).filter((x) => x.c.group === g);

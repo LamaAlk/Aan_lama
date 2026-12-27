@@ -592,9 +592,9 @@ html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][ar
 html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][aria-label][aria-label][aria-label] svg { color: #fff !important; }
 
 /* أسطر الورقة بعرض موضع الآيات، وكل سطر من النص على سطر منها */
-.aan-ruled { --lh: 36px; background-image: repeating-linear-gradient(180deg, transparent 0 calc(var(--lh) - 1px), rgba(70,60,50,.17) calc(var(--lh) - 1px) var(--lh)); }
-.aan-ruled-x { --lh: 30px; }
-@container (max-width: 230px) { .aan-ruled { --lh: 30px; } .aan-ruled-x { --lh: 28px; } }
+.aan-ruled { --lh: 32px; background-image: repeating-linear-gradient(180deg, transparent 0 calc(var(--lh) - 1px), rgba(70,60,50,.17) calc(var(--lh) - 1px) var(--lh)); }
+.aan-ruled-x { --lh: 28px; }
+@container (max-width: 230px) { .aan-ruled { --lh: 26px; } .aan-ruled-x { --lh: 26px; } }
 .dark .aan-ruled { background-image: repeating-linear-gradient(180deg, transparent 0 calc(var(--lh) - 1px), rgba(255,255,255,.12) calc(var(--lh) - 1px) var(--lh)); }
 
 /* هوامش ورقة الذكر: جهة الكعب أوسع */
@@ -610,13 +610,9 @@ html body:has(.aan-cabinet) button[aria-label="إضافة إلى محفوظ"][ar
 .flow-book .stf__outerShadow, .flow-book .stf__innerShadow { filter: contrast(1.35) brightness(.8); }
 .flow-book .stf__item.--soft { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }
 
-/* شريط تمرير حاوية الفهرس: طبقات سواد شفافة */
-.aan-index { scrollbar-width: auto !important; scrollbar-color: auto !important; }
-.aan-index::-webkit-scrollbar { width: 8px; }
-.aan-index::-webkit-scrollbar-track { background: rgba(0,0,0,.22); border-radius: 8px; }
-.aan-index::-webkit-scrollbar-thumb { background: rgba(0,0,0,.45); border: 1px solid transparent; background-clip: padding-box; border-radius: 8px; }
-.aan-index::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-@supports not selector(::-webkit-scrollbar) { .aan-index { scrollbar-width: thin !important; scrollbar-color: rgba(0,0,0,.5) rgba(0,0,0,.2) !important; } }
+/* لمى: الفهرس وقوائمه تُمرَّر بالسحب بلا شريط */
+.aan-index { scrollbar-width: none !important; touch-action: pan-y; }
+.aan-index::-webkit-scrollbar { display: none !important; width: 0; height: 0; }
 
 /* لمى: كل ما داخل ورقة الدفتر بخط القرآن */
 .flow-sheet, .flow-sheet * { font-family: 'Amiri Quran', 'KFGQPC Uthmanic Script HAFS', 'Amiri', serif !important; }

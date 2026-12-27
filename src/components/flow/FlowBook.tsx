@@ -45,6 +45,8 @@ function split(text: string, cls: string, lineHeight: number, w: number, h: numb
   p.className = cls;
   p.style.cssText = `position:fixed;top:0;left:-9999px;visibility:hidden;width:${w}px;line-height:${lineHeight}px`;
   if (size) p.style.fontSize = `${size}px`;
+  // يُقاس بخط الورقة نفسه وإلا فاض آخر سطر
+  p.style.setProperty('font-family', "'Amiri Quran', 'KFGQPC Uthmanic Script HAFS', 'Amiri', serif", 'important');
   document.body.appendChild(p);
   const room = Math.max(2, Math.floor(h / lineHeight)) * lineHeight + 2;
   const out: string[] = [];
@@ -111,8 +113,8 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   /** ورقة ضيقة (الجوال): خط أصغر وهوامش أقل */
   const small = size.w > 0 && size.w <= 230;
   const parts = useMemo(() => (size.w ? cards.map((c) => ({
-    text: split(c.text, c.textClass, small ? 30 : c.lineHeight, textWidth(size.w), textHeight(size.h), small ? 15 : undefined),
-    extra: c.extra ? split(c.extra, 'font-alexandria text-[15px]', small ? 28 : 30, textWidth(size.w), textHeight(size.h), small ? 14 : undefined) : [],
+    text: split(c.text, c.textClass, small ? 26 : c.lineHeight, textWidth(size.w), textHeight(size.h), small ? 13 : undefined),
+    extra: c.extra ? split(c.extra, 'font-alexandria text-[13px]', small ? 26 : 28, textWidth(size.w), textHeight(size.h), small ? 12 : undefined) : [],
   })) : []), [stamp, size, fonts]); // eslint-disable-line react-hooks/exhaustive-deps
   const cardPages = parts.flatMap((p, i) => {
     const c = cards[i];

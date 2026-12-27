@@ -1464,8 +1464,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                         label: title || autoTitle(item.text) || FLOW_KIND_LABEL[cardKind],
                         count: isNote ? undefined : { n: item.doneOn === todayKey() ? item.repetitions || 1 : item.tapped?.day === todayKey() ? item.tapped.n : 0, total: item.repetitions || 1 },
                         text: body,
-                        textClass: 'font-quran text-[17px] text-center',
-                        lineHeight: 36,
+                        textClass: 'font-quran text-[15px] text-center',
+                        lineHeight: 32,
                         extra: isCover ? undefined : item.virtue,
                         render: ({ chunk, first, last, isExtra }) => (
                           <div className="@container group/card h-full">
@@ -1480,13 +1480,13 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                               {isCover ? (
                                 <SurahBookCover name={item.surahName} onClick={() => onOpenVerseInQuran?.(item.surahNumber, 1)} />
                               ) : isExtra ? (
-                                <p className="font-quran text-[15px] leading-[30px] @max-[230px]:text-[14px] @max-[230px]:leading-[28px] text-center text-[#5F6562] dark:text-[#A69E91] select-text">{chunk}</p>
+                                <p className="font-quran text-[13px] leading-[28px] @max-[230px]:text-[12px] @max-[230px]:leading-[26px] text-center text-[#5F6562] dark:text-[#A69E91] select-text">{chunk}</p>
                               ) : isWritten ? (
-                                <p className="font-quran text-[17px] leading-[36px] @max-[230px]:text-[15px] @max-[230px]:leading-[30px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text">{chunk}</p>
+                                <p className="font-quran text-[15px] leading-[32px] @max-[230px]:text-[13px] @max-[230px]:leading-[26px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text">{chunk}</p>
                               ) : item.text ? (
                                 <>
                                   <FlowAyahBracket side="right" className={`w-3 h-7 shrink-0 text-[#2A2825]/80 dark:text-[#E8E2D6]/80 ${first ? '' : 'invisible'}`} />
-                                  <p className="flex-1 font-quran text-[17px] leading-[36px] @max-[230px]:text-[15px] @max-[230px]:leading-[30px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text">{chunk}</p>
+                                  <p className="flex-1 font-quran text-[15px] leading-[32px] @max-[230px]:text-[13px] @max-[230px]:leading-[26px] text-center text-[#1B1A18] dark:text-[#F3EFE7] select-text">{chunk}</p>
                                   <FlowAyahBracket side="left" className={`w-3 h-7 shrink-0 text-[#2A2825]/80 dark:text-[#E8E2D6]/80 ${last ? '' : 'invisible'}`} />
                                 </>
                               ) : (
