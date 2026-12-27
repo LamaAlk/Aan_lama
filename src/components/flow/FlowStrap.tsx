@@ -87,7 +87,7 @@ export const FlowStrap: React.FC<{
   const icon = 'w-3 h-3';
   const btn = (label: string, onClick: () => void, child: React.ReactNode, on?: boolean, disabled?: boolean) => (
     <button type="button" aria-label={label} title={label} aria-pressed={on} onClick={onClick} disabled={disabled}
-      className={`w-5 h-5 shrink-0 rounded bg-black grid place-items-center cursor-pointer disabled:opacity-30 active:text-[#C79A4B] ${on ? 'text-[#C79A4B]' : 'text-white'}`}>
+      className={`w-5 h-5 shrink-0 grid place-items-center cursor-pointer disabled:opacity-30 active:text-[#C79A4B] ${on ? 'text-[#C79A4B]' : ''}`}>
       {child}
     </button>
   );
