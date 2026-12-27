@@ -9,6 +9,7 @@ import { COVER_RELIEF, LEATHERS } from './FlowLeather';
 import { JUZ_ART, JuzShelf, TILT } from './JuzShelf';
 import { useLeatherText } from './LeatherText';
 import { SurahShelf } from './SurahShelf';
+import { EmailLine } from './EmailLine';
 import leatherGrain from '../../assets/flow/leather-grain.webp';
 import type { Shelf, ShelfBook } from './FlowShelf';
 import './flow-arrive.css';
@@ -78,8 +79,14 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
   const slots: (Shelf | 'juz' | 'surahs')[] = [...shelves];
   if (onOpenPage) slots.splice(1, 0, 'juz');
   if (onOpenSurah) slots.splice(2, 0, 'surahs');
+  // سطر الإيميل على أول رف فارغ تحت السور، فلا يزيح دفترًا
+  let mail = -1;
+  if (onOpenSurah) {
+    mail = slots.findIndex((s, i) => i > 2 && typeof s !== 'string' && !books.some((b) => home(b) === s.id));
+    if (mail < 0) mail = Math.max(3, slots.length);
+  }
   // لا صفحة خزانة لرفوف فارغة في الآخر
-  const used = slots.reduce((last, s, i) => (typeof s === 'string' || books.some((b) => home(b) === s.id) ? i : last), 0);
+  const used = slots.reduce((last, s, i) => (typeof s === 'string' || books.some((b) => home(b) === s.id) ? i : last), Math.max(0, mail));
   const pages = Math.floor(used / count) + 1;
   const at = Math.min(page, pages - 1);
   const left = box.x + FRAME, right = box.x + box.w - FRAME;
@@ -266,6 +273,8 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
         const row = slots.indexOf('surahs') % count;
         return <SurahShelf left={box.x} width={box.w} bottom={box.top + pitch * (row + 1) - BOARD_H - 14} height={pitch - BOARD_H - 22} onOpen={onOpenSurah} />;
       })()}
+
+      {mail >= 0 && at === Math.floor(mail / count) && <EmailLine left={box.x} width={box.w} bottom={box.top + pitch * (mail % count + 1) - BOARD_H - 14} />}
 
       {pages > 1 && (
         <div className="absolute flex items-center justify-center gap-4" style={{ top: box.bottom - 10, left: box.x, width: box.w }}>
