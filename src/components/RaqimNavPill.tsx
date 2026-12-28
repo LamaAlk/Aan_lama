@@ -9,6 +9,7 @@ import quranBook from '../assets/brand/nav/quran-book.png';
 import React from 'react';
 import { RotateCw, Smartphone } from 'lucide-react';
 import { keepPlace, markPlaceSwitch } from '../utils/place';
+import { openGuide } from './social/AanGuide';
 import { canPreviewPhone, enterPhonePreview } from '../ui/phonePreview';
 import { ActiveTab, InputsSubTab, OutputsSubTab } from '../types';
 // Lama (Dec 2026): her own lettering for every word of the bar
@@ -165,7 +166,8 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
       {/* on a phone the three marks sit above the page's name */}
       <span className="raqim-pages flex items-center">
       <span role="heading" aria-level={1} aria-label={name.label} className="ms-5 shrink-0 flex items-center justify-center text-[#4D553F] dark:text-[#A9B88F]" style={{ width: NAME_W, height: WORD_H }}>
-        {name.src ? <Art src={name.src} ratio={name.ratio!} h={WORD_H} /> : <span className="text-[15px] font-bold leading-none whitespace-nowrap">{name.label}</span>}
+        {/* اسم الصفحة يفتح شرحها */}
+        {name.src ? <button type="button" onClick={() => openGuide(page === 'marqum' ? 'marqum' : undefined)} aria-label={`شرح ${name.label}`} title={`شرح ${name.label}`} className={`${btn} before:absolute before:-inset-3 before:content-['']`}><Art src={name.src} ratio={name.ratio!} h={WORD_H} /></button> : <span className="text-[15px] font-bold leading-none whitespace-nowrap">{name.label}</span>}
       </span>
       <span className="ms-4 flex items-center gap-8">
         {MARKS.map((m) => (

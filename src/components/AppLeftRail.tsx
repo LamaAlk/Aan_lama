@@ -202,7 +202,6 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
       ]
       : [{ icon: <UserRound className={icon} />, label: 'الدخول أو الحصول على كود', onClick: () => account('account') }]),
     { icon: <Palette className={icon} />, label: 'إعدادات المظهر والخط', onClick: close(() => { requestAppearance(); onSelectInputs('duas'); }) },
-    { icon: <BookOpen className={icon} />, label: 'دليل الاستخدام', onClick: close(() => window.dispatchEvent(new Event('raqim:open-tour'))) },
     ...(session.isAdmin ? [{ icon: <SlidersHorizontal className={icon} />, label: 'الإعدادات العامة والخطوط', onClick: close(onOpenSettings) }] : []),
     ...(!isInstalledApp() ? [{ icon: <MonitorSmartphone className={icon} />, label: 'تثبيت آن على الشاشة الرئيسية', onClick: close(() => setShowInstallHint(true)) }] : []),
     { icon: isDarkMode ? <Sun className={icon} /> : <Moon className={icon} />, label: isDarkMode ? 'الوضع الفاتح' : 'الوضع الداكن', onClick: onToggleTheme },
