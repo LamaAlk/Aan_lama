@@ -10,7 +10,8 @@ import { Loader2, Pause, Play, RotateCcw, Check, Volume1, Volume2 } from 'lucide
 import { AyahItem } from '../types/quran';
 import { toArabicDigits } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
-import { countRecitations } from '../utils/recite';
+import { countRecitations, sessionWords } from '../utils/recite';
+import { normalizeArabicWord } from '../utils/kaleemAudio';
 import { logPractice } from '../utils/practiceLog';
 import { loadPassage, PASSAGE_KEY, VOICES } from './VoiceMemoryPanel';
 import { saveReadOpts, useReadOpts } from '../../utils/readOpts';
@@ -40,6 +41,8 @@ const VOICING_KEY = 'aan-visual-voicing';
 const VOLUME_KEY = 'aan-visual-volume';
 /** ما يُترك بعد التعرف على آخر كلمة قبل الانتقال، ليكتمل نطقها */
 const TAIL_MS = 2000;
+/** بين تكرارين: تبقى الآية ملونة إلى آخر كلمة هذه المدة قبل أن يبدأ تلوين التكرار التالي */
+const HOLD_MS = 800;
 const loadRepeats = () => Math.min(MAX_REPEATS, Math.max(1, Math.round(Number(read(REPEATS_KEY))) || 3));
 const BASMALAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const SIZE_KEY = 'aan-visual-font-size';
@@ -226,8 +229,10 @@ export const VisualMemoryPanel: React.FC = () => {
       const Speech = w.SpeechRecognition || w.webkitSpeechRecognition;
       if (!Speech) { setMicError('هذا المتصفح لا يدعم التعرف الصوتي.'); setPaused(true); return; }
       const target = focus < 0 ? BASMALAH : ayahs[focus].text;
-      const heard: string[] = [], total = target.trim().split(/\s+/).length;
-      let done = false, closing = 0;
+      const total = target.trim().split(/\s+/).length;
+      /** ما سُمع في الجلسات السابقة، وفي الجارية */
+      let before: string[] = [], now: string[] = [];
+      let done = false, closing = 0, silence = 0, hold = 0, passes = 0, counted = false;
       const session = (rec = new Speech());
       session.lang = 'ar-SA';
       session.continuous = true;
@@ -235,6 +240,8 @@ export const VisualMemoryPanel: React.FC = () => {
       const finish = () => {
         if (done || gone) return;
         done = true;
+        window.clearTimeout(silence);
+        window.clearTimeout(hold);
         try { session.stop(); } catch { /* already stopped */ }
         after();
       };
@@ -244,20 +251,34 @@ export const VisualMemoryPanel: React.FC = () => {
       setHearing(true);
       session.onresult = (event: any) => {
         if (done) return;
-        let interim = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const text = event.results[i][0]?.transcript ?? '';
-          if (event.results[i].isFinal) heard.push(...text.split(/\s+/).filter(Boolean));
-          else interim += ` ${text}`;
-        }
-        if (closing) return;
+        if (counted) return; // بقية الجلسة المغلقة محسوبة
+        now = sessionWords(event.results);
+        judge();
+      };
+      const judge = () => {
+        if (done || gone || closing) return;
+        window.clearTimeout(silence);
         const goal = advanceBy === 'voice' ? need() : 1;
-        const r = countRecitations([...heard, ...interim.split(/\s+/).filter(Boolean)], target, goal), full = r.passes >= goal;
+        const r = countRecitations([...before, ...now], target, goal), full = r.passes >= goal;
         if (advanceBy === 'voice') setCount(r.passes);
-        // تبقى الآية ملونة كاملة حتى ينتهي الدور
-        setSpoken(full ? total : r.at);
-        setProgress(full ? 1 : r.at / total);
-        if (full) closing = window.setTimeout(finish, TAIL_MS);
+        if (r.passes > passes) {
+          // اكتملت قراءة: تتلون كلها إلى آخر كلمة، ثم يظهر ما قُرئ من التي بعدها
+          window.clearTimeout(hold);
+          hold = window.setTimeout(() => { hold = 0; judge(); }, HOLD_MS);
+        }
+        passes = r.passes;
+        const whole = full || hold > 0 || (r.passes > 0 && r.at === 0);
+        setSpoken(whole ? total : r.at);
+        setProgress(whole ? 1 : r.at / total);
+        if (full) { closing = window.setTimeout(finish, TAIL_MS); return; }
+        // آخر كلمة سُمعت غير واضحة ثم سكوت: تُحسب، فلا يقف التمرين عندها
+        if (r.lastUnclear) silence = window.setTimeout(() => {
+          before = [...before, ...now, target.trim().split(/\s+/).filter((w) => normalizeArabicWord(w)).pop() ?? ''];
+          now = [];
+          counted = true;
+          try { session.stop(); } catch { /* already stopped */ }
+          judge();
+        }, TAIL_MS);
       };
       session.onerror = (e: any) => {
         if (gone || e.error === 'no-speech' || e.error === 'aborted') return;
@@ -269,6 +290,10 @@ export const VisualMemoryPanel: React.FC = () => {
       // المتصفح ينهي الجلسة بعد السكوت؛ نكمل الاستماع
       session.onend = () => {
         if (done || gone) return;
+        // ما لم يُثبَّت قبل انتهاء الجلسة لا يضيع
+        before = [...before, ...now];
+        now = [];
+        counted = false;
         try { session.start(); } catch { setPaused(true); }
       };
       try { session.start(); } catch { setMicError('تعذّر تشغيل الميكروفون.'); setPaused(true); }

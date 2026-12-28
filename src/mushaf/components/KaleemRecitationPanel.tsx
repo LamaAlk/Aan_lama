@@ -18,6 +18,7 @@ import {
   normalizeArabicWord,
 } from '../utils/kaleemAudio';
 import { loadAyahWords } from '../utils/wordAudio';
+import { sessionWords } from '../utils/recite';
 import { KaleemCalibration, loadVoiceThreshold } from '../../components/KaleemCalibration';
 import { loadPassage, PASSAGE_KEY } from './VoiceMemoryPanel';
 import { INKS } from './VisualMemoryPanel';
@@ -815,14 +816,9 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
     lastAdvanceAtRef.current = Date.now();
 
     rec.onresult = (event: any) => {
-      let fullText = '';
-      for (let i = 0; i < event.results.length; i++) {
-        fullText += `${event.results[i][0]?.transcript ?? ''} `;
-      }
-      const cleanFull = fullText.trim();
-      setLiveTranscript(cleanFull);
+      const spokenWords = sessionWords(event.results);
+      setLiveTranscript(spokenWords.join(' '));
 
-      const spokenWords = cleanFull.split(/\s+/).filter(Boolean);
       if (audioRef.current || Date.now() < ignoreUntilRef.current) {
         processedWordsCountRef.current = spokenWords.length;
         return;
