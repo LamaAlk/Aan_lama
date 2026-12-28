@@ -1203,6 +1203,8 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
             ) : (
               <div
                 dir="rtl"
+                data-recite={tokens.map((t) => t.text).join(' ')}
+                data-at={currentIdx}
                 className="font-quran text-[26px] sm:text-[31px] leading-[2.4] text-justify [text-align-last:center] select-none"
               >
                 {/* Show Basmalah ornament cleanly at the head of Surahs other than Al-Fatihah & At-Tawbah */}

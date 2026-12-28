@@ -5,6 +5,7 @@
  */
 import '../fonts-offline.css';
 import { markPlaceSwitch } from '../utils/place';
+import { setVoiceBypass } from './voiceBypass';
 import { isOwnerCode } from '../utils/userCodeAuth';
 
 const PHONE = { w: 390, h: 844 };
@@ -53,7 +54,7 @@ export function showPhonePreview() {
   const frame = document.createElement('iframe');
   frame.title = 'التطبيق بوضعية الجوال';
   frame.src = urlWith(false);
-  frame.allow = 'microphone; autoplay; clipboard-write; fullscreen';
+  frame.allow = 'microphone; clipboard-write; fullscreen';
   frame.style.cssText =
     `width:${PHONE.w}px;height:${PHONE.h}px;border:0;border-radius:36px;background:#F6F4EF;` +
     'transform-origin:top left;box-shadow:0 18px 50px rgba(0,0,0,.25)';
@@ -77,9 +78,10 @@ export function showPhonePreview() {
     trial.type = 'button';
     trial.textContent = 'تجربة المستخدم';
     trial.style.cssText = back.style.cssText;
-    trial.style.background = '#15803D';
-    // العرض التسويقي (public/tajriba.html) داخل الجوال نفسه، وكل ضغطة تبدؤه من أوله
-    trial.onclick = () => { frame.src = `./tajriba.html?start=${Date.now()}`; };
+    let on = false;
+    const show = () => { trial.style.background = on ? '#15803D' : '#8C8C8C'; trial.setAttribute('aria-pressed', String(on)); };
+    trial.onclick = () => { on = !on; setVoiceBypass(frame, on); show(); };
+    show();
     top.append(trial);
   }
   stage.append(top, slot);
