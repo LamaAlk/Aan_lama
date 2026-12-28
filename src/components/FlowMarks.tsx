@@ -21,7 +21,7 @@ export const Popup: React.FC<{ onClose: () => void; children: React.ReactNode }>
   return createPortal(
     <div data-rep-popover="true" dir="rtl" className="fixed inset-0 z-[80] grid place-items-center p-5 bg-black/20 backdrop-blur-sm"
       onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }} onPointerDown={(e) => e.stopPropagation()}>
-      <div role="dialog" aria-modal="true" className="relative w-full max-w-[300px] max-h-[70vh] overflow-auto rounded-2xl bg-white dark:bg-neutral-900 text-[#1B1A18] dark:text-[#F3EFE7] p-4 shadow-2xl text-xs font-alexandria space-y-2 text-right">
+      <div role="dialog" aria-modal="true" className="aan-read-sheet relative w-full max-w-[300px] max-h-[70vh] overflow-auto rounded-2xl bg-white dark:bg-neutral-900 text-[#1B1A18] dark:text-[#F3EFE7] p-4 shadow-2xl text-xs font-alexandria space-y-2 text-right">
         <button type="button" aria-label="إغلاق" onClick={onClose} className="absolute top-2 left-2 w-7 h-7 grid place-items-center cursor-pointer text-base">×</button>
         {children}
       </div>

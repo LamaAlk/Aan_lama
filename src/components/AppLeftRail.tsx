@@ -149,9 +149,15 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
   useEffect(() => {
     if (isInstalledApp() || installGuideSeen()) return;
     if (!['ipad', 'iphone', 'android'].includes(installPlatform())) return;
-    const t = window.setTimeout(() => setShowInstallHint(true), 2500);
-    return () => window.clearTimeout(t);
-  }, []);
+    if (!session.authReady) return;
+    // لا يغطي شاشة الدخول ولا أي نافذة مفتوحة: ينتظر حتى تخلو الشاشة
+    const t = window.setInterval(() => {
+      if (document.querySelector('[role="dialog"]')) return;
+      window.clearInterval(t);
+      if (!installGuideSeen()) setShowInstallHint(true);
+    }, 2500);
+    return () => window.clearInterval(t);
+  }, [session.authReady]);
   const account = (target: AccountTarget) => { setShowProfileMenu(false); onOpenProfileModal(target); };
   const slotRef = useCallback(
     (el: HTMLDivElement | null) => {

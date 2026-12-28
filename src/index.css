@@ -323,12 +323,12 @@ img {
   color: #fff;
   color-scheme: dark;
 }
-/* نافذتا الإضافة على رفوف محفوظ: بيضاء مصمتة بنص داكن حتى تُقرأ */
-div.aan-add-sheet[role="dialog"]:not(.fixed.inset-0) {
+/* نوافذ تُقرأ (الإضافة على رفوف محفوظ، دليل التثبيت، علامات الذكر): بيضاء مصمتة بنص داكن */
+div:is(.aan-add-sheet, .aan-read-sheet)[role="dialog"]:not(.fixed.inset-0) {
   background: #fff !important; color: #161513; color-scheme: light;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-.dark div.aan-add-sheet[role="dialog"]:not(.fixed.inset-0) { background: #191816 !important; color: #f3efe7; color-scheme: dark; }
+.dark div:is(.aan-add-sheet, .aan-read-sheet)[role="dialog"]:not(.fixed.inset-0) { background: #191816 !important; color: #f3efe7; color-scheme: dark; }
 .raqim-popup-glass :where(label, p, span, small, h1, h2, h3, h4, strong, a, button, summary, svg),
 [data-scene-studio] aside :where(label, p, span, small, strong, button, summary, svg),
 [role="menu"] :where(label, p, span, small, strong, button, summary, svg) {

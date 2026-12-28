@@ -4,14 +4,14 @@ import { X } from 'lucide-react';
 import { isInstalledApp } from '../utils/fullscreen';
 import { canPromptInstall, installPlatform, markInstallGuideSeen, onInstallChange, promptInstall, type InstallPlatform } from '../utils/installApp';
 
-/** «ثبّتي آن على الشاشة الرئيسية»: why, and how — the steps for this very device. */
+/** «تثبيت آن على الشاشة الرئيسية»: why, and how — the steps for this very device. */
 
 const BENEFITS: Array<[string, string]> = [
   ['🖥️', 'ملء شاشة حقيقي: بدون شريط العنوان وأزرار المتصفح، فالشاشة كلها لك.'],
   ['👆', 'لمس ثابت: ما تتحرك الصفحة ولا تنسحب للتحديث أثناء الكتابة أو السحب.'],
-  ['🚀', 'يفتح من أيقونته مثل أي تطبيق، أسرع، ويكمل من حيث وقفتِ.'],
+  ['🚀', 'يفتح من أيقونته مثل أي تطبيق، أسرع، ويكمل من آخر مكان.'],
   ['📴', 'يشتغل حتى بدون إنترنت، وبياناتك محفوظة على جهازك.'],
-  ['↩️', 'تخرجين منه بإيماءة الجهاز المعتادة (السحب من أسفل الشاشة) مثل أي تطبيق.'],
+  ['↩️', 'الخروج منه بإيماءة الجهاز المعتادة (السحب من أسفل الشاشة) مثل أي تطبيق.'],
 ];
 
 const STEPS: Record<InstallPlatform, string[]> = {
@@ -68,13 +68,13 @@ export const InstallGuide: React.FC<{ open: boolean; onClose: () => void }> = ({
         role="dialog"
         aria-label="تثبيت آن على الشاشة الرئيسية"
         onClick={(e) => e.stopPropagation()}
-        className="w-[min(460px,100%)] max-h-[90dvh] overflow-y-auto rounded-2xl bg-[#FAF9F6] dark:bg-[#191816] text-[#1A1917] dark:text-[#F3EFE7] shadow-2xl p-5 font-alexandria"
+        className="aan-read-sheet w-[min(460px,100%)] max-h-[90dvh] overflow-y-auto rounded-2xl bg-[#FAF9F6] dark:bg-[#191816] text-[#1A1917] dark:text-[#F3EFE7] shadow-2xl p-5 font-alexandria"
       >
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-3">
             <img src="./icons/icon-192.png" alt="" className="w-12 h-12 rounded-xl shadow" />
             <div>
-              <h2 className="text-[15px] font-bold">ثبّتي آن على الشاشة الرئيسية</h2>
+              <h2 className="text-[15px] font-bold">تثبيت آن على الشاشة الرئيسية</h2>
               <p className="text-[11px] opacity-70">يصير تطبيقًا كاملًا على {PLATFORM_LABEL[platform]}</p>
             </div>
           </div>
@@ -105,7 +105,7 @@ export const InstallGuide: React.FC<{ open: boolean; onClose: () => void }> = ({
                 تثبيت آن الآن
               </button>
             ) : (
-              <div className="rounded-xl bg-white dark:bg-[#24211D] border border-[#E5E1D8] dark:border-[#2C2A26] p-3 mb-3">
+              <div className="rounded-xl bg-[#F1F1F1] dark:bg-[#24211D] p-3 mb-3">
                 <div className="text-[12px] font-bold mb-2">الخطوات على {PLATFORM_LABEL[platform]}:</div>
                 <ol className="space-y-1.5">
                   {STEPS[platform].map((s, i) => (
@@ -126,8 +126,8 @@ export const InstallGuide: React.FC<{ open: boolean; onClose: () => void }> = ({
                     key={p}
                     type="button"
                     onClick={() => setPlatform(p)}
-                    className={`text-[10.5px] px-2 py-1 rounded-full border cursor-pointer ${
-                      p === platform ? 'bg-[#964112] text-white border-[#964112]' : 'border-[#D6CFC5] dark:border-[#3A3631]'
+                    className={`text-[10.5px] px-2.5 py-1.5 rounded-full cursor-pointer ${
+                      p === platform ? 'bg-[#964112] text-white' : 'bg-[#F1F1F1] dark:bg-[#24211D]'
                     }`}
                   >
                     {PLATFORM_LABEL[p]}
