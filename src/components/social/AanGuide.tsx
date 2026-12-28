@@ -27,8 +27,10 @@ export const AanGuide: React.FC = () => {
   }, []);
   if (at === null) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-label="شرح التطبيق" className="fixed inset-0 z-[95] bg-white">
-      <iframe title="شرح التطبيق" src={`./guide/index.html?v=${__BUILD_ID__}${at ? `#${at}` : ''}`} className="block h-full w-full border-0"
+    <div role="dialog" aria-modal="true" aria-label="شرح التطبيق" className="fixed inset-0 z-[95] bg-gradient-to-b from-white to-[#e4e4e7]">
+      <iframe title="شرح التطبيق" src={`./guide/view.html?v=${__BUILD_ID__}${at ? `#${at}` : ''}`} className="mx-auto block h-full border-0"
+        // على الشاشات الواسعة تنعرض بوضع الجوال
+        style={{ width: window.innerWidth / window.innerHeight > 0.62 && window.innerWidth > 560 ? 'min(100vw, calc(100dvh * .516), 480px)' : '100%' }}
         onLoad={(e) => e.currentTarget.contentWindow?.focus()} />
       <button type="button" aria-label="إغلاق الشرح" title="إغلاق" onClick={() => setAt(null)}
         className="absolute left-3 grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-black/5 text-[#1A1917] hover:bg-black/10"
