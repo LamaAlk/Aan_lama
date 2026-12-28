@@ -1,29 +1,17 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Bookmark, BookmarkCheck, FastForward, RotateCcw, Square, Volume2, VolumeX } from 'lucide-react';
+import { AudioLines, Bookmark, BookmarkCheck, FastForward, RotateCcw, Square, Volume2, VolumeX } from 'lucide-react';
 import { MisbahaItem, AppState, SessionRecord } from '../types';
 import { soundPlayer } from '../utils/storage';
 import { PageRail } from './PageRail';
 import { DhikrGroups, DhikrHeading } from './DhikrGroups';
 import { keepPlace, keptPlace } from '../utils/place';
-import { MisbahaBar } from './MisbahaBar';
-import { MisbahaRing, MisbahaStage, RingWithMic, TreeBackdrop, useTreePreview } from './MisbahaRing';
+import { MisbahaModes } from './MisbahaModes';
+import { MisbahaRing, MisbahaStage, RingWithMic, TreeBackdrop, TreeSettings, useTreePreview } from './MisbahaRing';
 import { VoiceSabhahPanel } from './VoiceSabhahPanel';
 import { addVoiceDhikr, voiceToday } from '../utils/voiceDhikr';
 import { recordDaily } from '../utils/dailyRecord';
 import { todayKey } from '../utils/flowProgress';
 import { pressesOf, sameDhikr, treeOf, type GroupedDhikr } from '../data/dhikrGroups';
-
-/** شجرة بتاج مستدير وجذع متفرع، عليها شرطة مائلة: بلا شجرة */
-const NoTreeIcon = () => (
-  <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <mask id="no-tree-gap"><rect width="24" height="24" fill="#fff" stroke="none" /><path d="M3 3.5 21 21.5" stroke="#000" strokeWidth="5.4" /></mask>
-    <g mask="url(#no-tree-gap)" strokeWidth="1.7">
-      <path d="M8.2 15.2a4 4 0 0 1-2.9-6.3 3.9 3.9 0 0 1 3.1-4.7 4.4 4.4 0 0 1 7.2 0 3.9 3.9 0 0 1 3.1 4.7 4 4 0 0 1-2.9 6.3z" />
-      <path d="M12 22V9.5M12 15.2l3-3M12 13l-2.4-2.4M9 22h6" />
-    </g>
-    <path d="M3 3.5 21 21.5" strokeWidth="2" />
-  </svg>
-);
 
 interface MisbahaViewProps {
   state: AppState;
@@ -237,6 +225,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
   const handleUnsave = (id: number) => onUpdateState((prev) => ({ ...prev, savedMisbahaIds: (prev.savedMisbahaIds || []).filter((x) => x !== id) }));
   // فتح المايك بالنقر يبدأ التجربة مباشرة
   const startVoice = useRef(false);
+  const [setupAsk, setSetupAsk] = useState(0);
   const toggleVoice = () => { commitDhikrSession(); startVoice.current = !voiceMode; setVoiceMode(!voiceMode); };
 
   const dhikrList = (
@@ -249,15 +238,14 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
   return (
     <div className="relative flex flex-row w-full h-full overflow-hidden select-none text-[#1A1917] dark:text-[#F3EFE7] transition-colors">
       <TreeBackdrop preview={preview} id={activeMis.id} />
-      <div className="relative flex-1 min-w-0 h-full flex flex-col">
-      <MisbahaBar voice={voiceMode} onVoice={(on) => { if (on !== voiceMode) toggleVoice(); }} tree={!preview.hidden} onTree={(on) => preview.hide(!on)} />
+      <div className="relative flex-1 min-w-0 h-full flex flex-col md:pt-[56px]">
       <div className="relative flex-1 min-h-0 flex [&_main]:md:!pt-2">
       {voiceMode ? (
-        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} preview={preview} dhikrList={dhikrList} startNow={startVoice} onClose={toggleVoice} totalDailyTasbih={voiceTotal}
+        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} preview={preview} dhikrList={dhikrList} startNow={startVoice} setupAsk={setupAsk} onClose={toggleVoice} totalDailyTasbih={voiceTotal}
           onSelect={handleSelectGrouped} onTarget={handleSetGoal} onCount={handleVoiceCount} />
       ) : (
       <div className="relative flex-1 min-w-0 h-full flex flex-col px-2.5 md:px-5 pt-2 pb-2.5 md:pb-4">
-        <MisbahaStage preview={preview} onTap={handleIncrement} text={activeMis.title} heading={<DhikrHeading text={activeMis.title} target={goal} onTarget={handleSetGoal} />}>
+        <MisbahaStage preview={preview} onTap={handleIncrement} heading={<DhikrHeading text={activeMis.title} target={goal} onTarget={handleSetGoal} />}>
           <RingWithMic voice={false} onVoice={toggleVoice}>
             <MisbahaRing label="تسبيح" count={activeMis.count} goal={goal} onTap={handleIncrement}
               className="w-[min(42vw,23dvh)] min-w-[140px] aspect-square md:w-[min(180px,24dvh)]" />
@@ -273,19 +261,22 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
       <PageRail label="أدوات المسبحة" className="py-1.5 px-0.5">
         <div className="flex flex-col max-md:flex-row items-center gap-1">
         <button type="button" onClick={handleSaveMis} aria-label={isSaved ? 'محفوظ في المحفوظات' : 'حفظ للإكمال لاحقًا'} aria-pressed={isSaved} title={isSaved ? 'محفوظ في المحفوظات' : 'حفظ للإكمال لاحقًا'}
-          className={`w-8 h-9 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${isSaved ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
+          className={`w-8 h-9 max-md:w-7 max-md:h-8 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${isSaved ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
           {isSaved ? <BookmarkCheck className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
         </button>
         <button type="button" onClick={preview.toggle} aria-pressed={preview.playing}
           aria-label={preview.playing ? 'إيقاف التسريع' : 'تسريع رؤية كامل الشجرة'} title={preview.playing ? 'إيقاف التسريع' : 'تسريع رؤية كامل الشجرة'}
-          className={`w-8 h-9 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${preview.playing ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
+          className={`w-8 h-9 max-md:w-7 max-md:h-8 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${preview.playing ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
           {preview.playing ? <Square className="w-4 h-4 fill-current" /> : <FastForward className="w-5 h-5" />}
         </button>
-        <button type="button" onClick={() => preview.hide(!preview.hidden)} aria-pressed={preview.hidden}
-          aria-label="بلا شجرة" title={preview.hidden ? 'إظهار الشجرة' : 'بلا شجرة'}
-          className={`w-8 h-9 shrink-0 rounded-md flex items-center justify-center cursor-pointer transition-colors ${preview.hidden ? 'md:!bg-[#1A1917] md:!text-white' : 'text-[#1A1917]'}`}>
-          <NoTreeIcon />
-        </button>
+        <span aria-hidden="true" className="rail-fixed-line" />
+        <MisbahaModes voice={voiceMode} onVoice={(on) => { if (on !== voiceMode) toggleVoice(); }} tree={!preview.hidden} onTree={(on) => preview.hide(!on)} />
+        <span aria-hidden="true" className="rail-fixed-line" />
+        {!preview.hidden && <TreeSettings preview={preview} text={activeMis.title} />}
+        {voiceMode && (
+          <button type="button" onClick={() => setSetupAsk((n) => n + 1)} aria-label="التهيئة" title="تهيئة الصوت"
+            className="w-7 h-8 max-md:w-6 shrink-0 rounded-md flex items-center justify-center cursor-pointer text-[#1A1917]"><AudioLines className="w-[18px] h-[18px]" /></button>
+        )}
         </div>
 
         <div className="flex flex-col items-center gap-1">

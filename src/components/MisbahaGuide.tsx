@@ -19,8 +19,7 @@ export const MisbahaGuide: React.FC<{ onClose: () => void }> = ({ onClose }) => 
     <div dir="rtl" role="dialog" aria-modal="true" aria-label="شرح المسبحة" onClick={onClose} className="fixed inset-0 z-[70] bg-black/45 flex items-center justify-center p-2.5">
       <div onClick={(e) => e.stopPropagation()} className="relative w-full max-w-[460px] max-h-full overflow-y-auto rounded-md bg-white dark:bg-[#1B1916] text-[#1A1917] dark:text-[#F3EFE7] p-4 space-y-3 text-right">
         <button type="button" onClick={onClose} aria-label="إغلاق" title="إغلاق" className="absolute top-2 left-2 w-10 h-10 rounded-md flex items-center justify-center cursor-pointer"><X className="w-5 h-5" /></button>
-        <h2 className="text-lg font-bold leading-8">الشجرة تكبر بالتسبيح</h2>
-        <p className="text-sm leading-6">كل ضغطة تضيف مئة ورقة على الأقل، ومع الورق يمتد الظل. كل شجرة فيها عشرة أضعاف أوراق التي قبلها.</p>
+        <p className="text-sm leading-6 pl-10">كل ضغطة تضيف مئة ورقة على الأقل، ومع الورق يمتد الظل. كل شجرة فيها عشرة أضعاف أوراق التي قبلها.</p>
         <div dir="ltr">
           <img src={leafStages} alt="أربع أشجار تزداد أوراقها من مئة إلى مئة ألف" className="block w-full rounded-md" />
           <div className="grid grid-cols-[17fr_23fr_28fr_32fr] pt-1.5 text-center tabular-nums">

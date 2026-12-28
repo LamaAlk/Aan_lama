@@ -59,6 +59,8 @@ interface VoiceSabhahPanelProps {
   dhikrList: React.ReactNode;
   /** فُتح بالنقر على المايك: يبدأ مباشرة */
   startNow: React.RefObject<boolean>;
+  /** يزيد بالنقر على أيقونة «التهيئة» في الشريط */
+  setupAsk: number;
   onClose: () => void;
   totalDailyTasbih: number;
   onSelect: (d: GroupedDhikr) => void;
@@ -87,6 +89,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   preview,
   dhikrList,
   startNow,
+  setupAsk,
   onClose,
   totalDailyTasbih,
   onSelect,
@@ -776,6 +779,13 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   /** الذكر له بصمة، أو تعرّف المتصفح على النطق: يبدأ العد. وإلا فتدريب الخمس مرات */
   const begin = (how: 'text' | 'taps' | null) => startMicSession(phraseModels.length > 0 || how === 'text' ? 'listening' : 'enrolling');
 
+  const setupAsked = useRef(setupAsk);
+  useEffect(() => {
+    if (setupAsked.current === setupAsk) return;
+    setupAsked.current = setupAsk;
+    stopAudioEngine();
+    setShowSetup(true);
+  }, [setupAsk, stopAudioEngine]);
   useEffect(() => {
     if (!startNow.current) return;
     startNow.current = false;
@@ -848,7 +858,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
           )}
 
           <div className="w-full h-full shrink-0 md:h-auto md:shrink md:flex-1 md:min-h-0 flex flex-col md:flex-row items-stretch gap-3 md:gap-5">
-          <MisbahaStage preview={preview} onTap={handleSabhahRingTap} text={activePhraseText} heading={<>
+          <MisbahaStage preview={preview} onTap={handleSabhahRingTap} heading={<>
             <DhikrHeading text={activePhraseText} target={target} onTarget={onTarget}>
               {/* Lama: the dhikr coloured by her five sound levels (the lam of «الله» purple) */}
               {activePhraseText.split(' ').map((word, w) => {
@@ -920,7 +930,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
           {!isActiveCapture && (
             <div className="shrink-0 flex items-center gap-5 text-xs text-[#5E584F] dark:text-[#A59D90]">
-              <button type="button" onClick={() => setShowSetup(true)} className="h-8 cursor-pointer">التهيئة</button>
               <button type="button" onClick={() => void startMicSession('enrolling')} className="h-8 cursor-pointer">تدريب البصمة · ٥ مرات</button>
             </div>
           )}

@@ -433,7 +433,7 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
   /* لمى: الشريط العلوي أبيض بأيقونات سوداء */
   aside[aria-label="الشريط الجانبي"] { background: #fff !important; border: 0 !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
   aside[aria-label="الشريط الجانبي"] > div button:not(.raqim-avatar), aside[aria-label="الشريط الجانبي"] > div button:not(.raqim-avatar) :is(span, svg) { color: #111 !important; }
-  aside[aria-label="الشريط الجانبي"] > div button[aria-pressed="true"] { background: #dff5e7 !important; }
+  aside[aria-label="الشريط الجانبي"] > div button:is([aria-pressed="true"], [role="radio"][aria-checked="true"]) { background: #dff5e7 !important; }
   aside[aria-label="الشريط الجانبي"] > div .kaleem-word:not(.raqim-avatar), aside[aria-label="الشريط الجانبي"] > div .kaleem-word:not(.raqim-avatar) span { color: #6b6b6b !important; background: #fff !important; }
   aside[aria-label="الشريط الجانبي"] > span[aria-hidden="true"] { margin: 0; }
   /* Lama: no dashes between the tools on the phone, and no manual-entry «+» */

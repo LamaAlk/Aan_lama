@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Mic, Settings } from 'lucide-react';
 import type { DhikrTreeScene } from '../utils/dhikrTreeScene';
 import {
   PREVIEW_SECONDS, TREE_MAX_MAX, TREE_MAX_MIN, TREE_STAGES, dhikrLetters, fromTree, previewCount, stagePresses, toTree, treeStage,
@@ -72,7 +73,7 @@ function useStageShots(open: boolean) {
 }
 
 /** إعدادات الشجرة: أقصى مدى يحدده المستخدم، ومنه خمس مراحل بعدد ضغطاتها وحروفها */
-const TreeSettings: React.FC<{ preview: TreePreview; text: string }> = ({ preview: { presses, max, setMax }, text }) => {
+export const TreeSettings: React.FC<{ preview: TreePreview; text: string }> = ({ preview: { presses, max, setMax }, text }) => {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(String(max));
   useEffect(() => setDraft(String(max)), [max, open]);
@@ -83,9 +84,9 @@ const TreeSettings: React.FC<{ preview: TreePreview; text: string }> = ({ previe
   const current = next === -1 ? needs.length - 1 : next - 1;
   return (
     <>
-      <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
-        className="absolute top-1 left-1/2 -translate-x-1/2 z-10 h-7 px-3 rounded-full bg-white/70 dark:bg-white/15 text-xs font-bold whitespace-nowrap cursor-pointer">إعدادات الشجرة</button>
-      {open && (
+      <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-label="إعدادات الشجرة" title="إعدادات الشجرة" onClick={() => setOpen(true)}
+        className="w-7 h-8 max-md:w-6 shrink-0 rounded-md flex items-center justify-center cursor-pointer text-[#1A1917]"><Settings className="w-[18px] h-[18px]" /></button>
+      {open && createPortal(
         <div role="dialog" aria-label="إعدادات الشجرة" dir="rtl" onClick={() => setOpen(false)}
           className="fixed inset-0 z-[80] flex items-center justify-center bg-black/25 p-3">
           <div onClick={(e) => e.stopPropagation()}
@@ -114,7 +115,8 @@ const TreeSettings: React.FC<{ preview: TreePreview; text: string }> = ({ previe
             <p className="text-center text-xs tabular-nums opacity-75">بلغت {ar(presses)} ضغطة · {ar(presses * letters)} حرف</p>
             <button type="button" onClick={() => setOpen(false)} className="self-center h-8 px-6 rounded-full bg-[#15803D] text-white text-sm font-bold cursor-pointer">رجوع</button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
@@ -205,14 +207,13 @@ export const TreeBackdrop: React.FC<{ preview: TreePreview; id: number }> = ({ p
 export type TreePreview = ReturnType<typeof useTreePreview>;
 
 /** ترتيب المسبحتين فوق المشهد: الشجرة تأخذ ما بقي من الارتفاع، واسم الذكر والدائرة والقائمة في أسفل الشاشة */
-export const MisbahaStage: React.FC<{ preview: TreePreview; onTap: () => void; text: string; heading: React.ReactNode; children: React.ReactNode }> = ({ preview, onTap, text, heading, children }) => (
+export const MisbahaStage: React.FC<{ preview: TreePreview; onTap: () => void; heading: React.ReactNode; children: React.ReactNode }> = ({ preview, onTap, heading, children }) => (
   <div className={`${preview.hidden ? '[&>:first-child]:mt-auto [&>:last-child]:mt-auto ' : ''}w-full md:w-auto h-full md:h-auto md:flex-1 min-w-0 md:min-h-0 shrink-0 md:shrink flex flex-col items-center gap-1.5`}>
     {!preview.hidden && (
       <>
         {/* الضغط على الشجرة تسبيحة، كالضغط على الدائرة */}
         <div className="relative w-full flex-1 min-h-[150px] md:min-h-0 flex flex-col">
-          <div data-tree-slot="" onClick={onTap} className="mt-9 w-full flex-1 cursor-pointer select-none touch-manipulation" />
-          <TreeSettings preview={preview} text={text} />
+          <div data-tree-slot="" onClick={onTap} className="mt-2 w-full flex-1 cursor-pointer select-none touch-manipulation" />
         </div>
         {preview.playing && <TreeStage tree={preview.tree} presses={preview.presses} />}
       </>
