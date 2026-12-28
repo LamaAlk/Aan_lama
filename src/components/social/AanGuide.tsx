@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 
 declare const __BUILD_ID__: string;
-export type GuideSection = 'flow' | 'kaleem' | 'misbaha' | 'marqum';
+export type GuideSection = 'flow' | 'kaleem' | 'marqum';
 const OPEN = 'raqim:open-guide';
 export const openGuide = (section?: GuideSection) => window.dispatchEvent(new CustomEvent(OPEN, { detail: section }));
 

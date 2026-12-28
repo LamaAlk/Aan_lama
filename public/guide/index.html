@@ -4,6 +4,6 @@
 const to='view.html'+location.search+location.hash;
 if(innerWidth<=560||innerWidth/innerHeight<=.62)location.replace(to);
 else{const f=document.createElement('iframe');f.title='شرح التطبيق';f.src=to;f.onload=()=>f.contentWindow.focus();document.body.append(f);
-// «ادخل واستكشف» يفتح التطبيق
+// «استكشف آن» يفتح التطبيق
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='aan:guide-close')location.href='../'})}
 </script></body></html>
