@@ -68,17 +68,17 @@ export const InstallGuide: React.FC<{ open: boolean; onClose: () => void }> = ({
         role="dialog"
         aria-label="تثبيت آن على الشاشة الرئيسية"
         onClick={(e) => e.stopPropagation()}
-        className="aan-read-sheet w-[min(460px,100%)] max-h-[90dvh] overflow-y-auto rounded-2xl bg-[#FAF9F6] dark:bg-[#191816] text-[#1A1917] dark:text-[#F3EFE7] shadow-2xl p-5 font-alexandria"
+        className="aan-read-sheet aan-ink-sheet w-[min(460px,100%)] max-h-[90dvh] overflow-y-auto rounded-2xl bg-white text-black shadow-2xl p-5 font-alexandria"
       >
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-3">
             <img src="./icons/icon-192.png" alt="" className="w-12 h-12 rounded-xl shadow" />
             <div>
               <h2 className="text-[15px] font-bold">تثبيت آن على الشاشة الرئيسية</h2>
-              <p className="text-[11px] opacity-70">يصير تطبيقًا كاملًا على {PLATFORM_LABEL[platform]}</p>
+              <p className="text-[11px]">يصير تطبيقًا كاملًا على {PLATFORM_LABEL[platform]}</p>
             </div>
           </div>
-          <button type="button" onClick={close} aria-label="إغلاق" className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center cursor-pointer">
+          <button type="button" onClick={close} aria-label="إغلاق" className="w-8 h-8 rounded-full bg-black/5 flex items-center justify-center cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -105,7 +105,7 @@ export const InstallGuide: React.FC<{ open: boolean; onClose: () => void }> = ({
                 تثبيت آن الآن
               </button>
             ) : (
-              <div className="rounded-xl bg-[#F1F1F1] dark:bg-[#24211D] p-3 mb-3">
+              <div className="rounded-xl bg-[#F1F1F1] p-3 mb-3">
                 <div className="text-[12px] font-bold mb-2">الخطوات على {PLATFORM_LABEL[platform]}:</div>
                 <ol className="space-y-1.5">
                   {STEPS[platform].map((s, i) => (
@@ -127,7 +127,7 @@ export const InstallGuide: React.FC<{ open: boolean; onClose: () => void }> = ({
                     type="button"
                     onClick={() => setPlatform(p)}
                     className={`text-[10.5px] px-2.5 py-1.5 rounded-full cursor-pointer ${
-                      p === platform ? 'bg-[#964112] text-white' : 'bg-[#F1F1F1] dark:bg-[#24211D]'
+                      p === platform ? 'bg-[#964112] text-white' : 'bg-[#F1F1F1]'
                     }`}
                   >
                     {PLATFORM_LABEL[p]}
@@ -137,7 +137,7 @@ export const InstallGuide: React.FC<{ open: boolean; onClose: () => void }> = ({
           </>
         )}
 
-        <button type="button" onClick={close} className="w-full py-2 rounded-xl bg-black/5 dark:bg-white/10 text-[12px] cursor-pointer">
+        <button type="button" onClick={close} className="w-full py-2 rounded-xl bg-black/5 text-[12px] cursor-pointer">
           {installed ? 'تمام' : 'لاحقاً'}
         </button>
       </div>

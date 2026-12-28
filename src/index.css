@@ -329,6 +329,8 @@ div:is(.aan-add-sheet, .aan-read-sheet)[role="dialog"]:not(.fixed.inset-0) {
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .dark div:is(.aan-add-sheet, .aan-read-sheet)[role="dialog"]:not(.fixed.inset-0) { background: #191816 !important; color: #f3efe7; color-scheme: dark; }
+/* دليل التثبيت: أبيض بخط أسود دائمًا، حتى في الوضع الليلي */
+html div.aan-ink-sheet.aan-read-sheet[role="dialog"]:not(.fixed.inset-0) { background: #fff !important; color: #000 !important; color-scheme: light; }
 .raqim-popup-glass :where(label, p, span, small, h1, h2, h3, h4, strong, a, button, summary, svg),
 [data-scene-studio] aside :where(label, p, span, small, strong, button, summary, svg),
 [role="menu"] :where(label, p, span, small, strong, button, summary, svg) {
