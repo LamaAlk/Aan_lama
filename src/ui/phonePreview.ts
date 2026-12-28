@@ -5,6 +5,7 @@
  */
 import '../fonts-offline.css';
 import { markPlaceSwitch } from '../utils/place';
+import { isOwnerCode } from '../utils/userCodeAuth';
 
 const PHONE = { w: 390, h: 844 };
 const PARAM = 'phone';
@@ -24,6 +25,16 @@ export const canPreviewPhone = () => window.self === window.top && window.screen
 
 export const enterPhonePreview = () => { markPlaceSwitch(); window.location.assign(urlWith(true)); };
 
+/** زر «تجربة المستخدم» مؤقت للمى وحدها: حسابها هو المسجَّل على هذا الجهاز */
+const isLama = () => {
+  try {
+    const email: string = JSON.parse(localStorage.getItem('raqim-auth') || '{}')?.user?.email || '';
+    if (!email) return false;
+    const code: string = JSON.parse(localStorage.getItem('RAQIM_APP_STATE_V2') || '{}')?.userCode || '';
+    return isOwnerCode(email.split('@')[0]) || isOwnerCode(code) || email === 'admin@raqim.codes';
+  } catch { return false; }
+};
+
 export function showPhonePreview() {
   const stage = document.createElement('div');
   stage.style.cssText =
@@ -42,7 +53,7 @@ export function showPhonePreview() {
   const frame = document.createElement('iframe');
   frame.title = 'التطبيق بوضعية الجوال';
   frame.src = urlWith(false);
-  frame.allow = 'microphone; clipboard-write; fullscreen';
+  frame.allow = 'microphone; autoplay; clipboard-write; fullscreen';
   frame.style.cssText =
     `width:${PHONE.w}px;height:${PHONE.h}px;border:0;border-radius:36px;background:#F6F4EF;` +
     'transform-origin:top left;box-shadow:0 18px 50px rgba(0,0,0,.25)';
@@ -58,6 +69,19 @@ export function showPhonePreview() {
   window.addEventListener('resize', fit);
   fit();
 
-  stage.append(back, slot);
+  const top = document.createElement('div');
+  top.style.cssText = 'flex:none;display:flex;gap:10px';
+  top.append(back);
+  if (isLama()) {
+    const trial = document.createElement('button');
+    trial.type = 'button';
+    trial.textContent = 'تجربة المستخدم';
+    trial.style.cssText = back.style.cssText;
+    trial.style.background = '#15803D';
+    // العرض التسويقي (public/tajriba.html) داخل الجوال نفسه، وكل ضغطة تبدؤه من أوله
+    trial.onclick = () => { frame.src = `./tajriba.html?start=${Date.now()}`; };
+    top.append(trial);
+  }
+  stage.append(top, slot);
   document.body.appendChild(stage);
 }

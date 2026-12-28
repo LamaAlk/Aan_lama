@@ -96,7 +96,11 @@ let ayah = 0;
 const recite = () => {
   rows.forEach((r, n) => r.classList.toggle('now', n === ayah));
   audio.src = url(LINES[ayah][0]);
-  audio.play().catch((e) => { if (e.name !== 'AbortError') turn.textContent = 'تعذّر تشغيل التلاوة، يلزم التحقق من الاتصال'; });
+  audio.play().catch((e) => {
+    // المتصفح يطلب نقرة داخل الصفحة أولًا
+    if (e.name === 'NotAllowedError') { phone.className = ''; return; }
+    if (e.name !== 'AbortError') turn.textContent = 'تعذّر تشغيل التلاوة، يلزم التحقق من الاتصال';
+  });
 };
 const start = () => {
   audio.pause();
@@ -121,6 +125,8 @@ again.onclick = () => {
   phone.classList.add('halt');
   again.textContent = 'إعادة';
 };
+// من زر «تجربة المستخدم» فوق الجوال: يبدأ مباشرة
+if (new URLSearchParams(location.search).has('start')) start();
 </script>
 </body>
 </html>
