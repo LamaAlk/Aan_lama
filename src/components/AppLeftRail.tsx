@@ -29,7 +29,6 @@ import { FlagGlyph } from './social/ui';
 import { isInstalledApp } from '../utils/fullscreen';
 import type { AccountTarget } from './social/AccountModal';
 import { loadPhoto, ProfileCard, type CardAction } from './social/ProfileCard';
-import { isDemo } from '../utils/demo';
 import { DEDICATION } from './social/WelcomeGate';
 import { Flag, MonitorSmartphone } from 'lucide-react';
 import { InstallGuide } from './InstallGuide';
@@ -251,7 +250,7 @@ export const AppLeftRail: React.FC<AppLeftRailProps> = ({
             aria-expanded={showProfileMenu}
             className="raqim-avatar relative w-7 h-7 rounded-full !bg-[#1A1917] text-[#FAF9F6] dark:bg-[#C5A572] dark:text-[#141311] flex items-center justify-center text-[11px] leading-none font-bold font-alexandria whitespace-nowrap cursor-pointer hover:opacity-90 transition-opacity shrink-0"
           >
-            {photo ? <img src={photo} alt="" className="w-full h-full rounded-full object-cover" /> : <span className="max-w-full overflow-hidden px-0.5">{signedIn || isDemo ? initial : '؟'}</span>}
+            {photo ? <img src={photo} alt="" className="w-full h-full rounded-full object-cover" /> : <span className="max-w-full overflow-hidden px-0.5">{signedIn ? initial : '؟'}</span>}
             {hasAlert && <span role="status" aria-label="تنبيه جديد" className="absolute top-0 left-0 w-[10px] h-[10px] aan-alert-dot rounded-full" />}
           </button>
           {showProfileMenu && (

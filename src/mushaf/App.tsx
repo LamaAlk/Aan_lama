@@ -40,8 +40,6 @@ import { AnalyticsMargin } from './components/AnalyticsMargin';
 import { AyahRangePopover } from './components/AyahRangePopover';
 import { PageNavBar } from './components/PageNavBar';
 import { ReadingWheel } from './components/ReadingWheel';
-import { DemoVoiceButton } from './components/DemoVoiceButton';
-import { isDemo, playWords } from '../utils/demo';
 import { FavoritesDrawer } from './components/SideDrawers';
 import { BookmarkPopover, MushafBookmark } from './components/BookmarkPopover';
 import { GoalModal } from './components/GoalModal';
@@ -1107,34 +1105,6 @@ export default function App() {
   const daily = useDailyPlans(rightPageNumber, leftPageNumber, !isTimerPaused && activeSection === 'quran');
   const record = useRecording(rightPageNumber, sessionWordsRead, activeSection === 'quran');
 
-  // نسخة التصوير: «ابدأ بصوتي» يحرّك القراءة كلمة كلمة من أول الصفحة، ثم يقلبها ويكمل
-  const [reading, setReading] = useState<{ page: number; count: number; ms: number } | null>(null);
-  const [demoOn, setDemoOn] = useState(false);
-  const demoNext = useRef(handleNextPage);
-  demoNext.current = handleNextPage;
-  const toggleDemo = () => {
-    if (demoOn) { setDemoOn(false); record.stop(); return; }
-    setLayoutMode('single');
-    setReadingMode('full');
-    record.start();
-    setDemoOn(true);
-  };
-  useEffect(() => { if (activeSection !== 'quran') { setDemoOn(false); setReading(null); } }, [activeSection]);
-  useEffect(() => {
-    if (!demoOn || pageData?.pageNumber !== rightPageNumber) return;
-    const words = pageData.ayahs.flatMap((a) => a.text.split(/\s+/).filter(Boolean));
-    // يكمل من مكان الإيقاف في الصفحة نفسها
-    const from = reading?.page === rightPageNumber && reading.count < words.length ? reading.count : 0;
-    setReading({ page: rightPageNumber, count: from, ms: 0 });
-    let turn = 0;
-    const stop = playWords(words, from, (count, ms) => {
-      setReading({ page: rightPageNumber, count, ms });
-      rightPageHandleRef.current?.goTo(count - 1);
-    }, () => { turn = window.setTimeout(() => demoNext.current(), 600); }, from ? 300 : 900);
-    return () => { stop(); window.clearTimeout(turn); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [demoOn, pageData, rightPageNumber]);
-
   const wordsPerMinute = useMemo(() => {
     if (sessionWordsRead === 0) return 0;
     const elapsed = Math.max(6, totalSessionSeconds);
@@ -1464,7 +1434,6 @@ export default function App() {
                     onPrevPage={handlePrevPage}
                     onWordProgressChange={handleWordProgressChange}
                     showTopControls={!isDouble}
-                    reading={reading?.page === rightPageNumber ? reading : null}
                     allowRightCorner={true}
                     allowLeftCorner={!isDouble}
                   />
@@ -1529,7 +1498,6 @@ export default function App() {
                   onStartFromFirstLine={() => rightPageHandleRef.current?.startFromFirstLine()}
                   onResetToTop={() => rightPageHandleRef.current?.resetToTop()}
                 />
-                {isDemo && <DemoVoiceButton on={demoOn} onToggle={toggleDemo} />}
 
                 <span
                   aria-hidden="true"

@@ -18,7 +18,6 @@ export interface MushafPageHandle {
   stepWords: (delta: number) => void;
   startFromFirstLine: () => void;
   resetToTop: () => void;
-  goTo: (wordIdx: number) => void;
 }
 
 export interface AyahSelectionRange {
@@ -64,8 +63,6 @@ interface MushafPageProps {
   showTopControls?: boolean;
   allowLeftCorner?: boolean;
   allowRightCorner?: boolean;
-  /** نسخة التصوير: عدد الكلمات المقروءة، وزمن ظهور آخرها */
-  reading?: { count: number; ms: number } | null;
 }
 
 interface IndexedAyah {
@@ -108,7 +105,6 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
   showTopControls = true,
   allowLeftCorner = true,
   allowRightCorner = true,
-  reading = null,
 }, ref) => {
   const [activeWordIdx, setActiveWordIdx] = useState<number | null>(null);
   const [isTracingActive, setIsTracingActive] = useState(false);
@@ -417,7 +413,6 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
       stepWords: handleWheelStepWords,
       startFromFirstLine: handleStartFromFirstLine,
       resetToTop: () => setActiveWordIdx(null),
-      goTo: setActiveWordIdx,
     }),
     [handleWheelStepWords, handleStartFromFirstLine]
   );
@@ -629,11 +624,6 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
                 medallionColorClass = 'text-[#8A6A3B] mono:text-black dark:text-[#D2B275]';
               }
 
-              if (reading) {
-                medallionColorClass = words[words.length - 1].globalIdx < reading.count
-                  ? 'text-[#8A6A3B] mono:text-black dark:text-[#D2B275]' : 'text-[#DDD9D0] mono:text-[#E2E2E2] dark:text-[#38352F]';
-              }
-
               return (
                 <React.Fragment key={ayah.number}>
                   {isSurahStart && <SurahHeader surahNumber={ayah.surahNumber} />}
@@ -681,20 +671,11 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
                         wordColorClass = 'text-[#DDD9D0] mono:text-[#E2E2E2] dark:text-[#36332D]';
                       }
 
-                      const appearing = !!reading && word.globalIdx === reading.count - 1;
-                      if (reading) {
-                        wordColorClass = word.globalIdx < reading.count - 1
-                          ? 'text-[#090908] mono:text-black dark:text-[#FFFFFF]' : 'text-[#DDD9D0] mono:text-[#E2E2E2] dark:text-[#36332D]';
-                      }
-
                       return (
                         <React.Fragment key={word.globalIdx}>
                           <span
                             data-word-idx={word.globalIdx}
-                            data-t={appearing ? word.text : undefined}
-                            className={`quran-word inline-block px-[2px] ${appearing ? 'letter-in' : ''} ${wordColorClass}`}
-                            style={reading && word.globalIdx < reading.count
-                              ? { transition: 'none', '--c': theme === 'dark' ? '#fff' : '#000', '--ms': `${reading.ms}ms` } as React.CSSProperties : undefined}
+                            className={`quran-word inline-block px-[2px] ${wordColorClass}`}
                           >
                             {word.text}
                           </span>{' '}

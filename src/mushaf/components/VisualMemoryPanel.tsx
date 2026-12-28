@@ -15,8 +15,6 @@ import { normalizeArabicWord } from '../utils/kaleemAudio';
 import { logPractice } from '../utils/practiceLog';
 import { loadPassage, PASSAGE_KEY, VOICES } from './VoiceMemoryPanel';
 import { saveReadOpts, useReadOpts } from '../../utils/readOpts';
-import { isDemo, playWords, setDemoFeed } from '../../utils/demo';
-import { DemoVoiceButton } from './DemoVoiceButton';
 import { option, OptionsRow, OptionsTitle, PassageFields } from './KaleemOptions';
 
 /** الهايلايت: ألوان RGB و CMY الصريحة */
@@ -26,7 +24,7 @@ export const INKS = ['#FF0000', '#00FF00', '#0000FF', '#008B8B', '#FF00FF', '#FF
 /** الخط فوق الهايلايت أسود، وأبيض على الأزرق */
 const onMark = (mark: string) => (mark === '#0000FF' ? '#FFFFFF' : '#000000');
 /** ما ينقل إلى الآية التالية، حسب مربعي «أنا» و«القارئ». voice: أنا وحدي، وecho: بالتتابع */
-type Advance = 'listen' | 'echo' | 'voice' | 'tap' | 'demo';
+type Advance = 'listen' | 'echo' | 'voice' | 'tap';
 /** الخط الغامق فوق الخلفية الفاتحة، حين يجتمع تلوين الخط والخلفية */
 const DARKS = ['#A80000', '#006B00', '#0000A8', '#005E5E', '#94008F', '#9A4A00'];
 const RECITER_KEY = 'aan-visual-reciter';
@@ -46,8 +44,6 @@ const TAIL_MS = 2000;
 /** بين تكرارين: تبقى الآية ملونة إلى آخر كلمة هذه المدة قبل أن يبدأ تلوين التكرار التالي */
 const HOLD_MS = 800;
 const loadRepeats = () => Math.min(MAX_REPEATS, Math.max(1, Math.round(Number(read(REPEATS_KEY))) || 3));
-/** كلمة لم تُقرأ بعد في نسخة التصوير */
-const FAINT = 'rgba(128, 128, 128, .28)';
 const BASMALAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const SIZE_KEY = 'aan-visual-font-size';
 const MIN_SIZE = 16;
@@ -114,12 +110,8 @@ export const VisualMemoryPanel: React.FC = () => {
   const [size, setSize] = useState(loadSize);
   const [focusSize, setFocusSize] = useState(() => clampSize(Number(read(FOCUS_SIZE_KEY)) || loadSize() * 2, MAX_FOCUS));
   const [reciter, setReciter] = useState(() => VOICES.find((v) => v[0] === read(RECITER_KEY)) ?? VOICES[0]);
-  /** نسخة التصوير: القراءة تتحرك وحدها؛ settled بعد اكتمال ظهور آخر كلمة في الآية */
-  const [demoOn, setDemoOn] = useState(false);
-  const [demo, setDemo] = useState({ ms: 0, settled: false });
-  const inked = opts.ink || (demoOn && !opts.mark);
-  const advanceBy: Advance = demoOn ? 'demo' : opts.mic ? (opts.listen ? 'echo' : 'voice') : opts.listen ? 'listen' : 'tap';
-  const byFinger = advanceBy === 'tap', withReciter = !byFinger && !demoOn;
+  const advanceBy: Advance = opts.mic ? (opts.listen ? 'echo' : 'voice') : opts.listen ? 'listen' : 'tap';
+  const byFinger = advanceBy === 'tap', withReciter = !byFinger;
   const [paused, setPaused] = useState(false);
   const [micError, setMicError] = useState('');
   /** نسبة ما قُرئ من الآية بالصوت أو بالإصبع، لتنزل معها الآية الطويلة */
@@ -194,23 +186,6 @@ export const VisualMemoryPanel: React.FC = () => {
 
   useEffect(() => { setPaused(false); setMicError(''); setHearing(false); }, [advanceBy]);
 
-  useEffect(() => {
-    if (!demoOn || !sequencing) return;
-    const words = focus < 0 ? BASMALAH.split(' ') : ayahs[focus] ? wordsOf(ayahs[focus]) : [];
-    if (!words.length) return;
-    let after = 0;
-    setDemo({ ms: 0, settled: false });
-    const stop = playWords(words, 0, (n, ms) => {
-      setSpoken(n);
-      setProgress(n / words.length);
-      setDemo({ ms, settled: false });
-    }, () => {
-      setDemo({ ms: 0, settled: true });
-      after = window.setTimeout(() => { if (focus < ayahs.length - 1) focusOn(focus + 1); else setDemoOn(false); }, HOLD_MS);
-    }, 650);
-    return () => { stop(); window.clearTimeout(after); };
-  }, [demoOn, sequencing, focus, ayahs, run]);
-
   // يقرأ القارئ الآية الملونة، ثم يأتي دور المستخدم إن اختار «أنا»: وحده بالعدد كله، أو بالتتابع مع القارئ
   const player = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
@@ -255,7 +230,6 @@ export const VisualMemoryPanel: React.FC = () => {
       if (!Speech) { setMicError('هذا المتصفح لا يدعم التعرف الصوتي.'); setPaused(true); return; }
       const target = focus < 0 ? BASMALAH : ayahs[focus].text;
       const total = target.trim().split(/\s+/).length;
-      if (isDemo) { let i = 0; const list = target.trim().split(/\s+/); setDemoFeed(() => (i < total * (advanceBy === 'voice' ? need() : 1) ? list[i++ % total] : undefined)); }
       /** ما سُمع في الجلسات السابقة، وفي الجارية */
       let before: string[] = [], now: string[] = [];
       let done = false, closing = 0, silence = 0, hold = 0, passes = 0, counted = false;
@@ -442,7 +416,7 @@ export const VisualMemoryPanel: React.FC = () => {
       </OptionsRow>
       {micError
         ? <p role="alert" className="shrink-0 text-[10.5px] leading-5 font-bold text-center text-[#B91C1C]">{micError}</p>
-        : <OptionsTitle title={{ voice: 'القارئ مرة، ثم التكرار بصوتي', listen: 'استماع', echo: 'القارئ ثم أنا، بالتتابع', tap: 'التنقل بالنقر', demo: 'القراءة بصوتي' }[advanceBy]} />}
+        : <OptionsTitle title={{ voice: 'القارئ مرة، ثم التكرار بصوتي', listen: 'استماع', echo: 'القارئ ثم أنا، بالتتابع', tap: 'التنقل بالنقر' }[advanceBy]} />}
 
       {menu && (
         <div className="fixed inset-0 z-[70]" onClick={() => setMenu(null)}>
@@ -466,7 +440,7 @@ export const VisualMemoryPanel: React.FC = () => {
           <RotateCcw className="w-4 h-4" />
         </button>
         {/* العداد: على جنب الآية التي عليها التركيز */}
-        {sequencing && !demoOn && (opts.mic || repeats > 1) && focus < ayahs.length && (
+        {sequencing && (opts.mic || repeats > 1) && focus < ayahs.length && (
           <div aria-label={focus >= 0 ? `المرة ${toArabicDigits(count)} من ${toArabicDigits(repeats)}` : 'البسملة'}
             className="absolute z-10 left-2 top-[40%] -translate-y-1/2 flex flex-col items-center leading-none tabular-nums">
             {focus >= 0 && <>
@@ -477,7 +451,7 @@ export const VisualMemoryPanel: React.FC = () => {
           </div>
         )}
         {/* صاحب الدور: يمين الآية الملونة، مقابل العداد */}
-        {sequencing && !demoOn && opts.mic && !paused && focus < ayahs.length && (
+        {sequencing && opts.mic && !paused && focus < ayahs.length && (
           <div role="status" className={`absolute z-10 right-1 sm:right-3 top-[40%] -translate-y-1/2 text-[12px] sm:text-[14px] font-bold ${hearing ? 'text-[#15803D]' : 'text-[#8C8C8C]'}`}>
             {hearing ? 'دورك' : 'القارئ'}
           </div>
@@ -493,8 +467,7 @@ export const VisualMemoryPanel: React.FC = () => {
                   <p data-focus={sequencing && focus === -1 ? '' : undefined} {...(sequencing && byFinger && focus === -1 ? finger : {})}
                     style={sequencing && byFinger && focus === -1 ? { touchAction: 'none', cursor: 'pointer' } : undefined}
                     className={`text-black dark:text-[#F5F1E8] ${sequencing && focus === -1 ? 'my-4' : ''}`}>
-                    {focus === -1 ? BASMALAH.split(' ').map((w, k) => <React.Fragment key={k}><span data-word={k} data-t={demoOn ? w : undefined} className={demoOn ? `inline-block leading-[1.7] ${k === spoken - 1 && !demo.settled ? 'letter-in' : ''}` : undefined}
-                      style={demoOn ? { ...(k < spoken - 1 || demo.settled ? {} : { color: FAINT }), '--c': 'var(--demo-text)', '--ms': `${demo.ms}ms` } as React.CSSProperties : dim(k)}>{w}</span>{' '}</React.Fragment>) : BASMALAH}
+                    {focus === -1 ? BASMALAH.split(' ').map((w, k) => <React.Fragment key={k}><span data-word={k} style={dim(k)}>{w}</span>{' '}</React.Fragment>) : BASMALAH}
                   </p>
                 )}
                 {ayahs.map((a, i) => {
@@ -502,26 +475,20 @@ export const VisualMemoryPanel: React.FC = () => {
                   const focused = sequencing && focus === i;
                   const list = wordsOf(a);
                   // في دور المستخدم تتلون الكلمات المسموعة فقط؛ ومع القارئ أو النقر تتلون الآية كلها
-                  const shown = hearing || demoOn ? spoken : list.length;
-                  const whole = shown >= list.length && (!demoOn || demo.settled);
+                  const shown = hearing ? spoken : list.length;
+                  const whole = shown >= list.length;
                   const tint: React.CSSProperties = {
-                    ...(opts.mark ? { backgroundColor: inked ? `${MARKS[c]}38` : MARKS[c], color: inked ? DARKS[c] : onMark(MARKS[c]) } : inked ? { color: INKS[c] } : {}),
+                    ...(opts.mark ? { backgroundColor: opts.ink ? `${MARKS[c]}38` : MARKS[c], color: opts.ink ? DARKS[c] : onMark(MARKS[c]) } : opts.ink ? { color: INKS[c] } : {}),
                   };
                   const leading = focused && whole && opts.mark ? '' : 'leading-[1.7]';
                   const words = list.map((word, k) => (
                     <React.Fragment key={k}>
-                      {focused && demoOn && !whole && k >= shown - 1 ? (
-                        // الباهت لم يُقرأ بعد، والحالية تظهر حروفها بلون الآية
-                        <span data-word={k} data-t={word} className={`inline-block ${leading} rounded-md px-0.5 ${k === shown - 1 ? 'letter-in' : ''}`}
-                          style={{ color: FAINT, '--c': tint.color, '--b': tint.backgroundColor, '--ms': `${demo.ms}ms` } as React.CSSProperties}>{word}</span>
-                      ) : (
-                        <span data-word={k} className={`inline-block ${leading} rounded-md px-0.5`}
-                          style={focused ? { ...dim(k), ...(!whole && k < shown ? tint : {}) } : undefined}>{word}</span>
-                      )}{' '}
+                      <span data-word={k} className={`inline-block ${leading} rounded-md px-0.5`}
+                        style={focused ? { ...dim(k), ...(!whole && k < shown ? tint : {}) } : undefined}>{word}</span>{' '}
                     </React.Fragment>
                   ));
                   const marked = focused && whole && opts.mark;
-                  const ink = focused && whole && !opts.mark && inked ? { color: INKS[c] } : undefined;
+                  const ink = focused && whole && !opts.mark && opts.ink ? { color: INKS[c] } : undefined;
                   const mark: React.CSSProperties | undefined = marked
                     // الهامش السفلي يعوّض نزول خط المصحف عن وسط سطره (قيس على الخط نفسه)
                     ? { ...tint, display: 'inline-block', lineHeight: 1.6, padding: '0 .2em .4em', borderRadius: 6 }
@@ -565,7 +532,6 @@ export const VisualMemoryPanel: React.FC = () => {
           العدد
           <b aria-hidden="true" className="w-5 h-5 grid place-items-center border border-current tabular-nums">{toArabicDigits(repeats)}</b>
         </button>
-        {isDemo && <DemoVoiceButton on={demoOn} onToggle={() => setDemoOn(!demoOn)} />}
       </div>
       <div className="shrink-0 flex items-center justify-center gap-1 text-[#111] dark:text-[#F5F1E8]">
         {VOICINGS.map(([id, name]) => (

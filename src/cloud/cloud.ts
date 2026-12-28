@@ -21,14 +21,13 @@
  *   shared_library  verses and dhikr every new account starts with (admin writes)
  */
 import { createClient, Session, SupabaseClient } from '@supabase/supabase-js';
-import { isDemo } from '../utils/demo';
 import { ADMIN_EMAIL, ADMIN_LOGIN_NAME, SUPABASE_ANON_KEY, SUPABASE_URL } from '../cloudConfig';
 import { PlanSharing, PrivacyLevel } from '../types';
 import { generateRandomUserCode, isValidUserCode, normalizeCode , isOwnerCode, shownCode, storedCode } from '../utils/userCodeAuth';
 
 // ─────────────────────────────────────────────────────────────── setup
 
-export const isCloudConfigured = !isDemo && Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+export const isCloudConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 let _sb: SupabaseClient | null = null;
 

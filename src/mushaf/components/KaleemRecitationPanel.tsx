@@ -19,7 +19,6 @@ import {
 } from '../utils/kaleemAudio';
 import { loadAyahWords } from '../utils/wordAudio';
 import { sessionWords } from '../utils/recite';
-import { isDemo, setDemoFeed } from '../../utils/demo';
 import { KaleemCalibration, loadVoiceThreshold } from '../../components/KaleemCalibration';
 import { loadPassage, PASSAGE_KEY } from './VoiceMemoryPanel';
 import { INKS } from './VisualMemoryPanel';
@@ -517,7 +516,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
   }, []);
 
   const startMicSoundMeter = useCallback(async () => {
-    if (isDemo || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (!isListeningRef.current) {
@@ -815,7 +814,6 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
 
     processedWordsCountRef.current = 0;
     lastAdvanceAtRef.current = Date.now();
-    if (isDemo) setDemoFeed(() => tokensRef.current[currentIdxRef.current]?.text);
 
     rec.onresult = (event: any) => {
       const spokenWords = sessionWords(event.results);
