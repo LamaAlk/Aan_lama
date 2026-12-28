@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { UNDO_EVENT, UNDO_STATE_EVENT } from './utils/undo';
+import { clearPersonal } from './utils/deviceStats';
 import { ActiveTab, AppState, CommunitySticker, InputsSubTab, OutputsSubTab } from './types';
 import { CUSTOM_FONT_EVENT, loadSavedState, pendingCustomFont, saveState } from './utils/storage';
 import { createEmptyTemplateState } from './utils/sampleWeekData';
@@ -503,9 +504,11 @@ export default function App() {
     saveState(fresh);
     setShowProfileModal(false);
     setSyncedBundle(EMPTY_SYNCED_BUNDLE);
-    void saveCalendarStickers([], { silent: true }).then(() =>
-      window.dispatchEvent(new Event(STICKERS_REPLACED_EVENT))
-    );
+    // صفحة المصحف تبقي أرقامها في ذاكرتها: إعادة التحميل تبدأها من صفر
+    void saveCalendarStickers([], { silent: true }).finally(() => {
+      clearPersonal();
+      window.location.reload();
+    });
   }, []);
 
   return (

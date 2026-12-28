@@ -3,13 +3,13 @@ import { AppState } from '../types';
 import { computeKhatmahAnalytics, getPagesReadInSession } from '../utils/khatmahAnalytics';
 import { PART_STARTS } from '../utils/khatmaSchedule';
 import { localDateString } from '../utils/quranLog';
-import { MarqumCalendar } from './MarqumCalendar';
+import { doingsByDay, MarqumCalendar } from './MarqumCalendar';
 import { MarqumDhikr } from './MarqumDhikr';
 import { MarqumKaleem } from './MarqumKaleem';
 import { SectionIcon } from './RaqimNavPill';
 import { MARQUM_TABS, setMarqumTab, useMarqumTab } from '../utils/marqumTab';
 import { QuranBookFan } from './QuranBookFan';
-import { ReadingTimePattern, SESSIONS } from './ReadingTimePattern';
+import { ReadingTimePattern, type ReadingPoint } from './ReadingTimePattern';
 
 /* لوحة مرقوم على تصميم لمى (1624 عرضًا). كل بطاقة بمقاسها في التصميم، وتُنقل كقطعة واحدة بين الجوال واللابتوب. */
 const PAGE_W = 1624;
@@ -18,23 +18,18 @@ type Point = { label: string; value: number };
 const DEFAULT_GOAL = 40;
 const ar = (n: number) => n.toLocaleString('ar-SA', { useGrouping: false });
 
-/* بيانات توضيحية لشهر نوفمبر، بقيم صورتها — تظهر فقط ما دام لا يوجد قراءة مسجلة خلال الشهر */
-const MOCK_PAGES = [40,40,35,44,40,28,52,40,40,33,47,40,18,40,42,55,40,30,40,38,40,60,40,40,52,31,40,24,58,40];
-const MOCK_MONTH = MOCK_PAGES.map((value, i) => ({ label: `${ar(11)}/${ar(i + 1)}`, value }));
-
-/* صفحات كل يوم من آخر ٣٠ يومًا، أو null إذا لم تُسجَّل أي قراءة */
-function realMonth(state: AppState): Point[] | null {
+/* صفحات كل يوم من آخر ٣٠ يومًا، وصفر لما لم يُسجَّل فيه شيء */
+function monthOf(state: AppState): Point[] {
   const byDay = new Map<string, Set<number>>();
   (state.sessions || []).forEach((s) => getPagesReadInSession(s).forEach((p) => {
     if (!byDay.has(s.date)) byDay.set(s.date, new Set());
     byDay.get(s.date)!.add(p);
   }));
-  const points = Array.from({ length: 30 }, (_, i) => {
+  return Array.from({ length: 30 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - 29 + i);
     return { label: `${ar(d.getMonth() + 1)}/${ar(d.getDate())}`, value: byDay.get(localDateString(d))?.size || 0 };
   });
-  return points.some((p) => p.value) ? points : null;
 }
 
 /* أخضر للمساوي، ذهبي للأعلى، وبرتقالي إلى أحمر للأقل */
@@ -100,10 +95,29 @@ function solve(w: number, h: number): View {
 
 /* الوقتان المفضلان: أكثر فترتين (كل فترة ٣ ساعات) جلساتٍ، ومتوسط مدة القراءة في كل منهما */
 const hour12 = (h: number) => `${h % 12 || 12}`;
-const FAVOURITES = Array.from({ length: 8 }, (_, i) => {
-  const list = SESSIONS.filter(([, h]) => Math.floor(h / 3) === i);
-  return { name: `${hour12(i * 3)} – ${hour12(i * 3 + 3)} ${i < 4 ? 'ص' : 'م'}`, count: list.length, avg: Math.round(list.reduce((t, r) => t + r[2], 0) / (list.length || 1)) };
-}).sort((a, b) => b.count - a.count).slice(0, 2);
+function favouriteHours(points: ReadingPoint[]) {
+  const all = Array.from({ length: 8 }, (_, i) => {
+    const list = points.filter(([, h]) => Math.floor(h / 3) === i);
+    return { name: `${hour12(i * 3)} – ${hour12(i * 3 + 3)} ${i < 4 ? 'ص' : 'م'}`, count: list.length, avg: Math.round(list.reduce((t, r) => t + r[2], 0) / (list.length || 1)) };
+  }).filter((f) => f.count).sort((a, b) => b.count - a.count).slice(0, 2);
+  return {
+    hours: all.length ? all.map((f): [string, string] => [f.name, `${f.count} جلسات`]) : [['0', 'جلسات']] as [string, string][],
+    lengths: all.length ? all.map((f): [string, string] => [`${f.avg} دقيقة`, `من ${f.name}`]) : [['0', 'دقيقة']] as [string, string][],
+  };
+}
+
+/* قراءات القرآن المتصلة في آخر سبعة أيام، كما يعرضها التقويم */
+function readingPoints(state: AppState): ReadingPoint[] {
+  const from = new Date();
+  from.setHours(0, 0, 0, 0);
+  from.setDate(from.getDate() - 6);
+  return Array.from(doingsByDay(state).values()).flat()
+    .filter((d) => d.kind === 'quran' && !d.timeless && d.from >= from.getTime())
+    .map((d): ReadingPoint => {
+      const t = new Date(d.from);
+      return [t.getDay(), t.getHours() + t.getMinutes() / 60, Math.max(1, Math.round(d.sec / 60)), d.title];
+    });
+}
 
 const MiniTable: React.FC<{ title: string; top: number; width: number; rows: [string, string][] }> = ({ title, top, width, rows }) => (
   <table className="absolute text-center" style={{ left: 10, top, width, borderCollapse: 'separate', borderSpacing: '0 5px', tableLayout: 'fixed' }}>
@@ -203,7 +217,7 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
   const done = khatmah.donePagesCount;
   const goal = state.dailyPagesGoal || DEFAULT_GOAL;
   const pct = (n: number) => ((n * 100) / 604).toFixed(1);
-  const real = realMonth(state), month = real || MOCK_MONTH;
+  const month = monthOf(state), points = readingPoints(state), favourites = favouriteHours(points);
   const tab = useMarqumTab();
   const [layouts, setLayouts] = useState(loadLayouts);
 
@@ -275,7 +289,6 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
           <text x="150" y="38" fontSize="14" fontWeight="500">الهدف اليومي</text>
           <text x="66" y="38" fontSize="14" fill="#555">ص</text>
           <text x={W - 30} y={416 + d} fontSize="21">مؤشر القراءة الشهري</text>
-          {!real && <text x={W / 2} y={365 + d} fontSize="15" fill="#777" textAnchor="middle">بيانات توضيحية</text>}
           {([[352, '#2e9e5b', 'يساوي'], [246, '#df5526', 'أقل من'], [140, '#d4a017', 'أعلى من']] as const).map(([x, c, t]) => (
             <g key={t} fontSize="15"><circle cx={x} cy={412 + d} r="6" fill={c} /><text x={x - 11} y={410 + d} fill="#555">{t}</text><text x={x - 11} y={425 + d} fill="#555">الهدف</text></g>
           ))}
@@ -332,9 +345,9 @@ export const MarqumBoard: React.FC<{ state: AppState; onUpdateState: (u: (prev: 
         {(W, H) => {
           const wide = Math.min(W - PATTERN.w, 140), dy = (H - PATTERN.h) / 2;
           return (<>
-        <div className="absolute" style={{ right: (W - PATTERN.w - wide) / 2, top: dy, width: 700, height: 788 }}><ReadingTimePattern /></div>
-        <MiniTable title="ساعة القراءة المفضلة" width={208 + wide} top={180 + dy * 0.8} rows={FAVOURITES.map((f) => [f.name, `${f.count} جلسات`])} />
-        <MiniTable title="متوسط مدة القراءة المفضلة" width={208 + wide} top={420 + dy * 1.2} rows={FAVOURITES.map((f) => [`${f.avg} دقيقة`, `من ${f.name}`])} />
+        <div className="absolute" style={{ right: (W - PATTERN.w - wide) / 2, top: dy, width: 700, height: 788 }}><ReadingTimePattern points={points} /></div>
+        <MiniTable title="ساعة القراءة المفضلة" width={208 + wide} top={180 + dy * 0.8} rows={favourites.hours} />
+        <MiniTable title="متوسط مدة القراءة المفضلة" width={208 + wide} top={420 + dy * 1.2} rows={favourites.lengths} />
           </>);
         }}
       </Piece>

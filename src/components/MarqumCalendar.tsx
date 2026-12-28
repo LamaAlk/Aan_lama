@@ -14,7 +14,7 @@ const JOIN_MS = 10 * 60 * 1000; // قراءتان بينهما أقل من عش�
 
 type Doing = { kind: 'quran' | 'dhikr'; title: string; from: number; to: number; sec: number; timeless?: boolean };
 
-function doingsByDay(state: AppState): Map<string, Doing[]> {
+export function doingsByDay(state: AppState): Map<string, Doing[]> {
   const quran: Doing[] = [], all: Doing[] = [];
   (state.sessions || []).forEach((s) => {
     if (!s.startTime || !s.endTime) return;

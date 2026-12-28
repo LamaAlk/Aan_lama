@@ -4,6 +4,7 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {preloadCovers} from './utils/storage';
 import {cleanupLegacyStorage} from './utils/legacyCleanup';
+import {zeroGuestOnce} from './utils/deviceStats';
 import App from './App.tsx';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 import './fonts-offline.css';
@@ -23,6 +24,7 @@ bootSync('entry: installFullscreenLock', installFullscreenLock);
 bootSync('entry: installAppInstall', installAppInstall);
 
 bootSync('entry: cleanupLegacyStorage', cleanupLegacyStorage);
+bootSync('entry: zeroGuestOnce', zeroGuestOnce);
 const finishRender = beginBootPhase('entry: React render scheduled');
 void preloadCovers().finally(() => {
   createRoot(document.getElementById('root')!).render(

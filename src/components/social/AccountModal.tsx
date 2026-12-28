@@ -4,6 +4,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
+import { setAside } from '../../utils/deviceStats';
 import {
   Camera,
   Check,
@@ -653,7 +654,9 @@ const MyAccountPanel: React.FC<{ isDark: boolean; onSignedOut: () => void; askLo
                 className="flex-1"
                 onClick={async () => {
                   await session.flushNow().catch(() => undefined);
+                  const uid = session.user?.uid;
                   await logout();
+                  if (uid) setAside(uid);
                   onSignedOut();
                 }}
               >

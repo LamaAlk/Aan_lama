@@ -338,7 +338,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
     Math.min(1, estimatedRemainingSurahSeconds / Math.max(1, totalSurahPages * avgSecondsPerPage))
   );
   const remainingTimePct = toArabicDigits(Math.round(remainingTimeFraction * 100));
-  const avgRateDisplay = formatClockArabic(avgSecondsPerPage);
+  const avgRateDisplay = formatClockArabic(isUsingMeasuredAvg ? avgSecondsPerPage : 0);
 
   const primaryRingColor = isMono ? '#171717' : '#14532D';
   const secondaryRingColor = isMono ? '#525252' : '#8A6A3B';

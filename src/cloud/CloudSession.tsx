@@ -37,6 +37,7 @@ import { lookFromLibrary } from './publicLookBoot';
 import { setUiRole } from '../ui/uiRules';
 import { startLookPublisher, wearLookState } from './publicLook';
 import { backupDeviceData, pruneDeviceBackups } from '../utils/deviceBackup';
+import { bringBack } from '../utils/deviceStats';
 import { CommunitySticker } from '../types';
 
 export type SyncStatus = 'local' | 'loading' | 'synced' | 'saving' | 'error';
@@ -190,6 +191,11 @@ export const CloudSessionProvider: React.FC<ProviderProps> = ({
       }),
     []
   );
+
+  // ما حُفظ جانبًا عند خروج هذا الحساب من الجهاز يعود بدخوله
+  useEffect(() => {
+    if (user && bringBack(user.uid)) window.location.reload();
+  }, [user]);
 
   // ── profile / friends / notifications ──
   const refreshProfile = useCallback(async () => {

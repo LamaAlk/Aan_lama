@@ -255,7 +255,8 @@ export function computeKhatmahAnalytics(state: AppState, nowDate: Date = new Dat
 
   // Unique pages covered: logged pages + continuous pages up to current stopped position - 1 (or currentPage if >= 1)
   const completedPageSet = new Set<number>();
-  for (let p = 1; p <= currentPage; p++) {
+  // الصفحة ١ هي نقطة البداية قبل أي قراءة، فلا تُحسب مقروءة إلا إذا سُجلت
+  for (let p = 1; currentPage > 1 && p <= currentPage; p++) {
     completedPageSet.add(p);
   }
   Object.keys(logs).forEach((k) => {

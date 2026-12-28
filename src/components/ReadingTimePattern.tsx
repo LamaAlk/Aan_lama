@@ -1,4 +1,4 @@
-/* مؤشر تتبع سلوك النمط الزمني للقراءة — من ملف لمى، بترتيب صورتها. النقاط هي نقاط المثال. */
+/* مؤشر تتبع سلوك النمط الزمني للقراءة — من ملف لمى، بترتيب صورتها. النقاط قراءات آخر سبعة أيام المسجلة. */
 import React, { useState } from 'react';
 
 export const PATTERN_W = 832, PATTERN_H = 915;
@@ -13,19 +13,7 @@ const DAYS = [
 ];
 
 /* [اليوم، الساعة، الدقائق، الملاحظة] */
-export const SESSIONS: [number, number, number, string][] = [
-  [0, 0.25, 45, 'وقت الوتر - قراءة سورة البقرة'], [1, 0.75, 42, 'قيام الليل والوتر'],
-  [2, 1.5, 45, 'وقت الوتر - قراءة سورة البقرة'], [3, 2.0, 35, 'تلاوة هادئة في الثلث الأخير'],
-  [4, 2.5, 50, 'وقت الوتر - قراءة مطولة'], [5, 1.0, 45, 'ليلة الجمعة - سورة البقرة'],
-  [6, 2.25, 12, 'أذكار وتلاوة سريعة قبل النوم'], [0, 1.75, 10, 'قراءة قصيرة قبل الفجر'],
-  [5, 10.0, 30, 'يوم إجازة - غالباً سورة الكهف'],
-  [0, 16.25, 45, 'بعد العصر - قراءة سورة البقرة'], [1, 16.75, 30, 'ورد العصر اليومي'],
-  [2, 17.0, 45, 'قبل المغرب - سورة البقرة'], [3, 17.5, 48, 'وقت العصر والمغرب'],
-  [4, 16.5, 25, 'قراءة متفرقة بعد العصر'], [5, 17.25, 40, 'ساعة استجابة يوم الجمعة'],
-  [6, 17.75, 45, 'بعد العصر - قراءة سورة البقرة'],
-  [1, 12.5, 14, 'قراءة سريعة بعد الظهر'], [3, 20.5, 15, 'ورد بعد العشاء'],
-  [4, 6.5, 20, 'قراءة خفيفة بعد الفجر'], [6, 21.0, 30, 'تلاوة مسائية'],
-];
+export type ReadingPoint = [number, number, number, string];
 
 const STARS = [[360,597,4],[479,570,4],[566,592,5],[614,563,3],[672,657,5],[283,657,5],[342,709,3],[614,709,3],[462,566,1.5],[492,573,1.5],[456,586,2],[487,594,2],[461,609,1.5],[398,619,1.5],[392,640,2],[548,632,1.5],[605,668,1],[565,653,1]];
 
@@ -38,11 +26,11 @@ const clock = (h: number) => {
   return `${hh % 12 || 12}:${String(Math.round((h % 1) * 60)).padStart(2, '0')} ${hh >= 12 ? 'م' : 'ص'}`;
 };
 
-export const ReadingTimePattern: React.FC = () => {
+export const ReadingTimePattern: React.FC<{ points: ReadingPoint[] }> = ({ points }) => {
   const [day, setDay] = useState<number | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const tip = open === null ? null : SESSIONS[open];
-  const [px, py] = tip ? point(tip[1], (tip[2] / MAX_MIN) * R) : [CX, CY];
+  const tip = (open === null ? null : points[open]) || null;
+  const [px, py] = tip ? point(tip[1], Math.min(1, tip[2] / MAX_MIN) * R) : [CX, CY];
   const tipAt = [NX + (px - CX) * K, NY + (py - CY) * K];
   const tipX = Math.min(965 - 250, Math.max(140, tipAt[0] - 120));
   const tipY = tipAt[1] > 320 ? tipAt[1] - 112 : tipAt[1] + 16;
@@ -68,7 +56,6 @@ export const ReadingTimePattern: React.FC = () => {
         <text x="952" y="82" fontSize="32" fontWeight="600">مؤشر تتبع سلوك النمط الزمني للقراءة</text>
         <text x="952" y="113" fontSize="19">وقت الجلسة و مدة الجلسة خلال أسبوع</text>
         <text x="620" y="113" fontSize="19">كل حلقه = 15د</text>
-        <text x="460" y="113" fontSize="14" fill="#999">بيانات توضيحية</text>
       </g>
 
       <g transform={`translate(${NX} ${NY}) scale(${K}) translate(${-CX} ${-CY})`}>
@@ -95,8 +82,8 @@ export const ReadingTimePattern: React.FC = () => {
         {Array.from({ length: 24 }, (_, h) => { const [x, y] = point(h, R + 33); return <text key={h} x={x} y={y + 5}>{`${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}`}</text>; })}
       </g>
 
-      {SESSIONS.map(([d, hour, min], i) => {
-        const [x, y] = point(hour, (min / MAX_MIN) * R);
+      {points.map(([d, hour, min], i) => {
+        const [x, y] = point(hour, Math.min(1, min / MAX_MIN) * R);
         return (
           <circle key={i} cx={x} cy={y} r="8" fill={DAYS[d][1]} className="cursor-pointer"
             opacity={day === null || day === d ? 1 : 0.14}

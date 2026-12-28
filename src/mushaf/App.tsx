@@ -1303,7 +1303,7 @@ export default function App() {
             currentPageDwellSeconds={currentPageDwell}
             avgSecondsPerPage={avgSecondsPerPage}
             isUsingMeasuredAvg={isUsingMeasuredAvg}
-            visitedPagesCount={visitedPages.length}
+            visitedPagesCount={(Object.values(pageDwellSeconds) as number[]).filter((s) => s >= 10).length}
             remainingSurahWords={remainingSurahWords}
             remainingSurahLetters={remainingSurahLetters}
             surahWordsTotal={surahWordsTotal}
