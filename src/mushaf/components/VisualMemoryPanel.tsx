@@ -44,6 +44,8 @@ const VOLUME_KEY = 'aan-visual-volume';
 const TAIL_MS = 2000;
 /** بين تكرارين: تبقى الآية ملونة إلى آخر كلمة هذه المدة قبل أن يبدأ تلوين التكرار التالي */
 const HOLD_MS = 800;
+/** مدة ظهور «أحسنت»، وهي مدة بقاء الآية بعد آخر كلمة حين تكتمل المرات */
+const PRAISE_MS = 2000;
 const loadRepeats = () => Math.min(MAX_REPEATS, Math.max(1, Math.round(Number(read(REPEATS_KEY))) || 3));
 const BASMALAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const SIZE_KEY = 'aan-visual-font-size';
@@ -108,6 +110,16 @@ export const VisualMemoryPanel: React.FC = () => {
   };
   /** الدور الآن على المستخدم لا على القارئ */
   const [hearing, setHearing] = useState(false);
+  /** اكتملت مرات الآية بالصوت: عندها فقط تظهر الخلفية الملونة */
+  const [complete, setComplete] = useState(false);
+  /** «أحسنت» بعد كل مرة تكتمل بالصوت */
+  const [praise, setPraise] = useState(false);
+  const praising = useRef(0);
+  const cheer = () => {
+    window.clearTimeout(praising.current);
+    setPraise(true);
+    praising.current = window.setTimeout(() => setPraise(false), PRAISE_MS);
+  };
   const [size, setSize] = useState(loadSize);
   const [focusSize, setFocusSize] = useState(() => clampSize(Number(read(FOCUS_SIZE_KEY)) || loadSize() * 2, MAX_FOCUS));
   const [reciter, setReciter] = useState(() => VOICES.find((v) => v[0] === read(RECITER_KEY)) ?? VOICES[0]);
@@ -127,7 +139,7 @@ export const VisualMemoryPanel: React.FC = () => {
   const [reach, setReach] = useState(-1);
   const sweep = useRef<{ x: number; y: number; moved: boolean; reach: number } | null>(null);
   const sweptAt = useRef(0);
-  const focusOn = (i: number) => { setReach(-1); setProgress(0); setCount(0); setSpoken(0); setHearing(false); setFocus(i); };
+  const focusOn = (i: number) => { setReach(-1); setProgress(0); setCount(0); setSpoken(0); setHearing(false); setComplete(false); setPraise(false); setFocus(i); };
   useEffect(() => {
     if (!sequencing) return;
     focusOn(opening ? -1 : 0);
@@ -204,6 +216,7 @@ export const VisualMemoryPanel: React.FC = () => {
     let gone = false, timer = 0, times = 0;
     let rec: any = null;
     setHearing(false);
+    setComplete(false);
     setCount(0);
     const need = () => (focus < 0 ? 1 : repeatsRef.current); // البسملة مرة واحدة
     const tick = () => { times += 1; setCount(times); };
@@ -265,6 +278,11 @@ export const VisualMemoryPanel: React.FC = () => {
           // اكتملت قراءة: تتلون كلها إلى آخر كلمة، ثم يظهر ما قُرئ من التي بعدها
           window.clearTimeout(hold);
           hold = window.setTimeout(() => { hold = 0; judge(); }, HOLD_MS);
+          if (focus >= 0) cheer();
+        }
+        if (full && focus >= 0) {
+          if (advanceBy === 'echo') setCount(times + 1);
+          if (advanceBy === 'voice' || times + 1 >= need()) setComplete(true);
         }
         passes = r.passes;
         const whole = full || hold > 0 || (r.passes > 0 && r.at === 0);
@@ -445,6 +463,8 @@ export const VisualMemoryPanel: React.FC = () => {
             {focus >= 0 && <>
               <span className="text-2xl font-bold">{toArabicDigits(count)}</span>
               <span className="text-[11px] text-[#8C8C8C] mt-1">من {toArabicDigits(repeats)}</span>
+              {/* مكانها محجوز دائمًا فلا يتحرك ما تحتها */}
+              {opts.mic && <span aria-hidden={!praise} className={`mt-2 h-4 leading-4 text-[12px] font-bold text-[#15803D] transition-opacity duration-500 ${praise ? 'opacity-100' : 'opacity-0'}`}>أحسنت</span>}
             </>}
             {opts.mic && <button type="button" onClick={() => skipRef.current()} className="mt-3 text-[11px] text-[#2F6F6A] cursor-pointer">تخطي</button>}
           </div>
@@ -475,32 +495,28 @@ export const VisualMemoryPanel: React.FC = () => {
                   const list = wordsOf(a);
                   // في دور المستخدم تتلون الكلمات المسموعة فقط؛ ومع القارئ أو النقر تتلون الآية كلها
                   const shown = hearing ? spoken : list.length;
-                  const whole = shown >= list.length;
-                  const tint: React.CSSProperties = {
-                    ...(opts.mark ? { backgroundColor: opts.ink ? `${MARKS[c]}38` : MARKS[c], color: opts.ink ? DARKS[c] : onMark(MARKS[c]) } : opts.ink ? { color: INKS[c] } : {}),
-                  };
-                  const leading = focused && whole && opts.mark ? '' : 'leading-[1.7]';
+                  // الخلفية: مع الصوت لا تظهر إلا بعد اكتمال المرات، ومساحتها محجوزة دائمًا فلا يتحرك النص
+                  const backed = opts.mark && (!opts.mic || complete);
+                  const color = backed ? (opts.ink ? DARKS[c] : onMark(MARKS[c])) : opts.mark ? DARKS[c] : opts.ink ? INKS[c] : undefined;
                   const words = list.map((word, k) => (
                     <React.Fragment key={k}>
-                      <span data-word={k} className={`inline-block ${leading} rounded-md px-0.5`}
-                        style={focused ? { ...dim(k), ...(!whole && k < shown ? tint : {}) } : undefined}>{word}</span>{' '}
+                      <span data-word={k} className={`inline-block rounded-md px-0.5 ${focused ? 'transition-colors duration-300' : 'leading-[1.7]'}`}
+                        style={focused ? { ...dim(k), ...(k < shown ? { color } : {}) } : undefined}>{word}</span>{' '}
                     </React.Fragment>
                   ));
-                  const marked = focused && whole && opts.mark;
-                  const ink = focused && whole && !opts.mark && opts.ink ? { color: INKS[c] } : undefined;
-                  const mark: React.CSSProperties | undefined = marked
+                  const box: React.CSSProperties | undefined = focused
                     // الهامش السفلي يعوّض نزول خط المصحف عن وسط سطره (قيس على الخط نفسه)
-                    ? { ...tint, display: 'inline-block', lineHeight: 1.6, padding: '0 .2em .4em', borderRadius: 6 }
+                    ? { display: 'inline-block', lineHeight: 1.6, padding: '0 .2em .4em', borderRadius: 6, backgroundColor: `${MARKS[c]}${backed ? (opts.ink ? '38' : 'FF') : '00'}`, transition: 'background-color 700ms ease' }
                     : undefined;
                   return (
                     <span key={a.number} data-focus={focused ? '' : undefined}
                       {...(focused && byFinger ? finger : {})}
                       onClick={sequencing && !focused ? () => { if (Date.now() - sweptAt.current > 400) focusOn(i); } : undefined}
                       className={`${focused ? 'block my-4' : ''} ${!focused ? 'text-black dark:text-[#F5F1E8]' : ''}`}
-                      style={{ ...(focused ? { fontSize: focusSize } : {}), ...ink, ...(focused && byFinger ? { touchAction: 'none', cursor: 'pointer' } : {}) }}>
-                      <span style={mark}>
+                      style={{ ...(focused ? { fontSize: focusSize } : {}), ...(focused && byFinger ? { touchAction: 'none', cursor: 'pointer' } : {}) }}>
+                      <span style={box}>
                         {words}
-                        <span className={`inline-block ${leading} px-0.5 rounded-md`}>﴿{toArabicDigits(a.numberInSurah)}﴾</span>
+                        <span className={`inline-block px-0.5 rounded-md ${focused ? 'transition-colors duration-300' : 'leading-[1.7]'}`} style={focused && shown >= list.length ? { color } : undefined}>﴿{toArabicDigits(a.numberInSurah)}﴾</span>
                       </span>{' '}
                     </span>
                   );
