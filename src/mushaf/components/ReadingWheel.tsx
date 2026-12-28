@@ -264,14 +264,14 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
           </button>
         </div>
 
-        {/* Compact Finger-Trace Circle Button right beside the wheel */}
+        {/* زر التمرير بالإصبع بجانب العجلة، بلا خلفية */}
         <button
           type="button"
           onClick={() => onSetReadingMode(isTraceActive ? 'full' : 'trace')}
           aria-pressed={isTraceActive}
           aria-label="التمرير بالإصبع"
           title={isTraceActive ? 'التمرير بالإصبع مفعّل' : 'تفعيل التمرير بالإصبع'}
-          className={`w-[40px] h-[40px] rounded-full overflow-hidden -translate-y-[12px] bg-white dark:bg-[#23201B] shadow-[0_3px_10px_-2px_rgba(0,0,0,0.28)] flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+          className={`w-[40px] h-[40px] -translate-y-[12px] flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
             isTraceActive
               ? 'text-[#00C853] dark:text-[#3DF08A]'
               : 'text-[#1C1917] mono:text-black dark:text-[#F2ECE0]'
@@ -285,7 +285,7 @@ export const ReadingWheel: React.FC<ReadingWheelProps> = ({
           onClick={() => setIsHelpOpen(true)}
           aria-label="شرح طريقتي التمرير"
           title="شرح طريقتي التمرير"
-          className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-[#2C2822] text-[12px] font-bold leading-none flex items-center justify-center cursor-pointer shrink-0"
+          className="w-5 h-5 text-[12px] font-bold leading-none flex items-center justify-center cursor-pointer shrink-0"
         >
           !
         </button>
