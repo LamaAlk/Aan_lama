@@ -1,3 +1,4 @@
+import { playAyah } from '../utils/ayahAudio';
 import React, { useMemo, useState } from 'react';
 import { recordDaily } from '../utils/dailyRecord';
 import { APPEARANCE_EVENT, takeAppearanceRequest } from '../utils/openAppearance';
@@ -329,6 +330,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
   const [isVersePlaying, setIsVersePlaying] = useState(false);
   const [reciterIndex, setReciterIndex] = useState(0);
   const verseAudioRef = React.useRef<HTMLAudioElement | null>(null);
+  const versePlayingUrlRef = React.useRef('');
   const audioPlayStateRef = React.useRef<{
     activeAudioVerseId: string | null;
     versePlayMode: VersePlayMode;
@@ -543,8 +545,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
           return;
         }
         if (snap.versePlayMode === 'repeat') {
-          audio.currentTime = 0;
-          audio.play().catch(() => setIsVersePlaying(false));
+          playAyah(audio, versePlayingUrlRef.current).catch(() => setIsVersePlaying(false));
         } else if (snap.versePlayMode === 'rotate_reciter') {
           const nextReciter = (snap.reciterIndex + 1) % VERSE_RECITERS.length;
           setReciterIndex(nextReciter);
@@ -553,13 +554,12 @@ export const DuasView: React.FC<DuasViewProps> = ({
             resolveVerseMeta(currentVerse).ayahNumber,
             VERSE_RECITERS[nextReciter].id
           );
-          audio.src = nextUrl;
-          audio.play().catch(() => setIsVersePlaying(false));
+          versePlayingUrlRef.current = nextUrl;
+          playAyah(audio, nextUrl).catch(() => setIsVersePlaying(false));
         } else if (snap.versePlayMode === 'shuffle_cards') {
           const pool = snap.filteredVerses;
           if (pool.length <= 1) {
-            audio.currentTime = 0;
-            audio.play().catch(() => setIsVersePlaying(false));
+            playAyah(audio, versePlayingUrlRef.current).catch(() => setIsVersePlaying(false));
             return;
           }
           const others = pool.filter((v) => v.id !== currentVerse.id);
@@ -567,8 +567,8 @@ export const DuasView: React.FC<DuasViewProps> = ({
           setActiveAudioVerseId(nextVerse.id);
           const nextMeta = resolveVerseMeta(nextVerse);
           const r = VERSE_RECITERS[snap.reciterIndex % VERSE_RECITERS.length];
-          audio.src = getEveryAyahAudioUrl(nextMeta.surahNumber, nextMeta.ayahNumber, r.id);
-          audio.play().catch(() => setIsVersePlaying(false));
+          versePlayingUrlRef.current = getEveryAyahAudioUrl(nextMeta.surahNumber, nextMeta.ayahNumber, r.id);
+          playAyah(audio, versePlayingUrlRef.current).catch(() => setIsVersePlaying(false));
         } else {
           setIsVersePlaying(false);
         }
@@ -583,13 +583,9 @@ export const DuasView: React.FC<DuasViewProps> = ({
     setActiveAudioVerseId(verse.id);
     setVersePlayMode(mode);
     setReciterIndex(rIdx % VERSE_RECITERS.length);
-    if (audio.src !== url) {
-      audio.src = url;
-    } else {
-      audio.currentTime = 0;
-    }
+    versePlayingUrlRef.current = url;
     setIsVersePlaying(true);
-    audio.play().catch(() => {
+    playAyah(audio, url).catch(() => {
       setIsVersePlaying(false);
     });
   }, []);

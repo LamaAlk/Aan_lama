@@ -2,6 +2,7 @@
  * الذاكرة الصوتية: hearing the passage again and again before reciting it, by one reciter or several,
  * changing the voice with every ayah and/or every round.
  */
+import { playAyah } from '../../utils/ayahAudio';
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Headphones, Loader2, Pause, Play, RotateCcw } from 'lucide-react';
 import { AyahItem } from '../types/quran';
@@ -105,8 +106,7 @@ export function VoiceMemoryPanel() {
       setNotice('تعذّر تشغيل هذا الصوت، أتخطاه.');
       if (state.current.failures >= 3) { stop(); setNotice('تعذّر تشغيل الصوت، يلزم التحقق من الاتصال.'); } else next();
     };
-    el.src = `https://cdn.islamic.network/quran/audio/${rate}/${id}/${list[ayah].number}.mp3`;
-    el.play().catch((e) => {
+    playAyah(el, `https://cdn.islamic.network/quran/audio/${rate}/${id}/${list[ayah].number}.mp3`).catch((e) => {
       if (e?.name === 'NotAllowedError') { stop(); setNotice('يلزم الضغط على تشغيل للسماح بالصوت.'); }
     });
   };

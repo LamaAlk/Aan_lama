@@ -1,3 +1,4 @@
+import { playAyah } from '../utils/ayahAudio';
 import React, {
   forwardRef,
   useCallback,
@@ -470,10 +471,8 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
             loadAttempt(attempt + 1);
           };
           audio.onloadedmetadata=()=>{if(attempt===0&&Number.isFinite(audio.duration)&&audio.duration>0){const key=durationKey(entry.reciter.id,entry.surahNumber,entry.ayahNumber);setKnownDurations(old=>old[key]===audio.duration?old:{...old,[key]:audio.duration})}};
-          audio.src = currentUrlsRef.current[attempt];
-          audio.playbackRate = entry.reciter.playbackRate || 1;
           audio.volume = volumeRef.current;
-          audio.play().catch(() => {
+          playAyah(audio, currentUrlsRef.current[attempt], entry.reciter.playbackRate || 1).catch(() => {
             loadAttempt(attempt + 1);
           });
         };

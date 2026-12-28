@@ -10,6 +10,7 @@ import { Loader2, Pause, Play, RotateCcw, Check, Volume1, Volume2 } from 'lucide
 import { AyahItem } from '../types/quran';
 import { toArabicDigits } from '../data/surahs';
 import { fetchSurahAyahRange } from '../services/quranApi';
+import { playAyah } from '../../utils/ayahAudio';
 import { countRecitations, sessionWords } from '../utils/recite';
 import { normalizeArabicWord } from '../utils/kaleemAudio';
 import { logPractice } from '../utils/practiceLog';
@@ -209,8 +210,7 @@ export const VisualMemoryPanel: React.FC = () => {
     const later = (fn: () => void) => { timer = window.setTimeout(() => { if (!gone) fn(); }, 500); };
     const next = () => { if (focus < ayahs.length - 1) focusOn(focus + 1); else setPaused(true); };
     const replay = () => {
-      if (voicing === 'turn') el.src = source(times); else el.currentTime = 0;
-      el.play().catch(() => setPaused(true));
+      playAyah(el, source(voicing === 'turn' ? times : 0)).catch(() => { if (!gone) setPaused(true); });
     };
     /** «تخطي» في دور القارئ: ينتقل الدور إلى المستخدم */
     const toMe = () => { if (gone) return; window.clearTimeout(timer); el.pause(); hear(); };
@@ -307,8 +307,7 @@ export const VisualMemoryPanel: React.FC = () => {
     skipRef.current = toMe;
     // بعد أن تتلون الآية وتقف في مكانها
     timer = window.setTimeout(() => {
-      el.src = source(0);
-      el.play().catch((e) => {
+      playAyah(el, source(0)).catch((e) => {
         if (gone || e?.name !== 'NotAllowedError') return;
         setMicError('يلزم النقر على زر التشغيل لبدء الصوت.');
         setPaused(true);

@@ -19,6 +19,7 @@ import {
 } from '../utils/kaleemAudio';
 import { loadAyahWords } from '../utils/wordAudio';
 import { sessionWords } from '../utils/recite';
+import { playAyah } from '../../utils/ayahAudio';
 import { KaleemCalibration, loadVoiceThreshold } from '../../components/KaleemCalibration';
 import { loadPassage, PASSAGE_KEY } from './VoiceMemoryPanel';
 import { INKS } from './VisualMemoryPanel';
@@ -469,7 +470,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
       }
       stopHelperAudio();
       const url = getAyahAudioUrl(reciterId, globalAyahNumber);
-      const audio = new Audio(url);
+      const audio = new Audio();
       audioRef.current = audio;
       setAudioLoadingAyah(globalAyahNumber);
 
@@ -488,7 +489,7 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         setAudioError('تعذّر تشغيل صوت القارئ المساعد لهذه الآية.');
         audioRef.current = null;
       };
-      audio.play().catch(() => {
+      playAyah(audio, url).catch(() => {
         audioRef.current = null;
         setAudioLoadingAyah(null);
         setPlayingGlobalAyah(null);
@@ -624,18 +625,20 @@ export const KaleemRecitationPanel: React.FC<KaleemRecitationPanelProps> = ({
         await new Promise<void>((resolve, reject) => {
           audio.onerror = () => reject(new Error('audio'));
           audio.onloadedmetadata = () => {
-            // يبدأ قبل موضع القطع بثانيتين كي لا تضيع أوائل الحروف
-            audio.currentTime = Math.max(0, start[0] - 2);
-            audio.play().catch(reject);
+            // يبدأ قبل موضع القطع بثلاث ثوانٍ كي لا تضيع أوائل الحروف
+            audio.currentTime = Math.max(0, start[0] - 3);
+            started = true;
           };
-          audio.src = url;
+          let started = false;
+          // في وسط الآية يكفي الرجوع، وفي أولها ليس قبلها شيء فتسبقها ثانية صمت
+          if (start[0] > 3) { audio.src = url; audio.play().catch(reject); } else playAyah(audio, url).catch(reject);
           const watch = window.setInterval(() => {
-            if (mine() && !audio.ended && audio.currentTime < end[1] + 0.25) return; // ربع ثانية لذيل آخر حرف
+            if (mine() && (!started || (!audio.ended && audio.currentTime < end[1] + 0.25))) return; // ربع ثانية لذيل آخر حرف
             window.clearInterval(watch);
             audio.pause();
             resolve();
           }, 20);
-          window.setTimeout(() => { if (audio.readyState === 0) { window.clearInterval(watch); reject(new Error('slow')); } }, 6000);
+          window.setTimeout(() => { if (!started) { window.clearInterval(watch); reject(new Error('slow')); } }, 6000);
         });
         if (!mine()) return;
       }
