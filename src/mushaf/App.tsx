@@ -746,10 +746,10 @@ export default function App() {
     [showToast]
   );
 
-  const handleOpenQuranFromSection = useCallback((targetPage: number) => {
+  const handleOpenQuranFromSection = useCallback((targetPage: number, open = true) => {
     const clamped = Math.max(1, Math.min(TOTAL_MUSHAF_PAGES, targetPage));
     setPageNumber(clamped);
-    setActiveSection('quran');
+    if (open) setActiveSection('quran');
   }, []);
 
   // Lama: «حفظ كذكر» from كليم goes to «آن»'s own ذكر فلو (her duas list in the «+» window).
@@ -775,14 +775,14 @@ export default function App() {
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
-      const d = e.data as { type?: string; section?: string; page?: number; mode?: string; test?: string } | null;
+      const d = e.data as { type?: string; section?: string; page?: number; open?: boolean; mode?: string; test?: string } | null;
       if (d?.type === 'aan:kaleem-mode' && (d.mode === 'memory' || d.mode === 'visual' || d.mode === 'recitation' || d.mode === 'test')) {
         setKaleemMode(d.mode);
         if (d.test === 'full' || d.test === 'partial' || d.test === 'partial-visual' || d.test === 'full-visual') setKaleemTest(d.test);
       } else if (d?.type === 'aan:mushaf-section' && (d.section === 'quran' || d.section === 'kaleem')) {
         setActiveSection(d.section);
       } else if (d?.type === 'aan:mushaf-page' && typeof d.page === 'number') {
-        handleOpenQuranFromSection(d.page);
+        handleOpenQuranFromSection(d.page, d.open !== false);
       }
     };
     window.addEventListener('message', onMessage);

@@ -307,8 +307,9 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
       firstPage.current = false;
       return;
     }
-    frameRef.current?.contentWindow?.postMessage({ type: 'aan:mushaf-page', page }, window.location.origin);
-  }, [page]);
+    // الانتقال المطلوب يفتح المصحف؛ أما صفحة وصلت من مزامنة الحساب فلا تنقل من الصفحة المفتوحة
+    frameRef.current?.contentWindow?.postMessage({ type: 'aan:mushaf-page', page, open: active && section === 'quran' }, window.location.origin);
+  }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
