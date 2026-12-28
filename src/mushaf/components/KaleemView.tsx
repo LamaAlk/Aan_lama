@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { INTRO_KEY, KaleemIntro, type IntroTarget } from './KaleemIntro';
+import { KaleemIntro, type IntroTarget } from './KaleemIntro';
 import { MushafBookmark } from './BookmarkPopover';
 import { KaleemRecitationPanel, type RecitationKind } from './KaleemRecitationPanel';
 import { VoiceMemoryPanel } from './VoiceMemoryPanel';
@@ -18,6 +18,9 @@ interface KaleemViewProps {
   onSaveAsDhikr: (payload: { title: string; text: string; source: string }) => void;
 }
 
+/** «أنماط الحفظ» هي الصفحة الرئيسية: تظهر مع كل فتح للتطبيق حتى تُغلق بـ«بدء» */
+let introClosed = false;
+
 export const KaleemView: React.FC<KaleemViewProps> = ({
   currentQuranPage,
   mode,
@@ -26,10 +29,10 @@ export const KaleemView: React.FC<KaleemViewProps> = ({
   onOpenQuranPage,
   onSaveAsDhikr,
 }) => {
-  const [intro, setIntro] = useState(() => { try { return !localStorage.getItem(INTRO_KEY); } catch { return true; } });
+  const [intro, setIntro] = useState(!introClosed);
   const closeIntro = () => {
+    introClosed = true;
     setIntro(false);
-    try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* private window */ }
   };
   const openTarget = (t: IntroTarget) => {
     closeIntro();

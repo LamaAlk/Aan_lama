@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import { EarIcon, EyeIcon, MouthIcon, TouchIcon } from '../../components/SenseIcons';
 
-export const INTRO_KEY = 'kaleem_intro_v1';
 export type IntroTarget = 'memory' | 'touch' | 'recitation' | 'visual-listen' | 'visual-voice' | 'visual-swipe' | 'test:full' | 'test:partial' | 'test:partial-visual' | 'test:full-visual';
 
 const SENSE = {
