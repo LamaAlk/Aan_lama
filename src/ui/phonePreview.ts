@@ -4,6 +4,7 @@
  * (two copies would write over each other's saved data).
  */
 import '../fonts-offline.css';
+import { isDemo } from '../utils/demo';
 import { markPlaceSwitch } from '../utils/place';
 
 const PHONE = { w: 390, h: 844 };
@@ -50,7 +51,7 @@ export function showPhonePreview() {
 
   // the whole phone stays on the screen, without scrolling
   const fit = () => {
-    const scale = Math.min(1, (window.innerHeight - 76) / PHONE.h, (window.innerWidth - 24) / PHONE.w);
+    const scale = Math.min(1, (window.innerHeight - (isDemo ? 24 : 76)) / PHONE.h, (window.innerWidth - 24) / PHONE.w);
     frame.style.transform = `scale(${scale})`;
     slot.style.width = `${PHONE.w * scale}px`;
     slot.style.height = `${PHONE.h * scale}px`;
@@ -58,6 +59,8 @@ export function showPhonePreview() {
   window.addEventListener('resize', fit);
   fit();
 
-  stage.append(back, slot);
+  // نسخة التصوير: الجوال وحده في وسط الشاشة
+  if (isDemo) { stage.style.justifyContent = 'center'; stage.append(slot); }
+  else stage.append(back, slot);
   document.body.appendChild(stage);
 }

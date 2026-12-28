@@ -537,3 +537,26 @@ select:focus, select:focus-visible { outline: none; }
 /* لمى: أثناء التتبع بالإصبع السطر أبيض وبقية الصفحة رمادية */
 :root:not(.dark) .quran-sheet:has(.quran-lit) { background-color: #EAEAEA; background-image: none; }
 :root:not(.dark) .quran-lit { background-color: #FFFFFF; box-shadow: 0 1px 8px rgba(0, 0, 0, 0.08); }
+
+/* نسخة التصوير (?demo): حروف الكلمة تظهر من اليمين إلى اليسار فوق رسمها الباهت.
+   الهامش السالب يبقي الحركات والنقاط الخارجة عن مربع الكلمة كاملة */
+:root { --demo-text: #000; }
+:root.dark { --demo-text: #F5F1E8; }
+.letter-in { position: relative; }
+.letter-in::after {
+  content: attr(data-t);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  border-radius: inherit;
+  white-space: nowrap;
+  color: var(--c, currentColor);
+  background: var(--b, transparent);
+  animation: letter-in var(--ms, 500ms) linear both;
+}
+@keyframes letter-in {
+  from { clip-path: inset(-80% -15% -80% 100%); }
+  to { clip-path: inset(-80% -15% -80% -15%); }
+}
+.demo-bar { display: block; width: 2.5px; height: 100%; border-radius: 2px; background: #fff; animation: demo-bar .8s ease-in-out infinite alternate; }
+@keyframes demo-bar { from { transform: scaleY(.25); } to { transform: scaleY(1); } }

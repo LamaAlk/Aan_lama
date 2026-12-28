@@ -1,11 +1,12 @@
+import {isDemo} from './utils/demo';
 import {beginBootPhase} from './utils/bootProfiler';
-import {showPhonePreview, wantsPhonePreview} from './ui/phonePreview';
+import {canPreviewPhone, showPhonePreview, wantsPhonePreview} from './ui/phonePreview';
 import {fitScreen} from './ui/fitScreen';
 import {followNewBuild} from './utils/freshBuild';
 
 beginBootPhase('entry: document + module evaluation', 0)();
 followNewBuild();
-if (wantsPhonePreview()) showPhonePreview();
+if (wantsPhonePreview() || (isDemo && canPreviewPhone())) showPhonePreview();
 else {
   fitScreen();
   void import('./bootApp');
