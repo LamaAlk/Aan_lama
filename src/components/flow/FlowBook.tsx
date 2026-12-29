@@ -25,6 +25,8 @@ const TABS = [
   { name: 'دعاء', groups: ['أدعية'], ink: '#a8712f' },
   { name: 'ذكر', groups: ['ذكر'], ink: '#46627f' },
 ];
+/** سطرا الكود واسم المحرر أسفل الفهرس */
+const FOOT_H = 44;
 /** كم تسبق الورقةُ الإصبعَ */
 const GAIN = 1.8;
 
@@ -89,11 +91,13 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   above?: React.ReactNode;
   /** السبحة أسفل الشريط، تأخذ عرضها منه */
   below?: (width: number) => React.ReactNode;
+  /** أسفل آخر صفحة من الفهرس */
+  foot?: React.ReactNode;
   /** دائرتا لون الجلد أسفل يسار الغلاف */
   onColor?: (color: string) => void;
   /** يُغلق الآن: تعود حركة الفتح للخلف ثم يُنادى onClosed */
   closing?: boolean;
-  onClosed?: () => void }> = ({ cards, activeKey, onEmptyClick, className = '', title, color = DEFAULT_COVER, onCard, strap, above, below, onColor, closing, onClosed }) => {
+  onClosed?: () => void }> = ({ cards, activeKey, onEmptyClick, className = '', title, color = DEFAULT_COVER, onCard, strap, above, below, foot, onColor, closing, onClosed }) => {
   const strapped = !!strap;
   const box = useRef<HTMLDivElement>(null), mount = useRef<HTMLDivElement>(null), live = useRef<HTMLDivElement>(null), next = useRef<HTMLDivElement>(null);
   /** wide: يتسع المكان لورقتين متقابلتين؛ وعلى الجوال ورقة واحدة */
@@ -146,7 +150,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
       .map((x, n, all) => ({ key: c.key, id: `${c.key}#${n}`, node: () => c.render({ ...x, first: n === 0, last: n === all.length - 1 }) }));
   });
   // أول الدفتر فهرسه: اسم الملف وقائمة أوراقه، على ما يلزم من الصفحات دون تمرير
-  const perIndex = Math.max(3, Math.floor((size.h - 92) / 34));
+  const perIndex = Math.max(3, Math.floor((size.h - 92 - (foot ? FOOT_H : 0)) / 34));
   const indexCount = cardPages.length ? Math.ceil(cards.length / perIndex) : 0;
   const jump = useRef<(key: string) => void>(() => undefined);
   const pages = [...Array.from({ length: indexCount }, (_, n) => ({
@@ -162,6 +166,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             <span className="tabular-nums opacity-60">{toAr(n * perIndex + i + 1)}</span>
           </button>
         ))}
+        {foot && n === indexCount - 1 && <div className="mt-auto shrink-0" style={{ height: FOOT_H }}>{foot}</div>}
       </div>
     ),
   })), ...cardPages];

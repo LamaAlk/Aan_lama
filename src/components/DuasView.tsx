@@ -1338,6 +1338,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
               saved={savedFlowAzkar}
               duasIcon={<DuaHandsTabIcon className="w-3.5 h-3.5 shrink-0" />}
               onCreateFile={(title, items) => flowCanvasRef.current?.addFile(title, items)}
+              onNotebook={(b) => flowCanvasRef.current?.addFile(b.title, b.items, { by: b.by || undefined, color: b.color })}
               onAddToLast={(items) => flowCanvasRef.current?.addItems(items)}
               onClose={() => setShowFlowAdd(false)}
               renderQuran={(pick, isPicked) => (

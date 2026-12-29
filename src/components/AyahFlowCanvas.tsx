@@ -51,7 +51,7 @@ import type { ShelfAdd } from './flow/FlowCabinet';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
 import { CARDS_VERSION, renewCards } from '../data/tahsinCard';
-import { CardShareDialog } from './CardShareDialog';
+import { CardShareDialog, NotebookFoot } from './CardShareDialog';
 import {
   ALL_FLOW_RECITERS,
   DISCIPLINED_RECITERS,
@@ -82,7 +82,7 @@ export interface AyahFlowCanvasHandle {
   /** Adds ready cards (text, imported, or from the saved azkar) to the last file — a new file when there is none. */
   addItems: (items: AyahFlowItem[], title?: string) => void;
   /** A new file with its title and cards, placed after the others and opened. */
-  addFile: (title: string, items: AyahFlowItem[]) => void;
+  addFile: (title: string, items: AyahFlowItem[], more?: Pick<AyahFlowNode, 'by' | 'color'>) => void;
 }
 
 interface AyahFlowCanvasProps {
@@ -668,6 +668,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
             id: makeId('flow_grp'),
             kind: 'group',
             title: `${node.title}`,
+            shareCode: undefined,
             x: Math.round(node.x + COLUMN_FOOTPRINT_W + 64),
             y: Math.round(node.y),
             items: node.items.map((it) => ({
@@ -871,13 +872,13 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       });
       if (openId) setOpened({ [openId]: true });
     };
-    const addFile = (title: string, items: AyahFlowItem[]) => {
+    const addFile = (title: string, items: AyahFlowItem[], more?: Pick<AyahFlowNode, 'by' | 'color'>) => {
       if (!items.length) return;
       const id = makeId('fn');
       onChangeFlowState((prev) => {
         const x = prev.nodes.length ? Math.max(...prev.nodes.map((n) => n.x)) + COLUMN_FOOTPRINT_W + 72 : 80;
         const y = prev.nodes.length ? prev.nodes[0].y : 44;
-        const node: AyahFlowNode = { id, kind: 'group', parentId: null, title: title.trim() || 'ملف جديد', x: Math.round(x), y: Math.round(y), items };
+        const node: AyahFlowNode = { id, kind: 'group', parentId: null, title: title.trim() || 'ملف جديد', x: Math.round(x), y: Math.round(y), items, ...more };
         return { ...prev, nodes: [...prev.nodes, node] };
       });
       setOpened({ [id]: true });
@@ -1244,7 +1245,12 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
         className="raqim-flow-canvas relative w-full h-full overflow-hidden select-none bg-[#F5F3EC] dark:bg-[#141311] transition-colors"
         dir="rtl"
       >
-        {shareNode && <CardShareDialog node={shareNode} onClose={() => setShareNode(null)} />}
+        {shareNode && <CardShareDialog
+          node={nodes.find((n) => n.id === shareNode.id) ?? shareNode}
+          name={groupLabel(shareNode.title, nodes.findIndex((n) => n.id === shareNode.id) + 1)}
+          onCode={(shareCode) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === shareNode.id ? { ...n, shareCode } : n)) }))}
+          onClose={() => setShareNode(null)}
+        />}
         {/* رف الدفاتر */}
         <FlowShelf
           onOpenPage={onOpenPage}
@@ -1484,6 +1490,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
                       color={greyOf(node.color, node.id)}
                       onColor={(color) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === node.id ? { ...n, color } : n)) }))}
                       title={groupLabel(node.title, groupNumber)}
+                      foot={<NotebookFoot node={node} onShare={() => setShareNode(node)} />}
                       onEmptyClick={() => toggleOpened(node.id)}
                       closing={closingId === node.id}
                       onClosed={closeNow}

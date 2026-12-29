@@ -399,6 +399,10 @@ export interface AyahFlowNode {
   color?: string;
   /** رفه في الخزانة */
   shelfId?: string;
+  /** كود مشاركته، لصاحبه فقط */
+  shareCode?: string;
+  /** من حرّره، لدفتر نزل بكود */
+  by?: string;
 }
 
 /** What a task of «خطة اليوم» points at. notebook and pdf are ready for when محفوظ holds them. */

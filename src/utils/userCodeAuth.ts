@@ -2,10 +2,10 @@ import QRCode from 'qrcode';
 import jsQR from 'jsqr';
 
 // 7-character account codes: capital letters and digits, without look-alikes (0/O, 1/I/L).
-const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const USER_CODE_LENGTH = 7;
 
-function secureRandomInt(max: number): number {
+export function secureRandomInt(max: number): number {
   if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
     // Rejection sampling keeps every character equally likely.
     const limit = Math.floor(0x100000000 / max) * max;

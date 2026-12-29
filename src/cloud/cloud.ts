@@ -23,6 +23,7 @@
 import { createClient, Session, SupabaseClient } from '@supabase/supabase-js';
 import { ADMIN_EMAIL, ADMIN_LOGIN_NAME, SUPABASE_ANON_KEY, SUPABASE_URL } from '../cloudConfig';
 import { PlanSharing, PrivacyLevel } from '../types';
+import { notebookKeys, openText, sealText, unpackNotebook, type SharedNotebook } from '../utils/notebookCode';
 import { generateRandomUserCode, isValidUserCode, normalizeCode , isOwnerCode, shownCode, storedCode } from '../utils/userCodeAuth';
 
 // ─────────────────────────────────────────────────────────────── setup
@@ -689,7 +690,7 @@ export async function listHallPosts(hallKey: string): Promise<SharedPost[]> {
 /** Posts of one person that the viewer may see (the database filters by permission). */
 export async function listPostsOf(ownerUid: string): Promise<SharedPost[]> {
   const rows = check(
-    await sb().from('posts').select('*').eq('author', ownerUid).order('created_at', { ascending: false }).limit(200)
+    await sb().from('posts').select('*').eq('author', ownerUid).neq('date_str', NOTEBOOK_ROW).order('created_at', { ascending: false }).limit(200)
   );
   return (rows || []).map(toPost);
 }
@@ -841,6 +842,46 @@ export async function loadSharedLibrary(): Promise<string | null> {
 
 export async function publishSharedLibrary(json: string): Promise<void> {
   check(await sb().from('shared_library').upsert({ id: 'main', data: json, updated_at: new Date().toISOString() }));
+}
+
+// ─────────────────────────────────────────────────────────────── notebooks shared by code
+
+/** A notebook shared by a code is a row in `posts` that no list shows: found by an id derived from the code,
+ *  with its content encrypted by a key derived from the same code (utils/notebookCode). */
+const NOTEBOOK_ROW = 'notebook';
+/** The database refuses an image column of 700,000 characters or more. */
+const NOTEBOOK_MAX = 690000;
+const notebookFlag = (id: string) => `nb:${id}`;
+
+export async function shareNotebook(me: CloudProfile, code: string, json: string): Promise<void> {
+  const { id, key } = await notebookKeys(code);
+  const image = await sealText(key, json);
+  if (image.length > NOTEBOOK_MAX) throw new CloudError('too_big', 'الدفتر أكبر من حد المشاركة. تقسيمه على دفترين يكفي.');
+  const row = {
+    author: me.uid, author_code: storedCode(me.code), author_name: me.name, title: '', text: '', image,
+    flags: [notebookFlag(id)], visibility: 'public', date_str: NOTEBOOK_ROW,
+  };
+  const old = check(await sb().from('posts').select('id').eq('author', me.uid).contains('flags', [notebookFlag(id)]).limit(1)) as { id: string }[];
+  if (old?.length) check(await sb().from('posts').update(row).eq('id', old[0].id).eq('author', me.uid));
+  else check(await sb().from('posts').insert(row));
+}
+
+/** The notebook behind a code, or null when no notebook has it. */
+export async function fetchNotebook(code: string): Promise<SharedNotebook | null> {
+  const { id, key } = await notebookKeys(code);
+  const rows = check(
+    await sb().from('posts').select('image,author_name').eq('date_str', NOTEBOOK_ROW).contains('flags', [notebookFlag(id)]).order('created_at').limit(5)
+  ) as { image: string | null; author_name: string }[];
+  for (const r of rows || []) {
+    const book = r.image ? await openText(key, r.image).then(unpackNotebook).catch(() => null) : null;
+    if (book) return { ...book, by: book.by || r.author_name };
+  }
+  return null;
+}
+
+export async function stopSharingNotebook(myUid: string, code: string): Promise<void> {
+  const { id } = await notebookKeys(code);
+  check(await sb().from('posts').delete().eq('author', myUid).contains('flags', [notebookFlag(id)]));
 }
 
 // ─────────────────────────────────────────────────────────────── images
