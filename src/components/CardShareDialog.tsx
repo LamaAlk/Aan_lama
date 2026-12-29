@@ -110,7 +110,7 @@ export const CardShareDialog: React.FC<{
             <span className="text-xs">كود الدفتر</span>
             <strong dir="ltr" className="font-mono text-2xl tracking-[.14em] select-all">{node.shareCode}</strong>
             <button type="button" className={`${main} w-full`} onClick={() => copyCode(node.shareCode!)}>{copied ? '✓ تم النسخ' : 'نسخ الكود'}</button>
-            <p className="text-[11px] leading-5 text-center opacity-70">يُضاف من: محفوظ ← إضافة ← «إضافة دفتر من كود». النسخ يرفع آخر تعديل على الدفتر، والملاحظات لا تُشارك.</p>
+            <p className="text-[11px] leading-5 text-center opacity-70">يُضاف من محفوظ ← «إضافة من كود»، ويلزم حساب. النسخ يرفع آخر تعديل على الدفتر، والملاحظات لا تُشارك.</p>
             <button type="button" disabled={busy} className="text-[11px] opacity-60 cursor-pointer px-3 py-1" onClick={() => void stopCode(node.shareCode!)}>إيقاف الكود</button>
           </div>
         ) : (

@@ -39,6 +39,8 @@ import { AlphaOverlayControl, SeamlessAlphaPbrLayer } from './AlphaOverlayContro
 import { AyahFlowCanvas, AyahFlowCanvasHandle } from './AyahFlowCanvas';
 import { VerseCardsPanel } from './VerseCardsPanel';
 import { FlowAddPopup, type SavedDhikr } from './flow/FlowAddPopup';
+import { EXTERNAL_SHELF } from './flow/FlowShelf';
+import { NotebookFromCode } from './flow/NotebookFromCode';
 import { QuranFavPicker } from './flow/QuranFavPicker';
 import type { QuranFav } from './flow/SurahShelf';
 import type { DraggedVerse } from './AyahFlowCanvas';
@@ -451,6 +453,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
 
   const [showFlowAdd, setShowFlowAdd] = useState(false);
   const [showQuranFav, setShowQuranFav] = useState(false);
+  const [showCodeAdd, setShowCodeAdd] = useState(false);
   // the saved azkar and duas for the «+» frame
   const savedFlowAzkar: SavedDhikr[] = useMemo(() => {
     const out: SavedDhikr[] = [];
@@ -1320,7 +1323,7 @@ export const DuasView: React.FC<DuasViewProps> = ({
           <AyahFlowCanvas
             ref={flowCanvasRef}
             onOpenPage={onJumpToPage}
-            shelfAdd={{ onAdd: () => { setShowQuranFav(false); setShowFlowAdd(true); }, onAddQuran: () => { setShowFlowAdd(false); setShowQuranFav(true); }, favs: quranFavs }}
+            shelfAdd={{ onAdd: () => { setShowQuranFav(false); setShowFlowAdd(true); }, onAddCode: () => { setShowQuranFav(false); setShowFlowAdd(false); setShowCodeAdd(true); }, onAddQuran: () => { setShowFlowAdd(false); setShowQuranFav(true); }, favs: quranFavs }}
             onRecord={(itemId, title, delta) => onUpdateState((prev) => ({ ...prev, sessions: recordDaily(prev.sessions || [], `flow_${itemId}`, title, delta, 'ذكر فلو') }))}
             flowState={ayahFlowState}
             onChangeFlowState={handleUpdateAyahFlow}
@@ -1333,12 +1336,15 @@ export const DuasView: React.FC<DuasViewProps> = ({
           />
           {/* Lama: the additions open from «+» as a frame — إضافة · البحث من القرآن · البحث من الأذكار */}
           {showQuranFav && <QuranFavPicker favs={quranFavs} onSurah={toggleSavedSurah} onAyah={toggleFavAyah} onClose={() => setShowQuranFav(false)} />}
+          {showCodeAdd && (
+            <NotebookFromCode onClose={() => setShowCodeAdd(false)}
+              onNotebook={(b) => flowCanvasRef.current?.addFile(b.title, b.items, { by: b.by || undefined, color: b.color, shelfId: EXTERNAL_SHELF.id })} />
+          )}
           {showFlowAdd && (
             <FlowAddPopup
               saved={savedFlowAzkar}
               duasIcon={<DuaHandsTabIcon className="w-3.5 h-3.5 shrink-0" />}
               onCreateFile={(title, items) => flowCanvasRef.current?.addFile(title, items)}
-              onNotebook={(b) => flowCanvasRef.current?.addFile(b.title, b.items, { by: b.by || undefined, color: b.color })}
               onAddToLast={(items) => flowCanvasRef.current?.addItems(items)}
               onClose={() => setShowFlowAdd(false)}
               renderQuran={(pick, isPicked) => (

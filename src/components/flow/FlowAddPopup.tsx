@@ -11,8 +11,6 @@ import type { AyahFlowItem } from '../../types';
 import type { DraggedVerse } from '../AyahFlowCanvas';
 import { SURAHS_META } from '../../utils/quranData';
 import FlowImageImport from '../FlowImageImport';
-import type { SharedNotebook } from '../../utils/notebookCode';
-import { NotebookFromCode } from './NotebookFromCode';
 
 export type FlowAddTab = 'add' | 'quran' | 'azkar' | 'duas';
 
@@ -58,7 +56,6 @@ export function FlowAddPopup({
   renderQuran,
   onCreateFile,
   onAddToLast,
-  onNotebook,
   onClose,
 }: {
   saved: SavedDhikr[];
@@ -68,8 +65,6 @@ export function FlowAddPopup({
   renderQuran: (pick: (v: DraggedVerse) => void, isPicked: (v: DraggedVerse) => boolean) => React.ReactNode;
   onCreateFile: (title: string, items: AyahFlowItem[]) => void;
   onAddToLast: (items: AyahFlowItem[]) => void;
-  /** دفتر نزل بكود */
-  onNotebook: (book: SharedNotebook) => void;
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<FlowAddTab>('add');
@@ -175,7 +170,6 @@ export function FlowAddPopup({
         <div className="flex-1 min-h-0 overflow-y-auto">
           {tab === 'add' && (
             <div className="p-3 space-y-3">
-              <NotebookFromCode onNotebook={(b) => { onNotebook(b); onClose(); }} />
               <div className="flex gap-1 rounded-full bg-[#F3F1EC] dark:bg-[#24211D] p-1">
                 {(['text', 'image'] as const).map((m) => (
                   <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}

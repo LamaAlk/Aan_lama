@@ -20,6 +20,9 @@ export interface ShelfBook {
 
 export const DEFAULT_SHELVES: Shelf[] = [{ id: 's1', name: 'رف ١' }, { id: 's2', name: 'رف ٢' }, { id: 's3', name: 'رف ٣' }];
 
+/** صف الدفاتر التي نزلت بكود، ولا يظهر إلا وفيه دفتر */
+export const EXTERNAL_SHELF: Shelf = { id: 'external', name: 'كتب من مصدر خارجي' };
+
 function Swatches({ label, colors, value, onPick }: { label: string; colors: string[]; value: string; onPick: (c: string) => void }) {
   return (
     <div role="group" aria-label={label} className="flex items-center justify-center flex-wrap gap-2">
