@@ -91,7 +91,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
   above?: React.ReactNode;
   /** السبحة أسفل الشريط، تأخذ عرضها منه */
   below?: (width: number) => React.ReactNode;
-  /** أسفل آخر صفحة من الفهرس */
+  /** أسفل صفحات الفهرس */
   foot?: React.ReactNode;
   /** دائرتا لون الجلد أسفل يسار الغلاف */
   onColor?: (color: string) => void;
@@ -166,7 +166,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             <span className="tabular-nums opacity-60">{toAr(n * perIndex + i + 1)}</span>
           </button>
         ))}
-        {foot && n === indexCount - 1 && <div className="mt-auto shrink-0" style={{ height: FOOT_H }}>{foot}</div>}
+        {foot && <div className="mt-auto shrink-0" style={{ height: FOOT_H }}>{foot}</div>}
       </div>
     ),
   })), ...cardPages];
