@@ -9,9 +9,9 @@ import { COVER_RELIEF, LEATHERS } from './FlowLeather';
 import { JUZ_ART, JuzShelf, TILT } from './JuzShelf';
 import { fitSize, useLeatherText } from './LeatherText';
 import { SurahShelf, type QuranFav } from './SurahShelf';
-import { BookPlus } from 'lucide-react';
+import { BookDown, BookPlus } from 'lucide-react';
 import leatherGrain from '../../assets/flow/leather-grain.webp';
-import type { Shelf, ShelfBook } from './FlowShelf';
+import { EXTERNAL_SHELF, type Shelf, type ShelfBook } from './FlowShelf';
 import './flow-arrive.css';
 
 /** موضع المكتبة في العرض الواسع */
@@ -24,9 +24,9 @@ const FRAME = 8, BOARD_H = 7;
 const LIP = 9;
 
 /** أزرار الإضافة على الرفوف، ومفضلات القرآن التي تقف على رفه */
-export interface ShelfAdd { onAdd: () => void; onAddQuran: () => void; favs: QuranFav[] }
-/** مساحة زر «إضافة من القرآن» فوق كتب رفه */
-const QURAN_HEAD = 28;
+export interface ShelfAdd { onAdd: () => void; onAddCode: () => void; onAddQuran: () => void; favs: QuranFav[] }
+/** مساحة سطر فوق كتب الرف: زر «إضافة من القرآن»، وعنوان «كتب من مصدر خارجي» */
+const HEAD = 28;
 
 /** عنوان الغلاف على ثلاثة أسطر على الأكثر */
 function wrap(name: string, max: number): string[] {
@@ -79,20 +79,25 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
     : { x: 0, y: 0, w, h, top: 96, bottom: h - 74 };
   const count = wide ? 5 : 4;
   // الرف الثاني للسور والثالث للأجزاء الثلاثين، ورفوف الدفاتر من حولهما
-  const slots: (Shelf | 'juz' | 'surahs')[] = [...shelves];
+  const slots: (Shelf | 'juz' | 'surahs')[] = shelves.filter((s) => s.id !== EXTERNAL_SHELF.id);
   if (onOpenPage) slots.splice(1, 0, 'juz');
   if (onOpenPage) slots.splice(1, 0, 'surahs');
+  // بعد الأجزاء مباشرة، فيبقى على أول شاشة
+  const outside = shelves.find((s) => s.id === EXTERNAL_SHELF.id);
+  if (outside) slots.splice(onOpenPage ? 3 : 1, 0, outside);
   // لا صفحة خزانة لرفوف فارغة في الآخر
   const used = slots.reduce((last, s, i) => (typeof s === 'string' || books.some((b) => home(b) === s.id) ? i : last), 0);
   const pages = Math.floor(used / count) + 1;
   const at = Math.min(page, pages - 1);
   // فوق رف القرآن مساحة زره: من آخر رف إن كان فارغًا على الجوال، وإلا من الرفوف كلها
-  const quranRow = add && at === 0 ? slots.indexOf('surahs') : -1, head = quranRow >= 0 ? QURAN_HEAD : 0;
+  const quranRow = add && at === 0 ? slots.indexOf('surahs') : -1;
+  const outsideRow = outside && at === Math.floor(slots.indexOf(outside) / count) ? slots.indexOf(outside) % count : -1;
+  const heads = [quranRow, outsideRow].filter((r) => r >= 0);
   const tail = slots[at * count + count - 1];
   const bareTail = !wide && typeof tail !== 'string' && !books.some((b) => home(b) === tail?.id);
-  const pitch = (box.bottom - box.top - (bareTail ? 0 : head)) / count;
+  const pitch = (box.bottom - box.top - (bareTail ? 0 : heads.length * HEAD)) / count;
   /** سطح الرف، وتحته اللوح */
-  const floorOf = (row: number) => box.top + pitch * (row + 1) + (quranRow >= 0 && row >= quranRow ? head : 0) - BOARD_H - 14;
+  const floorOf = (row: number) => box.top + pitch * (row + 1) + heads.filter((r) => row >= r).length * HEAD - BOARD_H - 14;
   const left = box.x + FRAME, right = box.x + box.w - FRAME;
 
   const rows = Array.from({ length: count }, (_, row) => {
@@ -208,7 +213,7 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
                 const spine = t * 0.13, cx = x0 + (t - spine) / 2;
                 // أسماء دفاتر الرف الأول بضعف الحجم، ما دامت أطول كلمة تتسع على الغلاف
                 const base = Math.max(8, Math.min(13, t * 0.09));
-                const size = at === 0 && row === 0 ? fitSize(book.name, base, base * 2, t - spine - 8) : base;
+                const size = (at === 0 && row === 0) || row === outsideRow ? fitSize(book.name, base, base * 2, t - spine - 8) : base;
                 const lines = wrap(book.name, Math.max(4, Math.floor((t - spine - 6) / (size * 0.42))));
                 // الأبيض أبيض فعلًا: ضوؤه وظله خفيفان
                 const shade = LEATHERS[color]?.light ? 0.25 : 1;
@@ -286,13 +291,21 @@ export function FlowCabinet({ w, h, books, shelves, home, hiddenId, page, onPage
       })()}
 
       {add && quranRow > 0 && ([
-        ['إضافة', add.onAdd, wide ? box.y - 30 : 64],
-        ['إضافة من القرآن', add.onAddQuran, floorOf(quranRow - 1) + 10 + LIP + 3],
-      ] as const).map(([label, onClick, top]) => (
-        <button key={label} type="button" onClick={onClick} className="absolute z-10 h-7 flex items-center gap-1.5 cursor-pointer font-tajawal font-bold text-[12px] text-[#1A1917]" style={{ left: box.x + 14, top }}>
-          <BookPlus className="w-[18px] h-[18px]" aria-hidden="true" />{label}
-        </button>
+        [[['إضافة', add.onAdd, BookPlus], ['إضافة من كود', add.onAddCode, BookDown]], wide ? box.y - 30 : 64],
+        [[['إضافة من القرآن', add.onAddQuran, BookPlus]], floorOf(quranRow - 1) + 10 + LIP + 3],
+      ] as const).map(([buttons, top]) => (
+        <div key={top} dir="ltr" className="absolute z-10 flex items-center gap-5" style={{ left: box.x + 14, top }}>
+          {buttons.map(([label, onClick, Icon]) => (
+            <button key={label} dir="rtl" type="button" onClick={onClick} className="h-7 flex items-center gap-1.5 cursor-pointer whitespace-nowrap font-tajawal font-bold text-[12px] text-[#1A1917]">
+              <Icon className="w-[18px] h-[18px]" aria-hidden="true" />{label}
+            </button>
+          ))}
+        </div>
       ))}
+      {outside && outsideRow >= 0 && (
+        <h2 className="absolute z-10 h-7 leading-7 whitespace-nowrap font-tajawal font-bold text-[12px] text-[#1A1917]"
+          style={{ right: w - (box.x + box.w) + 14, top: outsideRow ? floorOf(outsideRow - 1) + 10 + LIP + 3 : box.top - 30 }}>{outside.name}</h2>
+      )}
 
       {pages > 1 && (
         <div className="absolute flex items-center justify-center gap-4" style={{ top: box.bottom - 10, left: box.x, width: box.w }}>

@@ -46,7 +46,7 @@ import FlowImageImport from './FlowImageImport';
 import { ChevronDown, FolderOpen, ImagePlus } from 'lucide-react';
 import { LeatherText } from './flow/LeatherText';
 import { FlowNotebookCover, NOTEBOOK_W, inkOn, greyOf, FlowKind, FLOW_KIND_LABEL, SurahBookCover } from './flow/FlowLayers';
-import { FlowShelf, DEFAULT_SHELVES } from './flow/FlowShelf';
+import { FlowShelf, DEFAULT_SHELVES, EXTERNAL_SHELF } from './flow/FlowShelf';
 import type { ShelfAdd } from './flow/FlowCabinet';
 import { mushafText, refsForDua, verifyVerse } from '../utils/flowVerify';
 import { todayKey } from '../utils/flowProgress';
@@ -82,7 +82,7 @@ export interface AyahFlowCanvasHandle {
   /** Adds ready cards (text, imported, or from the saved azkar) to the last file — a new file when there is none. */
   addItems: (items: AyahFlowItem[], title?: string) => void;
   /** A new file with its title and cards, placed after the others and opened. */
-  addFile: (title: string, items: AyahFlowItem[], more?: Pick<AyahFlowNode, 'by' | 'color'>) => void;
+  addFile: (title: string, items: AyahFlowItem[], more?: Pick<AyahFlowNode, 'by' | 'color' | 'shelfId'>) => void;
 }
 
 interface AyahFlowCanvasProps {
@@ -872,7 +872,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
       });
       if (openId) setOpened({ [openId]: true });
     };
-    const addFile = (title: string, items: AyahFlowItem[], more?: Pick<AyahFlowNode, 'by' | 'color'>) => {
+    const addFile = (title: string, items: AyahFlowItem[], more?: Pick<AyahFlowNode, 'by' | 'color' | 'shelfId'>) => {
       if (!items.length) return;
       const id = makeId('fn');
       onChangeFlowState((prev) => {
@@ -1256,7 +1256,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           onOpenPage={onOpenPage}
           add={shelfAdd}
           books={nodes.map((n, i) => ({ id: n.id, name: groupLabel(n.title, i + 1), count: n.items.length, color: greyOf(n.color, n.id), shelfId: n.shelfId }))}
-          shelves={flowState.shelves?.length ? flowState.shelves : DEFAULT_SHELVES}
+          shelves={[...(flowState.shelves?.length ? flowState.shelves : DEFAULT_SHELVES), ...(nodes.some((n) => n.shelfId === EXTERNAL_SHELF.id) ? [EXTERNAL_SHELF] : [])]}
           onMove={(id, shelfId) => onChangeFlowState((prev) => ({ ...prev, nodes: prev.nodes.map((n) => (n.id === id ? { ...n, shelfId } : n)) }))}
           selectedId={shelfId}
           reading={nodes.some((n) => opened[n.id])}
