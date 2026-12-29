@@ -166,7 +166,7 @@ export const FlowBook: React.FC<{ cards: BookCard[]; activeKey?: string; onEmpty
             <span className="tabular-nums opacity-60">{toAr(n * perIndex + i + 1)}</span>
           </button>
         ))}
-        {foot && <div className="mt-auto shrink-0" style={{ height: FOOT_H }}>{foot}</div>}
+        {foot && (!size.wide || n === indexCount - 1) && <div className="mt-auto shrink-0" style={{ height: FOOT_H }}>{foot}</div>}
       </div>
     ),
   })), ...cardPages];

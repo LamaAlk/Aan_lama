@@ -5,6 +5,7 @@ import type { AyahFlowNode } from '../types';
 import { listPostsOf, publishPost, shareNotebook, stopSharingNotebook } from '../cloud/cloud';
 import { useCloudSession } from '../cloud/CloudSession';
 import { CARD_POST, cardText, packCard } from '../data/tahsinCard';
+import { greyOf } from './flow/FlowLayers';
 import { newNotebookCode, packNotebook } from '../utils/notebookCode';
 
 const Sheet: React.FC<{ label: string; onClose: () => void; children: React.ReactNode }> = ({ label, onClose, children }) => (
@@ -58,7 +59,7 @@ export const CardShareDialog: React.FC<{
     try { await fn(); } catch (err) { setDone(err instanceof Error ? err.message : 'تعذرت المشاركة'); } finally { setBusy(false); }
   };
   const sendable = node.items.some((it) => it.kind !== 'note');
-  const upload = async (code: string) => { if (profile) await shareNotebook(profile, code, packNotebook(node, name, node.by || profile.name)); };
+  const upload = async (code: string) => { if (profile) await shareNotebook(profile, code, packNotebook({ ...node, color: greyOf(node.color, node.id) }, name, node.by || profile.name)); };
   const makeCode = () => attempt(async () => {
     const code = newNotebookCode();
     await upload(code);
