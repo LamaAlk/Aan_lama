@@ -37,6 +37,8 @@ import {
   setRecoveryContact,
   loginAsAdmin,
   loginWithCode,
+  sendAdminEmailCode,
+  verifyAdminEmailCode,
   logout,
   removeFriend,
   reserveCodeAccount,
@@ -155,6 +157,8 @@ export const SignInPanel: React.FC<{ welcome?: boolean; startWithLogin?: boolean
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reservedCode, setReservedCode] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState('');
+  const byEmail = mode === 'admin' && adminName.includes('@');
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -170,6 +174,13 @@ export const SignInPanel: React.FC<{ welcome?: boolean; startWithLogin?: boolean
         await session.refreshProfile();
       } else if (mode === 'login') {
         await loginWithCode(code, password);
+      } else if (byEmail) {
+        if (!password) {
+          await sendAdminEmailCode(adminName);
+          setSentTo(adminName);
+          return;
+        }
+        await verifyAdminEmailCode(adminName, password);
       } else {
         await loginAsAdmin(adminName, password);
         await session.refreshProfile();
@@ -247,17 +258,18 @@ export const SignInPanel: React.FC<{ welcome?: boolean; startWithLogin?: boolean
             />
           )}
           {mode === 'admin' && (
-            <TextField label="اسم دخول المشرفة" ltr value={adminName} onChange={(e) => setAdminName(e.target.value)} autoComplete="username" required />
+            <TextField label="بريد المشرفة" ltr value={adminName} onChange={(e) => setAdminName(e.target.value)} autoComplete="username" required />
           )}
           <TextField
-            label="الرقم السري"
+            label={byEmail ? 'رمز البريد' : 'الرقم السري'}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={mode === 'reserve' ? 'new-password' : 'current-password'}
             minLength={mode === 'admin' ? 1 : MIN_PASSWORD_LENGTH}
-            required
+            required={!byEmail}
           />
+          {byEmail && <Notice ok>{sentTo === adminName ? 'أُرسلت الرسالة إلى البريد: يُكتب الرمز ثم «دخول»، أو يُفتح الرابط الذي فيها.' : '«دخول» يرسل الرمز إلى البريد.'}</Notice>}
           {mode === 'reserve' && (
             <TextField
               label="أعد الرقم السري"

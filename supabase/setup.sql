@@ -18,7 +18,7 @@ create extension if not exists pgcrypto with schema extensions;
 -- ── who is the admin ────────────────────────────────────────────────
 create or replace function public.is_admin() returns boolean
 language sql stable as $$
-  select coalesce(lower(auth.jwt() ->> 'email') = 'admin@raqim.codes', false)
+  select coalesce(auth.jwt() -> 'app_metadata' ->> 'role' = 'admin', false)
 $$;
 
 -- ── only code accounts may sign up (the admin is created by hand) ──
@@ -27,9 +27,6 @@ language plpgsql security definer set search_path = public as $$
 begin
   if new.email is null then
     raise exception 'Sign-up needs a Raqim code';
-  end if;
-  if lower(new.email) = 'admin@raqim.codes' then
-    return new;
   end if;
   if lower(new.email) !~ '^[abcdefghjkmnpqrstuvwxyz23456789]{7}@raqim\.codes$' then
     raise exception 'Sign-up is only allowed with a Raqim code';

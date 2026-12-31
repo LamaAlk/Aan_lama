@@ -7,7 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
-  CloudError, MIN_PASSWORD_LENGTH, linkGoogleEmail, loadResetTicket, loginAsAdmin, loginWithCode, loginWithGoogleEmail, reserveCodeAccount,
+  CloudError, MIN_PASSWORD_LENGTH, linkGoogleEmail, loadResetTicket, loginAsAdmin, loginWithCode, loginWithGoogleEmail, reserveCodeAccount, sendAdminEmailCode, verifyAdminEmailCode,
 } from '../../cloud/cloud';
 import { markNextAccountFresh, useCloudSession } from '../../cloud/CloudSession';
 import { generateRandomUserCode, normalizeCode } from '../../utils/userCodeAuth';
@@ -36,6 +36,9 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
   const [password, setPassword] = useState('');
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  // المشرفة: بكتابة البريد يصلها رمز؛ «admin» يبقى بالرقم السري إلى أن يُجرَّب البريد
+  const [sentTo, setSentTo] = useState('');
+  const byEmail = loginMode === 'admin' && adminName.includes('@');
 
   // ── create ──
   const [name, setName] = useState('');
@@ -89,7 +92,14 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
     setLoginError(null);
     setLoginBusy(true);
     try {
-      if (loginMode === 'admin') {
+      if (byEmail && !password) {
+        await sendAdminEmailCode(adminName);
+        setSentTo(adminName);
+        return;
+      }
+      if (byEmail) {
+        await verifyAdminEmailCode(adminName, password);
+      } else if (loginMode === 'admin') {
         await loginAsAdmin(adminName, password);
         await session.refreshProfile();
       } else {
@@ -156,13 +166,13 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
     ) : !creating && (
       <form onSubmit={submitLogin}>
         {loginMode === 'admin'
-          ? <input dir="ltr" value={adminName} onChange={(e) => setAdminName(e.target.value)} placeholder="admin" autoComplete="username" aria-label="اسم دخول المشرفة"
+          ? <input dir="ltr" value={adminName} onChange={(e) => setAdminName(e.target.value)} placeholder="البريد" autoComplete="username" aria-label="بريد المشرفة"
             className={field} style={{ ...abox(300, 918, 1160, 1002), ...fs(2.8) }} />
           : <input value={code} onChange={(e) => setCode(normalizeCode(e.target.value).slice(0, 7))} autoComplete="username" aria-label="الكود" title="الكود"
             className={`${field} tracking-[0.25em]`} style={{ ...abox(300, 918, 1160, 1002), ...fs(2.8) }} />}
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" aria-label="الرقم السري" title="الرقم السري"
+        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={byEmail ? 'one-time-code' : 'current-password'} aria-label={byEmail ? 'رمز البريد' : 'الرقم السري'} title={byEmail ? 'رمز البريد' : 'الرقم السري'} placeholder={byEmail && sentTo === adminName ? 'الرمز' : undefined}
           className={field} style={{ ...abox(300, 1032, 1150, 1115), ...fs(2.8) }} />
-        <button type="submit" disabled={loginBusy || !password || (loginMode === 'admin' ? !adminName : !code)} aria-label="تسجيل الدخول" title="دخول"
+        <button type="submit" disabled={loginBusy || (!byEmail && !password) || (loginMode === 'admin' ? !adminName : !code)} aria-label="تسجيل الدخول" title="دخول"
           className={`absolute cursor-pointer rounded-full disabled:cursor-default ${loginBusy ? 'animate-pulse bg-white/50' : 'enabled:hover:bg-white/20'}`} style={abox(1086, 1136, 1246, 1192)} />
         {loginMode !== 'admin' && <>
           <button type="button" disabled={loginBusy} onClick={() => void signInGmail()} aria-label="الدخول أو الاشتراك بواسطة Gmail"
@@ -172,6 +182,7 @@ export const WelcomeGate: React.FC<{ deviceHasData?: boolean }> = ({ deviceHasDa
         </>}
         <div className="absolute flex flex-col items-center text-center" style={{ ...abox(300, 1390, 1212, 1500), gap: '.8cqw' }}>
           <button type="button" onClick={() => { setLoginMode('forgot'); setLoginError(null); }} className="cursor-pointer text-[#6a6a6a] hover:underline" style={fs(1.7)}>نسيت الرقم السري؟</button>
+          {byEmail && <p className="text-[#1E5A2A]" style={fs(1.7)} role="status">{sentTo === adminName ? 'أُرسلت الرسالة إلى البريد: يُكتب الرمز ثم «دخول»، أو يُفتح الرابط الذي فيها.' : '«دخول» يرسل الرمز إلى البريد.'}</p>}
           {loginError && <p className="text-[#B42318]" style={fs(1.8)} role="alert">{loginError}</p>}
         </div>
       </form>

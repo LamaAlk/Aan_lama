@@ -60,10 +60,12 @@ export function codeToEmail(code: string): string {
 export interface CloudUser {
   uid: string;
   email: string;
+  /** app_metadata.role — set in the database only; the user cannot change it. */
+  role?: string;
 }
 
 export function isAdminUser(user: CloudUser | null | undefined): boolean {
-  return Boolean(user && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+  return Boolean(user && (user.role === 'admin' || user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()));
 }
 
 function toArabicError(err: unknown): CloudError {
@@ -253,7 +255,10 @@ export function isHallOpen(key: string): boolean {
 // ─────────────────────────────────────────────────────────────── auth
 
 const toUser = (s: Session | null): CloudUser | null =>
-  s?.user ? { uid: s.user.id, email: s.user.email || '' } : null;
+  s?.user ? { uid: s.user.id, email: s.user.email || '', role: s.user.app_metadata?.role } : null;
+
+const asCloudUser = (u: { id: string; email?: string; app_metadata?: { role?: string } }): CloudUser =>
+  ({ uid: u.id, email: u.email || '', role: u.app_metadata?.role });
 
 export function watchAuth(cb: (user: CloudUser | null) => void): () => void {
   if (!isCloudConfigured) {
@@ -341,7 +346,7 @@ const returnToApp = () => window.location.origin + window.location.pathname;
 export async function linkGoogleEmail(hint?: string): Promise<void> {
   const { data, error } = await sb().auth.getUser();
   if (error || !data.user) throw new CloudError('auth', 'يلزم الدخول بالكود أولاً.');
-  if (isAdminUser({ uid: data.user.id, email: data.user.email || '' } as CloudUser)) throw new CloudError('admin', 'ربط حساب المشرفة غير متاح.');
+  if (isAdminUser(asCloudUser(data.user))) throw new CloudError('admin', 'ربط حساب المشرفة غير متاح.');
   const res = await sb().auth.linkIdentity({ provider: 'google', options: { redirectTo: returnToApp(), queryParams: hint ? { prompt: 'select_account', login_hint: hint } : { prompt: 'select_account' } } });
   if (res.error) throw new CloudError('google', res.error.message);
 }
@@ -385,6 +390,29 @@ export async function loginAsAdmin(loginName: string, password: string, nameIfNe
   }
 }
 
+// ── Admin sign-in by a one-time code sent to her e-mail (the address is never written in the code) ──
+function emailError(err: unknown): CloudError {
+  const e = err as { code?: string } | null;
+  if (e?.code === 'otp_expired') return new CloudError(e.code, 'الرمز غير صحيح أو انتهت مدته.');
+  if (e?.code === 'otp_disabled') return new CloudError(e.code, 'هذا البريد ليس بريد المشرفة.');
+  if (e?.code === 'email_address_not_authorized') return new CloudError(e.code, 'خدمة البريد لم تقبل هذا العنوان بعد.');
+  return toArabicError(err);
+}
+
+export async function sendAdminEmailCode(email: string): Promise<void> {
+  const res = await sb().auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: returnToApp() } });
+  if (res.error) throw emailError(res.error);
+}
+
+export async function verifyAdminEmailCode(email: string, token: string): Promise<void> {
+  const res = await sb().auth.verifyOtp({ email: email.trim(), token: token.replace(/\s+/g, ''), type: 'email' });
+  if (res.error) throw emailError(res.error);
+  if (!res.data.user || !isAdminUser(asCloudUser(res.data.user))) {
+    await sb().auth.signOut();
+    throw new CloudError('not_admin', 'هذا البريد ليس بريد المشرفة.');
+  }
+}
+
 export async function logout(): Promise<void> {
   if (!isCloudConfigured) return;
   await sb().auth.signOut();
@@ -395,8 +423,8 @@ export async function changePassword(code: string, oldPassword: string, newPassw
     throw new CloudError('password', `الرقم السري ${MIN_PASSWORD_LENGTH} خانات على الأقل.`);
   // Confirm the old password first (the admin signs in with her own account, not her code).
   const { data } = await sb().auth.getUser();
-  const email = isAdminUser(data.user ? { uid: data.user.id, email: data.user.email || '' } : null)
-    ? ADMIN_EMAIL
+  const email = data.user && isAdminUser(asCloudUser(data.user))
+    ? data.user.email || ADMIN_EMAIL
     : codeToEmail(code);
   check(await sb().auth.signInWithPassword({ email, password: oldPassword }));
   check(await sb().auth.updateUser({ password: newPassword }));
@@ -418,7 +446,7 @@ export async function repairMissingProfile(): Promise<CloudProfile | null> {
   const local = email.split('@')[0].toUpperCase();
   const name = String((data.user.user_metadata as { name?: string } | null)?.name || '').trim() || local;
   try {
-    if (email === ADMIN_EMAIL.toLowerCase()) {
+    if (isAdminUser(asCloudUser(data.user))) {
       return await createMyProfile(data.user.id, generateRandomUserCode(), 'لمى');
     }
     if (email.endsWith(`@${CODE_EMAIL_DOMAIN}`) && isValidUserCode(local)) {

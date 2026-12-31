@@ -13,9 +13,6 @@ begin
   if new.email is null then
     raise exception 'Sign-up needs a Raqim code';
   end if;
-  if lower(new.email) = 'admin@raqim.codes' then
-    return new;
-  end if;
   if lower(new.email) !~ '^[abcdefghjkmnpqrstuvwxyz23456789]{7}@raqim\.codes$' then
     raise exception 'Sign-up is only allowed with a Raqim code';
   end if;

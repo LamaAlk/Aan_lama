@@ -35,7 +35,7 @@ begin
            case when raw_app_meta_data ->> 'provider' = 'google' then 'gmail'
                 when lower(email) like '%@raqim.codes' then 'code' end as kind
     from auth.users
-    where lower(coalesce(email, '')) <> 'admin@raqim.codes'
+    where coalesce(raw_app_meta_data ->> 'role', '') <> 'admin'
   ), days as (
     select (v_today - i) as day from generate_series(0, 29) i
   )
