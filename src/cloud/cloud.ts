@@ -257,7 +257,7 @@ export function isHallOpen(key: string): boolean {
 const toUser = (s: Session | null): CloudUser | null =>
   s?.user ? { uid: s.user.id, email: s.user.email || '', role: s.user.app_metadata?.role } : null;
 
-const asCloudUser = (u: { id: string; email?: string; app_metadata?: { role?: string } }): CloudUser =>
+const asCloudUser = (u: Session['user']): CloudUser =>
   ({ uid: u.id, email: u.email || '', role: u.app_metadata?.role });
 
 export function watchAuth(cb: (user: CloudUser | null) => void): () => void {
