@@ -7,16 +7,16 @@ const CLOSE_LAST = 0.55;
 /** رسم المصحف قد يحذف الألف (ٱلْعَٰلَمِينَ): تُقارن الكلمة بالوجهين */
 const likeness = (said: string, word: string) =>
   Math.max(arabicWordSimilarity(said, word), arabicWordSimilarity(said, word.replace(/\u0670/g, 'ا')));
-const similar = (said: string, word: string, close = CLOSE) => likeness(said, word) >= close;
+export const similar = (said: string, word: string, close = CLOSE) => likeness(said, word) >= close;
 
 /** الحروف المقطعة تُقرأ بأسماء حروفها، ويكتبها التعرف الصوتي كلمات */
-const OPENERS = new Set(['الم', 'المص', 'الر', 'المر', 'كهيعص', 'طه', 'طسم', 'طس', 'يس', 'ص', 'حم', 'عسق', 'ق', 'ن']);
+export const OPENERS = new Set(['الم', 'المص', 'الر', 'المر', 'كهيعص', 'طه', 'طسم', 'طس', 'يس', 'ص', 'حم', 'عسق', 'ق', 'ن']);
 const LETTERS: Record<string, string> = {
   الف: 'ا', لام: 'ل', ميم: 'م', صاد: 'ص', را: 'ر', راء: 'ر', كاف: 'ك', ها: 'ه', هاء: 'ه', يا: 'ي', ياء: 'ي',
   عين: 'ع', طا: 'ط', طاء: 'ط', سين: 'س', حا: 'ح', حاء: 'ح', قاف: 'ق', نون: 'ن',
 };
 /** كم كلمة مسموعة من الموضع i تساوي الحروف المقطعة word، أو صفر */
-const spelled = (said: string[], i: number, word: string) => {
+export const spelled = (said: string[], i: number, word: string) => {
   let got = '';
   for (let j = i; j < said.length; j++) {
     const letter = LETTERS[normalizeArabicWord(said[j])];

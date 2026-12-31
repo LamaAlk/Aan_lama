@@ -7,7 +7,8 @@
 import { MARQUM_TABS, setMarqumTab, useMarqumTab } from '../utils/marqumTab';
 import quranBook from '../assets/brand/nav/quran-book.png';
 import React from 'react';
-import { RotateCw, Smartphone } from 'lucide-react';
+import { Bookmark, Flashlight, Moon, RotateCcw, RotateCw, Smartphone, Sun } from 'lucide-react';
+import { sendQuranTool, useQuranTheme, type QuranTool } from '../utils/quranTools';
 import { keepPlace, markPlaceSwitch } from '../utils/place';
 import { openGuide } from './social/AanGuide';
 import { canPreviewPhone, enterPhonePreview } from '../ui/phonePreview';
@@ -144,6 +145,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
   isImmersive,
 }) => {
   const marqumTab = useMarqumTab();
+  const quranTheme = useQuranTheme();
   if (isImmersive) return null;
 
   const page: Page =
@@ -208,6 +210,30 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
                 className={`${btn} h-[30px] ${on ? 'text-[#1A1917] dark:text-[#F3EFE6]' : 'text-[#5C5C5C] dark:text-[#CFC8BC]'}`}
               >
                 <SectionIcon id={s.id} />
+              </button>
+            );
+          })}
+        </span>
+      )}
+
+      {/* على صفحة القرآن: أزرار الخط والعلامة والإضاءة والتصفير (على الجوال لها شريطها) */}
+      {page === 'library' && inputsSubTab === 'quran' && (
+        <span className="frost-dark ms-2 h-[34px] rounded-full flex max-md:hidden items-center gap-0.5 px-2">
+          {([
+            ['bigger', 'تكبير الخط', 'أ+'],
+            ['smaller', 'تصغير الخط', 'أ−'],
+            ['bookmark', 'علامة الوقف', <Bookmark size={15} />],
+            ['paper', 'الوضع النهاري', <Sun size={15} />],
+            ['mono', 'الكشّاف', <Flashlight size={15} />],
+            ['dark', 'الوضع الليلي', <Moon size={15} />],
+            ['reset', 'تصفير الإعدادات', <RotateCcw size={15} />],
+          ] as Array<[QuranTool, string, React.ReactNode]>).map(([cmd, label, icon]) => {
+            const mode = cmd === 'paper' || cmd === 'mono' || cmd === 'dark';
+            return (
+              <button key={cmd} type="button" aria-label={label} title={label} aria-pressed={mode ? quranTheme === cmd : undefined}
+                onClick={() => sendQuranTool(cmd)}
+                className={`${btn} w-7 h-7 !rounded-full text-[12px] font-bold text-[#1A1917] dark:text-[#F3EFE6] ${mode && quranTheme === cmd ? 'bg-white/25' : ''}`}>
+                {icon}
               </button>
             );
           })}

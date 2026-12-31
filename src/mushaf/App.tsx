@@ -48,6 +48,7 @@ import { useDailyPlans } from './utils/plans';
 import { useRecording } from './utils/recording';
 import { PlanSheet } from './components/PlanMenu';
 import { PageFlipOverlay, PageFlipOverlayHandle } from './components/PageFlipOverlay';
+import { useReadAloud } from './utils/readAloud';
 
 /** Lama (Dec 2026): «آن» opens this mushaf inside its own top bar — only القرآن and كليم come from
  * the studio; ذكر فلو and السبحة stay «آن»'s own. The section is read from ?section= and from
@@ -62,7 +63,7 @@ function readEmbeddedSection(): EmbeddedSection {
 }
 import { KaleemMode, KaleemView } from './components/KaleemView';
 import type { RecitationKind } from './components/KaleemRecitationPanel';
-import { Bookmark, Flashlight, Heart, Info, Moon, Sun, X, Target } from 'lucide-react';
+import { Bookmark, Flashlight, Heart, Info, Moon, Sun, X, Target, Mic, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const STATS_STORAGE_KEY = 'mushaf_reading_stats_v1';
 const FAVORITES_STORAGE_KEY = 'mushaf_favorites_v1';
@@ -625,6 +626,13 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleNextPage, handlePrevPage, activeSection]);
 
+  // القراءة بالمايك: كلمات الصفحة الظاهرة (اليمنى ثم اليسرى)
+  const wordsOf = (data: MushafPageData | null) => data?.ayahs.flatMap((a) => a.text.split(/\s+/).filter(Boolean)) ?? [];
+  const rightWords = useMemo(() => wordsOf(pageData), [pageData]);
+  const spreadWords = useMemo(() => (isDouble ? [...rightWords, ...wordsOf(secondPageData)] : rightWords), [rightWords, secondPageData, isDouble]);
+  const aloud = useReadAloud(spreadWords, `${rightPageNumber}:${layoutMode}`, () => handleNextPage(), showToast);
+  useEffect(() => { if (activeSection !== 'quran') aloud.stop(); }, [activeSection, aloud.stop]);
+
   const handleDoubleSelectAyah = useCallback((ayah: AyahItem, rect: DOMRect) => {
     setSelectionRange({
       surahNumber: ayah.surahNumber,
@@ -802,14 +810,25 @@ export default function App() {
       else if (d.cmd === 'goals') setGoalModalState({ open: true, mode: activeGoalId ? 'append' : 'create', goalId: activeGoalId });
       else if (d.cmd === 'info') setIsInfoPopoverOpen((v) => !v);
       else if (d.cmd === 'light') setTheme((t) => (t === 'dark' ? 'mono' : 'dark'));
-      else if (d.cmd === 'state') window.parent?.postMessage({ type: 'aan:mushaf-state', double: isDouble }, window.location.origin);
+      else if (d.cmd === 'paper' || d.cmd === 'mono' || d.cmd === 'dark') setTheme(d.cmd);
+      else if (d.cmd === 'reset') {
+        setTheme('paper');
+        setLayoutMode(isTablet() ? 'double' : 'single');
+        setFontSize(34);
+        setReadingMode('full');
+        rightPageHandleRef.current?.resetToTop();
+        aloud.stop();
+        aloud.clear();
+        showToast('أُعيدت الإعدادات إلى الأصل');
+      }
+      else if (d.cmd === 'state') window.parent?.postMessage({ type: 'aan:mushaf-state', double: isDouble, theme }, window.location.origin);
     };
     window.addEventListener('message', onCmd);
     return () => window.removeEventListener('message', onCmd);
-  }, [isDouble, activeGoalId]);
+  }, [isDouble, activeGoalId, theme, aloud.stop, aloud.clear, showToast]);
   useEffect(() => {
-    window.parent?.postMessage({ type: 'aan:mushaf-state', double: isDouble }, window.location.origin);
-  }, [isDouble]);
+    window.parent?.postMessage({ type: 'aan:mushaf-state', double: isDouble, theme }, window.location.origin);
+  }, [isDouble, theme]);
   useEffect(() => {
     try {
       window.parent?.postMessage({ type: 'aan:mushaf-section-changed', section: activeSection }, window.location.origin);
@@ -1398,6 +1417,15 @@ export default function App() {
                   />
                 )}
 
+                {/* سهما التقليب في ركني الصفحة: اليسار للتالية واليمين للسابقة */}
+                {([['left-1', 'الصفحة التالية', handleNextPage, ChevronLeft, rightPageNumber >= (isDouble ? TOTAL_MUSHAF_PAGES - 1 : TOTAL_MUSHAF_PAGES)],
+                  ['right-1', 'الصفحة السابقة', handlePrevPage, ChevronRight, rightPageNumber <= 1]] as const).map(([side, label, go, Icon, off]) => (
+                  <button key={side} type="button" aria-label={label} title={label} disabled={off} onClick={() => go()}
+                    className={`absolute bottom-0.5 ${side} z-40 w-9 h-9 rounded-full inline-flex items-center justify-center bg-[#F1F1F1] dark:bg-[#2B2B2B] text-[#1C1917] dark:text-[#EFE9DC] cursor-pointer touch-manipulation active:scale-95 disabled:opacity-30 disabled:cursor-default`}>
+                    <Icon className="w-5 h-5" />
+                  </button>
+                ))}
+
                 {/* Primary (Right in RTL) Mushaf Page */}
                 <div
                   ref={rightPageSlotRef}
@@ -1412,6 +1440,7 @@ export default function App() {
                   />
                   <MushafPage
                     ref={rightPageHandleRef}
+                    heard={Math.min(aloud.heard, rightWords.length)}
                     pageData={pageData}
                     pageNumber={rightPageNumber}
                     isLoading={isLoadingPage}
@@ -1451,6 +1480,7 @@ export default function App() {
                       className="book-curve-left pointer-events-none absolute inset-0 z-20"
                     />
                     <MushafPage
+                      heard={Math.max(0, aloud.heard - rightWords.length)}
                       pageData={secondPageData}
                       pageNumber={leftPageNumber}
                       isLoading={isLoadingSecondPage}
@@ -1484,6 +1514,24 @@ export default function App() {
             {/* Pinned 40px Bar Directly Below Quran Page(s): [Wheel + Finger-Trace + Normal Mode] | [Page Nav Bar] | [40%-smaller Font/Bookmark/Theme Controls on Left] */}
             <div className="shrink-0 px-1.5 sm:px-2.5 md:px-3 relative z-20">
               <div className="quran-bar h-[46px] max-md:h-auto max-md:flex-wrap max-md:justify-start w-full flex items-center gap-2 sm:gap-2.5 px-2 bg-[#FAF7F0]/95 mono:bg-white/95 dark:bg-[#171512]/95 border-t border-[#E6DEC9]/80 mono:border-neutral-200 dark:border-[#2B2620]">
+                <button
+                  type="button"
+                  aria-pressed={aloud.listening}
+                  aria-label={aloud.listening ? 'إيقاف المايك' : 'القراءة بالمايك'}
+                  title={aloud.listening ? 'إيقاف المايك' : 'القراءة بالمايك'}
+                  onClick={() => {
+                    if (aloud.listening) return aloud.stop();
+                    setReadingMode('full');
+                    rightPageHandleRef.current?.resetToTop();
+                    aloud.start();
+                  }}
+                  className={`w-9 h-9 shrink-0 rounded-full inline-flex items-center justify-center cursor-pointer touch-manipulation ${
+                    aloud.listening ? 'bg-[#B42318] text-white animate-pulse' : 'bg-[#F1F1F1] dark:bg-[#2B2B2B] text-[#1C1917] dark:text-[#EFE9DC]'
+                  }`}
+                >
+                  <Mic className="w-4.5 h-4.5" />
+                </button>
+
                 <ReadingWheel
                   activeWordIdx={pageWordProgress.activeWordIdx}
                   totalWords={pageWordProgress.totalWords}
@@ -1520,7 +1568,7 @@ export default function App() {
                 />
 
                 {/* 40%-Smaller Font, Bookmark & Theme Controls on the Left Side of the Scroll Bar */}
-                <div className={`${offPhone} flex items-center gap-1 shrink-0`}>
+                <div className={`${window.parent !== window ? 'hidden' : 'flex'} items-center gap-1 shrink-0`}>
                   <button
                     type="button"
                     onClick={() => setFontSize((s) => Math.min(46, s + 2))}

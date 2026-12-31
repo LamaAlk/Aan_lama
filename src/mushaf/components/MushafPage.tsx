@@ -63,6 +63,8 @@ interface MushafPageProps {
   showTopControls?: boolean;
   allowLeftCorner?: boolean;
   allowRightCorner?: boolean;
+  /** عدد كلمات هذه الصفحة التي قُرئت بالمايك: تصير رمادية */
+  heard?: number;
 }
 
 interface IndexedAyah {
@@ -105,6 +107,7 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
   showTopControls = true,
   allowLeftCorner = true,
   allowRightCorner = true,
+  heard = 0,
 }, ref) => {
   const [activeWordIdx, setActiveWordIdx] = useState<number | null>(null);
   const [isTracingActive, setIsTracingActive] = useState(false);
@@ -487,8 +490,16 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
 
   const handleTextPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const wasTap = movedDistRef.current < 14;
+    const wasDown = isPointerDownRef.current;
     isPointerDownRef.current = false;
     setIsTracingActive(false);
+
+    // سحب أفقي يقلب الصفحة (المصحف عربي: السحب يمينًا للتالية)؛ وفي تتبع الإصبع يبقى السحب للتتبع
+    const dx = e.clientX - downPosRef.current.x;
+    if (wasDown && readingMode !== 'trace' && Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(e.clientY - downPosRef.current.y)) {
+      (dx > 0 ? onNextPage : onPrevPage)();
+      return;
+    }
 
     if (wasTap && e.pointerType !== 'mouse') {
       const target = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
@@ -561,7 +572,7 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
         onPointerUp={handleTextPointerUp}
         onPointerCancel={handleTextPointerCancel}
         style={{
-          touchAction: readingMode === 'trace' ? 'none' : 'manipulation',
+          touchAction: readingMode === 'trace' ? 'none' : 'pan-y',
         }}
         className={`relative z-10 flex-1 min-h-0 overflow-hidden px-2.5 sm:px-3.5 md:px-4 py-1 flex flex-col justify-center select-none ${
           readingMode === 'trace'
@@ -624,6 +635,10 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
                 medallionColorClass = 'text-[#8A6A3B] mono:text-black dark:text-[#D2B275]';
               }
 
+              if (words.length && words[words.length - 1].globalIdx < heard) {
+                medallionColorClass = 'text-[#B0B0B0] dark:text-[#6E6E6E]';
+              }
+
               return (
                 <React.Fragment key={ayah.number}>
                   {isSurahStart && <SurahHeader surahNumber={ayah.surahNumber} />}
@@ -656,7 +671,9 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
                         word.globalIdx === activeWordIdx - 1;
 
                       let wordColorClass = '';
-                      if (isSelected) {
+                      if (word.globalIdx < heard) {
+                        wordColorClass = 'text-[#B0B0B0] mono:text-[#B0B0B0] dark:text-[#6E6E6E]';
+                      } else if (isSelected) {
                         wordColorClass = 'text-[#0E0D0B] mono:text-black dark:text-[#FAF6EE]';
                       } else if (readingMode === 'full') {
                         wordColorClass = 'text-[#181613] mono:text-black dark:text-[#EFE9DC]';

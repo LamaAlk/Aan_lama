@@ -59,24 +59,28 @@
 }
 
 /* Lama (Dec 2026): the Quran page sits two shades darker than its lit line —
-   day: #EFEDE9 around a white line · grey: #E8E8E8 around white · dark: #404040 around #595959 */
+   by day: white with a light grey lit line · dark: #404040 around #595959 */
 .quran-sheet {
   background-color: #EFEDE9;
   background-image: none;
 }
-.mono .quran-sheet {
-  background-color: #E8E8E8;
+.mono .quran-sheet,
+.mono .quran-stage {
+  background-color: #FFFFFF;
   background-image: none;
+}
+/* على البياض يُعرف السطر المضاء برمادي خفيف */
+.mono .quran-lit {
+  background-color: #F3F3F3;
 }
 .dark .quran-sheet {
   background-color: #404040;
   background-image: none;
 }
 
-/* Lama (Dec 2026): on a phone, by day, the Quran page is white edge to edge and what is around it light grey */
+/* Lama (Dec 2026): on a phone the Quran page is white edge to edge */
 @media (max-width: 767px) {
-  .mono .quran-stage { background-color: #F0F0F0; background-image: none; }
-  .mono .quran-sheet { background-color: #FFFFFF; box-shadow: none; }
+  .mono .quran-sheet { box-shadow: none; }
   .mono .book-curve-single { background: none; }
   .mono .quran-stat { background-color: #FFFFFF; }
   .mono .quran-bar { background-color: transparent; border-color: transparent; }

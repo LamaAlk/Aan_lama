@@ -6,14 +6,12 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
 import { PageFlip, FlipCorner } from 'page-flip';
+import { MushafPage } from './MushafPage';
 import { MushafPageData, ReadingMode, ReadingTheme } from '../types/quran';
-import {
-  getPrimarySurahForPage,
-  getSurahByNumber,
-  toArabicDigits,
-  TOTAL_MUSHAF_PAGES,
-} from '../data/surahs';
+import { toArabicDigits, TOTAL_MUSHAF_PAGES } from '../data/surahs';
 import { getCachedPageSync } from '../services/quranApi';
 
 export interface PageFlipRequest {
@@ -50,32 +48,9 @@ interface PageFlipOverlayProps {
   onInteractiveFlipComplete: (direction: 'next' | 'prev') => void;
 }
 
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function getLiveComputedTextMetrics(sourceEl: HTMLElement | null): {
-  fontSizePx: number | null;
-  lineHeight: string | null;
-} {
-  if (!sourceEl) return { fontSizePx: null, lineHeight: null };
-  const quranEl = sourceEl.querySelector<HTMLElement>('.font-quran');
-  if (!quranEl) return { fontSizePx: null, lineHeight: null };
-  const style = window.getComputedStyle(quranEl);
-  const parsedFont = parseFloat(style.fontSize);
-  return {
-    fontSizePx: Number.isFinite(parsedFont) ? parsedFont : null,
-    lineHeight: style.lineHeight || null,
-  };
-}
-
 /**
- * Builds an exact visual match of a MushafPage sheet (20px header, narrow margins,
- * fitted typography, subtle curvature shading, and quiet page footer) for StPageFlip.
+ * الورقة القادمة هي صفحة المصحف نفسها، تُرسم خارج الشاشة بمقاس الورقة الظاهرة
+ * فلا يتغير شكل النص عند انتهاء القلب.
  */
 function buildIncomingSheetElement(
   pageData: MushafPageData | null,
@@ -85,113 +60,41 @@ function buildIncomingSheetElement(
   readingMode: ReadingMode,
   referenceEl: HTMLElement | null
 ): HTMLElement {
-  const sheet = document.createElement('div');
-  sheet.className =
-    'mushaf-paper quran-sheet relative w-full h-full flex flex-col overflow-hidden select-none';
-  sheet.setAttribute('dir', 'rtl');
-
-  const curveClass =
-    side === 'right'
-      ? 'book-curve-right'
-      : side === 'left'
-      ? 'book-curve-left'
-      : 'book-curve-single';
-
-  const primarySurah = getPrimarySurahForPage(pageNumber);
-  const juz = pageData?.juz ?? primarySurah.juz;
-
-  const textColorClass =
-    readingMode === 'full'
-      ? 'text-[#181613] mono:text-black dark:text-[#EFE9DC]'
-      : 'text-[#DDD9D0] mono:text-[#E2E2E2] dark:text-[#36332D]';
-
-  const medallionColorClass =
-    readingMode === 'full'
-      ? 'text-[#8A6A3B] mono:text-black dark:text-[#D2B275]'
-      : 'text-[#DDD9D0] mono:text-[#E2E2E2] dark:text-[#38352F]';
-
-  let bodyHtml = '';
-  if (pageData && pageData.ayahs.length > 0) {
-    const parts: string[] = [];
-    for (const ayah of pageData.ayahs) {
-      if (ayah.numberInSurah === 1) {
-        const surah = getSurahByNumber(ayah.surahNumber);
-        const showBismillah = ayah.surahNumber !== 1 && ayah.surahNumber !== 9;
-        parts.push(
-          `<div class="my-1.5 select-none">
-            <div class="flex items-center justify-between px-3 py-1 border-y border-[#D9CEB8] mono:border-neutral-300 dark:border-[#363129] bg-[#F5EFE2]/75 mono:bg-neutral-100/80 dark:bg-[#23201B]/80">
-              <span class="text-[10px] font-medium text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484]">${escapeHtml(
-                surah.revelationType
-              )}</span>
-              <span class="font-surah text-base font-bold text-[#1C1917] mono:text-black dark:text-[#F2ECE0]">﴿ ${escapeHtml(
-                surah.name
-              )} ﴾</span>
-              <span class="text-[10px] font-medium text-[#7A6F5D] mono:text-neutral-500 dark:text-[#9E9484]">${toArabicDigits(
-                surah.ayahCount
-              )} آية</span>
-            </div>
-            ${
-              showBismillah
-                ? `<p class="font-quran text-center text-base text-[#3E3931] mono:text-neutral-800 dark:text-[#CFC7B8] mt-1 mb-0.5">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>`
-                : ''
-            }
-          </div>`
-        );
-      }
-      parts.push(
-        `<span class="inline ${textColorClass}">${escapeHtml(
-          ayah.text
-        )} <span class="inline-block text-[0.72em] mx-0.5 ${medallionColorClass}">﴿${toArabicDigits(
-          ayah.numberInSurah
-        )}﴾</span> </span>`
-      );
-    }
-
-    const liveMetrics = getLiveComputedTextMetrics(referenceEl);
-    const approxChars = pageData.ayahs.reduce((sum, a) => sum + a.text.length, 0);
-    const fallbackScale =
-      approxChars > 950 ? 0.56 : approxChars > 720 ? 0.66 : approxChars > 480 ? 0.78 : 0.92;
-    const basePx = liveMetrics.fontSizePx
-      ? liveMetrics.fontSizePx
-      : Math.max(13, Math.round(fontSize * fallbackScale));
-    // Gentle adjustment if incoming page is much denser than current live page
-    const previewFont =
-      approxChars > 900 && basePx > 24 ? Math.round(basePx * 0.88) : Math.round(basePx);
-    const previewLH = approxChars > 800 ? 1.65 : approxChars > 500 ? 1.85 : 2.05;
-
-    bodyHtml = `<div class="font-quran text-justify [text-align-last:center] w-full" style="font-size:${previewFont}px;line-height:${previewLH};">${parts.join(
-      ''
-    )}</div>`;
-  } else {
-    bodyHtml = `<div class="flex-1 flex items-center justify-center text-xs text-[#8A7F6E] dark:text-[#9E9484]">صفحة ${toArabicDigits(
-      pageNumber
-    )}</div>`;
-  }
-
-  sheet.innerHTML = `
-    <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-20 ${curveClass}"></div>
-    <div class="relative z-10 shrink-0 h-[20px] px-2.5 sm:px-3.5 md:px-4">
-      <div class="h-full flex items-center justify-between gap-2 border-b border-[#E7DFCF] mono:border-neutral-200 dark:border-[#2D2822] text-[6.5px] sm:text-[7px] leading-none text-[#786D5B] mono:text-neutral-500 dark:text-[#9E9484]">
-        <span class="font-surah text-[7.5px] sm:text-[8.5px] leading-none font-bold text-[#3D372E] mono:text-neutral-900 dark:text-[#DFD7C8]">${escapeHtml(
-          primarySurah.name
-        )}</span>
-        <div class="flex items-center gap-1.5 tabular-nums leading-none">
-          <span>الجزء ${toArabicDigits(juz)}</span>
-          <span>·</span>
-          <span>صفحة ${toArabicDigits(pageNumber)}</span>
-        </div>
+  const host = document.createElement('div');
+  host.style.cssText = `position:fixed;left:-99999px;top:0;width:${referenceEl?.offsetWidth ?? 420}px;height:${referenceEl?.offsetHeight ?? 560}px`;
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const nothing = () => {};
+  flushSync(() => {
+    root.render(
+      <div dir="rtl" className="flex flex-col min-w-0 min-h-0 h-full relative overflow-hidden">
+        <div aria-hidden="true" className={`pointer-events-none absolute inset-0 z-20 book-curve-${side}`} />
+        <MushafPage
+          pageData={pageData}
+          pageNumber={pageNumber}
+          isLoading={!pageData}
+          error={null}
+          onRetry={nothing}
+          readingMode={readingMode}
+          onToggleReadingMode={nothing}
+          theme="paper"
+          onChangeTheme={nothing}
+          fontSize={fontSize}
+          onIncreaseFont={nothing}
+          onDecreaseFont={nothing}
+          hasBookmarkOnPage={false}
+          onOpenBookmarks={nothing}
+          selectionRange={null}
+          onDoubleSelectAyah={nothing}
+          onNextPage={nothing}
+          onPrevPage={nothing}
+        />
       </div>
-    </div>
-    <div class="relative z-10 flex-1 min-h-0 overflow-hidden px-2.5 sm:px-3.5 md:px-4 py-1 flex flex-col justify-center">
-      ${bodyHtml}
-    </div>
-    <div class="relative z-10 shrink-0 px-2.5 pb-1 pt-0 flex items-center justify-center">
-      <div class="text-[10px] leading-tight text-[#8A7F6E] mono:text-neutral-500 dark:text-[#8E8475] tabular-nums">
-        — ${toArabicDigits(pageNumber)} —
-      </div>
-    </div>
-  `;
-
+    );
+  });
+  const sheet = cloneLiveSheetElement(host.firstElementChild as HTMLElement | null, pageNumber);
+  root.unmount();
+  host.remove();
   return sheet;
 }
 
@@ -218,7 +121,7 @@ function cloneLiveSheetElement(sourceEl: HTMLElement | null, fallbackPage: numbe
 }
 
 /** مدة قلب الورقة */
-const FLIP_MS = 1300;
+const FLIP_MS = 800;
 
 type SessionMode = 'idle' | 'hover' | 'drag' | 'programmatic';
 

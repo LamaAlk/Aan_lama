@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookMarked, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Check, FileText, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
+import { BookMarked, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Check, FileText, UserCheck, Columns2, RectangleVertical, RotateCcw, Target } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { KaleemSenses } from './KaleemSenses';
 import { EarIcon, MouthIcon } from './SenseIcons';
@@ -7,6 +7,7 @@ import { saveReadOpts, useReadOpts, type ReadOpts } from '../utils/readOpts';
 import { PageRail } from './PageRail';
 import { TESTS, type TestKind } from './TestIcons';
 import { keepPlace, keptPlace } from '../utils/place';
+import { QURAN_TOOL, setQuranTheme } from '../utils/quranTools';
 
 /**
  * Lama (Dec 2026): القرآن and كليم are the mushaf she built in her studio («مصحف التتبع»).
@@ -142,6 +143,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
     const onState = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.data?.type !== 'aan:mushaf-state') return;
       setDouble(Boolean(e.data.double));
+      if (typeof e.data.theme === 'string') setQuranTheme(e.data.theme);
       loaded.current = true;
       runQueued();
     };
@@ -151,6 +153,12 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
       mq.removeEventListener('change', onChange);
       window.removeEventListener('message', onState);
     };
+  }, []);
+  // أزرار الشريط العلوي
+  useEffect(() => {
+    const onTool = (e: Event) => frameRef.current?.contentWindow?.postMessage({ type: 'aan:mushaf-cmd', cmd: (e as CustomEvent<string>).detail }, window.location.origin);
+    window.addEventListener(QURAN_TOOL, onTool);
+    return () => window.removeEventListener(QURAN_TOOL, onTool);
   }, []);
   const tool = (cmd: string, label: string, icon: React.ReactNode) => (
     <button key={cmd} type="button" aria-label={label} title={label}
@@ -297,6 +305,7 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
         {tool('bookmark', 'علامة الوقف', <BookMarked className="w-4 h-4" />)}
         {tool('bigger', 'تكبير الخط', 'أ+')}
         {tool('smaller', 'تصغير الخط', 'أ−')}
+        {tool('reset', 'تصفير الإعدادات', <RotateCcw className="w-4 h-4" />)}
       </div>
     </PageRail>
   );
