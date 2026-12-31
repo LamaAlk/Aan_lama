@@ -12,6 +12,7 @@ import { compressPicture } from '../../utils/compressPicture';
 import { downloadUserBarcodeCardPng, generateUserQrDataUrl } from '../../utils/userCodeAuth';
 import { FriendsPanel, PrivacyPanel } from './AccountModal';
 import { RailCornerButtons } from '../RailCornerButtons';
+import { AudiencePanel } from './AudiencePanel';
 
 export const PHOTO_KEY = 'aan-profile-photo';
 export const loadPhoto = () => {
@@ -19,7 +20,7 @@ export const loadPhoto = () => {
 };
 
 export type CardAction = { icon: React.ReactNode; label: string; onClick: () => void };
-type Tab = 'updates' | 'friends' | 'privacy' | 'settings';
+type Tab = 'updates' | 'friends' | 'privacy' | 'settings' | 'audience';
 const TABS: Array<[Tab, string]> = [['updates', 'التحديثات'], ['friends', 'الأصدقاء'], ['privacy', 'الصلاحيات'], ['settings', 'إعدادات الحساب']];
 
 const Tile: React.FC<CardAction> = ({ icon, label, onClick }) => (
@@ -114,8 +115,8 @@ export const ProfileCard: React.FC<Props> = ({ state, onUpdateState, name, code,
         <div className="shrink-0 flex items-center gap-1 px-2 pb-2">
           {/* أدوات الشاشة (ملء الشاشة وقفلها والتراجع) في أول الشريط */}
           <RailCornerButtons variant="card" />
-        <div role="tablist" className="flex-1 min-w-0 grid grid-cols-[1fr_1fr_1fr_1.15fr_1fr] gap-1">
-          {TABS.map(([id, label]) => (
+        <div role="tablist" className={`flex-1 min-w-0 grid gap-1 ${session.isAdmin ? 'grid-cols-[1fr_1fr_1fr_1.15fr_1fr_1fr]' : 'grid-cols-[1fr_1fr_1fr_1.15fr_1fr]'}`}>
+          {(session.isAdmin ? [...TABS, ['audience', 'الجمهور'] as [Tab, string]] : TABS).map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
               className={`h-9 rounded-lg text-[10.5px] leading-tight font-semibold cursor-pointer ${tab === id ? 'bg-[#dff5e7] text-[#146c3a]' : 'bg-[#F3F3F3] dark:bg-[#24211D]'}`}>
               {label}
@@ -126,6 +127,7 @@ export const ProfileCard: React.FC<Props> = ({ state, onUpdateState, name, code,
         </div>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-2">
+          {tab === 'audience' && session.isAdmin && <AudiencePanel />}
           {tab === 'updates' && (updates.length
             ? <div className="grid gap-1.5">{updates.map((a) => <Tile key={a.label} {...a} />)}</div>
             : <p className="text-center text-xs text-[#777] py-6">لا توجد تحديثات.</p>)}

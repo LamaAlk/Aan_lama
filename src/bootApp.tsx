@@ -13,6 +13,9 @@ import {installUiRules} from './ui/uiRules';
 import {installAppFeel} from './utils/appFeel';
 import {installFullscreenLock} from './utils/fullscreenLock';
 import {installAppInstall} from './utils/installApp';
+import {countVisit} from './utils/countVisit';
+
+countVisit();
 
 // soft button clicks + full screen on the first tap
 bootSync('entry: installUiRules', installUiRules);

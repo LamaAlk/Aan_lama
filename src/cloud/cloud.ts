@@ -922,3 +922,23 @@ export async function compressImageDataUrl(
 }
 
 export async function flowImportToken():Promise<string>{const {data,error}=await sb().auth.getSession();if(error||!data.session)throw Error('يلزم الدخول بالكود لاستيراد الصور، أو لصق النص يدوياً.');return data.session.access_token;}
+
+// ─────────────────────────────────────────────────────────────── «الجمهور» (supabase/admin_stats.sql)
+
+export interface AudienceCounts { opens: number; code: number; gmail: number }
+export interface AdminStats {
+  today: string;
+  totals: AudienceCounts;
+  /** Last 30 days, newest first. */
+  days: Array<AudienceCounts & { day: string }>;
+  sources: Array<{ source: string; opens: number; last: string }>;
+}
+
+export async function recordVisit(source: string): Promise<void> {
+  if (!isCloudConfigured) return;
+  check(await sb().rpc('record_visit', { p_source: source }));
+}
+
+export async function loadAdminStats(): Promise<AdminStats> {
+  return check(await sb().rpc('admin_stats')) as AdminStats;
+}
