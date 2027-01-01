@@ -734,7 +734,7 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
           e.stopPropagation();
           navigator.clipboard?.writeText('lama.alkalbi@outlook.sa').catch(() => {});
         }}
-        className="relative z-20 shrink-0 self-center px-3 pb-1 text-[7px] leading-none text-[#8A7F6E] dark:text-[#8E8475]"
+        className="hidden md:block relative z-20 shrink-0 self-center px-3 pb-1 text-[7px] leading-none text-[#8A7F6E] dark:text-[#8E8475]"
       >
         lama.alkalbi@outlook.sa
       </a>

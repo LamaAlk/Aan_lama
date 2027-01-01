@@ -278,6 +278,17 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
           <Smartphone size={18} aria-hidden="true" />
         </button>
       )}
+      {/* بريد لمى في أسفل الشريط السفلي بالجوال: النقر ينسخه ويفتح صفحتها */}
+      <a
+        href="https://lama-alkalbi-portfolio.web.app/#about"
+        target="_blank"
+        rel="noopener noreferrer"
+        dir="ltr"
+        onClick={() => { navigator.clipboard?.writeText('lama.alkalbi@outlook.sa').catch(() => {}); }}
+        className="md:hidden absolute bottom-1.5 left-1/2 -translate-x-1/2 px-3 py-0.5 text-[7px] leading-none whitespace-nowrap"
+      >
+        lama.alkalbi@outlook.sa
+      </a>
     </nav>
   );
 };
