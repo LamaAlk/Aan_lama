@@ -724,6 +724,20 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
         </span>
         <span className="flex-1 h-px bg-current opacity-50" />
       </div>
+      {/* بريد لمى: النقر ينسخه ويفتح صفحتها */}
+      <a
+        href="https://lama-alkalbi-portfolio.web.app/#about"
+        target="_blank"
+        rel="noopener noreferrer"
+        dir="ltr"
+        onClick={(e) => {
+          e.stopPropagation();
+          navigator.clipboard?.writeText('lama.alkalbi@outlook.sa').catch(() => {});
+        }}
+        className="relative z-20 shrink-0 self-center px-3 pb-1 text-[7px] leading-none text-[#8A7F6E] dark:text-[#8E8475]"
+      >
+        lama.alkalbi@outlook.sa
+      </a>
     </div>
   );
 });
