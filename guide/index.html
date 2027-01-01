@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>آن | شرح التطبيق</title><meta name="description" content="جولة في آن: ذِكر Flow وكليم والسبحة ومرقوم"><meta property="og:title" content="آن | شرح التطبيق">
+<style>html,body{margin:0;height:100%;background:linear-gradient(#fff,#e4e4e7) fixed}iframe{display:block;margin:auto;border:0;height:100vh;height:100dvh;width:min(100vw,calc(100vh*.516),480px)}</style></head><body><script>
+const to='view.html'+location.search+location.hash;
+if(innerWidth<=560||innerWidth/innerHeight<=.62)location.replace(to);
+else{const f=document.createElement('iframe');f.title='شرح التطبيق';f.src=to;f.onload=()=>f.contentWindow.focus();document.body.append(f);
+// «استكشف آن» يفتح التطبيق
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='aan:guide-close')location.href='../'})}
+</script></body></html>
