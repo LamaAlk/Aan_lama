@@ -455,8 +455,7 @@ html:not(.dark) .marqum-page .marqum-mono [class*="rounded-xl"][class*="bg-[#1A1
   .raqim-topbar.frost-dark .raqim-pages [role="heading"] { zoom: .72; }
   /* the library's sections start at the far left, 30px in: القرآن، السبحة، الكتب، كليم، ذكر فلو, 30px apart
      (gap and order are set inside the .72 zoom — 41.7px there is 30px on screen — and the bar reads right to left) */
-  .raqim-topbar.frost-dark { padding-right: 35px; padding-left: 68px; } /* ١٥px بين «تحديث الصفحة» وأول أيقونة */
-  html body .raqim-topbar.frost-dark button[aria-label="تحديث الصفحة"] span { color: #C9A227 !important; }
+  .raqim-topbar.frost-dark { padding-right: 35px; padding-left: 45px; } /* ١٥px بين زر التحديث وأول أيقونة */
   .raqim-topbar.frost-dark > .frost-dark { margin-inline-start: auto !important; }
   .raqim-topbar.frost-dark .frost-dark button[aria-label="ذكر فلو"] { order: 1; }
   .raqim-topbar.frost-dark .frost-dark button[aria-label="كليم — التسميع"] { order: 2; }

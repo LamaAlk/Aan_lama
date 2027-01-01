@@ -15,9 +15,9 @@ import {
   Pause,
   Play,
   Plus,
-  RotateCcw,
   Target,
 } from 'lucide-react';
+import { ZeroIcon } from './ZeroIcon';
 
 function formatNumberArabic(value: number): string {
   const safe = Math.max(0, Math.round(value));
@@ -685,7 +685,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
             className="inline-flex items-center gap-1 hover:text-[#1C1917] mono:hover:text-black dark:hover:text-[#F2ECE0] transition-colors cursor-pointer"
             title="إعادة تصفير إحصائيات القراءة"
           >
-            <RotateCcw className="w-2.5 h-2.5" />
+            <ZeroIcon className="w-4 h-4" />
             <span>تصفير</span>
           </button>
         </div>
@@ -761,7 +761,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
               <div>{formatNumberArabic(recording.words)} كلمة</div>
             </div>
             <div dir="ltr" className="flex items-center text-[#1C1917] dark:text-[#F2ECE0]">
-              <button type="button" onClick={pressBack} aria-label="رجوع لآخر تسجيلة، وضغطتان للتصفير" title="رجوع · ضغطتان للتصفير" className="w-7 h-7 inline-flex items-center justify-center cursor-pointer touch-manipulation"><RotateCcw className="w-4 h-4" /></button>
+              <button type="button" onClick={pressBack} aria-label="رجوع لآخر تسجيلة، وضغطتان للتصفير" title="رجوع · ضغطتان للتصفير" className="w-7 h-7 inline-flex items-center justify-center cursor-pointer touch-manipulation"><ZeroIcon className="w-5 h-5" /></button>
               <button type="button" onClick={onRecordStop} disabled={!recording.running} aria-label="إيقاف التسجيل" title="إيقاف" className="w-7 h-7 inline-flex items-center justify-center cursor-pointer disabled:opacity-30"><Pause className="w-4 h-4" /></button>
               <button type="button" onClick={onRecordStart} disabled={recording.running} aria-label="بدء التسجيل" title="بدء" className={`w-7 h-7 inline-flex items-center justify-center cursor-pointer ${recording.running ? 'text-[#15803D] dark:text-[#4ADE80]' : ''}`}><Play className="w-4 h-4" /></button>
             </div>

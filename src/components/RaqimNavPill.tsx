@@ -7,7 +7,7 @@
 import { MARQUM_TABS, setMarqumTab, useMarqumTab } from '../utils/marqumTab';
 import quranBook from '../assets/brand/nav/quran-book.png';
 import React from 'react';
-import { Bookmark, Flashlight, Moon, RotateCw, Smartphone, Sun } from 'lucide-react';
+import { Bookmark, Flashlight, Moon, Smartphone, Sun } from 'lucide-react';
 import { sendQuranTool, useQuranTheme, type QuranTool } from '../utils/quranTools';
 import { keepPlace, markPlaceSwitch } from '../utils/place';
 import { openGuide } from './social/AanGuide';
@@ -254,9 +254,14 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
 
       {/* الجوال: تحديث الصفحة في الركن اليسار، ويُفتح القسم نفسه بعدها. لونه في الرسم نفسه لأن الشريط يسوّد أيقوناته */}
       <button type="button" aria-label="تحديث الصفحة" title="تحديث الصفحة" onClick={() => { keepPlace('refresh', true); markPlaceSwitch(); window.location.reload(); }}
-        className="md:hidden absolute left-1 top-1.5 h-11 flex flex-col items-center justify-center gap-0.5 cursor-pointer">
-        <RotateCw size={19} color="#C9A227" strokeWidth={2.4} aria-hidden="true" />
-        <span className="text-[8px] font-bold leading-none whitespace-nowrap">تحديث الصفحة</span>
+        className="md:hidden absolute left-1 top-1.5 w-[26px] h-11 grid place-items-center cursor-pointer">
+        {/* ورقة داخلها سهم التحديث */}
+        <svg viewBox="0 0 24 28" width="23" height="27" fill="none" stroke="#C9A227" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 2h11l6 6v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" />
+          <path d="M15 2v6h6" />
+          <path d="M15.8 17.5a4.6 4.6 0 1 1-1.5-3.4" />
+          <path d="M15.2 10.9v3.6h-3.6" />
+        </svg>
       </button>
 
       {/* المشاركة: على الشاشة الأكبر هنا، وعلى الجوال في شريط المصحف */}
