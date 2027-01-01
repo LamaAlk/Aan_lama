@@ -49,7 +49,8 @@ import { useRecording } from './utils/recording';
 import { PlanSheet } from './components/PlanMenu';
 import { PageFlipOverlay, PageFlipOverlayHandle } from './components/PageFlipOverlay';
 import { useReadAloud } from './utils/readAloud';
-import { PaceStrip } from './components/PaceStrip';
+import { PaceAlert, PaceStrip } from './components/PaceStrip';
+import { usePaceAlert } from './utils/paceAlert';
 
 /** Lama (Dec 2026): «آن» opens this mushaf inside its own top bar — only القرآن and كليم come from
  * the studio; ذكر فلو and السبحة stay «آن»'s own. The section is read from ?section= and from
@@ -633,6 +634,7 @@ export default function App() {
   const spreadWords = useMemo(() => (isDouble ? [...rightWords, ...wordsOf(secondPageData)] : rightWords), [rightWords, secondPageData, isDouble]);
   const aloud = useReadAloud(spreadWords, `${rightPageNumber}:${layoutMode}`, () => handleNextPage(), showToast);
   useEffect(() => { if (activeSection !== 'quran') aloud.stop(); }, [activeSection, aloud.stop]);
+  const paceShift = usePaceAlert(aloud.pace, rightPageNumber, pageDwellSeconds);
 
   const handleDoubleSelectAyah = useCallback((ayah: AyahItem, rect: DOMRect) => {
     setSelectionRange({
@@ -1365,6 +1367,7 @@ export default function App() {
           <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden max-md:overflow-y-auto relative z-10">
             {/* Open-Book Spread Area with Tight Outer Margins so Font Grows Larger */}
             {/* phone: the page takes the screen's whole width; one page also takes the height left */}
+            <PaceAlert shift={paceShift} />
             <PaceStrip
               pace={aloud.pace}
               pageWords={spreadWords.length}
