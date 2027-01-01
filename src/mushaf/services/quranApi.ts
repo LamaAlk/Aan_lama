@@ -1,11 +1,12 @@
 import { AyahItem, MushafPageData } from '../types/quran';
 import { getSurahByNumber } from '../data/surahs';
+import { joinYeh } from '../../utils/joinYeh';
 
 /** حروف الكلمة بلا حركات: ترتيب الحركات يختلف بين المصادر فلا تصلح المقارنة الحرفية */
 const bare = (w: string) => w.replace(/[\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF\uFEFF]/g, '').replace(/ٱ/g, 'ا').replace(/ی/g, 'ي');
 
 export function cleanAyahText(text: string, surahNumber: number, numberInSurah: number): string {
-  const cleaned = text.trim();
+  const cleaned = joinYeh(text.trim());
   // Al-Fatihah ayah 1 IS Bismillah, At-Tawbah has no Bismillah;
   // for other surahs, API prepends Bismillah to ayah 1—strip it since we render the Surah header + Bismillah ornament.
   if (surahNumber === 1 || surahNumber === 9 || numberInSurah !== 1) return cleaned;
@@ -98,6 +99,8 @@ export function getCachedPageSync(pageNumber: number): MushafPageData | null {
     const raw = localStorage.getItem(`${PAGE_STORAGE_PREFIX}${pageNumber}`);
     if (raw) {
       const parsed = JSON.parse(raw) as MushafPageData;
+      // صفحات حُفظت على الجهاز قبل التصحيح
+      parsed.ayahs = parsed.ayahs.map((a) => ({ ...a, text: joinYeh(a.text) }));
       pageCache.set(pageNumber, parsed);
       return parsed;
     }

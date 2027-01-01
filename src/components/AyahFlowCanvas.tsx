@@ -1,4 +1,5 @@
 import { playAyah } from '../utils/ayahAudio';
+import { joinYeh } from '../utils/joinYeh';
 import React, {
   forwardRef,
   useCallback,
@@ -1052,7 +1053,7 @@ export const AyahFlowCanvas = forwardRef<AyahFlowCanvasHandle, AyahFlowCanvasPro
           const json = await res.json();
           const fetched: string | undefined = json?.data?.text;
           if (fetched) {
-            setPickerText(fetched.trim());
+            setPickerText(joinYeh(fetched.trim()));
           }
         }
       } catch {

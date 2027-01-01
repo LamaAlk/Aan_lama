@@ -84,7 +84,7 @@ export const QuranMedallion: React.FC<QuranMedallionProps> = ({
         viewBox="0 0 36 36"
         fill="none"
         className="w-full h-full overflow-visible"
-        aria-label={`آية ${digits}`}
+        aria-label={title ?? `آية ${digits}`}
       >
         {/* Top & bottom finial flourishes of the classic Mushaf ayah medallion */}
         <path

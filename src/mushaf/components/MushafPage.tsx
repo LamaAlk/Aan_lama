@@ -716,10 +716,13 @@ export const MushafPage = forwardRef<MushafPageHandle, MushafPageProps>(({
       </div>
 
       {/* Quiet Mushaf Page Number Footer */}
-      <div className="relative z-20 shrink-0 px-2.5 pb-1 pt-0 flex items-center justify-center">
-        <div className="text-[10px] leading-tight text-[#8A7F6E] mono:text-neutral-500 dark:text-[#8E8475] tabular-nums select-none pointer-events-none">
-          <span>— {toArabicDigits(pageNumber)} —</span>
-        </div>
+      {/* Lama: رقم الصفحة كبير داخل دائرة الآية نفسها، بيج، في وسط الخط */}
+      <div className="relative z-20 shrink-0 px-6 pb-1 flex items-center gap-2 select-none pointer-events-none text-[#B39469]">
+        <span className="flex-1 h-px bg-current opacity-50" />
+        <span className="text-[34px] leading-none flex">
+          <QuranMedallion number={pageNumber} variant="ayah" title={`صفحة ${toArabicDigits(pageNumber)}`} />
+        </span>
+        <span className="flex-1 h-px bg-current opacity-50" />
       </div>
     </div>
   );
