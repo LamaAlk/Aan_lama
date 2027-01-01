@@ -799,6 +799,8 @@ export default function App() {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [handleOpenQuranFromSection]);
+  // يُملأ بعد تعريف التسجيلة: تصفير الأرقام كلها مع زر التصفير العلوي
+  const resetNumbers = useRef<() => void>(() => {});
   // «آن»'s top bar on a phone drives these buttons
   useEffect(() => {
     const onCmd = (e: MessageEvent) => {
@@ -822,7 +824,8 @@ export default function App() {
         rightPageHandleRef.current?.resetToTop();
         aloud.stop();
         aloud.clear();
-        showToast('أُعيدت الإعدادات إلى الأصل');
+        resetNumbers.current();
+        showToast('صُفّرت الأرقام وأُعيدت الإعدادات');
       }
       else if (d.cmd === 'state') window.parent?.postMessage({ type: 'aan:mushaf-state', double: isDouble, theme }, window.location.origin);
     };
@@ -1127,6 +1130,11 @@ export default function App() {
 
   const daily = useDailyPlans(rightPageNumber, leftPageNumber, !isTimerPaused && activeSection === 'quran');
   const record = useRecording(rightPageNumber, sessionWordsRead, activeSection === 'quran');
+
+  resetNumbers.current = () => {
+    record.reset();
+    handleResetStats();
+  };
 
   const wordsPerMinute = useMemo(() => {
     if (sessionWordsRead === 0) return 0;
