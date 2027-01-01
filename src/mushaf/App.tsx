@@ -49,6 +49,7 @@ import { useRecording } from './utils/recording';
 import { PlanSheet } from './components/PlanMenu';
 import { PageFlipOverlay, PageFlipOverlayHandle } from './components/PageFlipOverlay';
 import { useReadAloud } from './utils/readAloud';
+import { PaceStrip } from './components/PaceStrip';
 
 /** Lama (Dec 2026): «آن» opens this mushaf inside its own top bar — only القرآن and كليم come from
  * the studio; ذكر فلو and السبحة stay «آن»'s own. The section is read from ?section= and from
@@ -1023,8 +1024,9 @@ export default function App() {
     setSessionWordsRead(0);
     setTotalSessionSeconds(0);
     setWordRateBuckets([0, 0, 0, 0, 0, 0, 0, 0]);
+    aloud.resetPace();
     showToast('تم تصفير إحصائيات القراءة');
-  }, [rightPageNumber, showToast]);
+  }, [rightPageNumber, showToast, aloud.resetPace]);
 
   const currentPageDwell = pageDwellSeconds[pageNumber] ?? 0;
 
@@ -1363,6 +1365,15 @@ export default function App() {
           <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden max-md:overflow-y-auto relative z-10">
             {/* Open-Book Spread Area with Tight Outer Margins so Font Grows Larger */}
             {/* phone: the page takes the screen's whole width; one page also takes the height left */}
+            <PaceStrip
+              pace={aloud.pace}
+              pageWords={spreadWords.length}
+              pagesShown={isDouble ? 2 : 1}
+              surahWordsLeft={Math.max(0, remainingSurahWords - aloud.heard)}
+              quranWordsLeft={Math.max(0, (TOTAL_MUSHAF_PAGES - (leftPageNumber ?? rightPageNumber)) * 128 + spreadWords.length - aloud.heard)}
+              dwellSecondsPerPage={avgSecondsPerPage}
+              dwellIsMeasured={isUsingMeasuredAvg}
+            />
             <div className={`flex-1 ${isDouble ? 'max-md:flex-none' : 'max-md:min-h-[380px]'} min-w-0 min-h-0 flex flex-col max-md:px-0 px-1.5 sm:px-2.5 md:px-3 pt-1 pb-0.5 overflow-hidden`}>
               <div
                 className={`book-spread-shell relative flex-1 min-w-0 min-h-0 h-full mushaf-paper quran-sheet ${

@@ -25,10 +25,33 @@ export function follow(words: string[], said: string[], from: number): number {
   return at >= real.length ? words.length : real[at - 1] !== undefined ? real[at - 1] + 1 : 0;
 }
 
+/** وتيرة القراءة المقاسة بالمايك: كلمات وزمنها. السكوت الطويل والقفز داخل الصفحة لا يُحتسبان. */
+export interface Pace { words: number; ms: number }
+
+export function addPace(pace: Pace, words: number, ms: number): Pace {
+  if (words <= 0 || words > 15 || ms <= 0 || ms > 10000) return pace;
+  return { words: pace.words + words, ms: pace.ms + ms };
+}
+
+const PACE_KEY = 'mushaf_mic_pace_v1';
+const loadPace = (): Pace => {
+  try {
+    const p = JSON.parse(localStorage.getItem(PACE_KEY) || '');
+    if (p.words > 0 && p.ms > 0) return { words: p.words, ms: p.ms };
+  } catch { /* لا قياس بعد */ }
+  return { words: 0, ms: 0 };
+};
+
 export function useReadAloud(words: string[], pageKey: string, onPageDone: () => void, onProblem: (message: string) => void) {
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState(0);
   const rec = useRef<any>(null);
+  const [pace, setPace] = useState<Pace>(loadPace);
+  const lastWordAt = useRef(0);
+  useEffect(() => {
+    try { localStorage.setItem(PACE_KEY, JSON.stringify(pace)); } catch { /* ignore */ }
+  }, [pace]);
+  const resetPace = useCallback(() => setPace({ words: 0, ms: 0 }), []);
   const live = useRef({ words, onPageDone, onProblem, heard: 0, from: 0, skip: 0, total: 0, done: false });
   live.current.words = words;
   live.current.onPageDone = onPageDone;
@@ -37,6 +60,7 @@ export function useReadAloud(words: string[], pageKey: string, onPageDone: () =>
   const stop = useCallback(() => {
     const r = rec.current;
     rec.current = null;
+    lastWordAt.current = 0;
     r?.abort();
     setListening(false);
   }, []);
@@ -44,6 +68,7 @@ export function useReadAloud(words: string[], pageKey: string, onPageDone: () =>
   const clear = useCallback(() => {
     const l = live.current;
     l.heard = 0; l.from = 0; l.skip = l.total; l.done = false;
+    lastWordAt.current = 0;
     setHeard(0);
   }, []);
   useEffect(clear, [pageKey, clear]);
@@ -64,6 +89,13 @@ export function useReadAloud(words: string[], pageKey: string, onPageDone: () =>
       l.total = said.length;
       if (!l.words.length || l.done) return;
       const at = follow(l.words, said.slice(l.skip), l.from);
+      if (at > l.heard) {
+        const now = Date.now();
+        const words = at - l.heard;
+        const ms = lastWordAt.current ? now - lastWordAt.current : 0;
+        lastWordAt.current = now;
+        setPace((p) => addPace(p, words, ms));
+      }
       l.heard = at;
       setHeard(at);
       if (at >= l.words.length) {
@@ -88,5 +120,5 @@ export function useReadAloud(words: string[], pageKey: string, onPageDone: () =>
     try { r.start(); } catch { stop(); }
   }, [stop]);
 
-  return { listening, heard, start, stop, clear };
+  return { listening, heard, start, stop, clear, pace, resetPace };
 }
