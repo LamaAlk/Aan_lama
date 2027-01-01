@@ -12,6 +12,7 @@ import { sendQuranTool, useQuranTheme, type QuranTool } from '../utils/quranTool
 import { keepPlace, markPlaceSwitch } from '../utils/place';
 import { openGuide } from './social/AanGuide';
 import { canPreviewPhone, enterPhonePreview } from '../ui/phonePreview';
+import { ShareLinkButton } from './ShareLinkButton';
 import { ActiveTab, InputsSubTab, OutputsSubTab } from '../types';
 // Lama (Dec 2026): her own lettering for every word of the bar
 import nameMahfouz from '../assets/brand/nav/name-mahfouz.png';
@@ -257,6 +258,9 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
         className="md:hidden absolute left-1 top-1.5 w-11 h-11 grid place-items-center cursor-pointer">
         <RotateCw size={17} color="#D6D6D6" aria-hidden="true" />
       </button>
+
+      {/* المشاركة: على الشاشة الأكبر هنا، وعلى الجوال في شريط المصحف */}
+      <ShareLinkButton className={`${btn} max-md:!hidden ms-3 h-[34px] w-[30px] text-[#3A3A3A] dark:text-[#EAE4DA]`} />
 
       {canPreviewPhone() && (
         <button

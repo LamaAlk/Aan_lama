@@ -5,6 +5,7 @@ import { KaleemSenses } from './KaleemSenses';
 import { EarIcon, MouthIcon } from './SenseIcons';
 import { saveReadOpts, useReadOpts, type ReadOpts } from '../utils/readOpts';
 import { PageRail } from './PageRail';
+import { ShareLinkButton } from './ShareLinkButton';
 import { TESTS, type TestKind } from './TestIcons';
 import { keepPlace, keptPlace } from '../utils/place';
 import { QURAN_TOOL, setQuranTheme } from '../utils/quranTools';
@@ -299,13 +300,14 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
   );
   const phoneTools = phone && active && section === 'quran' && (
     <PageRail label="أدوات المصحف">
-      <div className="flex items-center gap-0.5">
+      <div className="w-full flex items-center gap-0.5">
         {double ? tool('single', 'صفحة واحدة', <RectangleVertical className="w-4 h-4" />) : tool('double', 'صفحتين', <Columns2 className="w-4 h-4" />)}
         {tool('goals', 'الأهداف', <Target className="w-4 h-4" />)}
         {tool('bookmark', 'علامة الوقف', <BookMarked className="w-4 h-4" />)}
         {tool('bigger', 'تكبير الخط', 'أ+')}
         {tool('smaller', 'تصغير الخط', 'أ−')}
         {tool('reset', 'تصفير الإعدادات', <RotateCcw className="w-4 h-4" />)}
+        <ShareLinkButton className="ms-auto w-9 h-9 shrink-0 flex items-center justify-center rounded-full cursor-pointer" />
       </div>
     </PageRail>
   );
