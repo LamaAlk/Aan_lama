@@ -361,7 +361,7 @@ html div.aan-ink-sheet.aan-read-sheet[role="dialog"]:not(.fixed.inset-0) { backg
 
 /* Library: the grey-and-white look is for the buttons (top bar, side rail) and the Quran only (Lama, Dec 2026) —
    ذكر فلو, السبحة and كليم keep their colours. */
-[data-library-monochrome="true"] .raqim-topbar,
+[data-library-monochrome="true"] .raqim-topbar > :not([aria-label="تحديث الصفحة"]),
 [data-library-monochrome="true"] aside[aria-label="الشريط الجانبي"]:not(:has(.aan-alert-dot, .kaleem-level, .kaleem-senses)) {
   filter: grayscale(1);
 }
