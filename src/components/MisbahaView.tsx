@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { AudioLines, Bookmark, BookmarkCheck, FastForward, RotateCcw, Square, Volume2, VolumeX } from 'lucide-react';
+import { Bookmark, BookmarkCheck, FastForward, RotateCcw, Square, Volume2, VolumeX } from 'lucide-react';
 import { MisbahaItem, AppState, SessionRecord } from '../types';
 import { soundPlayer } from '../utils/storage';
 import { PageRail } from './PageRail';
@@ -225,7 +225,6 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
   const handleUnsave = (id: number) => onUpdateState((prev) => ({ ...prev, savedMisbahaIds: (prev.savedMisbahaIds || []).filter((x) => x !== id) }));
   // فتح المايك بالنقر يبدأ التجربة مباشرة
   const startVoice = useRef(false);
-  const [setupAsk, setSetupAsk] = useState(0);
   const toggleVoice = () => { commitDhikrSession(); startVoice.current = !voiceMode; setVoiceMode(!voiceMode); };
 
   const dhikrList = (
@@ -241,7 +240,7 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
       <div className="relative flex-1 min-w-0 h-full flex flex-col md:pt-[56px]">
       <div className="relative flex-1 min-h-0 flex [&_main]:md:!pt-2">
       {voiceMode ? (
-        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} preview={preview} dhikrList={dhikrList} startNow={startVoice} setupAsk={setupAsk} onClose={toggleVoice} totalDailyTasbih={voiceTotal}
+        <VoiceSabhahPanel phrase={activeMis.title} target={goal} count={activeMis.count} preview={preview} dhikrList={dhikrList} startNow={startVoice} onClose={toggleVoice} totalDailyTasbih={voiceTotal}
           onSelect={handleSelectGrouped} onTarget={handleSetGoal} onCount={handleVoiceCount} />
       ) : (
       <div className="relative flex-1 min-w-0 h-full flex flex-col px-2.5 md:px-5 pt-2 pb-2.5 md:pb-4">
@@ -273,10 +272,6 @@ export const MisbahaView: React.FC<MisbahaViewProps> = ({ state, onUpdateState }
         <MisbahaModes voice={voiceMode} onVoice={(on) => { if (on !== voiceMode) toggleVoice(); }} tree={!preview.hidden} onTree={(on) => preview.hide(!on)} />
         <span aria-hidden="true" className="rail-fixed-line" />
         {!preview.hidden && <TreeSettings preview={preview} text={activeMis.title} />}
-        {voiceMode && (
-          <button type="button" onClick={() => setSetupAsk((n) => n + 1)} aria-label="التهيئة" title="تهيئة الصوت"
-            className="w-7 h-8 max-md:w-6 shrink-0 rounded-md flex items-center justify-center cursor-pointer text-[#1A1917]"><AudioLines className="w-[18px] h-[18px]" /></button>
-        )}
         </div>
 
         <div className="flex flex-col items-center gap-1">

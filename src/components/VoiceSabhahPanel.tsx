@@ -18,7 +18,6 @@ import {
   VoiceSegmentRecord,
 } from '../mushaf/utils/kaleemAudio';
 import { MisbahaRing, MisbahaStage, RingWithMic, type TreePreview } from './MisbahaRing';
-import { KaleemCalibration } from './KaleemCalibration';
 import { CriteriaCounts, VoiceWaveformTimeline } from './VoiceWaveformTimeline';
 import {
   Check,
@@ -59,8 +58,6 @@ interface VoiceSabhahPanelProps {
   dhikrList: React.ReactNode;
   /** فُتح بالنقر على المايك: يبدأ مباشرة */
   startNow: React.RefObject<boolean>;
-  /** يزيد بالنقر على أيقونة «التهيئة» في الشريط */
-  setupAsk: number;
   onClose: () => void;
   totalDailyTasbih: number;
   onSelect: (d: GroupedDhikr) => void;
@@ -69,15 +66,15 @@ interface VoiceSabhahPanelProps {
   onCount: (delta: number) => void;
 }
 
-/** بعد التهيئة: text إن تعرّف المتصفح على النطق، وtaps إن لم يتعرّف فتُستعمل بصمة الخمس مرات */
+/** العدّ بالنص إن كان المتصفح يتعرّف على النطق، وإلا فبصمة الخمس مرات. من هيّأ صوته من قبل يبقى على ما اختير له */
 const READY_KEY = 'aan_voice_sabhah_ready_v1';
-const loadReady = (): 'text' | 'taps' | null => {
+const startMode = (): 'text' | 'taps' => {
   try {
     const v = localStorage.getItem(READY_KEY);
-    return v === 'text' || v === 'taps' ? v : null;
-  } catch {
-    return null;
-  }
+    if (v === 'text' || v === 'taps') return v;
+  } catch { /* private window */ }
+  const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+  return w.SpeechRecognition || w.webkitSpeechRecognition ? 'text' : 'taps';
 };
 
 type EngineMode = 'idle' | 'calibrating_noise' | 'enrolling' | 'listening';
@@ -89,7 +86,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   preview,
   dhikrList,
   startNow,
-  setupAsk,
   onClose,
   totalDailyTasbih,
   onSelect,
@@ -103,10 +99,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
     return own.find((v) => (v.level ?? 'normal') === 'normal') ?? own[0] ?? null;
   };
   const [selectedVpId, setSelectedVpId] = useState<string | null>(() => ownPrint(activePhraseText)?.id ?? null);
-  const [ready, setReady] = useState(loadReady);
-  const [showSetup, setShowSetup] = useState(false);
-  const showSetupRef = useRef(false);
-  showSetupRef.current = showSetup;
   const onCountRef = useRef(onCount);
   onCountRef.current = onCount;
 
@@ -473,7 +465,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || showSetupRef.current) return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.code === 'Space') {
         e.preventDefault();
         handleSabhahRingTap();
@@ -777,20 +769,12 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
   }, [activePhraseText]);
 
   /** الذكر له بصمة، أو تعرّف المتصفح على النطق: يبدأ العد. وإلا فتدريب الخمس مرات */
-  const begin = (how: 'text' | 'taps' | null) => startMicSession(phraseModels.length > 0 || how === 'text' ? 'listening' : 'enrolling');
+  const begin = (how: 'text' | 'taps') => startMicSession(phraseModels.length > 0 || how === 'text' ? 'listening' : 'enrolling');
 
-  const setupAsked = useRef(setupAsk);
-  useEffect(() => {
-    if (setupAsked.current === setupAsk) return;
-    setupAsked.current = setupAsk;
-    stopAudioEngine();
-    setShowSetup(true);
-  }, [setupAsk, stopAudioEngine]);
   useEffect(() => {
     if (!startNow.current) return;
     startNow.current = false;
-    if (ready) void begin(ready);
-    else setShowSetup(true);
+    void begin(startMode());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -822,16 +806,6 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
 
   return (
     <div dir="rtl" className="mono relative flex-1 min-w-0 h-full overflow-hidden flex flex-col">
-      {showSetup && (
-        <KaleemCalibration text={activePhraseText} onClose={(result) => {
-          setShowSetup(false);
-          if (!result) return;
-          const how = result.heard ? 'text' : 'taps';
-          try { localStorage.setItem(READY_KEY, how); } catch { /* private window */ }
-          setReady(how);
-          void begin(how);
-        }} />
-      )}
       {/* the chosen dhikr on top; under it the ring with the dhikr list below it, and the sound levels beside them */}
       <main className="flex-1 min-w-0 min-h-0 px-2.5 md:px-5 pt-3 md:pt-[56px] pb-3 text-center overflow-y-auto md:overflow-hidden">
         <div className="w-full h-full flex flex-col items-center gap-2">
@@ -904,9 +878,7 @@ export const VoiceSabhahPanel: React.FC<VoiceSabhahPanelProps> = ({
               if (isActiveCapture) {
                 stopAudioEngine();
               } else {
-                // أول مرة: التهيئة (الخلفية ثم مطابقة الصوت مع النص)
-                if (ready) void begin(ready);
-                else setShowSetup(true);
+                void begin(startMode());
               }
             }}
             className={`h-9 px-4 rounded-full text-[0.7812rem] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
