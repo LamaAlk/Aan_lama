@@ -226,10 +226,10 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
   currentPageDwellSeconds,
   avgSecondsPerPage,
   isUsingMeasuredAvg,
-  visitedPagesCount,
-  remainingSurahWords,
-  remainingSurahLetters,
-  surahWordsTotal,
+  visitedPagesCount: visitedPagesCountNow,
+  remainingSurahWords: remainingSurahWordsNow,
+  remainingSurahLetters: remainingSurahLettersNow,
+  surahWordsTotal: surahWordsTotalNow,
   onOpenPlans,
   recording,
   onRecordStart,
@@ -319,18 +319,23 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
       )
     : 0;
 
-  const totalSurahPages = Math.max(1, surah.endPage - surah.startPage + 1);
-  const currentSurahPageIndex = Math.max(
-    1,
-    Math.min(totalSurahPages, pageNumber - surah.startPage + 1)
-  );
-  const remainingSurahPages = Math.max(0, surah.endPage - pageNumber);
-  const surahProgress = currentSurahPageIndex / totalSurahPages;
+  // أول مرة أو بعد «تصفير»: كل أرقام الشريط أصفار حتى تتكوّن من قراءتك
+  const has = isUsingMeasuredAvg;
+  const visitedPagesCount = has ? visitedPagesCountNow : 0;
+  const remainingSurahWords = has ? remainingSurahWordsNow : 0;
+  const remainingSurahLetters = has ? remainingSurahLettersNow : 0;
+  const surahWordsTotal = has ? surahWordsTotalNow : 0;
+  const surahPages = Math.max(1, surah.endPage - surah.startPage + 1);
+  const totalSurahPages = has ? surahPages : 0;
+  const currentSurahPageIndex = has ? Math.max(1, Math.min(surahPages, pageNumber - surah.startPage + 1)) : 0;
+  const remainingSurahPages = has ? Math.max(0, surah.endPage - pageNumber) : 0;
+  const surahProgress = currentSurahPageIndex / surahPages;
 
   // Live remaining time to finish the current Surah
   const remainingCurrentPageSecs = Math.max(0, avgSecondsPerPage - currentPageDwellSeconds);
-  const estimatedRemainingSurahSeconds =
-    remainingSurahPages * avgSecondsPerPage + remainingCurrentPageSecs;
+  const estimatedRemainingSurahSeconds = has
+    ? remainingSurahPages * avgSecondsPerPage + remainingCurrentPageSecs
+    : 0;
 
   // Ring 2: how much of the surah's estimated reading time is still left
   const remainingTimeFraction = Math.max(
@@ -589,7 +594,7 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
               trackColorClass={ringTrackClass}
             >
               <span className="text-[11px] font-bold text-[#1C1917] mono:text-black dark:text-[#F2ECE0] tabular-nums leading-tight">
-                {remainingSurahPages === 0
+                {has && remainingSurahPages === 0
                   ? 'الصفحة الأخيرة'
                   : `${toArabicDigits(remainingSurahPages)} صفحة`}
               </span>
@@ -731,9 +736,9 @@ export const AnalyticsMargin: React.FC<AnalyticsMarginProps> = ({
                 note: `متوسط الصفحة ${avgRateDisplay}`,
               },
               {
-                title: 'الصفحات', progress: remainingSurahPages / totalSurahPages,
+                title: 'الصفحات', progress: remainingSurahPages / surahPages,
                 value: toArabicDigits(remainingSurahPages), unit: 'صفحة',
-                note: remainingSurahPages === 0 ? 'الصفحة الأخيرة' : `من ${toArabicDigits(totalSurahPages)}`,
+                note: has && remainingSurahPages === 0 ? 'الصفحة الأخيرة' : `من ${toArabicDigits(totalSurahPages)}`,
               },
               {
                 title: 'الكلمات', progress: surahWordsTotal > 0 ? remainingSurahWords / surahWordsTotal : 0,

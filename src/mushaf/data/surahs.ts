@@ -143,7 +143,7 @@ export function formatDurationArabic(totalSeconds: number): string {
   const secs = safe % 60;
 
   if (hours > 0) {
-    return `${toArabicDigits(hours)} س ${toArabicDigits(mins)} د`;
+    return `${toArabicDigits(hours)}:${toArabicDigits(String(mins).padStart(2, '0'))} س`;
   }
   if (mins > 0) {
     return `${toArabicDigits(mins)} د ${secs > 0 ? `${toArabicDigits(secs)} ث` : ''}`.trim();
@@ -155,7 +155,8 @@ export function formatClockArabic(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
-  const mm = String(mins).padStart(2, '0');
+  const hours = Math.floor(mins / 60);
+  const mm = String(mins % 60).padStart(2, '0');
   const ss = String(secs).padStart(2, '0');
-  return `${toArabicDigits(mm)}:${toArabicDigits(ss)}`;
+  return `${hours > 0 ? `${toArabicDigits(hours)}:` : ''}${toArabicDigits(mm)}:${toArabicDigits(ss)}`;
 }

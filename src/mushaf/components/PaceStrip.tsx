@@ -17,7 +17,11 @@ interface PaceStripProps {
   dwellIsMeasured: boolean;
 }
 
-const minutes = (seconds: number) => `${toArabicDigits(Math.ceil(seconds / 60))} د`;
+/** دون الساعة بالدقائق، ومن ٦٠ دقيقة فأكثر ساعة:دقيقة */
+const minutes = (seconds: number) => {
+  const m = Math.ceil(seconds / 60);
+  return m < 60 ? `${toArabicDigits(m)} د` : `${toArabicDigits(Math.floor(m / 60))}:${toArabicDigits(String(m % 60).padStart(2, '0'))} س`;
+};
 
 export const PaceStrip: React.FC<PaceStripProps> = ({ pace, pageWords, pagesShown, surahWordsLeft, quranWordsLeft, dwellSecondsPerPage, dwellIsMeasured }) => {
   const byMic = pace.words >= 5;

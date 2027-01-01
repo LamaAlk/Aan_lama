@@ -1342,7 +1342,7 @@ export default function App() {
             }}
             onRecordReset={() => {
               record.reset();
-              showToast('صُفّرت التسجيلة');
+              handleResetStats();
             }}
             wordsPerMinute={wordsPerMinute}
             sessionWordsRead={sessionWordsRead}
@@ -1350,7 +1350,10 @@ export default function App() {
             wordRateBuckets={wordRateBuckets}
             isTimerPaused={isTimerPaused}
             onTogglePause={() => setIsTimerPaused((p) => !p)}
-            onResetStats={handleResetStats}
+            onResetStats={() => {
+              record.reset();
+              handleResetStats();
+            }}
             goals={goals}
             activeGoalId={activeGoalId}
             onOpenNewGoal={() =>
