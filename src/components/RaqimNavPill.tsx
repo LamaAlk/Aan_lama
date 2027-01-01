@@ -259,8 +259,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
         <RotateCw size={17} color="#D6D6D6" aria-hidden="true" />
       </button>
 
-      {/* المشاركة: على الجوال جنب التحديث، وعلى الشاشة الأكبر آخر الشريط */}
-      <ShareLinkButton color="#D6D6D6" className="md:hidden absolute left-11 top-1.5 w-11 h-11 grid place-items-center cursor-pointer" />
+      {/* المشاركة: على الشاشة الأكبر هنا، وعلى الجوال في شريط المصحف */}
       <ShareLinkButton className={`${btn} max-md:!hidden ms-3 h-[34px] w-[30px] text-[#3A3A3A] dark:text-[#EAE4DA]`} />
 
       {canPreviewPhone() && (
