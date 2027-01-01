@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookMarked, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Check, FileText, UserCheck, Columns2, RectangleVertical, RotateCcw, Target } from 'lucide-react';
+import { BookMarked, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Check, FileText, UserCheck, Columns2, RectangleVertical, Target } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { KaleemSenses } from './KaleemSenses';
 import { EarIcon, MouthIcon } from './SenseIcons';
@@ -306,7 +306,6 @@ export const MushafFrame: React.FC<MushafFrameProps> = ({ section, active = true
         {tool('bookmark', 'علامة الوقف', <BookMarked className="w-4 h-4" />)}
         {tool('bigger', 'تكبير الخط', 'أ+')}
         {tool('smaller', 'تصغير الخط', 'أ−')}
-        {tool('reset', 'تصفير الإعدادات', <RotateCcw className="w-4 h-4" />)}
         <ShareLinkButton className="ms-auto w-9 h-9 shrink-0 flex items-center justify-center rounded-full cursor-pointer" />
       </div>
     </PageRail>

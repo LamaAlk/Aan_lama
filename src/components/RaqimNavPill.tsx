@@ -7,7 +7,7 @@
 import { MARQUM_TABS, setMarqumTab, useMarqumTab } from '../utils/marqumTab';
 import quranBook from '../assets/brand/nav/quran-book.png';
 import React from 'react';
-import { Bookmark, Flashlight, Moon, RotateCcw, RotateCw, Smartphone, Sun } from 'lucide-react';
+import { Bookmark, Flashlight, Moon, RotateCw, Smartphone, Sun } from 'lucide-react';
 import { sendQuranTool, useQuranTheme, type QuranTool } from '../utils/quranTools';
 import { keepPlace, markPlaceSwitch } from '../utils/place';
 import { openGuide } from './social/AanGuide';
@@ -217,7 +217,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
         </span>
       )}
 
-      {/* على صفحة القرآن: أزرار الخط والعلامة والإضاءة والتصفير (على الجوال لها شريطها) */}
+      {/* على صفحة القرآن: أزرار الخط والعلامة والإضاءة (على الجوال لها شريطها) */}
       {page === 'library' && inputsSubTab === 'quran' && (
         <span className="frost-dark ms-2 h-[34px] rounded-full flex max-md:hidden items-center gap-0.5 px-2">
           {([
@@ -227,7 +227,6 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
             ['paper', 'الوضع النهاري', <Sun size={15} />],
             ['mono', 'الكشّاف', <Flashlight size={15} />],
             ['dark', 'الوضع الليلي', <Moon size={15} />],
-            ['reset', 'تصفير الإعدادات', <RotateCcw size={15} />],
           ] as Array<[QuranTool, string, React.ReactNode]>).map(([cmd, label, icon]) => {
             const mode = cmd === 'paper' || cmd === 'mono' || cmd === 'dark';
             return (
@@ -256,7 +255,7 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
       {/* الجوال: تحديث الصفحة في الركن اليسار، ويُفتح القسم نفسه بعدها. لونه في الرسم نفسه لأن الشريط يسوّد أيقوناته */}
       <button type="button" aria-label="تحديث الصفحة" title="تحديث الصفحة" onClick={() => { keepPlace('refresh', true); markPlaceSwitch(); window.location.reload(); }}
         className="md:hidden absolute left-1 top-1.5 w-11 h-11 grid place-items-center cursor-pointer">
-        <RotateCw size={17} color="#D6D6D6" aria-hidden="true" />
+        <RotateCw size={19} color="#C9A227" strokeWidth={2.4} aria-hidden="true" />
       </button>
 
       {/* المشاركة: على الشاشة الأكبر هنا، وعلى الجوال في شريط المصحف */}
