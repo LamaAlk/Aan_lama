@@ -254,8 +254,9 @@ export const RaqimNavPill: React.FC<RaqimNavPillProps> = ({
 
       {/* الجوال: تحديث الصفحة في الركن اليسار، ويُفتح القسم نفسه بعدها. لونه في الرسم نفسه لأن الشريط يسوّد أيقوناته */}
       <button type="button" aria-label="تحديث الصفحة" title="تحديث الصفحة" onClick={() => { keepPlace('refresh', true); markPlaceSwitch(); window.location.reload(); }}
-        className="md:hidden absolute left-1 top-1.5 w-11 h-11 grid place-items-center cursor-pointer">
+        className="md:hidden absolute left-1 top-1.5 h-11 flex flex-col items-center justify-center gap-0.5 cursor-pointer">
         <RotateCw size={19} color="#C9A227" strokeWidth={2.4} aria-hidden="true" />
+        <span className="text-[8px] font-bold leading-none whitespace-nowrap">تحديث الصفحة</span>
       </button>
 
       {/* المشاركة: على الشاشة الأكبر هنا، وعلى الجوال في شريط المصحف */}
